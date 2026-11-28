@@ -270,11 +270,14 @@ public partial class BloatwareViewModel : ViewModel
                 return;
         }
 
-        var viewModel = new ProcessingViewModel();
+        var viewModel = new BloatwareRemovingDialogViewModel();
+        if (toRemove.Count > 0)
+            viewModel.SetCurrentPackage(toRemove[0], 0, toRemove.Count);
+
         var dialog = new ContentDialog
         {
             Title = Loc.Instance["BloatwareDialog.Title", toRemove.Count],
-            Content = new ProcessingDialog { DataContext = viewModel },
+            Content = new BloatwareRemovingDialog { DataContext = viewModel },
             IsFooterVisible = false,
         };
 
@@ -291,23 +294,13 @@ public partial class BloatwareViewModel : ViewModel
             for (var i = 0; i < toRemove.Count; i++)
             {
                 var item = toRemove[i];
+                viewModel.SetCurrentPackage(item, i, toRemove.Count);
 
-                viewModel.ProgressReporter.Report(
-                    new ProcessingProgress
-                    {
-                        Message = Loc.Instance[
-                            "BloatwareDialog.Removing",
-                            item.Name,
-                            i + 1,
-                            toRemove.Count
-                        ],
-                        Total = toRemove.Count,
-                        Value = i,
-                    }
-                );
                 var removal = await _bloatwareService.RemoveAppXPackage(item);
                 if (!removal.Succeeded)
                     failed.Add(item.Name ?? item.PackageFullName ?? string.Empty);
+
+                viewModel.MarkPackageCompleted(i + 1, toRemove.Count);
             }
         }
         finally

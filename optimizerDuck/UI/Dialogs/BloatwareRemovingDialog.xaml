@@ -1,0 +1,194 @@
+<UserControl
+    x:Class="optimizerDuck.UI.Dialogs.BloatwareRemovingDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:optimizerDuck.UI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dialogVm="clr-namespace:optimizerDuck.UI.ViewModels.Dialogs"
+    xmlns:extensions="clr-namespace:optimizerDuck.Common.Extensions"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    d:DataContext="{d:DesignInstance Type=dialogVm:BloatwareRemovingDialogViewModel}"
+    d:DesignHeight="360"
+    d:DesignWidth="480"
+    mc:Ignorable="d">
+    <StackPanel MinWidth="440" MaxWidth="480">
+        <!--  Hero card featuring centered app logo and concise metadata  -->
+        <Border
+            Padding="20,18"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource CornerRadiusMedium}">
+            <StackPanel HorizontalAlignment="Center">
+                <!--  Centered logo tile with subtle removal badge  -->
+                <Grid
+                    Width="72"
+                    Height="72"
+                    HorizontalAlignment="Center">
+                    <Border
+                        Width="72"
+                        Height="72"
+                        Padding="10"
+                        Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="16">
+                        <Grid>
+                            <Image
+                                Width="48"
+                                Height="48"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Source="{Binding LogoImage}"
+                                Stretch="Uniform"
+                                Visibility="{Binding HasLogo, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                            <ui:SymbolIcon
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontSize="32"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Symbol="AppGeneric24"
+                                Visibility="{Binding HasLogo, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                        </Grid>
+                    </Border>
+
+                    <Border
+                        Width="24"
+                        Height="24"
+                        Margin="0,0,-4,-4"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Background="{DynamicResource SystemFillColorCriticalBrush}"
+                        BorderBrush="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderThickness="2"
+                        CornerRadius="12">
+                        <ui:SymbolIcon
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextFillColorInverseBrush}"
+                            Symbol="Delete24" />
+                    </Border>
+                </Grid>
+
+                <!--  App name  -->
+                <ui:TextBlock
+                    Margin="0,14,0,0"
+                    HorizontalAlignment="Center"
+                    FontTypography="Subtitle"
+                    Text="{Binding AppName}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+
+                <!--  Publisher  -->
+                <ui:TextBlock
+                    MaxWidth="400"
+                    Margin="0,4,0,0"
+                    HorizontalAlignment="Center"
+                    FontTypography="Caption"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="{Binding Publisher}"
+                    TextAlignment="Center"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTip="{Binding Publisher}"
+                    Visibility="{Binding HasPublisher, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                <!--  Compact metadata pills  -->
+                <WrapPanel
+                    Margin="0,10,0,0"
+                    HorizontalAlignment="Center"
+                    Visibility="{Binding HasMetadataPills, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Border
+                        Margin="3,2"
+                        Style="{StaticResource SubtlePillStyle}"
+                        Visibility="{Binding HasVersion, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ui:TextBlock
+                            VerticalAlignment="Center"
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Version, StringFormat=v{0}}" />
+                    </Border>
+
+                    <Border
+                        Margin="3,2"
+                        Style="{StaticResource SubtlePillStyle}"
+                        Visibility="{Binding HasArchitecture, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ui:TextBlock
+                            VerticalAlignment="Center"
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Architecture}" />
+                    </Border>
+
+                    <controls:RiskBadge
+                        Margin="3,2"
+                        Risk="{Binding Risk}"
+                        RiskVisual="{Binding RiskVisual}"
+                        Visibility="{Binding ShouldVisibleRisk, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                </WrapPanel>
+
+                <!--  Package full name  -->
+                <ui:TextBlock
+                    MaxWidth="400"
+                    Margin="0,10,0,0"
+                    HorizontalAlignment="Center"
+                    FontFamily="Consolas"
+                    FontSize="11"
+                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                    Text="{Binding PackageFullName}"
+                    TextAlignment="Center"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTip="{Binding PackageFullName}"
+                    Visibility="{Binding HasPackageFullName, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            </StackPanel>
+        </Border>
+
+        <!--  Progress section  -->
+        <StackPanel Margin="0,16,0,0">
+            <Grid
+                Margin="0,0,0,6"
+                ColumnDefinitions="*,Auto"
+                Visibility="{Binding ShowProgressDetails, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <ui:TextBlock
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    FontTypography="Caption"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="{Binding StepCounterText}" />
+                <ui:TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    FontTypography="Caption"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    Text="{Binding ProgressPercent, StringFormat={}{0}%}" />
+            </Grid>
+
+            <ProgressBar
+                Height="6"
+                IsIndeterminate="{Binding IsIndeterminate}"
+                Maximum="{Binding Total}"
+                Minimum="0"
+                Value="{Binding Value}">
+                <ProgressBar.Visibility>
+                    <MultiBinding Converter="{StaticResource ProgressBarVisibilityConverter}">
+                        <Binding Path="Total" />
+                        <Binding Path="IsIndeterminate" />
+                    </MultiBinding>
+                </ProgressBar.Visibility>
+            </ProgressBar>
+        </StackPanel>
+
+        <!--  Footer warning  -->
+        <ui:TextBlock
+            Margin="0,14,0,0"
+            HorizontalAlignment="Center"
+            FontTypography="Caption"
+            Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+            Text="{extensions:Loc ProcessingOptimizationDialog.Warning.DontCloseAppOrRestart}"
+            TextAlignment="Center"
+            TextWrapping="Wrap" />
+    </StackPanel>
+</UserControl>
