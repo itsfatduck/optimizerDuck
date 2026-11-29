@@ -45,6 +45,7 @@ public sealed class ChangeRecordStepViewModel
         OperationLabel = row.ActionKey is null
             ? null
             : Loc.Instance[row.ActionKey, row.ActionArg ?? string.Empty];
+        ShowDescription = !HasOperation && row.Chips.Count == 0;
         Fields = BuildFields(row, step);
     }
 
@@ -91,10 +92,11 @@ public sealed class ChangeRecordStepViewModel
     public string Description { get; }
 
     /// <summary>
-    ///     Gets a value that indicates whether the row has nothing but the log text to show. A
-    ///     row that states an action or carries facts would only repeat the English log line.
+    ///     Gets a value that indicates whether the row has no structured action or facts to show
+    ///     (ignoring step metadata such as timestamp, duration, attempt, or error code), so falling
+    ///     back to the English log text does not repeat facts already shown.
     /// </summary>
-    public bool ShowDescription => !HasOperation && !HasFields;
+    public bool ShowDescription { get; }
 
     /// <summary>Gets what the step did in the UI language when it changed something.</summary>
     public string? OperationLabel { get; }

@@ -98,9 +98,11 @@ public class Preferences : LocalizedObject, ICustomizeCategory
     public class TaskbarWidgets : BaseCustomizeSetting
     {
         protected override CustomizeRefreshScope RefreshScope =>
-            CustomizeRefreshScope.TaskbarSettings;
+            CustomizeRefreshScope.TaskbarSettings | CustomizeRefreshScope.PolicyUpdate;
 
-        protected override IEnumerable<RegistryToggle> RegistryToggles =>
+        protected override IEnumerable<RegistryToggle> RegistryToggles => BuildRegistryToggles();
+
+        internal static IReadOnlyList<RegistryToggle> BuildRegistryToggles() =>
             [
                 new()
                 {
@@ -109,15 +111,6 @@ public class Preferences : LocalizedObject, ICustomizeCategory
                     OnValues = [1],
                     OffValues = [0],
                     DefaultValue = 1,
-                },
-                new()
-                {
-                    Path = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds",
-                    Name = "EnableFeeds",
-                    OnValues = [1],
-                    OffValues = [0],
-                    DefaultValue = 1,
-                    IsOptional = true,
                 },
                 new()
                 {

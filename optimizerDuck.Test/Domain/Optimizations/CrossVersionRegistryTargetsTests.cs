@@ -169,4 +169,61 @@ public class CrossVersionRegistryTargetsTests
         Assert.Equal("DisableSearchBoxSuggestions", policy.Name);
         Assert.False(policy.IsOptional);
     }
+
+    [Fact]
+    public void DisableNewsAndInterests_Windows10_TargetsEnableFeedsPolicyAndShellFeedsViewMode()
+    {
+        var items = SecurityAndPrivacy.DisableNewsAndInterests.BuildRegistryItems(
+            isWindows11OrGreater: false
+        );
+
+        Assert.Equal(2, items.Length);
+        var enableFeeds = Assert.Single(items, item => item.Name == "EnableFeeds");
+        Assert.Equal(
+            @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds",
+            enableFeeds.Path
+        );
+        Assert.Equal(0, Assert.IsType<int>(enableFeeds.Value));
+
+        var viewMode = Assert.Single(items, item => item.Name == "ShellFeedsTaskbarViewMode");
+        Assert.Equal(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Feeds", viewMode.Path);
+        Assert.Equal(2, Assert.IsType<int>(viewMode.Value));
+
+        Assert.DoesNotContain(items, item => item.Name == "AllowNewsAndInterests");
+    }
+
+    [Fact]
+    public void DisableNewsAndInterests_Windows11_TargetsAllowNewsAndInterestsPolicyOnly()
+    {
+        var items = SecurityAndPrivacy.DisableNewsAndInterests.BuildRegistryItems(
+            isWindows11OrGreater: true
+        );
+
+        var allowNews = Assert.Single(items);
+        Assert.Equal(@"HKLM\SOFTWARE\Policies\Microsoft\Dsh", allowNews.Path);
+        Assert.Equal("AllowNewsAndInterests", allowNews.Name);
+        Assert.Equal(0, Assert.IsType<int>(allowNews.Value));
+        Assert.DoesNotContain(items, item => item.Name == "ShellFeedsTaskbarViewMode");
+        Assert.DoesNotContain(items, item => item.Name == "EnableFeeds");
+    }
+
+    [Fact]
+    public void TaskbarWidgets_Windows11_TargetsTaskbarDaAndAllowNewsAndInterestsWithoutWin10EnableFeeds()
+    {
+        var toggles = Preferences.TaskbarWidgets.BuildRegistryToggles();
+
+        Assert.Equal(2, toggles.Count);
+        var taskbarDa = Assert.Single(toggles, t => t.Name == "TaskbarDa");
+        Assert.Equal(
+            @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
+            taskbarDa.Path
+        );
+        Assert.False(taskbarDa.IsOptional);
+
+        var allowNews = Assert.Single(toggles, t => t.Name == "AllowNewsAndInterests");
+        Assert.Equal(@"HKLM\SOFTWARE\Policies\Microsoft\Dsh", allowNews.Path);
+        Assert.True(allowNews.IsOptional);
+
+        Assert.DoesNotContain(toggles, t => t.Name == "EnableFeeds");
+    }
 }

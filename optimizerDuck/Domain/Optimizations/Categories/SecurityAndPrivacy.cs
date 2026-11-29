@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Common.Extensions;
+using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Attributes;
 using optimizerDuck.Domain.Conditions;
@@ -302,14 +303,24 @@ public class SecurityAndPrivacy()
     public class DisableNewsAndInterests : DeclarativeOptimization
     {
         protected override RegistryItem[] RegistryItems { get; } =
-        [
-            new(@"HKLM\SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0),
-            new(
-                @"HKCU\Software\Microsoft\Windows\CurrentVersion\Feeds",
-                "ShellFeedsTaskbarViewMode",
-                2
-            ),
-        ];
+            BuildRegistryItems(Shared.IsWindows11OrGreater);
+
+        internal static RegistryItem[] BuildRegistryItems(bool isWindows11OrGreater) =>
+            isWindows11OrGreater
+                ? [new(@"HKLM\SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0)]
+                :
+                [
+                    new(
+                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds",
+                        "EnableFeeds",
+                        0
+                    ),
+                    new(
+                        @"HKCU\Software\Microsoft\Windows\CurrentVersion\Feeds",
+                        "ShellFeedsTaskbarViewMode",
+                        2
+                    ),
+                ];
 
         public override OptimizationMetadata Metadata { get; } =
             new()
@@ -325,6 +336,10 @@ public class SecurityAndPrivacy()
                     Source(
                         "AllowNewsAndInterests Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-newsandinterests#allownewsandinterests"
+                    ),
+                    Source(
+                        "FeedsEnabled Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-feeds#feedsenabled"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Explorer,

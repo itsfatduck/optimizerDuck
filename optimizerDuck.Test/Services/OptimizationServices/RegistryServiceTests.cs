@@ -692,4 +692,144 @@ public class RegistryServiceTests : IDisposable
         Assert.Equal("1", skippedDetail.PreviousValue);
         Assert.Equal("1", skippedDetail.NewValue);
     }
+
+    [Fact]
+    public void Write_WhenOpenSubKeyIsDenied_RecordsWriteDetail()
+    {
+        const string nativePath = @"Software\TestOptimizerDuck\WriteDeniedDetail";
+        var path = $@"HKCU\{nativePath}";
+        var identity = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
+        var denySetValue = new RegistryAccessRule(
+            identity,
+            RegistryRights.SetValue,
+            InheritanceFlags.None,
+            PropagationFlags.None,
+            AccessControlType.Deny
+        );
+
+        using (var key = Registry.CurrentUser.CreateSubKey(nativePath))
+        {
+            var acl = key.GetAccessControl();
+            acl.AddAccessRule(denySetValue);
+            key.SetAccessControl(acl);
+        }
+
+        try
+        {
+            var call = NewCall();
+            var result = RegistryService.Write(call, new RegistryItem(path, "TargetValue", 2));
+
+            Assert.False(result.Ok);
+            var change = Assert.Single(call.Changes.Changes);
+            Assert.False(change.Ok);
+            Assert.Equal(ServiceStrings.RegistryErrorAccessDeniedProtectedHive, change.Error);
+            var detail = Assert.IsType<RegistryValueWriteDetail>(change.Detail);
+            Assert.Equal("registry.write", detail.Operation);
+            Assert.Equal(path, detail.Target);
+            Assert.Equal("TargetValue", detail.ValueName);
+            Assert.Equal(nameof(RegistryValueKind.DWord), detail.ValueType);
+            Assert.Null(detail.PreviousValue);
+            Assert.Equal("2", detail.NewValue);
+            Assert.True(detail.HasValuePair);
+        }
+        finally
+        {
+            const RegistryRights repairRights =
+                RegistryRights.ReadKey | RegistryRights.ChangePermissions;
+            using var key = Registry.CurrentUser.OpenSubKey(
+                nativePath,
+                RegistryKeyPermissionCheck.ReadWriteSubTree,
+                repairRights
+            );
+            if (key != null)
+            {
+                var acl = key.GetAccessControl();
+                acl.RemoveAccessRuleSpecific(denySetValue);
+                key.SetAccessControl(acl);
+            }
+
+            Registry.CurrentUser.DeleteSubKeyTree(nativePath, false);
+        }
+    }
+
+    [Fact]
+    public void DeleteValue_WhenOpenSubKeyIsDenied_RecordsRemoveDetail()
+    {
+        const string nativePath = @"Software\TestOptimizerDuck\DeleteDeniedDetail";
+        var path = $@"HKCU\{nativePath}";
+        var identity = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
+        var denySetValue = new RegistryAccessRule(
+            identity,
+            RegistryRights.SetValue,
+            InheritanceFlags.None,
+            PropagationFlags.None,
+            AccessControlType.Deny
+        );
+
+        using (var key = Registry.CurrentUser.CreateSubKey(nativePath))
+        {
+            key.SetValue("Existing", 1, RegistryValueKind.DWord);
+            var acl = key.GetAccessControl();
+            acl.AddAccessRule(denySetValue);
+            key.SetAccessControl(acl);
+        }
+
+        try
+        {
+            var call = NewCall();
+            var result = RegistryService.DeleteValue(call, new RegistryItem(path, "Existing"));
+
+            Assert.False(result.Ok);
+            var change = Assert.Single(call.Changes.Changes);
+            Assert.False(change.Ok);
+            Assert.Equal(ServiceStrings.RegistryErrorAccessDeniedProtectedHive, change.Error);
+            var detail = Assert.IsType<RegistryValueRemoveDetail>(change.Detail);
+            Assert.Equal("registry.delete", detail.Operation);
+            Assert.Equal(path, detail.Target);
+            Assert.Equal("Existing", detail.ValueName);
+            Assert.True(detail.HasValuePair);
+        }
+        finally
+        {
+            const RegistryRights repairRights =
+                RegistryRights.ReadKey | RegistryRights.ChangePermissions;
+            using var key = Registry.CurrentUser.OpenSubKey(
+                nativePath,
+                RegistryKeyPermissionCheck.ReadWriteSubTree,
+                repairRights
+            );
+            if (key != null)
+            {
+                var acl = key.GetAccessControl();
+                acl.RemoveAccessRuleSpecific(denySetValue);
+                key.SetAccessControl(acl);
+            }
+
+            Registry.CurrentUser.DeleteSubKeyTree(nativePath, false);
+        }
+    }
+
+    [Fact]
+    public void Write_WhenSetValueThrowsAfterReadingPreviousValue_RecordsWriteDetailWithBothValues()
+    {
+        var path = $@"{BaseTestKey}\WriteThrowsAfterRead";
+        Assert.True(RegistryService.Write(NewCall(), new RegistryItem(path, "Existing", 1)).Ok);
+
+        var call = NewCall();
+        var result = RegistryService.Write(
+            call,
+            new RegistryItem(path, "Existing", "not a number", RegistryValueKind.DWord)
+        );
+
+        Assert.False(result.Ok);
+        var change = Assert.Single(call.Changes.Changes);
+        Assert.False(change.Ok);
+        var detail = Assert.IsType<RegistryValueWriteDetail>(change.Detail);
+        Assert.Equal(path, detail.Target);
+        Assert.Equal("Existing", detail.ValueName);
+        Assert.Equal(nameof(RegistryValueKind.DWord), detail.ValueType);
+        Assert.Equal("1", detail.PreviousValue);
+        Assert.Equal("not a number", detail.NewValue);
+        Assert.True(detail.HasValuePair);
+    }
 }

@@ -392,6 +392,13 @@ public static class RegistryService
         }
 
         var createdSubKeys = new List<string>();
+        var facts = new RegistryValueWriteDetail
+        {
+            Target = item.Path,
+            ValueName = item.Name,
+            ValueType = item.Kind.ToString(),
+            NewValue = DescribeValue(item.Value),
+        };
 
         var result = WithKey<OpResult>(
             item,
@@ -405,6 +412,7 @@ public static class RegistryService
                         null,
                         RegistryValueOptions.DoNotExpandEnvironmentNames
                     );
+                    facts = facts with { PreviousValue = DescribeValue(backupValue) };
                     var valueExists =
                         backupValue != null
                         || regKey
@@ -413,14 +421,6 @@ public static class RegistryService
                     var backupKind = valueExists
                         ? regKey.GetValueKind(valueName)
                         : RegistryValueKind.Unknown;
-                    var facts = new RegistryValueWriteDetail
-                    {
-                        Target = item.Path,
-                        ValueName = item.Name,
-                        ValueType = item.Kind.ToString(),
-                        PreviousValue = DescribeValue(backupValue),
-                        NewValue = DescribeValue(item.Value),
-                    };
 
                     if (
                         valueExists
@@ -487,7 +487,8 @@ public static class RegistryService
                             : null,
                         error,
                         errorDetail,
-                        (OpCall rc) => Task.FromResult(Write(rc, item))
+                        (OpCall rc) => Task.FromResult(Write(rc, item)),
+                        detail: facts
                     );
                     return OpResult.Fail(error, errorDetail);
                 }
@@ -518,7 +519,8 @@ public static class RegistryService
                             : null,
                         error,
                         errorDetail,
-                        (OpCall rc) => Task.FromResult(Write(rc, item))
+                        (OpCall rc) => Task.FromResult(Write(rc, item)),
+                        detail: facts
                     );
                     return OpResult.Fail(error, errorDetail);
                 }
@@ -544,7 +546,8 @@ public static class RegistryService
                 null,
                 openError,
                 openErrorDetail,
-                (OpCall rc) => Task.FromResult(Write(rc, item))
+                (OpCall rc) => Task.FromResult(Write(rc, item)),
+                detail: facts
             );
             return OpResult.Fail(openError, openErrorDetail);
         }
@@ -566,6 +569,7 @@ public static class RegistryService
             item.Name ?? "(Default)"
         );
         var logger = call.Logger;
+        var facts = new RegistryValueRemoveDetail { Target = item.Path, ValueName = item.Name };
 
         var result = WithKey<OpResult>(
             item,
@@ -594,17 +598,17 @@ public static class RegistryService
                         call.Changes.AddNotApplicable(
                             name,
                             description,
-                            new RegistryValueRemoveDetail
-                            {
-                                Target = item.Path,
-                                ValueName = item.Name,
-                                Reason = RegistryReasonValueAbsent,
-                            }
+                            facts with { Reason = RegistryReasonValueAbsent }
                         );
                         return OpResult.Success();
                     }
 
                     var backupKind = regKey.GetValueKind(valueName);
+                    facts = facts with
+                    {
+                        ValueType = backupKind.ToString(),
+                        PreviousValue = DescribeValue(backupValue),
+                    };
                     regKey.DeleteValue(valueName, false);
 
                     var revertStep = new RegistryRevertStep
@@ -617,19 +621,7 @@ public static class RegistryService
                     };
 
                     logger.LogInformation("Deleted registry {Path}:{Name}", item.Path, item.Name!);
-                    call.Changes.Add(
-                        name,
-                        description,
-                        true,
-                        revertStep,
-                        detail: new RegistryValueRemoveDetail
-                        {
-                            Target = item.Path,
-                            ValueName = item.Name,
-                            ValueType = backupKind.ToString(),
-                            PreviousValue = DescribeValue(backupValue),
-                        }
-                    );
+                    call.Changes.Add(name, description, true, revertStep, detail: facts);
                     return OpResult.Success(revertStep);
                 }
                 catch (UnauthorizedAccessException)
@@ -648,7 +640,8 @@ public static class RegistryService
                         null,
                         error,
                         errorDetail,
-                        (OpCall rc) => Task.FromResult(DeleteValue(rc, item))
+                        (OpCall rc) => Task.FromResult(DeleteValue(rc, item)),
+                        detail: facts
                     );
                     return OpResult.Fail(error, errorDetail);
                 }
@@ -669,7 +662,8 @@ public static class RegistryService
                         null,
                         error,
                         errorDetail,
-                        (OpCall rc) => Task.FromResult(DeleteValue(rc, item))
+                        (OpCall rc) => Task.FromResult(DeleteValue(rc, item)),
+                        detail: facts
                     );
                     return OpResult.Fail(error, errorDetail);
                 }
@@ -695,7 +689,8 @@ public static class RegistryService
                 null,
                 openError,
                 openErrorDetail,
-                (OpCall rc) => Task.FromResult(DeleteValue(rc, item))
+                (OpCall rc) => Task.FromResult(DeleteValue(rc, item)),
+                detail: facts
             );
             return OpResult.Fail(openError, openErrorDetail);
         }
@@ -721,6 +716,7 @@ public static class RegistryService
             return OpResult.Fail($"Failed to parse registry path: {item.Path}.");
 
         var createdSubKeys = new List<string>();
+        var facts = new RegistryKeyCreateDetail { Target = item.Path };
 
         try
         {
@@ -731,11 +727,7 @@ public static class RegistryService
                 call.Changes.AddNotApplicable(
                     name,
                     description,
-                    new RegistryKeyCreateDetail
-                    {
-                        Target = item.Path,
-                        Reason = RegistryReasonKeyExists,
-                    }
+                    facts with { Reason = RegistryReasonKeyExists }
                 );
                 return OpResult.Success();
             }
@@ -751,13 +743,7 @@ public static class RegistryService
             };
 
             logger.LogInformation("Created registry key {Path}", item.Path);
-            call.Changes.Add(
-                name,
-                description,
-                true,
-                revertStep,
-                detail: new RegistryKeyCreateDetail { Target = item.Path }
-            );
+            call.Changes.Add(name, description, true, revertStep, detail: facts);
             return OpResult.Success(revertStep);
         }
         catch (UnauthorizedAccessException)
@@ -775,7 +761,8 @@ public static class RegistryService
                 null,
                 error,
                 errorDetail,
-                (OpCall rc) => Task.FromResult(CreateSubKey(rc, item))
+                (OpCall rc) => Task.FromResult(CreateSubKey(rc, item)),
+                detail: facts
             );
             return OpResult.Fail(error, errorDetail);
         }
@@ -791,7 +778,8 @@ public static class RegistryService
                 null,
                 error,
                 errorDetail,
-                (OpCall rc) => Task.FromResult(CreateSubKey(rc, item))
+                (OpCall rc) => Task.FromResult(CreateSubKey(rc, item)),
+                detail: facts
             );
             return OpResult.Fail(error, errorDetail);
         }
@@ -816,6 +804,8 @@ public static class RegistryService
         if (!TryParsePath(item.Path, logger, out var rootKey, out var subPath))
             return OpResult.Fail($"Failed to parse registry path: {item.Path}.");
 
+        var facts = new RegistryKeyRemoveDetail { Target = item.Path };
+
         try
         {
             using var regKey = rootKey.OpenSubKey(subPath, false);
@@ -825,11 +815,7 @@ public static class RegistryService
                 call.Changes.AddNotApplicable(
                     name,
                     description,
-                    new RegistryKeyRemoveDetail
-                    {
-                        Target = item.Path,
-                        Reason = RegistryReasonKeyAbsent,
-                    }
+                    facts with { Reason = RegistryReasonKeyAbsent }
                 );
                 return OpResult.Success();
             }
@@ -849,7 +835,8 @@ public static class RegistryService
                     null,
                     error,
                     error,
-                    (OpCall rc) => Task.FromResult(DeleteSubKeyTree(rc, item))
+                    (OpCall rc) => Task.FromResult(DeleteSubKeyTree(rc, item)),
+                    detail: facts
                 );
                 return OpResult.Fail(error, error);
             }
@@ -864,13 +851,7 @@ public static class RegistryService
             };
 
             logger.LogInformation("Deleted registry key tree {Path}", item.Path);
-            call.Changes.Add(
-                name,
-                description,
-                true,
-                revertStep,
-                detail: new RegistryKeyRemoveDetail { Target = item.Path }
-            );
+            call.Changes.Add(name, description, true, revertStep, detail: facts);
             return OpResult.Success(revertStep);
         }
         catch (UnauthorizedAccessException)
@@ -888,7 +869,8 @@ public static class RegistryService
                 null,
                 error,
                 errorDetail,
-                (OpCall rc) => Task.FromResult(DeleteSubKeyTree(rc, item))
+                (OpCall rc) => Task.FromResult(DeleteSubKeyTree(rc, item)),
+                detail: facts
             );
             return OpResult.Fail(error, errorDetail);
         }
@@ -904,7 +886,8 @@ public static class RegistryService
                 null,
                 error,
                 errorDetail,
-                (OpCall rc) => Task.FromResult(DeleteSubKeyTree(rc, item))
+                (OpCall rc) => Task.FromResult(DeleteSubKeyTree(rc, item)),
+                detail: facts
             );
             return OpResult.Fail(error, errorDetail);
         }

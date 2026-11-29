@@ -204,4 +204,26 @@ public class ChangeRecordRowShapeTests
         Assert.True(step.HasOperation);
         Assert.Equal("2", Assert.Single(step.Fields).Value);
     }
+
+    [Fact]
+    public void StepWithoutFacts_StillShowsDescriptionWhenTimingMetadataIsPresent()
+    {
+        var step = new ChangeRecordStepViewModel(
+            new ChangeRecordStep
+            {
+                Name = "Registry",
+                Description = @"Write registry value: HKCU\Test\Value",
+                Kind = ChangeKind.Change,
+                Ok = false,
+                Error = "Access denied",
+                RecordedAt = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Local),
+                ElapsedMs = 3,
+            }
+        );
+
+        Assert.False(step.HasOperation);
+        Assert.True(step.HasFields);
+        Assert.True(step.ShowDescription);
+        Assert.Equal("Access denied", step.Detail);
+    }
 }
