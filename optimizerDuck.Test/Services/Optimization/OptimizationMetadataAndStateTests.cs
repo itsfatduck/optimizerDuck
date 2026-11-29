@@ -871,6 +871,62 @@ public class OptimizationMetadataAndStateTests : IDisposable
     }
 
     [Fact]
+    public void OptimizationOptionItemViewModel_ExposesOptionalIconAndAllConfigurableOptionsProvideIcons()
+    {
+        var withIcon = new OptimizationOptionItemViewModel(
+            new OptimizationOption
+            {
+                Key = "WithIcon",
+                Kind = OptimizationOptionKind.Toggle,
+                LabelKey = "Optimizer.Options.Enabled",
+                DefaultValue = "false",
+                Icon = SymbolRegular.Bluetooth24,
+            },
+            isLockedAlreadySet: false,
+            onChanged: static () => { }
+        );
+        var withoutIcon = new OptimizationOptionItemViewModel(
+            new OptimizationOption
+            {
+                Key = "WithoutIcon",
+                Kind = OptimizationOptionKind.Toggle,
+                LabelKey = "Optimizer.Options.Disabled",
+                DefaultValue = "false",
+            },
+            isLockedAlreadySet: false,
+            onChanged: static () => { }
+        );
+
+        Assert.True(withIcon.HasIcon);
+        Assert.Equal(SymbolRegular.Bluetooth24, withIcon.Icon);
+        Assert.False(withoutIcon.HasIcon);
+        Assert.Equal(SymbolRegular.Options24, withoutIcon.Icon);
+
+        IConfigurableOptimization[] configurables =
+        [
+            new BloatwareAndServices.DisableOptionalFeatureServices
+            {
+                OwnerType = typeof(BloatwareAndServices),
+            },
+            new SecurityAndPrivacy.ConfigureWindowsUpdate
+            {
+                OwnerType = typeof(SecurityAndPrivacy),
+            },
+            new PowerManagement.DisableHibernateAndFastStartup
+            {
+                OwnerType = typeof(PowerManagement),
+            },
+        ];
+
+        foreach (var configurable in configurables)
+        {
+            var options = configurable.GetOptions(SystemInfo.Unknown);
+            Assert.NotEmpty(options);
+            Assert.All(options, option => Assert.True(option.Icon.HasValue));
+        }
+    }
+
+    [Fact]
     public void OptimizationOptionsViewModel_AlreadySetExternally_LocksToggleAndPreventsNothingToDo()
     {
         var opt = new BloatwareAndServices.DisableOptionalFeatureServices

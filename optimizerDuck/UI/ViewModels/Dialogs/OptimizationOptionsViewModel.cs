@@ -148,6 +148,8 @@ public partial class OptimizationOptionItemViewModel : LocalizedObject
     {
         _onChanged = onChanged;
         Key = option.Key;
+        Icon = option.Icon ?? SymbolRegular.Options24;
+        HasIcon = option.Icon.HasValue;
         IsToggle = option.Kind == OptimizationOptionKind.Toggle;
         IsSingleChoice = option.Kind == OptimizationOptionKind.SingleChoice;
         Label = Loc.Instance[option.LabelKey];
@@ -182,6 +184,8 @@ public partial class OptimizationOptionItemViewModel : LocalizedObject
     }
 
     public string Key { get; }
+    public SymbolRegular Icon { get; }
+    public bool HasIcon { get; }
     public bool IsToggle { get; }
     public bool IsSingleChoice { get; }
     public string Label { get; }

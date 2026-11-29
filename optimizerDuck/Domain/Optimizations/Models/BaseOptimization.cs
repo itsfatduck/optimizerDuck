@@ -161,7 +161,8 @@ public abstract partial class BaseOptimization : LocalizedObject, IOptimization
     protected OptimizationOption ToggleOption(
         string key,
         bool defaultValue,
-        bool isAlreadyApplied = false
+        bool isAlreadyApplied = false,
+        SymbolRegular? icon = null
     )
     {
         var optionPrefix = $"{Prefix}.Option.{key}";
@@ -177,6 +178,7 @@ public abstract partial class BaseOptimization : LocalizedObject, IOptimization
             TradeOffKey = Loc.Instance.HasKey(tradeOffKey) ? tradeOffKey : null,
             DefaultValue = defaultValue ? "true" : "false",
             IsAlreadyAppliedHint = isAlreadyApplied,
+            Icon = icon,
         };
     }
 

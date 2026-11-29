@@ -14,6 +14,7 @@ using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.UI.Pages.Optimize.Categories;
+using Wpf.Ui.Controls;
 
 namespace optimizerDuck.Domain.Optimizations.Categories;
 
@@ -73,7 +74,10 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
                     previousSelections.GetString(OptionKeyMode, DefaultModeFor(snapshot)),
                     ModeFastStartupOnly,
                     ModeDisableAll
-                ),
+                ) with
+                {
+                    Icon = SymbolRegular.Power24,
+                },
             ];
 
         public override Task<bool?> IsSystemAtTargetAsync(

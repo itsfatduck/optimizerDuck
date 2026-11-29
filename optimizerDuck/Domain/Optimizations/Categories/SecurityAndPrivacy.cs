@@ -11,6 +11,7 @@ using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.UI.Pages.Optimize.Categories;
+using Wpf.Ui.Controls;
 
 namespace optimizerDuck.Domain.Optimizations.Categories;
 
@@ -727,6 +728,7 @@ public class SecurityAndPrivacy()
     {
         private sealed record UpdateOptionGroup(
             string Key,
+            SymbolRegular Icon,
             bool DefaultEnabled,
             RegistryItem[] Items
         );
@@ -735,6 +737,7 @@ public class SecurityAndPrivacy()
         [
             new(
                 "PreventAutoReboot",
+                SymbolRegular.ArrowClockwise24,
                 true,
                 [
                     new(
@@ -746,6 +749,7 @@ public class SecurityAndPrivacy()
             ),
             new(
                 "DisableUpdateAsap",
+                SymbolRegular.Beaker24,
                 true,
                 [
                     new(
@@ -757,6 +761,7 @@ public class SecurityAndPrivacy()
             ),
             new(
                 "DisableDriverUpdates",
+                SymbolRegular.Wrench24,
                 false,
                 [
                     new(
@@ -783,6 +788,7 @@ public class SecurityAndPrivacy()
             ),
             new(
                 "DeferUpdates",
+                SymbolRegular.CalendarClock24,
                 false,
                 [
                     new(
@@ -838,7 +844,8 @@ public class SecurityAndPrivacy()
                     ToggleOption(
                         group.Key,
                         previousSelections.GetBool(group.Key, group.DefaultEnabled),
-                        StateProbe.RegistryMatches(group.Items) == true
+                        StateProbe.RegistryMatches(group.Items) == true,
+                        group.Icon
                     )
                 ),
             ];

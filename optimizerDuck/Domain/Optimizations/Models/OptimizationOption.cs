@@ -1,3 +1,5 @@
+using Wpf.Ui.Controls;
+
 namespace optimizerDuck.Domain.Optimizations.Models;
 
 /// <summary>Input type for a pre-apply configuration question.</summary>
@@ -25,6 +27,7 @@ public sealed record OptimizationOption
     public required string DefaultValue { get; init; }
     public IReadOnlyList<OptimizationOptionChoice> Choices { get; init; } = [];
     public bool IsAlreadyAppliedHint { get; init; }
+    public SymbolRegular? Icon { get; init; }
 }
 
 /// <summary>Typed accessors for reading selected option values inside <c>ApplyAsync</c> and probes.</summary>

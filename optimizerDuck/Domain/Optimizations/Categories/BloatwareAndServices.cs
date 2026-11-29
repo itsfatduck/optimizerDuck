@@ -10,6 +10,7 @@ using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.UI.Pages.Optimize.Categories;
+using Wpf.Ui.Controls;
 
 namespace optimizerDuck.Domain.Optimizations.Categories;
 
@@ -106,16 +107,22 @@ public class BloatwareAndServices()
     )]
     public class DisableOptionalFeatureServices : BaseOptimization, IConfigurableOptimization
     {
-        private sealed record FeatureServiceGroup(string Key, ServiceItem[] Services);
+        private sealed record FeatureServiceGroup(
+            string Key,
+            SymbolRegular Icon,
+            ServiceItem[] Services
+        );
 
         private static readonly FeatureServiceGroup[] Groups =
         [
             new(
                 "DisablePrinting",
+                SymbolRegular.Print24,
                 [ServiceItem.Disable("Spooler"), ServiceItem.Disable("PrintNotify")]
             ),
             new(
                 "DisableBluetooth",
+                SymbolRegular.Bluetooth24,
                 [
                     ServiceItem.Disable("bthserv"),
                     ServiceItem.Disable("BthAvctpSvc"),
@@ -125,6 +132,7 @@ public class BloatwareAndServices()
             ),
             new(
                 "DisableXbox",
+                SymbolRegular.Games24,
                 [
                     ServiceItem.Disable("XblAuthManager"),
                     ServiceItem.Disable("XblGameSave"),
@@ -134,6 +142,7 @@ public class BloatwareAndServices()
             ),
             new(
                 "DisableLanSharing",
+                SymbolRegular.Share24,
                 [
                     ServiceItem.Disable("LanmanServer"),
                     ServiceItem.Disable("FDResPub"),
@@ -143,9 +152,14 @@ public class BloatwareAndServices()
                     ServiceItem.Disable("WMPNetworkSvc"),
                 ]
             ),
-            new("DisableBiometrics", [ServiceItem.Disable("WbioSrvc")]),
+            new(
+                "DisableBiometrics",
+                SymbolRegular.Fingerprint24,
+                [ServiceItem.Disable("WbioSrvc")]
+            ),
             new(
                 "DisableRemoteDesktop",
+                SymbolRegular.Desktop24,
                 [
                     ServiceItem.Disable("TermService"),
                     ServiceItem.Disable("UmRdpService"),
@@ -184,7 +198,8 @@ public class BloatwareAndServices()
                     ToggleOption(
                         group.Key,
                         previousSelections.GetBool(group.Key, false),
-                        StateProbe.ServicesAtLeast(group.Services) == true
+                        StateProbe.ServicesAtLeast(group.Services) == true,
+                        group.Icon
                     )
                 ),
             ];
