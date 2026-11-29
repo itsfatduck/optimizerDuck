@@ -14,6 +14,8 @@ AI-generated UI clutter appears when layouts default to generic web templates in
 | Decorative icon spam | Tiny rounded icon boxes beside every label, chip, and metadata line. | Placing a `SymbolIcon` inside every metadata pill and secondary label. | Place icons on navigation items, `CardControl` or `CardAction` anchors, primary buttons, and warning alerts. |
 | Uniform grids | Forcing unequal data blocks into identical `3x1` or `3x2` icon-card grids. | Putting hardware specs, system status, and action links into matching pill-filled cards. | Match container layout to data, using two-column aligned key-value rows for specs, `CardAction` for launchers, and horizontal rows for lists. |
 | Flat hierarchy and raw tokens | Uniform gray text across all tiers, or unformatted strings shown verbatim. | Using `TextFillColorDisabledBrush` on readable text, or printing raw `CN=` certificates and `Neutral` tokens. | Use `BodyStrong`, `Body`, and `Caption` (`TextFillColorSecondaryBrush`). Format technical values and add `TextTrimming="CharacterEllipsis"` with `ToolTip`. |
+| Accent and button inflation | Multiple glowing primary CTAs, accent chips, and mixed button treatments competing per screen. | Two or more `Appearance="Primary"` buttons in one view, hardcoded `#FFD114`, or `3+` button styles in a toolbar. | Keep at most one `Primary` button per focal region, `Secondary` for secondary labeled actions, and `TransparentButtonStyle` for `32x32` row icon actions. |
+| Vague copy and unlabeled icon controls | `"Learn more"`/`"OK"` buttons, ALL CAPS tags, and icon buttons without accessible names. | Buttons reading `"OK"`/`"More"`, uppercase labels, or icon-only `TransparentButtonStyle` actions lacking `ToolTip` and `AutomationProperties.Name`. | Use verb+object `{ext:Loc ...}` labels in sentence case, concrete noun headings, and pair every icon-only button with `ToolTip` and `AutomationProperties.Name`. |
 
 ## Lessons from Windows 11 references
 
@@ -183,5 +185,139 @@ When showing three to six structured properties inside a details view or summary
                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{ext:Loc Details.Label2}" />
     <ui:TextBlock Grid.Row="2" Grid.Column="1" FontTypography="Caption"
                   Text="{Binding Value2}" TextTrimming="CharacterEllipsis" />
+</Grid>
+```
+
+### Pattern D. Clean page header, filter toolbar, and aligned settings group
+
+#### Before (Slop)
+
+Competing `Primary` buttons, a nested `CardSurfaceStyle` wrapping the toolbar, hardcoded `#FFD114`, ALL CAPS copy, nested bordered cards inside the settings group, and an unlabeled icon button break alignment and contrast rules:
+
+```xml
+<StackPanel>
+    <StackPanel Margin="0,0,0,24" Orientation="Horizontal">
+        <ui:Button Appearance="Primary" Content="PROCESS" />
+        <ui:Button Margin="8,0,0,0" Appearance="Primary" Content="MORE" />
+    </StackPanel>
+
+    <Border Style="{StaticResource CardSurfaceStyle}">
+        <Border Padding="8,6" BorderBrush="#FFD114" BorderThickness="1" CornerRadius="4">
+            <WrapPanel>
+                <ui:TextBox PlaceholderText="Search..." />
+                <ui:Button Style="{StaticResource TransparentButtonStyle}" Icon="{ui:SymbolIcon Filter24}" />
+            </WrapPanel>
+        </Border>
+    </Border>
+
+    <Border Style="{StaticResource CardSurfaceStyle}">
+        <Border Margin="0,0,0,8" Padding="14" Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}" CornerRadius="8">
+            <ui:ToggleSwitch IsChecked="{Binding IsEnabled}" />
+        </Border>
+    </Border>
+</StackPanel>
+```
+
+#### After (Hybrid Fluent)
+
+One `PageHeaderStyle` (single `InfoBar` + `*,Auto` title and `Secondary`/`Primary` pair), one `ToolbarSurfaceStyle` (`ControlGap` between controls), and flat `ui:CardControl` + `ui:CardExpander` rows separated by `1px` `DividerStrokeColorDefaultBrush` keep one surface depth and one left rail:
+
+```xml
+<Grid RowDefinitions="Auto,Auto,*">
+    <StackPanel Grid.Row="0" Style="{StaticResource PageHeaderStyle}">
+        <ui:InfoBar
+            Margin="0,0,0,12"
+            IsClosable="False"
+            IsOpen="{Binding ViewModel.HasNotice}"
+            Message="{ext:Loc Page.Notice.Message}"
+            Severity="Warning" />
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <ui:TextBlock Style="{StaticResource PageTitleStyle}" Text="{ext:Loc Page.Header.Title}" />
+                <ui:TextBlock Style="{StaticResource PageDescriptionStyle}" Text="{ext:Loc Page.Header.Description}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Orientation="Horizontal">
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Appearance="Secondary"
+                    Command="{Binding ViewModel.ResetDefaultsCommand}"
+                    Content="{ext:Loc Page.Action.ResetDefaults}"
+                    Cursor="Hand"
+                    Icon="{ui:SymbolIcon ArrowClockwise24}" />
+                <ui:Button
+                    Appearance="Primary"
+                    Command="{Binding ViewModel.ApplyAllCommand}"
+                    Content="{ext:Loc Page.Action.ApplySelected}"
+                    Cursor="Hand"
+                    Foreground="{DynamicResource AccentButtonForeground}"
+                    Icon="{ui:SymbolIcon ShieldCheckmark24}" />
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+
+    <Border Grid.Row="1" Style="{StaticResource ToolbarSurfaceStyle}">
+        <WrapPanel VerticalAlignment="Center" Orientation="Horizontal">
+            <ui:TextBox
+                Icon="{ui:SymbolIcon Search24}"
+                PlaceholderText="{ext:Loc Common.Search.Placeholder}"
+                Style="{StaticResource SearchBoxStyle}"
+                Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+            <ComboBox SelectedIndex="{Binding ViewModel.SelectedFilterIndex}" ToolTip="{ext:Loc Common.Filter}" />
+            <ui:Button
+                Width="32"
+                Height="32"
+                Padding="0"
+                AutomationProperties.Name="{ext:Loc Common.Reset}"
+                Command="{Binding ViewModel.ClearFiltersCommand}"
+                Cursor="Hand"
+                Icon="{ui:SymbolIcon Filter24}"
+                Style="{StaticResource TransparentButtonStyle}"
+                ToolTip="{ext:Loc Common.Reset}" />
+        </WrapPanel>
+    </Border>
+
+    <StackPanel Grid.Row="2">
+        <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Settings24}">
+            <ui:CardControl.Header>
+                <StackPanel Style="{StaticResource SettingsRowHeaderStyle}">
+                    <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Settings.Primary.Title}" TextWrapping="Wrap" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{ext:Loc Settings.Primary.Description}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch
+                Cursor="Hand"
+                IsChecked="{Binding ViewModel.IsPrimaryEnabled, Mode=TwoWay}"
+                OffContent="{ext:Loc Common.Toggle.Off}"
+                OnContent="{ext:Loc Common.Toggle.On}" />
+        </ui:CardControl>
+
+        <ui:CardExpander Margin="0,0,0,4" Icon="{ui:SymbolIcon Options24}">
+            <ui:CardExpander.Header>
+                <StackPanel Style="{StaticResource SettingsRowHeaderStyle}">
+                    <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Settings.Advanced.Title}" TextWrapping="Wrap" />
+                    <ui:TextBlock
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{ext:Loc Settings.Advanced.Description}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardExpander.Header>
+            <StackPanel>
+                <Grid Margin="0,0,0,8" ColumnDefinitions="*,Auto">
+                    <ui:TextBlock Grid.Column="0" VerticalAlignment="Center" FontTypography="Body" Text="{ext:Loc Settings.Advanced.Option1}" />
+                    <ui:ToggleSwitch Grid.Column="1" Margin="0" Cursor="Hand" IsChecked="{Binding ViewModel.IsOption1Enabled, Mode=TwoWay}" />
+                </Grid>
+                <Rectangle Height="1" Margin="0,0,0,8" Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <ui:TextBlock Grid.Column="0" VerticalAlignment="Center" FontTypography="Body" Text="{ext:Loc Settings.Advanced.Option2}" />
+                    <ui:ToggleSwitch Grid.Column="1" Margin="0" Cursor="Hand" IsChecked="{Binding ViewModel.IsOption2Enabled, Mode=TwoWay}" />
+                </Grid>
+            </StackPanel>
+        </ui:CardExpander>
+    </StackPanel>
 </Grid>
 ```
