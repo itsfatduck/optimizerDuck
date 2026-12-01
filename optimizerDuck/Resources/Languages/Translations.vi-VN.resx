@@ -2761,7 +2761,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Ngăn Windows tự ngắt nguồn bộ điều hợp Ethernet và Wi-Fi vật lý để tiết kiệm điện, tránh rớt mạng lúc rảnh và trễ đánh thức.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>Tăng điện năng tiêu thụ khi rảnh của card Ethernet và Wi-Fi, làm giảm thời lượng pin laptop.</value>
+    <value>Tăng điện năng tiêu thụ khi rảnh của card Ethernet và Wi-Fi, làm giảm thời lượng pin laptop và cũng có thể tắt Wake-on-LAN.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>Không tìm thấy card mạng vật lý nào phù hợp</value>
@@ -2813,48 +2813,6 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>Bạn sẽ không thể định vị hoặc khóa máy tính này từ xa qua tài khoản Microsoft nếu bị thất lạc hoặc mất trộm.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>Cấu hình chính sách Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>Áp dụng các chính sách Group Policy Windows Update bạn chọn để kiểm soát tự khởi động lại, bản xem trước, trì hoãn cập nhật và cập nhật Driver.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>Trì hoãn cập nhật hoặc chặn cập nhật Driver sẽ làm chậm bản vá không khẩn cấp và yêu cầu tự cài Driver GPU/chipset.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>Chưa chọn tùy chọn Windows Update nào</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>Chặn tự động khởi động lại khi đang dùng</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>Ngăn Windows Update tự động khởi động lại máy trong lúc bạn đang đăng nhập.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>Tắt 'Nhận các bản cập nhật mới nhất ngay khi sẵn sàng'</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>Từ chối nhận sớm các tính năng và cấu hình thử nghiệm khi kiểm tra cập nhật.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>Loại bỏ cập nhật Driver khỏi Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>Loại trừ các gói driver phần cứng khỏi Windows Update.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>Bạn sẽ cần tự tải và cập nhật Driver phần cứng từ trang chủ hãng GPU hoặc OEM.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>Hoãn bản vá chất lượng (4 ngày) và bản tính năng (365 ngày)</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>Áp dụng độ trễ qua Group Policy để đợi các bản cập nhật ổn định hơn trước khi cài.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>Làm chậm bản vá chất lượng hàng tháng 4 ngày và lùi nâng cấp phiên bản Windows lớn thêm 1 năm.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>Chặn tự động mã hóa BitLocker</value>
@@ -3094,7 +3052,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Loại bỏ hiệu ứng thanh tác vụ, độ trong suốt cửa sổ, Aero Peek và bóng đổ biểu tượng.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Kết quả web và gợi ý trực tuyến sẽ không còn hiển thị khi tìm kiếm trong menu Start.</value>
+    <value>Kết quả web và gợi ý trực tuyến sẽ không còn hiện khi tìm kiếm trong menu Start. Hãy đăng xuất rồi đăng nhập lại nếu thay đổi chưa có tác dụng.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Các bản cập nhật bảo mật và chất lượng sẽ bị tạm dừng trong suốt thời gian bạn chọn hoãn ở Windows Settings.</value>
@@ -3125,5 +3083,23 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>Yêu cầu Windows 11 22H2 trở lên</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>Mục này yêu cầu Windows 11 22H2 (bản dựng 22621) trở lên.</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>Yêu cầu Windows 10 2004 trở lên</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>Mục này yêu cầu Windows 10 phiên bản 2004 (bản dựng 19041) trở lên.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>Tắt gợi ý tìm kiếm File Explorer</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>Ngăn File Explorer lưu và hiển thị lịch sử tìm kiếm gần đây trong ô tìm kiếm.</value>
   </data>
 </root>

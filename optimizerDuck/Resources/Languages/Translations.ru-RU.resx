@@ -2769,7 +2769,7 @@
     <value>Не даёт Windows отключать физические адаптеры Ethernet и Wi-Fi ради экономии энергии, устраняя обрывы в простое и задержки.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>Повышает энергопотребление адаптеров Ethernet и Wi-Fi в простое, сокращая время работы ноутбука от аккумулятора.</value>
+    <value>Повышает энергопотребление адаптеров Ethernet и Wi-Fi в простое, сокращая время работы ноутбука от аккумулятора, и может также отключить Wake-on-LAN.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>Настраиваемые физические сетевые адаптеры не найдены</value>
@@ -2821,48 +2821,6 @@
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>При утере или краже вы не сможете удалённо найти или заблокировать ПК через учётную запись Microsoft.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>Настроить политику Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>Применяет выбранные групповые политики Центра обновления Windows для контроля перезагрузок, ранних сборок, отсрочки и обновлений Driver.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>Отсрочка или исключение Driver потребует вручную обновлять драйверы GPU и чипсета.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>Параметры Windows Update не выбраны</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>Запретить автоперезагрузку при активном входе</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>Не даёт Windows Update автоматически перезагружать ПК во время активного сеанса.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>Отключить «Получать последние обновления сразу после выхода»</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>Отказывается от раннего получения предварительных функций и настроек при проверке обновлений.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>Исключить обновления драйверов из Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>Исключает пакеты драйверов оборудования из Windows Update.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>Драйверы оборудования потребуется скачивать и обновлять вручную с сайта производителя.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>Отложить обновления качества (4 дня) и функций (365 дней)</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>Применяет отсрочку через Group Policy, чтобы патчам хватило времени на проверку.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>Задерживает ежемесячные исправления на 4 дня, а крупные обновления Windows на 1 год.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>Запретить автошифрование BitLocker</value>
@@ -3102,7 +3060,7 @@
     <value>Отключает анимацию панели задач, прозрачность окон, Aero Peek и тени значков.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Веб-результаты и онлайн-подсказки больше не будут отображаться в поиске меню Пуск.</value>
+    <value>Результаты поиска в Интернете и онлайн-предложения больше не будут отображаться в поиске меню Пуск. Если изменение не применилось, выйдите из учетной записи и войдите снова.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Обновления безопасности и качества остаются на паузе на весь выбранный вами в Параметрах Windows срок.</value>
@@ -3133,5 +3091,23 @@
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>Требуется Windows 11 22H2 или новее</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>Для этого элемента требуется Windows 11 22H2 (сборка 22621) или новее.</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>Требуется Windows 10 2004 или новее</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>Для этого элемента требуется Windows 10 версии 2004 (сборка 19041) или новее.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>Отключить подсказки поиска в File Explorer</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>Запрещает File Explorer сохранять и показывать недавние поисковые запросы в строке поиска.</value>
   </data>
 </root>

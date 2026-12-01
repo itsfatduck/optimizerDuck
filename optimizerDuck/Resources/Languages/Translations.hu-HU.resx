@@ -2826,7 +2826,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Megakadályozza a fizikai Ethernet és Wi-Fi adapterek energiatakarékos lekapcsolását az üresjárati szakadások és késések elkerülésére.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>Növeli az Ethernet és Wi-Fi adapterek üresjárati áramfelvételét, csökkentve a laptop akkuidejét.</value>
+    <value>Növeli az Ethernet és Wi-Fi adapterek üresjárati áramfelvételét, csökkentve a laptop akkuidejét, és a Wake-on-LAN funkciót is letilthatja.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>Nem található beállítható fizikai hálózati adapter</value>
@@ -2878,48 +2878,6 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>Elvesztés vagy lopás esetén nem tudod távolról megkeresni vagy lezárni ezt a gépet a Microsoft-fiókodban.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>Windows Update házirend beállítása</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>Alkalmazza a választott Windows Update csoportházirendeket az automatikus újraindítás, az előzetes csomagok, a halasztás és a Driver frissítések szabályozására.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>Halasztás vagy illesztőtiltás esetén kézzel kell frissíteni a GPU- és lapkakészlet-Driver-eket.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>Nincs kiválasztott Windows Update opció</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>Automatikus újraindítás tiltása bejelentkezéskor</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>Megakadályozza az automatikus újraindítást a Windows Update után, amíg be vagy jelentkezve.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>„Legfrissebb frissítések azonnali beszerzése” kikapcsolása</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>Letiltja a korai előzetes funkciók és konfigurációk automatikus felajánlását frissítéskereséskor.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>Illesztőprogram-frissítések kizárása a Windows Update-ből</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>Kizárja a hardveres illesztőprogram-csomagokat a Windows Update-ből.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>A hardverillesztőket közvetlenül a gyártótól kell telepítenie.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>Minőségi (4 nap) és funkciófrissítések (365 nap) halasztása</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>Group Policy késleltetést alkalmaz a kiforrottabb frissítések érdekében.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>A havi javításokat 4 nappal, az éves nagy frissítéseket 1 évvel késlelteti.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>Automatikus BitLocker titkosítás tiltása</value>
@@ -3159,7 +3117,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Eltávolítja a tálcaanimációkat, az ablakok átlátszóságát, az Aero Peeket és az ikonárnyékokat.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>A webes találatok és online javaslatok többé nem jelennek meg a Start menü keresőjében.</value>
+    <value>A webes találatok és az online javaslatok többé nem jelennek meg a Start menü keresésében. Ha a módosítás nem lép életbe, jelentkezzen ki, majd be újra.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>A biztonsági és minőségi frissítések addig szünetelnek, ameddig elhalasztod őket a Windows Gépházban.</value>
@@ -3190,5 +3148,23 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>Windows 11 22H2 vagy újabb szükséges</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>Ez az elem Windows 11 22H2-t (22621-es build) vagy újabbat igényel.</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>Windows 10 2004 vagy újabb szükséges</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>Ez az elem Windows 10 2004-es verziót (19041-es build) vagy újabbat igényel.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>File Explorer keresési javaslatok letiltása</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>Megakadályozza, hogy a File Explorer mentse és megjelenítse a legutóbbi kereséseket a keresőmezőben.</value>
   </data>
 </root>

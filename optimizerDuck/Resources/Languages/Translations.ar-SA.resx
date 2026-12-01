@@ -2811,7 +2811,7 @@
     <value>يمنع Windows من إيقاف تشغيل محولات Ethernet و Wi-Fi الفعلية لتوفير الطاقة، مما يمنع انقطاع الاتصال وتأخر الاستيقاظ.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>يزيد استهلاك الطاقة أثناء الخمول لمحولات Ethernet وWi-Fi ويقلل عمر بطارية اللابتوب.</value>
+    <value>يزيد استهلاك الطاقة أثناء الخمول لمحولات Ethernet وWi-Fi ويقلل عمر بطارية اللابتوب، وقد يعطل أيضا ميزة Wake-on-LAN.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>لم يتم العثور على محولات شبكة فعلية قابلة للضبط</value>
@@ -2863,48 +2863,6 @@
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>لن تتمكن من تحديد موقع هذا الحاسوب أو قفله عن بُعد من حساب Microsoft إذا فُقد أو سُرق.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>تهيئة سياسة Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>يطبق سياسات نهج المجموعة المحددة لـ Windows Update للتحكم في إعادة التشغيل القسرية والمعاينات وتأجيل التحديثات وتحديثات Driver.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>تأجيل التحديثات أو حجب التعريفات يتطلب تحديث تعريفات GPU Driver واللوحة يدوياً.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>لم يتم اختيار أي خيارات لـ Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>منع إعادة التشغيل التلقائي أثناء تسجيل الدخول</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>يمنع Windows Update من إعادة التشغيل تلقائياً أثناء تسجيل دخولك.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>إلغاء 'الحصول على أحدث التحديثات بمجرد توفرها'</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>يلغي الاشتراك في طرح الميزات والتكوينات التجريبية المبكرة عند البحث عن التحديثات.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>استبعاد تحديثات التعريفات من Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>يستبعد حزم تعريفات الأجهزة من Windows Update.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>يتعين عليك تثبيت تحديثات Driver مباشرة من موقع الشركة المصنعة.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>تأجيل تحديثات الجودة (4 أيام) والميزات (365 يوماً)</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>يطبق فترات تأجيل عبر Group Policy لإعطاء التحديثات وقتاً للاستقرار.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>يؤخر تصحيحات الجودة الشهرية 4 أيام والترقيات السنوية الكبرى سنة كاملة.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>منع تشفير BitLocker التلقائي</value>
@@ -3144,7 +3102,7 @@
     <value>يزيل حركات شريط المهام وشفافية النوافذ وAero Peek وظلال الأيقونات.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>لن تظهر نتائج الويب والاقتراحات عبر الإنترنت في بحث قائمة Start.</value>
+    <value>لن تظهر نتائج الويب والاقتراحات عبر الإنترنت في بحث قائمة ابدأ بعد الآن. سجّل الخروج ثم الدخول مجددًا إذا لم يسري التغيير.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>تظل تحديثات الأمان والجودة متوقفة طوال المدة التي تختار تأجيلها في Windows Settings.</value>
@@ -3175,6 +3133,24 @@
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>يتطلب Windows 11 22H2 أو أحدث</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>يتطلب هذا العنصر Windows 11 22H2 (البناء 22621) أو أحدث.</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>يتطلب Windows 10 2004 أو أحدث</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>يتطلب هذا العنصر Windows 10 الإصدار 2004 (البناء 19041) أو أحدث.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>تعطيل اقتراحات البحث في File Explorer</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>يمنع File Explorer من حفظ وعرض عمليات البحث الأخيرة في مربع البحث.</value>
   </data>
 </root>
 

@@ -2760,7 +2760,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Boşta kopmaları ve uyanma gecikmesini önlemek için Windows'un fiziksel Ethernet ve Wi-Fi bağdaştırıcılarını kapatmasını engeller.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>Ethernet ve Wi-Fi bağdaştırıcılarında boşta güç tüketimini artırarak dizüstü pil süresini azaltır.</value>
+    <value>Ethernet ve Wi-Fi bağdaştırıcılarında boşta güç tüketimini artırarak dizüstü pil süresini azaltır ve Wake-on-LAN özelliğini de devre dışı bırakabilir.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>Yapılandırılabilir fiziksel ağ bağdaştırıcısı bulunamadı</value>
@@ -2812,48 +2812,6 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>Kaybolma veya çalınma durumunda Microsoft hesabınızdan bu bilgisayarı uzaktan bulamaz veya kilitleyemezsiniz.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>Windows Update İlkesini Yapılandır</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>Zorunlu yeniden başlatmaları, erken sürüm dağıtımlarını, güncelleme ertelemelerini ve Driver güncellemelerini yönetmek için seçili Windows Update Grup İlkelerini uygular.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>Yamaları ertelemek veya Driver'ları engellemek GPU/yonga seti sürücülerini elle güncellemeyi gerektirir.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>Hiçbir Windows Update seçeneği seçilmedi</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>Oturum açıkken otomatik yeniden başlatmayı önle</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>Oturumunuz açıkken Windows Update'in otomatik yeniden başlatmasını engeller.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>'En son güncellemeleri hazır olur olmaz al' seçeneğini kapat</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>Güncellemeleri denetlerken erken önizleme özellik ve yapılandırma dağıtımlarını devre dışı bırakır.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>Sürücü güncellemelerini Windows Update dışında tut</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>Donanım sürücü paketlerini Windows Update dışında bırakır.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>Donanım sürücülerini doğrudan üreticiden indirip kurmanız gerekir.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>Kalite (4 gün) ve özellik güncellemelerini (365 gün) ertele</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>Yamaların olgunlaşması için Group Policy erteleme süreleri uygular.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>Aylık kalite yamalarını 4 gün, büyük yıllık yükseltmeleri 1 yıl geciktirir.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>Otomatik BitLocker Şifrelemesini Önle</value>
@@ -3093,7 +3051,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Görev çubuğu animasyonlarını, pencere saydamlığını, Aero Peek özelliğini ve simge gölgelerini kaldırır.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Başlat menüsü aramasında artık web sonuçları ve çevrimiçi öneriler görünmez.</value>
+    <value>Web sonuçları ve çevrimiçi öneriler artık Başlat menüsü aramasında görünmez. Değişiklik uygulanmazsa oturumu kapatıp yeniden açın.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Güvenlik ve kalite güncellemeleri, Windows Ayarları'nda ertelediğiniz süre boyunca duraklatılmış kalır.</value>
@@ -3124,5 +3082,23 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>Windows 11 22H2 veya daha yenisi gerekli</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>Bu öğe, Windows 11 22H2 (build 22621) veya daha yenisini gerektirir.</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>Windows 10 2004 veya daha yenisi gerekli</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>Bu öğe, Windows 10 sürüm 2004 (build 19041) veya daha yenisini gerektirir.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>File Explorer Arama Önerilerini Devre Dışı Bırak</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>File Explorer'ın arama kutusunda son aramaları kaydetmesini ve göstermesini durdurur.</value>
   </data>
 </root>

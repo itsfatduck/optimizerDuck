@@ -77,12 +77,15 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
         Id = "31A6274C-AD37-4FFA-A32E-727FB71AD085",
         Risk = OptimizationRisk.Safe,
         Tags = OptimizationTags.Privacy | OptimizationTags.Visual | OptimizationTags.Windows11Only,
-        Condition = typeof(Windows11Condition)
+        Condition = typeof(Windows11_22H2OrGreaterCondition)
     )]
     public sealed class DisableStartRecommended : DeclarativeOptimization
     {
         protected override RegistryItem[] RegistryItems { get; } =
-        [new(@"HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecommendedSection", 1)];
+        [
+            new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecommendedSection", 1),
+            new(@"HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecommendedSection", 1),
+        ];
 
         public override OptimizationMetadata Metadata { get; } =
             new()
@@ -139,6 +142,11 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
         protected override RegistryItem[] RegistryItems { get; } =
         [
             new(
+                @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects",
+                "VisualFXSetting",
+                3
+            ),
+            new(
                 @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
                 "TaskbarAnimations",
                 0
@@ -182,10 +190,25 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
     public sealed class DisableStartMenuWebSearch : DeclarativeOptimization
     {
         protected override RegistryItem[] RegistryItems { get; } =
-            BuildRegistryItems(Shared.IsWindows11OrGreater);
+            BuildRegistryItems(Shared.IsWindows11OrGreater, Shared.IsWindows11_26H2OrGreater);
 
-        internal static RegistryItem[] BuildRegistryItems(bool isWindows11OrGreater)
+        internal static RegistryItem[] BuildRegistryItems(
+            bool isWindows11OrGreater,
+            bool isWindows11_26H2OrGreater
+        )
         {
+            if (isWindows11_26H2OrGreater)
+            {
+                return
+                [
+                    new(
+                        @"HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings",
+                        "IsGlobalWebSearchProviderToggleEnabled",
+                        0
+                    ),
+                ];
+            }
+
             List<RegistryItem> items = [];
 
             if (!isWindows11OrGreater)
@@ -202,14 +225,9 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
             items.AddRange(
                 [
                     new(
-                        @"HKCU\Software\Policies\Microsoft\Windows\Explorer",
-                        "DisableSearchBoxSuggestions",
-                        1
-                    ),
-                    new(
-                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer",
-                        "DisableSearchBoxSuggestions",
-                        1
+                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search",
+                        "ConnectedSearchUseWeb",
+                        0
                     ),
                     new(
                         @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search",
@@ -231,6 +249,38 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
                     Improves(ImpactArea.Privacy),
                     Costs(ImpactArea.Features),
                 ],
+                Sources =
+                [
+                    Source(
+                        "DoNotUseWebResults Search Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search#donotusewebresults"
+                    ),
+                ],
+                RequiresRestart = RestartRequirement.Explorer,
+                SetsGroupPolicy = true,
+            };
+    }
+
+    [Optimization(
+        Id = "E4B82C1D-7F39-4E6A-9B5C-1D4A8F2E6C09",
+        Risk = OptimizationRisk.Safe,
+        Tags = OptimizationTags.Privacy | OptimizationTags.Visual
+    )]
+    public sealed class DisableExplorerSearchHistory : DeclarativeOptimization
+    {
+        protected override RegistryItem[] RegistryItems { get; } =
+        [
+            new(
+                @"HKCU\Software\Policies\Microsoft\Windows\Explorer",
+                "DisableSearchBoxSuggestions",
+                1
+            ),
+        ];
+
+        public override OptimizationMetadata Metadata { get; } =
+            new()
+            {
+                Impacts = [Improves(ImpactArea.Privacy), Improves(ImpactArea.Clutter)],
                 Sources =
                 [
                     Source(

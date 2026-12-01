@@ -2761,7 +2761,7 @@
     <value>物理 Ethernet および Wi-Fi アダプターの省電力電源オフを防ぎ、待機中の回線切断や復帰遅延を抑えます。</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>有線 LAN や Wi-Fi のアイドル時消費電力が増え、ノート PC のバッテリー持ちがわずかに短くなります。</value>
+    <value>有線 Ethernet や Wi-Fi のアイドル時消費電力が増え、ノート PC のバッテリー持ちが短くなり、Wake-on-LAN も無効になる場合があります。</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>設定可能な物理ネットワークアダプターが見つかりませんでした</value>
@@ -2813,48 +2813,6 @@
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>紛失・盗難時に Microsoft アカウントからこの PC を遠隔特定またはロックできなくなります。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>Windows Updateポリシーを設定</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>選択した Windows Update グループ ポリシーを適用し、強制再起動、先行配信、更新延期、Driver 更新を制御します。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>更新延期やDriver除外を有効にすると、GPUやチップセットDriverを手動更新する必要があります。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>Windows Updateのオプションが選択されていません</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>サインイン中の自動再起動を防止</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>サインイン中の自動再起動を停止します。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>「利用可能になったらすぐに最新の更新プログラムを入手する」をオフ</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>更新確認時の先行プレビュー機能および設定の自動展開を拒否します。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>Windows Updateからドライバー更新を除外</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>Windows Update からハードウェアドライバーパッケージを除外します。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>ハードウェアDriverをメーカー公式サイトから手動で更新する必要があります。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>品質更新(4日)と機能更新(365日)を延期</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>Group Policyによる猶予期間を設け、安定したパッチのみ適用します。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>月例品質パッチが4日、大型機能アップデートが1年遅れます。</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>BitLocker自動暗号化を防止</value>
@@ -3094,7 +3052,7 @@
     <value>タスクバーのアニメーション、ウィンドウの透明効果、Aero Peek、アイコンの影が無効になります。</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>スタートメニュー検索に Web の結果やオンライン候補が表示されなくなります。</value>
+    <value>Web の検索結果とオンライン候補は、スタート メニューの検索に表示されなくなります。変更が反映されない場合は、サインアウトしてから再度サインインしてください。</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Windows 設定で延長した期間中、セキュリティ更新や品質更新も一時停止されたままになります。</value>
@@ -3125,5 +3083,23 @@
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>Windows 11 22H2 以降が必要です</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>この項目には Windows 11 22H2 (ビルド 22621) 以降が必要です。</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>Windows 10 2004 以降が必要です</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>この項目には Windows 10 バージョン 2004 (ビルド 19041) 以降が必要です。</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>File Explorer の検索候補を無効にする</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>File Explorer の検索ボックスで最近の検索履歴の保存および表示を停止します。</value>
   </data>
 </root>

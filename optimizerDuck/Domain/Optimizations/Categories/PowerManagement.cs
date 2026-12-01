@@ -193,8 +193,8 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
     [Optimization(
         Id = "35EE4A79-9D2E-4D45-919E-2EE4922213E4",
         Risk = OptimizationRisk.Safe,
-        Tags = OptimizationTags.Power | OptimizationTags.Network | OptimizationTags.Windows11Only,
-        Condition = typeof(LaptopWindows11Condition)
+        Tags = OptimizationTags.Power | OptimizationTags.Network,
+        Condition = typeof(LaptopWindows10_2004OrGreaterCondition)
     )]
     public class DisableModernStandbyNetworking : DeclarativeOptimization
     {

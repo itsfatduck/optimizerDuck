@@ -80,51 +80,331 @@ public class CrossVersionRegistryTargetsTests
     }
 
     [Fact]
-    public void DisableStartMenuWebSearch_Windows10_IncludesBingSearchEnabledAndPolicies()
+    public void DisableStartMenuWebSearch_Windows10_IncludesBingSearchEnabledAndSearchPolicies()
     {
         var items = UserExperience.DisableStartMenuWebSearch.BuildRegistryItems(
-            isWindows11OrGreater: false
+            isWindows11OrGreater: false,
+            isWindows11_26H2OrGreater: false
         );
 
-        Assert.Equal(4, items.Length);
+        Assert.Equal(3, items.Length);
         Assert.Contains(items, item => item.Name == "BingSearchEnabled");
         Assert.Contains(
             items,
             item =>
-                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "DisableSearchBoxSuggestions"
+                item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "ConnectedSearchUseWeb"
+                && Equals(item.Value, 0)
         );
         Assert.Contains(
             items,
             item =>
-                item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "DisableSearchBoxSuggestions"
+                item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "DisableWebSearch"
+                && Equals(item.Value, 1)
         );
-        Assert.Contains(items, item => item.Name == "DisableWebSearch");
+        Assert.DoesNotContain(items, item => item.Name == "DisableSearchBoxSuggestions");
     }
 
     [Fact]
-    public void DisableStartMenuWebSearch_Windows11_OmitsBingSearchEnabled()
+    public void DisableStartMenuWebSearch_Windows11_OmitsBingSearchEnabledAndSearchBoxSuggestions()
     {
         var items = UserExperience.DisableStartMenuWebSearch.BuildRegistryItems(
+            isWindows11OrGreater: true,
+            isWindows11_26H2OrGreater: false
+        );
+
+        Assert.Equal(2, items.Length);
+        Assert.DoesNotContain(items, item => item.Name == "BingSearchEnabled");
+        Assert.DoesNotContain(items, item => item.Name == "DisableSearchBoxSuggestions");
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "ConnectedSearchUseWeb"
+                && Equals(item.Value, 0)
+        );
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "DisableWebSearch"
+                && Equals(item.Value, 1)
+        );
+    }
+
+    [Fact]
+    public void DisableExplorerSearchHistory_TargetsHkcuExplorerPolicyAndSetsGroupPolicy()
+    {
+        var optimization = new UserExperience.DisableExplorerSearchHistory();
+        var items = GetDeclaredRegistryItems(optimization);
+
+        var item = Assert.Single(items);
+        Assert.Equal(@"HKCU\Software\Policies\Microsoft\Windows\Explorer", item.Path);
+        Assert.Equal("DisableSearchBoxSuggestions", item.Name);
+        Assert.Equal(1, Assert.IsType<int>(item.Value));
+        Assert.True(optimization.SetsGroupPolicy);
+    }
+
+    [Fact]
+    public void DisableStartMenuWebSearch_Windows11_26H2_UsesSearchSettingsToggleOnly()
+    {
+        var items = UserExperience.DisableStartMenuWebSearch.BuildRegistryItems(
+            isWindows11OrGreater: true,
+            isWindows11_26H2OrGreater: true
+        );
+
+        var item = Assert.Single(items);
+        Assert.Equal(
+            @"HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings",
+            item.Path
+        );
+        Assert.Equal("IsGlobalWebSearchProviderToggleEnabled", item.Name);
+        Assert.Equal(0, Assert.IsType<int>(item.Value));
+    }
+
+    [Fact]
+    public void DisableTelemetry_Windows10_IncludesLegacyEdgeDataOptIn()
+    {
+        var items = SecurityAndPrivacy.DisableTelemetry.BuildRegistryItems(
+            isWindows11OrGreater: false
+        );
+
+        Assert.Contains(
+            items,
+            item => item.Name == "MicrosoftEdgeDataOptIn" && Equals(item.Value, 0)
+        );
+        Assert.Contains(items, item => item.Name == "AllowTelemetry");
+    }
+
+    [Fact]
+    public void DisableTelemetry_Windows11_OmitsLegacyEdgeDataOptIn()
+    {
+        var items = SecurityAndPrivacy.DisableTelemetry.BuildRegistryItems(
             isWindows11OrGreater: true
         );
 
-        Assert.Equal(3, items.Length);
-        Assert.DoesNotContain(items, item => item.Name == "BingSearchEnabled");
+        Assert.DoesNotContain(items, item => item.Name == "MicrosoftEdgeDataOptIn");
+        Assert.Contains(items, item => item.Name == "AllowTelemetry");
+        Assert.Contains(items, item => item.Name == "DisableInventory");
+    }
+
+    [Fact]
+    public void DisableLocationTracking_Pre1803_IncludesLegacyKeysAndExcludesWiFiSenseSchema()
+    {
+        var items = SecurityAndPrivacy.DisableLocationTracking.BuildRegistryItems(
+            isWindows10_1803OrGreater: false
+        );
+
+        Assert.Contains(items, item => item.Name == "SensorPermissionState");
+        Assert.Contains(
+            items,
+            item => item.Path.EndsWith(@"\Geolocation", StringComparison.OrdinalIgnoreCase)
+        );
+        Assert.Contains(
+            items,
+            item => item.Path.EndsWith(@"\lfsvc\Service\Configuration", StringComparison.OrdinalIgnoreCase)
+        );
+        Assert.DoesNotContain(
+            items,
+            item => item.Path.Contains(@"PolicyManager\default\WiFi", StringComparison.OrdinalIgnoreCase)
+        );
+    }
+
+    [Fact]
+    public void DisableLocationTracking_1803AndLater_UsesConsentStoreAndOmitsLegacyKeys()
+    {
+        var items = SecurityAndPrivacy.DisableLocationTracking.BuildRegistryItems(
+            isWindows10_1803OrGreater: true
+        );
+
+        Assert.Equal(4, items.Length);
+        Assert.Contains(items, item => item.Name == "DisableLocation");
         Assert.Contains(
             items,
             item =>
                 item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "DisableSearchBoxSuggestions"
+                && item.Path.EndsWith(@"\ConsentStore\location", StringComparison.OrdinalIgnoreCase)
+                && Equals(item.Value, "Deny")
+        );
+        Assert.DoesNotContain(items, item => item.Name == "SensorPermissionState");
+        Assert.DoesNotContain(
+            items,
+            item => item.Path.Contains(@"PolicyManager\default\WiFi", StringComparison.OrdinalIgnoreCase)
+        );
+    }
+
+    [Fact]
+    public void DisableAdvertisingAndSuggestions_UsesUserHiveForUserScopedPolicies()
+    {
+        var items = GetDeclaredRegistryItems(
+            new SecurityAndPrivacy.DisableAdvertisingAndSuggestions()
+        );
+
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "Enabled"
+        );
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "DisableTailoredExperiencesWithDiagnosticData"
+        );
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "DisableThirdPartySuggestions"
+        );
+    }
+
+    [Fact]
+    public void DisableRecall_TargetsOfficialKeysAndOmitsTurnOffSavingSnapshots()
+    {
+        var items = GetDeclaredRegistryItems(new AI.DisableRecall());
+
+        Assert.Equal(3, items.Length);
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "DisableAIDataAnalysis"
+        );
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "DisableAIDataAnalysis"
         );
         Assert.Contains(
             items,
             item =>
                 item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "DisableSearchBoxSuggestions"
+                && item.Name == "AllowRecallEnablement"
         );
-        Assert.Contains(items, item => item.Name == "DisableWebSearch");
+        Assert.DoesNotContain(items, item => item.Name == "TurnOffSavingSnapshots");
+    }
+
+    [Fact]
+    public void DisableCopilot_KeepsUserPolicyAndShellBlockWithoutHklmUserPolicy()
+    {
+        var items = GetDeclaredRegistryItems(new AI.DisableCopilot());
+
+        Assert.Equal(3, items.Length);
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "TurnOffWindowsCopilot"
+        );
+        Assert.DoesNotContain(
+            items,
+            item =>
+                item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "TurnOffWindowsCopilot"
+        );
+        Assert.Contains(items, item => item.Name == "ShowCopilotButton");
+        Assert.Contains(items, item => item.Name == "{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}");
+    }
+
+    [Fact]
+    public void DisableEdgeAI_KeepsLegacyCdpPolicyAndAddsModernPolicies()
+    {
+        var items = GetDeclaredRegistryItems(new AI.DisableEdgeAI());
+
+        Assert.Contains(items, item => item.Name == "CopilotCDPPageContext" && Equals(item.Value, 0));
+        Assert.Contains(
+            items,
+            item => item.Name == "EdgeEntraCopilotPageContext" && Equals(item.Value, 0)
+        );
+        Assert.Contains(items, item => item.Name == "AIGenThemesEnabled" && Equals(item.Value, 0));
+    }
+
+    [Fact]
+    public void DisableActivityHistory_KeepsOfficialPoliciesAndOmitsUndocumentedConsentKey()
+    {
+        var items = GetDeclaredRegistryItems(new SecurityAndPrivacy.DisableActivityHistory());
+
+        Assert.Equal(2, items.Length);
+        Assert.Contains(items, item => item.Name == "PublishUserActivities");
+        Assert.Contains(items, item => item.Name == "UploadUserActivities");
+        Assert.DoesNotContain(items, item => item.Name == "PublishUserActivitiesOnUserConsent");
+    }
+
+    [Fact]
+    public void DisableSearchWebView2_WritesBothEnabledStateAndEnabledStateOptions()
+    {
+        var items = GetDeclaredRegistryItems(new Performance.DisableSearchWebView2());
+
+        Assert.Equal(2, items.Length);
+        Assert.Contains(items, item => item.Name == "EnabledState" && Equals(item.Value, 1));
+        Assert.Contains(items, item => item.Name == "EnabledStateOptions" && Equals(item.Value, 0));
+    }
+
+    [Fact]
+    public void DisableContentDeliveryManager_IncludesModernSubscriptionsAndOmitsCustomizeOwnedKey()
+    {
+        var items = GetDeclaredRegistryItems(
+            new SecurityAndPrivacy.DisableContentDeliveryManager()
+        );
+
+        Assert.Contains(items, item => item.Name == "SoftLandingEnabled" && Equals(item.Value, 0));
+        Assert.Contains(
+            items,
+            item => item.Name == "SubscribedContent-310093Enabled" && Equals(item.Value, 0)
+        );
+        Assert.Contains(
+            items,
+            item => item.Name == "SubscribedContent-338393Enabled" && Equals(item.Value, 0)
+        );
+        Assert.Contains(
+            items,
+            item => item.Name == "SubscribedContent-353694Enabled" && Equals(item.Value, 0)
+        );
+        Assert.Contains(
+            items,
+            item => item.Name == "SubscribedContent-353696Enabled" && Equals(item.Value, 0)
+        );
+        Assert.DoesNotContain(items, item => item.Name == "SystemPaneSuggestionsEnabled");
+    }
+
+    [Fact]
+    public void DisableVisualEffects_IncludesCustomVisualFxSetting()
+    {
+        var items = GetDeclaredRegistryItems(new UserExperience.DisableVisualEffects());
+
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.EndsWith(@"\VisualEffects", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "VisualFXSetting"
+                && Equals(item.Value, 3)
+        );
+    }
+
+    [Fact]
+    public void DisableStartRecommended_TargetsBothHklmAndHkcu()
+    {
+        var items = GetDeclaredRegistryItems(new UserExperience.DisableStartRecommended());
+
+        Assert.Equal(2, items.Length);
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "HideRecommendedSection"
+                && Equals(item.Value, 1)
+        );
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+                && item.Name == "HideRecommendedSection"
+                && Equals(item.Value, 1)
+        );
     }
 
     [Fact]

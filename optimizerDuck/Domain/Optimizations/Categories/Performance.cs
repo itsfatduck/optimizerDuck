@@ -381,6 +381,11 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
                 "EnabledState",
                 1
             ),
+            new(
+                @"HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1694661260",
+                "EnabledStateOptions",
+                0
+            ),
         ];
 
         public override OptimizationMetadata Metadata { get; } =
@@ -410,9 +415,7 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
     [Optimization(
         Id = "9F0ACB64-FBC3-41C9-8A31-8B500DFB6395",
         Risk = OptimizationRisk.Risky,
-        Tags = OptimizationTags.Performance
-            | OptimizationTags.Security
-            | OptimizationTags.Windows11Only,
+        Tags = OptimizationTags.Performance | OptimizationTags.Security,
         Condition = typeof(MemoryIntegritySupportedCondition)
     )]
     public class DisableMemoryIntegrityHvci : DeclarativeOptimization

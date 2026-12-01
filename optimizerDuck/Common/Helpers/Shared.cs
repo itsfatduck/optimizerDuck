@@ -278,6 +278,12 @@ public static class Shared
     public static string HistoryDirectory => Path.Combine(RootDirectory, "History");
 
     /// <summary>
+    ///     Gets a value that indicates whether the OS is Windows 10 version 1803 (build 17134) or later.
+    /// </summary>
+    public static bool IsWindows10_1803OrGreater =>
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17134);
+
+    /// <summary>
     ///     Gets a value that indicates whether the OS is Windows 10 version 2004 (build 19041) or later.
     /// </summary>
     public static bool IsWindows10_2004OrGreater =>
@@ -286,4 +292,8 @@ public static class Shared
     /// <summary>Gets a value that indicates whether the OS is Windows 11 or later.</summary>
     public static bool IsWindows11OrGreater =>
         OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
+
+    /// <summary>Gets a value that indicates whether the OS is Windows 11 26H2 or later.</summary>
+    public static bool IsWindows11_26H2OrGreater =>
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26300);
 }

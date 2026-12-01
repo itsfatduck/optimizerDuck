@@ -908,10 +908,6 @@ public class OptimizationMetadataAndStateTests : IDisposable
             {
                 OwnerType = typeof(BloatwareAndServices),
             },
-            new SecurityAndPrivacy.ConfigureWindowsUpdate
-            {
-                OwnerType = typeof(SecurityAndPrivacy),
-            },
             new PowerManagement.DisableHibernateAndFastStartup
             {
                 OwnerType = typeof(PowerManagement),

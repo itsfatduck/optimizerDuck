@@ -24,9 +24,7 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
         [
             new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", 1),
             new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "AllowRecallEnablement", 0),
-            new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "TurnOffSavingSnapshots", 1),
             new(@"HKCU\Software\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", 1),
-            new(@"HKCU\Software\Policies\Microsoft\Windows\WindowsAI", "TurnOffSavingSnapshots", 1),
         ];
 
         public override OptimizationMetadata Metadata { get; } =
@@ -90,11 +88,6 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
     {
         protected override RegistryItem[] RegistryItems { get; } =
         [
-            new(
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot",
-                "TurnOffWindowsCopilot",
-                1
-            ),
             new(
                 @"HKCU\Software\Policies\Microsoft\Windows\WindowsCopilot",
                 "TurnOffWindowsCopilot",
@@ -176,6 +169,7 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
             new(EdgePolicyPath, "ComposeInlineEnabled", 0),
             new(EdgePolicyPath, "GenAILocalFoundationalModelSettings", 1),
             new(EdgePolicyPath, "NewTabPageBingChatEnabled", 0),
+            new(EdgePolicyPath, "AIGenThemesEnabled", 0),
         ];
 
         public override OptimizationMetadata Metadata { get; } =
@@ -205,7 +199,7 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
         Id = "4D9A2F1C-8B3E-4E7A-9C1D-6F2A8B4E5C01",
         Risk = OptimizationRisk.Safe,
         Tags = OptimizationTags.Privacy | OptimizationTags.System | OptimizationTags.Windows11Only,
-        Condition = typeof(Windows11Condition)
+        Condition = typeof(Windows11_22H2OrGreaterCondition)
     )]
     public class DisablePaintAI : DeclarativeOptimization
     {
@@ -244,7 +238,7 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
         Id = "7E3B9A4D-2C6F-4A1E-8D5B-3A9C7E1F4B02",
         Risk = OptimizationRisk.Safe,
         Tags = OptimizationTags.Privacy | OptimizationTags.System | OptimizationTags.Windows11Only,
-        Condition = typeof(Windows11Condition)
+        Condition = typeof(Windows11_22H2OrGreaterCondition)
     )]
     public class DisableNotepadAI : DeclarativeOptimization
     {

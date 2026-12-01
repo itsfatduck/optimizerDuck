@@ -4520,7 +4520,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
     <value>Evita que Windows apague adaptadores físicos Ethernet y Wi-Fi para ahorrar energía, previniendo cortes en reposo y latencia.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>Aumenta el consumo en reposo de los adaptadores Ethernet y Wi-Fi, reduciendo la autonomía en portátiles.</value>
+    <value>Aumenta el consumo en reposo de los adaptadores Ethernet y Wi-Fi, reduciendo la autonomía en portátiles, y también puede desactivar Wake-on-LAN.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>No se encontraron adaptadores de red físicos configurables</value>
@@ -4572,48 +4572,6 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>No podrás localizar ni bloquear este PC de forma remota desde tu cuenta de Microsoft en caso de pérdida o robo.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>Configurar política de Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>Aplica las directivas de grupo de Windows Update seleccionadas para controlar reinicios forzados, versiones preliminares, aplazamientos y Driver.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>Diferir actualizaciones o excluir drivers requiere actualizar manualmente tus Drivers de GPU o chipset.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>No se seleccionaron opciones de Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>Evitar reinicio automático con sesión iniciada</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>Impide que Windows Update reinicie automáticamente mientras tienes la sesión abierta.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>Desactivar 'Obtén las últimas actualizaciones en cuanto estén disponibles'</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>Desactiva la inscripción temprana en despliegues preliminares al buscar actualizaciones.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>Excluir controladores de Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>Excluye paquetes de controladores de hardware en Windows Update.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>Deberás descargar e instalar controladores directamente desde el fabricante.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>Diferir calidad (4 días) y características (365 días)</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>Aplica retrasos por Group Policy para esperar parches más probados.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>Retrasa los parches mensuales 4 días y las actualizaciones anuales 1 año.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>Evitar cifrado automático BitLocker</value>
@@ -4853,7 +4811,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
     <value>Elimina las animaciones de la barra de tareas, la transparencia de ventanas, Aero Peek y las sombras de iconos.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Los resultados web y sugerencias en línea dejarán de aparecer en la búsqueda del menú Inicio.</value>
+    <value>Los resultados web y las sugerencias en línea dejarán de aparecer en la búsqueda del menú Inicio. Cierra sesión y vuelve a iniciarla si el cambio no surte efecto.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Las actualizaciones de seguridad y calidad permanecen pausadas durante todo el tiempo que decidas aplazarlas en Windows.</value>
@@ -4884,5 +4842,23 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>Se requiere Windows 11 22H2 o superior</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>Este elemento requiere Windows 11 22H2 (compilación 22621) o posterior.</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>Se requiere Windows 10 2004 o superior</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>Este elemento requiere Windows 10 versión 2004 (compilación 19041) o posterior.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>Desactivar sugerencias de búsqueda de File Explorer</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>Evita que File Explorer guarde y muestre búsquedas recientes en su cuadro de búsqueda.</value>
   </data>
 </root>

@@ -2826,7 +2826,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Mencegah Windows mematikan adaptor Ethernet dan Wi-Fi fisik untuk hemat daya, menghindari putus koneksi idle dan jeda bangun.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>Meningkatkan penggunaan daya idle pada Ethernet dan Wi-Fi, sehingga mengurangi masa pakai baterai laptop.</value>
+    <value>Meningkatkan penggunaan daya idle pada Ethernet dan Wi-Fi, mengurangi masa pakai baterai laptop, dan juga dapat menonaktifkan Wake-on-LAN.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>Tidak ada adapter jaringan fisik yang dapat dikonfigurasi</value>
@@ -2878,48 +2878,6 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>Kamu tidak bisa melacak atau mengunci PC ini jarak jauh dari akun Microsoft jika hilang atau dicuri.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>Konfigurasi Kebijakan Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>Menerapkan Group Policy Windows Update pilihan Anda untuk mengatur restart paksa, pembaruan awal, penundaan pembaruan, dan pembaruan Driver.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>Menunda patch atau mengecualikan driver mengharuskan Anda memperbarui Driver GPU dan chipset secara manual.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>Tidak ada opsi Windows Update yang dipilih</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>Cegah restart otomatis saat sedang login</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>Mencegah Windows Update melakukan restart otomatis saat kamu masih masuk.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>Matikan 'Dapatkan pembaruan terbaru segera setelah tersedia'</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>Berhenti berlangganan peluncuran awal fitur dan konfigurasi pratinjau saat memeriksa pembaruan.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>Kecualikan pembaruan Driver dari Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>Mengecualikan paket driver perangkat keras dari Windows Update.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>Anda harus menginstal Driver perangkat keras langsung dari situs GPU atau OEM.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>Tunda pembaruan kualitas (4 hari) &amp; fitur (365 hari)</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>Menerapkan jeda Group Policy agar pembaruan cukup teruji sebelum dipasang.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>Menunda patch bulanan selama 4 hari dan pembaruan versi tahunan selama 1 tahun.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>Cegah Enkripsi Otomatis BitLocker</value>
@@ -3159,7 +3117,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Menghapus animasi taskbar, transparansi jendela, Aero Peek, dan bayangan ikon.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Hasil web dan saran online tidak lagi muncul di pencarian menu Start.</value>
+    <value>Hasil web dan saran online tidak akan muncul lagi di penelusuran menu Mulai. Keluar lalu masuk kembali jika perubahan belum berlaku.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Pembaruan keamanan dan kualitas tetap dijeda selama jangka waktu yang Anda pilih di Pengaturan Windows.</value>
@@ -3190,5 +3148,23 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>Windows 11 22H2 atau lebih baru diperlukan</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>Item ini memerlukan Windows 11 22H2 (build 22621) atau lebih baru.</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>Windows 10 2004 atau lebih baru diperlukan</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>Item ini memerlukan Windows 10 versi 2004 (build 19041) atau lebih baru.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>Nonaktifkan Saran Pencarian File Explorer</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>Mencegah File Explorer menyimpan dan menampilkan riwayat pencarian terbaru di kotak pencariannya.</value>
   </data>
 </root>

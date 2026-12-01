@@ -2826,7 +2826,7 @@
     <value>מונע מ-Windows לכבות מתאמי Ethernet ו-Wi-Fi פיזיים לחיסכון בחשמל, ומונע ניתוקים במנוחה והשהיות התעוררות.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>מעלה את צריכת החשמל במנוחה של מתאמי Ethernet ו-Wi-Fi ומקצר את חיי הסוללה בניידים.</value>
+    <value>מעלה את צריכת החשמל במנוחה של מתאמי Ethernet ו-Wi-Fi, מקצר את חיי הסוללה בניידים, ועלול גם להשבית את Wake-on-LAN.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>לא נמצאו מתאמי רשת פיזיים להגדרה</value>
@@ -2878,48 +2878,6 @@
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>לא תוכל לאתר או לנעול מחשב זה מרחוק מחשבון Microsoft במקרה של אובדן או גניבה.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>הגדר מדיניות Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>מחיל מדיניות קבוצתית נבחרת של Windows Update לשליטה באתחולים כפויים, עדכונים מוקדמים, דחיות ועדכוני Driver.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>דחיית עדכונים או החרגת Driver-ים מחייבת עדכון ידני של מנהלי התקן GPU וערכת שבבים.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>לא נבחרו אפשרויות Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>מנע אתחול אוטומטי בזמן חיבור</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>מונע מ-Windows Update לבצע הפעלה מחדש אוטומטית בזמן שאתה מחובר.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>בטל 'קבל את העדכונים האחרונים מיד עם זמינותם'</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>מבטל הצטרפות לקבלת תצורות ותכונות מקדימות מוקדמות בעת בדיקת עדכונים.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>אל תכלול עדכוני מנהלי התקנים ב-Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>מחריג חבילות דרייברים של חומרה מ-Windows Update.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>יהיה עליך להוריד ולהתקין Driver-ים ישירות מהיצרן.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>דחה עדכוני איכות (4 ימים) ותכונות (365 ימים)</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>קובע השהייה ב-Group Policy כדי שעדכונים יתייצבו לפני ההתקנה.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>דוחה תיקונים חודשיים ב-4 ימים ושדרוגי תכונות שנתיים בשנה אחת.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>מנע הצפנת BitLocker אוטומטית</value>
@@ -3159,7 +3117,7 @@
     <value>מסיר אנימציות בשורת המשימות, שקיפות חלונות, Aero Peek וצללי אייקונים.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>תוצאות אינטרנט והצעות מקוונות לא יופיעו עוד בחיפוש של תפריט Start.</value>
+    <value>תוצאות אינטרנט והצעות מקוונות לא יופיעו עוד בחיפוש בתפריט התחל. התנתק והתחבר מחדש אם השינוי לא נכנס לתוקף.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>עדכוני אבטחה ואיכות יישארו מושהים למשך כל התקופה שתבחר לדחות בהגדרות Windows.</value>
@@ -3190,5 +3148,23 @@
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>נדרש Windows 11 22H2 או חדש יותר</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>פריט זה דורש Windows 11 22H2 (build 22621) או חדש יותר.</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>נדרש Windows 10 2004 או חדש יותר</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>פריט זה דורש Windows 10 גרסה 2004 (build 19041) או חדש יותר.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>השבתת הצעות חיפוש ב-File Explorer</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>מונע מ-File Explorer לשמור ולהציג חיפושים אחרונים בתיבת החיפוש שלו.</value>
   </data>
 </root>

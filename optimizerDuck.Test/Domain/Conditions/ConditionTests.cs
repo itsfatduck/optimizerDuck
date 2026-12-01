@@ -1,3 +1,4 @@
+using System.IO;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Domain.Attributes;
 using optimizerDuck.Domain.Conditions;
@@ -182,6 +183,45 @@ public class ConditionTests
         Assert.Equal(ConditionState.Unsupported, result.State);
     }
 
+    [Theory]
+    [InlineData(22621)]
+    [InlineData(26100)]
+    public void Windows11_22H2OrGreaterCondition_SupportedBuilds_Available(int build)
+    {
+        var result = new Windows11_22H2OrGreaterCondition().Evaluate(Snapshot(build: build));
+        Assert.Equal(ConditionState.Available, result.State);
+    }
+
+    [Theory]
+    [InlineData(22000)]
+    [InlineData(19045)]
+    public void Windows11_22H2OrGreaterCondition_OlderBuilds_Unsupported(int build)
+    {
+        var result = new Windows11_22H2OrGreaterCondition().Evaluate(Snapshot(build: build));
+        Assert.Equal(ConditionState.Unsupported, result.State);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Windows\System32\CoreAISpeech")]
+    [InlineData(@"C:\Windows\SystemApps\MicrosoftWindows.Client.CoreAI_cw5n1h2txyewy")]
+    public void RecallInstalledCondition_HasRecallComponents_TrueWhenEitherDirectoryExists(
+        string presentPath
+    )
+    {
+        Assert.True(
+            RecallInstalledCondition.HasRecallComponents(
+                path => string.Equals(path, presentPath, StringComparison.OrdinalIgnoreCase),
+                @"C:\Windows"
+            )
+        );
+    }
+
+    [Fact]
+    public void RecallInstalledCondition_HasRecallComponents_FalseWhenNeitherExists()
+    {
+        Assert.False(RecallInstalledCondition.HasRecallComponents(_ => false, @"C:\Windows"));
+    }
+
     #endregion
 
     #region Hardware conditions
@@ -323,6 +363,43 @@ public class ConditionTests
         );
     }
 
+    [Theory]
+    [InlineData(19041)]
+    [InlineData(19045)]
+    [InlineData(22631)]
+    public void LaptopWindows10_2004OrGreaterCondition_SupportedLaptopBuilds_Available(int build)
+    {
+        Assert.Equal(
+            ConditionState.Available,
+            new LaptopWindows10_2004OrGreaterCondition()
+                .Evaluate(Snapshot(build: build, deviceKind: DeviceKind.Laptop))
+                .State
+        );
+    }
+
+    [Fact]
+    public void LaptopWindows10_2004OrGreaterCondition_OlderOrDesktopOrUnknown_Handled()
+    {
+        Assert.Equal(
+            ConditionState.Unsupported,
+            new LaptopWindows10_2004OrGreaterCondition()
+                .Evaluate(Snapshot(build: 18363, deviceKind: DeviceKind.Laptop))
+                .State
+        );
+        Assert.Equal(
+            ConditionState.Unsupported,
+            new LaptopWindows10_2004OrGreaterCondition()
+                .Evaluate(Snapshot(build: 22631, deviceKind: DeviceKind.Desktop))
+                .State
+        );
+        Assert.Equal(
+            ConditionState.Error,
+            new LaptopWindows10_2004OrGreaterCondition()
+                .Evaluate(Snapshot(build: 22631, deviceKind: DeviceKind.Unknown))
+                .State
+        );
+    }
+
     [Fact]
     public void MemoryIntegritySupportedCondition_UnavailableBlocks_EnabledOrDisabledAvailable()
     {
@@ -459,6 +536,10 @@ public class ConditionTests
         );
         Assert.Equal(
             ConditionState.Available,
+            Evaluate(typeof(Windows11_22H2OrGreaterCondition), SystemInfo.Unknown).State
+        );
+        Assert.Equal(
+            ConditionState.Available,
             Evaluate(typeof(Windows11_24H2OrGreaterCondition), SystemInfo.Unknown).State
         );
         Assert.Equal(
@@ -476,6 +557,10 @@ public class ConditionTests
         Assert.Equal(
             ConditionState.Available,
             Evaluate(typeof(LaptopCondition), SystemInfo.Unknown).State
+        );
+        Assert.Equal(
+            ConditionState.Available,
+            Evaluate(typeof(LaptopWindows10_2004OrGreaterCondition), SystemInfo.Unknown).State
         );
         Assert.Equal(
             ConditionState.Available,

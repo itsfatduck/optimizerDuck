@@ -2777,7 +2777,7 @@
     <value>阻止 Windows 为省电关闭物理以太网和 Wi-Fi 适配器，防止空闲断线与唤醒延迟。</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>会增加有线以太网和 Wi-Fi 在空闲时的功耗，缩短笔记本续航。</value>
+    <value>会增加 Ethernet 和 Wi-Fi 在空闲时的功耗，缩短笔记本续航，并可能同时禁用 Wake-on-LAN。</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>未检测到可配置的物理网卡</value>
@@ -2829,48 +2829,6 @@
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>若设备丢失或被盗，你将无法通过 Microsoft 账户仪表板远程定位或锁定这台电脑。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>配置 Windows Update 策略</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>应用你选择的 Windows 更新组策略，控制强制重启、抢先预览推送、更新延迟和 Driver 更新。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>推迟更新或屏蔽驱动更新后，需要自行前往官网更新显卡或主板 Driver。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>未选择任何 Windows Update 选项</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>登录时禁止自动重启</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>阻止 Windows Update 在你处于登录状态时自动重启计算机。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>关闭“在最新更新可用后立即获取”</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>检查更新时退出抢先接收预览功能与配置推送。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>排除 Windows Update 中的驱动更新</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>从 Windows Update 中排除硬件驱动程序包。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>硬件驱动需由您自行从显卡或 OEM 官网下载升级。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>延迟质量更新 (4 天) 与功能更新 (365 天)</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>通过 Group Policy 延后安装补丁，等待更新趋于稳定。</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>每月质量补丁延后 4 天，年度大版本升级延后 1 年。</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>阻止 BitLocker 自动加密</value>
@@ -3110,7 +3068,7 @@
     <value>移除任务栏动画、窗口透明效果、Aero Peek 以及图标阴影。</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>开始菜单搜索将不再显示网页结果和在线建议。</value>
+    <value>网页结果和联机建议将不再显示在开始菜单搜索中。如果更改未生效，请注销后重新登录。</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>在你在 Windows 设置中选择的延长期内，安全更新与质量更新将持续暂停。</value>
@@ -3141,5 +3099,23 @@
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>需要 Windows 11 22H2 或更高版本</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>此项需要 Windows 11 22H2（内部版本 22621）或更高版本。</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>需要 Windows 10 2004 或更高版本</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>此项需要 Windows 10 版本 2004（内部版本 19041）或更高版本。</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>禁用 File Explorer 搜索建议</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>阻止 File Explorer 在搜索框中保存并显示最近搜索记录。</value>
   </data>
 </root>

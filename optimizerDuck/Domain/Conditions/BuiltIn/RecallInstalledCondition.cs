@@ -12,16 +12,28 @@ namespace optimizerDuck.Domain.Conditions;
 /// </summary>
 public sealed class RecallInstalledCondition : ConditionBase
 {
-    // Recall's AI shell components (speech/AI runtime) live here on machines where the
-    // feature is installed; the directory is absent on systems without it.
-    private const string AiShellDirectory = @"C:\Windows\System32\CoreAISpeech";
+    internal static bool HasRecallComponents(
+        Func<string, bool> directoryExists,
+        string windowsDirectory
+    ) =>
+        directoryExists(Path.Combine(windowsDirectory, "System32", "CoreAISpeech"))
+        || directoryExists(
+            Path.Combine(
+                windowsDirectory,
+                "SystemApps",
+                "MicrosoftWindows.Client.CoreAI_cw5n1h2txyewy"
+            )
+        );
 
     public override ConditionResult Evaluate(SystemInfo snapshot)
     {
         var isSupported =
             TryGetOsBuild(snapshot, out var build)
             && build >= WindowsBuilds.Windows11_24H2
-            && Directory.Exists(AiShellDirectory);
+            && HasRecallComponents(
+                Directory.Exists,
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows)
+            );
 
         return isSupported
             ? ConditionResult.Available

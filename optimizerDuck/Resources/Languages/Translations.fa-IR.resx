@@ -2826,7 +2826,7 @@
     <value>مانع خاموش شدن خودکار کارت‌های شبکه فیزیکی Ethernet و Wi-Fi توسط Windows برای صرفه‌جویی برق می‌شود تا قطعی و تاخیر رفع گردد.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>مصرف برق بیکار کارت‌های Ethernet و Wi-Fi را افزایش می‌دهد و شارژدهی باتری لپ‌تاپ را کم می‌کند.</value>
+    <value>مصرف برق بیکار کارت‌های Ethernet و Wi-Fi را افزایش می‌دهد، شارژدهی باتری لپ‌تاپ را کم می‌کند و ممکن است Wake-on-LAN را نیز غیرفعال کند.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>هیچ آداپتور شبکه فیزیکی قابل تنظیمی یافت نشد</value>
@@ -2878,48 +2878,6 @@
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>در صورت گم شدن یا سرقت کامپیوتر، امکان ردیابی یا قفل کردن از راه دور از حساب مایکروسافت را نخواهید داشت.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>پیکربندی سیاست Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>سیاست‌های انتخابی Group Policy در Windows Update را برای کنترل ری‌استارت خودکار، پیش‌نمایش‌ها، تعویق آپدیت و آپدیت Driver اعمال می‌کند.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>تعویق یا حذف آپدیت درایور مستلزم به‌روزرسانی دستی Driver کارت گرافیک و چیپست است.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>هیچ گزینه‌ای برای Windows Update انتخاب نشد</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>جلوگیری از ری‌استارت خودکار هنگام ورود کاربر</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>مانع راه‌اندازی مجدد خودکار Windows Update هنگام لاگین بودن شما می‌شود.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>لغو «دریافت جدیدترین به‌روزرسانی‌ها به محض آماده شدن»</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>دریافت زودهنگام قابلیت‌ها و پیکربندی‌های آزمایشی هنگام بررسی آپدیت را لغو می‌کند.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>حذف به‌روزرسانی درایورها از Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>بسته‌های درایور سخت‌افزار را از Windows Update حذف می‌کند.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>باید Driverهای سخت‌افزار را مستقیم از سایت سازنده دریافت و نصب کنید.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>تعویق به‌روزرسانی کیفیت (۴ روز) و ویژگی (۳۶۵ روز)</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>تاخیر Group Policy را اعمال می‌کند تا بسته‌ها پیش از نصب پایدار شوند.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>بسته‌های ماهانه ۴ روز و ارتقای سالانه ویندوز ۱ سال به تعویق می‌افتد.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>جلوگیری از رمزنگاری خودکار BitLocker</value>
@@ -3159,7 +3117,7 @@
     <value>انیمیشن‌های نوار وظیفه، شفافیت پنجره‌ها، Aero Peek و سایه آیکون‌ها را حذف می‌کند.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>نتایج وب و پیشنهادهای آنلاین دیگر در جست‌وجوی منوی Start نمایش داده نمی‌شوند.</value>
+    <value>نتایج وب و پیشنهادهای آنلاین دیگر در جستجوی منوی شروع نمایش داده نمی‌شوند. اگر تغییر اعمال نشد، از حساب خارج و دوباره وارد شوید.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>آپدیت‌های امنیتی و کیفی تا زمانی که در تنظیمات Windows Update به تعویق بیندازید متوقف می‌مانند.</value>
@@ -3190,5 +3148,23 @@
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>نیازمند ویندوز 11 نسخه 22H2 یا جدیدتر</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>این مورد نیاز به ویندوز 11 نسخه 22H2 (بیلد 22621) یا جدیدتر دارد.</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>نیازمند ویندوز 10 نسخه 2004 یا جدیدتر</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>این مورد نیاز به ویندوز 10 نسخه 2004 (بیلد 19041) یا جدیدتر دارد.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>غیرفعال کردن پیشنهادهای جست‌وجوی File Explorer</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>از ذخیره و نمایش جست‌وجوهای اخیر در کادر جست‌وجوی File Explorer جلوگیری می‌کند.</value>
   </data>
 </root>

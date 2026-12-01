@@ -1,18 +1,10 @@
-using Microsoft.Extensions.Logging;
-using optimizerDuck.Common.Extensions;
 using optimizerDuck.Common.Helpers;
-using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Attributes;
 using optimizerDuck.Domain.Conditions;
-using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.UI;
-using optimizerDuck.Services.Configuration;
-using optimizerDuck.Services.System;
-using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.UI.Pages.Optimize.Categories;
-using Wpf.Ui.Controls;
 
 namespace optimizerDuck.Domain.Optimizations.Categories;
 
@@ -28,50 +20,64 @@ public class SecurityAndPrivacy()
     public class DisableTelemetry : DeclarativeOptimization
     {
         protected override RegistryItem[] RegistryItems { get; } =
-        [
-            new(
-                @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection",
-                "AllowTelemetry",
-                0
-            ),
-            new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 0),
-            new(
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
-                "DoNotShowFeedbackNotifications",
-                1
-            ),
-            new(
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
-                "AllowCommercialDataPipeline",
-                0
-            ),
-            new(
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
-                "AllowDeviceNameInTelemetry",
-                0
-            ),
-            new(
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
-                "MicrosoftEdgeDataOptIn",
-                0
-            ),
-            new(@"HKCU\SOFTWARE\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", 0),
-            new(@"HKCU\Software\Policies\Microsoft\Windows\EdgeUI", "DisableMFUTracking", 1),
-            new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat", "DisableInventory", 1),
-            new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat", "AITEnable", 0),
-            new(@"HKCU\SOFTWARE\Policies\Microsoft\Assistance\Client\1.0", "NoExplicitFeedback", 1),
-            new(@"HKLM\SOFTWARE\Policies\Microsoft\Assistance\Client\1.0", "NoActiveHelp", 1),
-            new(
-                @"HKCU\SOFTWARE\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy",
-                "HasAccepted",
-                0
-            ),
-            new(
-                @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-                "Start_TrackProgs",
-                0
-            ),
-        ];
+            BuildRegistryItems(Shared.IsWindows11OrGreater);
+
+        internal static RegistryItem[] BuildRegistryItems(bool isWindows11OrGreater)
+        {
+            List<RegistryItem> items =
+            [
+                new(
+                    @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection",
+                    "AllowTelemetry",
+                    0
+                ),
+                new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 0),
+                new(
+                    @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
+                    "DoNotShowFeedbackNotifications",
+                    1
+                ),
+                new(
+                    @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
+                    "AllowCommercialDataPipeline",
+                    0
+                ),
+                new(
+                    @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
+                    "AllowDeviceNameInTelemetry",
+                    0
+                ),
+                new(@"HKCU\SOFTWARE\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", 0),
+                new(@"HKCU\Software\Policies\Microsoft\Windows\EdgeUI", "DisableMFUTracking", 1),
+                new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat", "DisableInventory", 1),
+                new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat", "AITEnable", 0),
+                new(@"HKCU\SOFTWARE\Policies\Microsoft\Assistance\Client\1.0", "NoExplicitFeedback", 1),
+                new(@"HKLM\SOFTWARE\Policies\Microsoft\Assistance\Client\1.0", "NoActiveHelp", 1),
+                new(
+                    @"HKCU\SOFTWARE\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy",
+                    "HasAccepted",
+                    0
+                ),
+                new(
+                    @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
+                    "Start_TrackProgs",
+                    0
+                ),
+            ];
+
+            if (!isWindows11OrGreater)
+            {
+                items.Add(
+                    new(
+                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
+                        "MicrosoftEdgeDataOptIn",
+                        0
+                    )
+                );
+            }
+
+            return [.. items];
+        }
 
         protected override RegistryItem[] DeleteRegistryValues { get; } =
         [new(@"HKCU\SOFTWARE\Microsoft\Siuf\Rules", "PeriodInNanoSeconds")];
@@ -202,7 +208,7 @@ public class SecurityAndPrivacy()
     {
         protected override RegistryItem[] RegistryItems { get; } =
         [
-            new(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0),
+            new(@"HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0),
             new(
                 @"HKLM\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo",
                 "DisabledByGroupPolicy",
@@ -214,7 +220,7 @@ public class SecurityAndPrivacy()
                 0
             ),
             new(
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent",
+                @"HKCU\Software\Policies\Microsoft\Windows\CloudContent",
                 "DisableTailoredExperiencesWithDiagnosticData",
                 1
             ),
@@ -225,7 +231,7 @@ public class SecurityAndPrivacy()
             ),
             new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableSoftLanding", 1),
             new(
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent",
+                @"HKCU\Software\Policies\Microsoft\Windows\CloudContent",
                 "DisableThirdPartySuggestions",
                 1
             ),
@@ -390,11 +396,6 @@ public class SecurityAndPrivacy()
         protected override RegistryItem[] RegistryItems { get; } =
         [
             new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", 0),
-            new(
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\System",
-                "PublishUserActivitiesOnUserConsent",
-                0
-            ),
             new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\System", "UploadUserActivities", 0),
         ];
 
@@ -420,41 +421,51 @@ public class SecurityAndPrivacy()
     public class DisableLocationTracking : DeclarativeOptimization
     {
         protected override RegistryItem[] RegistryItems { get; } =
-        [
-            new(
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors",
-                "DisableLocation",
-                1
-            ),
-            new(@"HKLM\SYSTEM\Maps", "AutoUpdateEnabled", 0),
-            new(
-                @"HKCU\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Permissions\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}",
-                "SensorPermissionState",
-                0
-            ),
-            new(
-                @"HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location",
-                "Value",
-                "Deny"
-            ),
-            new(
-                @"HKLM\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location",
-                "Value",
-                "Deny"
-            ),
-            new(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Geolocation", "Status", 0),
-            new(@"HKLM\SYSTEM\CurrentControlSet\Services\lfsvc\Service\Configuration", "Status", 0),
-            new(
-                @"HKLM\Software\Microsoft\PolicyManager\default\WiFi\AllowWiFiHotSpotReporting",
-                "Value",
-                0
-            ),
-            new(
-                @"HKLM\Software\Microsoft\PolicyManager\default\WiFi\AllowAutoConnectToWiFiSenseHotspots",
-                "Value",
-                0
-            ),
-        ];
+            BuildRegistryItems(Shared.IsWindows10_1803OrGreater);
+
+        internal static RegistryItem[] BuildRegistryItems(bool isWindows10_1803OrGreater)
+        {
+            List<RegistryItem> items =
+            [
+                new(
+                    @"HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors",
+                    "DisableLocation",
+                    1
+                ),
+                new(@"HKLM\SYSTEM\Maps", "AutoUpdateEnabled", 0),
+                new(
+                    @"HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location",
+                    "Value",
+                    "Deny"
+                ),
+                new(
+                    @"HKLM\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location",
+                    "Value",
+                    "Deny"
+                ),
+            ];
+
+            if (!isWindows10_1803OrGreater)
+            {
+                items.AddRange(
+                    [
+                        new(
+                            @"HKCU\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Permissions\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}",
+                            "SensorPermissionState",
+                            0
+                        ),
+                        new(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Geolocation", "Status", 0),
+                        new(
+                            @"HKLM\SYSTEM\CurrentControlSet\Services\lfsvc\Service\Configuration",
+                            "Status",
+                            0
+                        ),
+                    ]
+                );
+            }
+
+            return [.. items];
+        }
 
         protected override ServiceItem[] Services { get; } =
         [ServiceItem.Disable("lfsvc"), ServiceItem.Manual("MapsBroker")];
@@ -660,9 +671,14 @@ public class SecurityAndPrivacy()
         protected override RegistryItem[] RegistryItems { get; } =
         [
             new(ContentDeliveryPath, "ContentDeliveryAllowed", 0),
+            new(ContentDeliveryPath, "SoftLandingEnabled", 0),
+            new(ContentDeliveryPath, "SubscribedContent-310093Enabled", 0),
             new(ContentDeliveryPath, "SubscribedContent-338387Enabled", 0),
             new(ContentDeliveryPath, "SubscribedContent-338388Enabled", 0),
             new(ContentDeliveryPath, "SubscribedContent-338389Enabled", 0),
+            new(ContentDeliveryPath, "SubscribedContent-338393Enabled", 0),
+            new(ContentDeliveryPath, "SubscribedContent-353694Enabled", 0),
+            new(ContentDeliveryPath, "SubscribedContent-353696Enabled", 0),
             new(ContentDeliveryPath, "SubscribedContent-353698Enabled", 0),
         ];
 
@@ -735,188 +751,9 @@ public class SecurityAndPrivacy()
     }
 
     [Optimization(
-        Id = "B8A9F7AE-A417-43E9-A4A7-DC4E839E3647",
-        Risk = OptimizationRisk.Moderate,
-        Tags = OptimizationTags.System | OptimizationTags.Security | OptimizationTags.Network
-    )]
-    public class ConfigureWindowsUpdate : BaseOptimization, IConfigurableOptimization
-    {
-        private sealed record UpdateOptionGroup(
-            string Key,
-            SymbolRegular Icon,
-            bool DefaultEnabled,
-            RegistryItem[] Items
-        );
-
-        private static readonly UpdateOptionGroup[] OptionGroups =
-        [
-            new(
-                "PreventAutoReboot",
-                SymbolRegular.ArrowClockwise24,
-                true,
-                [
-                    new(
-                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU",
-                        "NoAutoRebootWithLoggedOnUsers",
-                        1
-                    ),
-                ]
-            ),
-            new(
-                "DisableUpdateAsap",
-                SymbolRegular.Beaker24,
-                true,
-                [
-                    new(
-                        @"HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings",
-                        "IsContinuousInnovationOptedIn",
-                        0
-                    ),
-                ]
-            ),
-            new(
-                "DisableDriverUpdates",
-                SymbolRegular.Wrench24,
-                false,
-                [
-                    new(
-                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
-                        "ExcludeWUDriversInQualityUpdate",
-                        1
-                    ),
-                    new(
-                        @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching",
-                        "SearchOrderConfig",
-                        3
-                    ),
-                    new(
-                        @"HKLM\SOFTWARE\Microsoft\WindowsUpdate\UpdatePolicy\PolicyState",
-                        "ExcludeWUDrivers",
-                        1
-                    ),
-                    new(
-                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata",
-                        "PreventDeviceMetadataFromNetwork",
-                        1
-                    ),
-                ]
-            ),
-            new(
-                "DeferUpdates",
-                SymbolRegular.CalendarClock24,
-                false,
-                [
-                    new(
-                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
-                        "DeferFeatureUpdates",
-                        1
-                    ),
-                    new(
-                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
-                        "DeferFeatureUpdatesPeriodInDays",
-                        365
-                    ),
-                    new(
-                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
-                        "DeferQualityUpdates",
-                        1
-                    ),
-                    new(
-                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
-                        "DeferQualityUpdatesPeriodInDays",
-                        4
-                    ),
-                ]
-            ),
-        ];
-
-        public bool RequiresAtLeastOneSelection => true;
-
-        public override OptimizationMetadata Metadata { get; } =
-            new()
-            {
-                Impacts = [Improves(ImpactArea.Stability), Costs(ImpactArea.Security)],
-                Sources =
-                [
-                    Source(
-                        "ExcludeWUDriversInQualityUpdate Update Policy CSP - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-update#excludewudriversinqualityupdate"
-                    ),
-                    Source(
-                        "Manage Windows Update Policies - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/deployment/update/waas-manage-updates-wufb"
-                    ),
-                ],
-                SetsGroupPolicy = true,
-            };
-
-        public IReadOnlyList<OptimizationOption> GetOptions(
-            SystemInfo snapshot,
-            IReadOnlyDictionary<string, string>? previousSelections = null
-        ) =>
-            [
-                .. OptionGroups.Select(group =>
-                    ToggleOption(
-                        group.Key,
-                        previousSelections.GetBool(group.Key, group.DefaultEnabled),
-                        StateProbe.RegistryMatches(group.Items) == true,
-                        group.Icon
-                    )
-                ),
-            ];
-
-        public override Task<bool?> IsSystemAtTargetAsync(
-            SystemInfo snapshot,
-            IReadOnlyDictionary<string, string>? appliedOptions = null,
-            CancellationToken cancellationToken = default
-        )
-        {
-            if (appliedOptions is null)
-                return Task.FromResult<bool?>(null);
-
-            var selectedItems = OptionGroups
-                .Where(g => appliedOptions.GetBool(g.Key))
-                .SelectMany(g => g.Items)
-                .ToArray();
-
-            return Task.FromResult(
-                selectedItems.Length == 0 ? null : StateProbe.RegistryMatches(selectedItems)
-            );
-        }
-
-        public override Task<ApplyResult> ApplyAsync(
-            IProgress<ProcessingProgress> progress,
-            OptimizationContext context
-        )
-        {
-            var items = OptionGroups
-                .Where(g => context.Options.GetBool(g.Key, g.DefaultEnabled))
-                .SelectMany(g => g.Items)
-                .ToArray();
-
-            if (items.Length == 0)
-            {
-                context.Changes.AddSkip(
-                    ServiceStrings.RegistryName,
-                    Loc.Instance[$"{Prefix}.NoSelection"]
-                );
-                return Task.FromResult(context.Changes.ToApplyResult());
-            }
-
-            RegistryService.Write(context, items);
-            context.Logger.LogInformation(
-                "Configured Windows Update behavior with {Count} registry setting(s)",
-                items.Length
-            );
-            return Task.FromResult(context.Changes.ToApplyResult());
-        }
-    }
-
-    [Optimization(
         Id = "C03396D4-F790-4689-AB6D-CE83C8FE09D8",
         Risk = OptimizationRisk.Moderate,
-        Tags = OptimizationTags.Disk | OptimizationTags.Security | OptimizationTags.Windows11Only,
-        Condition = typeof(Windows11Condition)
+        Tags = OptimizationTags.Disk | OptimizationTags.Security
     )]
     public class DisableBitLockerAutoEncryption : DeclarativeOptimization
     {

@@ -2827,7 +2827,7 @@
     <value>Забороняє Windows вимикати фізичні адаптери Ethernet та Wi-Fi для економії живлення, запобігаючи обривам і лагам пробудження.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.TradeOff" xml:space="preserve">
-    <value>Підвищує споживання енергії адаптерами Ethernet і Wi-Fi у простої, скорочуючи автономність ноутбука.</value>
+    <value>Підвищує споживання енергії адаптерами Ethernet і Wi-Fi у простої, скорочуючи автономність ноутбука, а також може вимкнути Wake-on-LAN.</value>
   </data>
   <data name="Optimizer.Performance.DisableNicPowerSaving.NoAdapters" xml:space="preserve">
     <value>Настроюваних фізичних мережевих адаптерів не знайдено</value>
@@ -2879,48 +2879,6 @@
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>У разі втрати або крадіжки ви не зможете віддалено знайти чи заблокувати цей ПК через обліковий запис Microsoft.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name" xml:space="preserve">
-    <value>Налаштувати політику Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription" xml:space="preserve">
-    <value>Застосовує вибрані групові політики Windows Update для контролю перезавантажень, ранніх оновлень, відкладення та оновлення Driver.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff" xml:space="preserve">
-    <value>Відкладення або виключення Driver потребує ручного оновлення драйверів GPU та чипсета.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection" xml:space="preserve">
-    <value>Параметри Windows Update не вибрано</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label" xml:space="preserve">
-    <value>Запобігти автоперезавантаженню під час сеансу</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description" xml:space="preserve">
-    <value>Забороняє Windows Update автоматично перезавантажувати ПК, поки ви в системі.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label" xml:space="preserve">
-    <value>Вимкнути «Отримувати останні оновлення, щойно вони стають доступними»</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description" xml:space="preserve">
-    <value>Відмовляється від раннього розгортання попередніх функцій і конфігурацій під час пошуку оновлень.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label" xml:space="preserve">
-    <value>Виключити оновлення драйверів із Windows Update</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description" xml:space="preserve">
-    <value>Виключає пакети драйверів обладнання з Windows Update.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff" xml:space="preserve">
-    <value>Драйвери обладнання потрібно завантажувати вручну з сайту виробника.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label" xml:space="preserve">
-    <value>Відкласти оновлення якості (4 дні) та функцій (365 днів)</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description" xml:space="preserve">
-    <value>Застосовує затримку Group Policy для встановлення перевірених виправлень.</value>
-  </data>
-  <data name="Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff" xml:space="preserve">
-    <value>Відкладає щомісячні патчі на 4 дні, а великі річні оновлення на 1 рік.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableBitLockerAutoEncryption.Name" xml:space="preserve">
     <value>Заборонити автошифрування BitLocker</value>
@@ -3160,7 +3118,7 @@
     <value>Прибирає анімацію панелі завдань, прозорість вікон, Aero Peek і тіні значків.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Результати пошуку в інтернеті та онлайн-підказки більше не з'являтимуться в меню Пуск.</value>
+    <value>Результати пошуку в Інтернеті та онлайн-пропозиції більше не відображатимуться в пошуку меню Пуск. Якщо зміна не застосувалася, вийдіть з облікового запису та увійдіть знову.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Оновлення безпеки та якості залишаються на паузі на весь термін, вибраний у Параметрах Windows.</value>
@@ -3191,5 +3149,23 @@
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Message" xml:space="preserve">
     <value>{0}: {1}</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Title" xml:space="preserve">
+    <value>Потрібна Windows 11 22H2 або новіша</value>
+  </data>
+  <data name="Condition.Windows11_22H2.Description" xml:space="preserve">
+    <value>Цей елемент вимагає Windows 11 22H2 (збірка 22621) або новішу.</value>
+  </data>
+  <data name="Condition.Windows10_2004.Title" xml:space="preserve">
+    <value>Потрібна Windows 10 2004 або новіша</value>
+  </data>
+  <data name="Condition.Windows10_2004.Description" xml:space="preserve">
+    <value>Цей елемент вимагає Windows 10 версії 2004 (збірка 19041) або новішу.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
+    <value>Вимкнути підказки пошуку у File Explorer</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
+    <value>Забороняє File Explorer зберігати та показувати недавні пошукові запити в полі пошуку.</value>
   </data>
 </root>

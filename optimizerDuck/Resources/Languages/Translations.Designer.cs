@@ -817,6 +817,24 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This item requires Windows 10 version 2004 (build 19041) or later..
+        /// </summary>
+        internal static string Condition_Windows10_2004_Description {
+            get {
+                return ResourceManager.GetString("Condition.Windows10_2004.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows 10 2004 or newer required.
+        /// </summary>
+        internal static string Condition_Windows10_2004_Title {
+            get {
+                return ResourceManager.GetString("Condition.Windows10_2004.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This item requires Windows 10..
         /// </summary>
         internal static string Condition_Windows10_Description {
@@ -831,6 +849,24 @@ namespace optimizerDuck.Resources.Languages {
         internal static string Condition_Windows10_Title {
             get {
                 return ResourceManager.GetString("Condition.Windows10.Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This item requires Windows 11 22H2 (build 22621) or later..
+        /// </summary>
+        internal static string Condition_Windows11_22H2_Description {
+            get {
+                return ResourceManager.GetString("Condition.Windows11_22H2.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows 11 22H2 or newer required.
+        /// </summary>
+        internal static string Condition_Windows11_22H2_Title {
+            get {
+                return ResourceManager.GetString("Condition.Windows11_22H2.Title", resourceCulture);
             }
         }
         
@@ -5740,7 +5776,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Increases idle power draw on Ethernet and Wi-Fi, reducing laptop battery life..
+        ///   Looks up a localized string similar to Increases idle power draw on Ethernet and Wi-Fi, reducing laptop battery life, and may also disable Wake-on-LAN..
         /// </summary>
         internal static string Optimizer_Performance_DisableNicPowerSaving_TradeOff {
             get {
@@ -6060,132 +6096,6 @@ namespace optimizerDuck.Resources.Languages {
         internal static string Optimizer_SecurityAndPrivacy {
             get {
                 return ResourceManager.GetString("Optimizer.SecurityAndPrivacy", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Configure Windows Update Policy.
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_Name {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Name", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to No Windows Update options were selected.
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_NoSelection {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.NoSelection", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Applies Group Policy deferral windows to give patches time to mature before installation..
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_Option_DeferUpdates_Description {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Defer quality (4 days) and feature updates (365 days).
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_Option_DeferUpdates_Label {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.Label", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Delays monthly quality patches by 4 days and major annual Windows feature upgrades by 1 year..
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_Option_DeferUpdates_TradeOff {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DeferUpdates.TradeOff", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Excludes hardware driver packages from Windows Update..
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_Option_DisableDriverUpdates_Description {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Exclude driver updates from Windows Update.
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_Option_DisableDriverUpdates_Label {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.Label", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to You must install and update hardware drivers directly from GPU/OEM installers..
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_Option_DisableDriverUpdates_TradeOff {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableDriverUpdates.TradeOff", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Opts out of early preview feature and configuration rollouts when checking for updates..
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_Option_DisableUpdateAsap_Description {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Opt out of &apos;Get the latest updates as soon as they&apos;re available&apos;.
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_Option_DisableUpdateAsap_Label {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.DisableUpdateAsap.Label", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Stops Windows Update from restarting automatically while you are signed in..
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_Option_PreventAutoReboot_Description {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Description", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Prevent automatic reboot while signed in.
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_Option_PreventAutoReboot_Label {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.Option.PreventAutoReboot.Label", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Applies selected Windows Update Group Policies to control forced restarts, preview rollouts, update deferrals, and driver updates..
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_ShortDescription {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.ShortDescription", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Deferring updates or excluding Driver updates delays non-critical patches and requires updating GPU or chipset drivers manually..
-        /// </summary>
-        internal static string Optimizer_SecurityAndPrivacy_ConfigureWindowsUpdate_TradeOff {
-            get {
-                return ResourceManager.GetString("Optimizer.SecurityAndPrivacy.ConfigureWindowsUpdate.TradeOff", resourceCulture);
             }
         }
         
@@ -8994,6 +8904,24 @@ namespace optimizerDuck.Resources.Languages {
         internal static string Optimizer_UserExperience_DisableVisualEffects_ShortDescription {
             get {
                 return ResourceManager.GetString("Optimizer.UserExperience.DisableVisualEffects.ShortDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disable File Explorer Search Suggestions.
+        /// </summary>
+        internal static string Optimizer_UserExperience_DisableExplorerSearchHistory_Name {
+            get {
+                return ResourceManager.GetString("Optimizer.UserExperience.DisableExplorerSearchHistory.Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stops File Explorer from saving and displaying recent search entries in its search box..
+        /// </summary>
+        internal static string Optimizer_UserExperience_DisableExplorerSearchHistory_ShortDescription {
+            get {
+                return ResourceManager.GetString("Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription", resourceCulture);
             }
         }
         
