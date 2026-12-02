@@ -71,7 +71,9 @@ public class BloatwareRemovalScriptTests
             + Stubs
             + BloatwareService.BuildRemovalScript(Main, "Test.Package", removeProvisioned: false);
 
-        var shell = await TestShell.New().QueryPowerShellAsync(script);
+        var shell = await TestShell
+            .New()
+            .QueryPowerShellAsync(script, ct: TestContext.Current.CancellationToken);
 
         Assert.Equal(0, shell.ExitCode);
         return (BloatwareService.ParseRemovalOutput(shell.Stdout), shell.Stdout);
