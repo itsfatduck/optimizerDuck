@@ -3168,4 +3168,13 @@
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>Забороняє File Explorer зберігати та показувати недавні пошукові запити в полі пошуку.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>Прибрати Microsoft Store із «Відкрити за допомогою»</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>Видаляє пункт пошуку програми в Microsoft Store під час відкриття невідомих типів файлів.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows більше не пропонуватиме шукати програму в Microsoft Store для непов'язаних файлів.</value>
+  </data>
 </root>

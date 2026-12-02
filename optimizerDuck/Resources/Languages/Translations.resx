@@ -3168,4 +3168,13 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>Stops File Explorer from saving and displaying recent search entries in its search box.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>Remove Microsoft Store from Open With</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>Removes the "Look for an app in the Microsoft Store" option when opening unknown file types.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows will no longer offer to search the Microsoft Store for an app to open unassociated files.</value>
+  </data>
 </root>

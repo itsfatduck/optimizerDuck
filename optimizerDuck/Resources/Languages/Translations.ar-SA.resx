@@ -3152,5 +3152,14 @@
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>يمنع File Explorer من حفظ وعرض عمليات البحث الأخيرة في مربع البحث.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>إزالة Microsoft Store من فتح باستخدام</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>يزيل خيار البحث عن تطبيق في Microsoft Store عند فتح أنواع الملفات غير المعروفة.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>لن يعرض Windows بعد الآن البحث في Microsoft Store عن تطبيق لفتح الملفات غير المقترنة.</value>
+  </data>
 </root>
 

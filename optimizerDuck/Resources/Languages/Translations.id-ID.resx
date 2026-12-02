@@ -3167,4 +3167,13 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>Mencegah File Explorer menyimpan dan menampilkan riwayat pencarian terbaru di kotak pencariannya.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>Hapus Microsoft Store dari Buka Dengan</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>Menghapus opsi mencari aplikasi di Microsoft Store saat membuka jenis file yang tidak dikenal.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows tidak akan lagi menawarkan pencarian aplikasi di Microsoft Store untuk file yang belum terkait.</value>
+  </data>
 </root>

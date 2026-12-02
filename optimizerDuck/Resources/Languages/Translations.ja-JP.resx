@@ -3102,4 +3102,13 @@
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>File Explorer の検索ボックスで最近の検索履歴の保存および表示を停止します。</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>「プログラムから開く」から Microsoft Store を削除</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>不明なファイル形式を開くときの「Microsoft Store でアプリを探す」オプションを削除します。</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>関連付けられていないファイルを開く際、Windows が Microsoft Store でアプリを検索するよう提案しなくなります。</value>
+  </data>
 </root>

@@ -506,4 +506,34 @@ public class CrossVersionRegistryTargetsTests
 
         Assert.DoesNotContain(toggles, t => t.Name == "EnableFeeds");
     }
+
+    [Fact]
+    public void DisableStoreOpenWith_TargetsBothHklmAndHkcuExplorerPolicyAndSetsGroupPolicy()
+    {
+        var optimization = new UserExperience.DisableStoreOpenWith();
+        var items = GetDeclaredRegistryItems(optimization);
+
+        Assert.Equal(2, items.Length);
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.Equals(
+                    @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer",
+                    StringComparison.OrdinalIgnoreCase
+                )
+                && item.Name == "NoUseStoreOpenWith"
+                && Equals(item.Value, 1)
+        );
+        Assert.Contains(
+            items,
+            item =>
+                item.Path.Equals(
+                    @"HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer",
+                    StringComparison.OrdinalIgnoreCase
+                )
+                && item.Name == "NoUseStoreOpenWith"
+                && Equals(item.Value, 1)
+        );
+        Assert.True(optimization.SetsGroupPolicy);
+    }
 }

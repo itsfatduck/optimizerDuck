@@ -3118,4 +3118,13 @@
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>阻止 File Explorer 在搜索框中保存并显示最近搜索记录。</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>从“打开方式”中移除 Microsoft Store</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>打开未知文件类型时，移除“在 Microsoft Store 中查找应用”选项。</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows 将不再提供在 Microsoft Store 中搜索应用来打开未关联的文件。</value>
+  </data>
 </root>

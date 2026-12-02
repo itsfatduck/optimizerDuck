@@ -3101,4 +3101,13 @@
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>File Explorer 검색 상자에 최근 검색 항목을 저장하고 표시하지 않도록 합니다.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>연결 프로그램에서 Microsoft Store 제거</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>알 수 없는 파일 형식을 열 때 Microsoft Store에서 앱 찾기 옵션을 제거합니다.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>연결되지 않은 파일을 열 때 Windows가 Microsoft Store에서 앱을 검색하도록 제안하지 않습니다.</value>
+  </data>
 </root>

@@ -4861,4 +4861,13 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>Evita que File Explorer guarde y muestre búsquedas recientes en su cuadro de búsqueda.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>Quitar Microsoft Store de Abrir con</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>Elimina la opción de buscar una aplicación en Microsoft Store al abrir tipos de archivo desconocidos.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows ya no ofrecerá buscar en Microsoft Store una aplicación para abrir archivos sin asociar.</value>
+  </data>
 </root>

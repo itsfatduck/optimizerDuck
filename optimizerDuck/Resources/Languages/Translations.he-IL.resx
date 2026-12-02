@@ -3167,4 +3167,13 @@
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>מונע מ-File Explorer לשמור ולהציג חיפושים אחרונים בתיבת החיפוש שלו.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>הסר את Microsoft Store מתפריט פתח באמצעות</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>מסיר את האפשרות לחפש אפליקציה ב-Microsoft Store בעת פתיחת סוגי קבצים לא מוכרים.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows לא יציע עוד לחפש אפליקציה ב-Microsoft Store עבור קבצים שאינם משויכים.</value>
+  </data>
 </root>

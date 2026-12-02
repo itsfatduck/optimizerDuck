@@ -3105,4 +3105,13 @@
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>停止 File Explorer 在搜尋方塊中儲存並顯示最近的搜尋記錄。</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>從「開啟檔案」中移除 Microsoft Store</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>開啟未知檔案類型時，移除「在 Microsoft Store 中尋找應用程式」選項。</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows 將不再提供在 Microsoft Store 中搜尋應用程式來開啟未關聯的檔案。</value>
+  </data>
 </root>

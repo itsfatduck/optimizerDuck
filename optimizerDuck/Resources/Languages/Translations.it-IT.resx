@@ -3118,4 +3118,13 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>Impedisce a File Explorer di salvare e mostrare le ricerche recenti nella casella di ricerca.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>Rimuovi Microsoft Store da Apri con</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>Rimuove l'opzione di ricerca di un'app nel Microsoft Store quando si aprono tipi di file sconosciuti.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows non proporrà più di cercare un'app nel Microsoft Store per aprire i file non associati.</value>
+  </data>
 </root>

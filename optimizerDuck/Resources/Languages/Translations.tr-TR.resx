@@ -3101,4 +3101,13 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>File Explorer'ın arama kutusunda son aramaları kaydetmesini ve göstermesini durdurur.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>Microsoft Store'u Birlikte Aç menüsünden kaldır</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>Bilinmeyen dosya türlerini açarken Microsoft Store'da uygulama arama seçeneğini kaldırır.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows artık ilişkilendirilmemiş dosyaları açmak için Microsoft Store'da uygulama aramayı önermeyecektir.</value>
+  </data>
 </root>

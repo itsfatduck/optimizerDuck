@@ -3167,4 +3167,13 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>Megakadályozza, hogy a File Explorer mentse és megjelenítse a legutóbbi kereséseket a keresőmezőben.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>Microsoft Store eltávolítása a Társítás menüből</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>Eltávolítja az alkalmazás keresése a Microsoft Store-ban lehetőséget ismeretlen fájltípusok megnyitásakor.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>A Windows többé nem ajánlja fel a Microsoft Store-ban való keresést a nem társított fájlok megnyitásához.</value>
+  </data>
 </root>

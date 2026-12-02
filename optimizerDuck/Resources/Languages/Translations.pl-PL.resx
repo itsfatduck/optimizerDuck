@@ -3110,4 +3110,13 @@ Zaktualizuj teraz, aby korzystać z najnowszych funkcji, ulepszeń i poprawek b�
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>Uniemożliwia File Explorer zapisywanie i wyświetlanie ostatnich wyszukiwań w polu wyszukiwania.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>Usuń Microsoft Store z menu Otwórz za pomocą</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>Usuwa opcję wyszukiwania aplikacji w Microsoft Store podczas otwierania nieznanych typów plików.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>System Windows nie będzie już proponować wyszukiwania aplikacji w Microsoft Store dla niepowiązanych plików.</value>
+  </data>
 </root>

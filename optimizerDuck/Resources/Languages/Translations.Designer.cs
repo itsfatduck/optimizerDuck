@@ -8926,6 +8926,33 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Remove Microsoft Store from Open With.
+        /// </summary>
+        internal static string Optimizer_UserExperience_DisableStoreOpenWith_Name {
+            get {
+                return ResourceManager.GetString("Optimizer.UserExperience.DisableStoreOpenWith.Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Removes the &quot;Look for an app in the Microsoft Store&quot; option when opening unknown file types..
+        /// </summary>
+        internal static string Optimizer_UserExperience_DisableStoreOpenWith_ShortDescription {
+            get {
+                return ResourceManager.GetString("Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows will no longer offer to search the Microsoft Store for an app to open unassociated files..
+        /// </summary>
+        internal static string Optimizer_UserExperience_DisableStoreOpenWith_TradeOff {
+            get {
+                return ResourceManager.GetString("Optimizer.UserExperience.DisableStoreOpenWith.TradeOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Disable Start Menu Web Search.
         /// </summary>
         internal static string Optimizer_UserExperience_DisableStartMenuWebSearch_Name {

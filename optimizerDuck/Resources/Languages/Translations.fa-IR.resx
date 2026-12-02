@@ -3167,4 +3167,13 @@
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>از ذخیره و نمایش جست‌وجوهای اخیر در کادر جست‌وجوی File Explorer جلوگیری می‌کند.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>حذف Microsoft Store از گزینه Open With</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>هنگام باز کردن انواع فایل ناشناخته، گزینه جستجوی برنامه در Microsoft Store را حذف می‌کند.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows دیگر جستجو در Microsoft Store را برای باز کردن فایل‌های بدون برنامه پیش‌فرض پیشنهاد نمی‌دهد.</value>
+  </data>
 </root>

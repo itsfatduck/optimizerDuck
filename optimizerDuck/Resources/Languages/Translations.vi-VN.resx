@@ -3102,4 +3102,13 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>Ngăn File Explorer lưu và hiển thị lịch sử tìm kiếm gần đây trong ô tìm kiếm.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>Xóa Microsoft Store khỏi Open With</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>Loại bỏ tùy chọn tìm ứng dụng trong Microsoft Store khi mở các loại tệp chưa được liên kết.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows sẽ không còn đề xuất tìm kiếm ứng dụng trên Microsoft Store cho tệp chưa có chương trình mở.</value>
+  </data>
 </root>

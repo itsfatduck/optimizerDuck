@@ -3162,4 +3162,13 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
     <value>Verhindert, dass File Explorer letzte Suchanfragen speichert und im Suchfeld anzeigt.</value>
   </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
+    <value>Microsoft Store aus "Öffnen mit" entfernen</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.ShortDescription" xml:space="preserve">
+    <value>Entfernt die Option zur Suche im Microsoft Store beim Öffnen unbekannter Dateitypen.</value>
+  </data>
+  <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
+    <value>Windows bietet beim Öffnen nicht verknüpfter Dateien keine Suche mehr im Microsoft Store an.</value>
+  </data>
 </root>

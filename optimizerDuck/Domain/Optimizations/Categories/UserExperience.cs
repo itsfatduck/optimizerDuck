@@ -294,6 +294,40 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
     }
 
     [Optimization(
+        Id = "606EE6AF-02A1-45A9-8323-78EDB736E60F",
+        Risk = OptimizationRisk.Safe,
+        Tags = OptimizationTags.System | OptimizationTags.Privacy | OptimizationTags.Visual
+    )]
+    public sealed class DisableStoreOpenWith : DeclarativeOptimization
+    {
+        protected override RegistryItem[] RegistryItems { get; } =
+        [
+            new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer", "NoUseStoreOpenWith", 1),
+            new(@"HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer", "NoUseStoreOpenWith", 1),
+        ];
+
+        public override OptimizationMetadata Metadata { get; } =
+            new()
+            {
+                Impacts =
+                [
+                    Improves(ImpactArea.Privacy),
+                    Improves(ImpactArea.Clutter),
+                    Costs(ImpactArea.Features),
+                ],
+                Sources =
+                [
+                    Source(
+                        "ADMX_ICM Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-icm"
+                    ),
+                ],
+                RequiresRestart = RestartRequirement.Explorer,
+                SetsGroupPolicy = true,
+            };
+    }
+
+    [Optimization(
         Id = "3F8B91D2-6A47-4E05-9C2B-E70D14F8A5C6",
         Risk = OptimizationRisk.Moderate,
         Tags = OptimizationTags.System | OptimizationTags.Network
