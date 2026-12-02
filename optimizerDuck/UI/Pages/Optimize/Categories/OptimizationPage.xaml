@@ -387,10 +387,29 @@
                                         VerticalAlignment="Bottom"
                                         ColumnDefinitions="*,Auto">
                                         <Grid RowDefinitions="Auto,Auto">
-                                            <WrapPanel HorizontalAlignment="Left" Orientation="Horizontal">
-                                                <controls:RiskBadge Risk="{Binding Risk}" RiskVisual="{Binding RiskVisual}" />
+                                            <WrapPanel
+                                                Margin="0,0,0,-4"
+                                                HorizontalAlignment="Left"
+                                                Orientation="Horizontal">
+                                                <controls:RiskBadge
+                                                    Margin="0,0,6,4"
+                                                    Risk="{Binding Risk}"
+                                                    RiskVisual="{Binding RiskVisual}" />
                                                 <controls:StateBadge
-                                                    Margin="6,0,0,0"
+                                                    Margin="0,0,6,4"
+                                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                                                    Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
+                                                    Icon="Scales24"
+                                                    IconBrush="{DynamicResource SystemFillColorCautionBrush}"
+                                                    Text="{ext:Loc OptimizationDetailsDialog.TradeOff}"
+                                                    ToolTip="{Binding TradeOff}"
+                                                    ToolTipService.InitialShowDelay="150"
+                                                    ToolTipService.Placement="Top"
+                                                    ToolTipService.ShowDuration="15000"
+                                                    Visibility="{Binding HasTradeOff, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                                <controls:StateBadge
+                                                    Margin="0,0,6,4"
                                                     Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                                                     Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                     CommandParameter="{Binding}"
@@ -400,7 +419,7 @@
                                                     ToolTip="{ext:Loc Optimizer.UI.State.AlreadyOptimal.Tooltip}"
                                                     Visibility="{Binding State.IsAlreadyOptimal, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                                 <controls:StateBadge
-                                                    Margin="6,0,0,0"
+                                                    Margin="0,0,6,4"
                                                     Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                                                     Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                     CommandParameter="{Binding}"
