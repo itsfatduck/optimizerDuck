@@ -274,55 +274,11 @@ public partial class BloatwareService(
                 appXPackage.PackageFullName
             );
 
-            var script = $$"""
-                $pkgFull = '{{safePackageFullName}}'
-                $name = '{{safeName}}'
-
-                $installed = Get-AppxPackage -PackageTypeFilter Main,Bundle,Resource |
-                             Where-Object { $_.PackageFullName -eq $pkgFull -or $_.Name -eq $name }
-
-                if (-not $installed) {
-                    Write-Output "No installed package found for $name"
-                } else {
-                    foreach ($p in $installed) {
-                        try {
-                            Remove-AppxPackage -Package $p.PackageFullName -ErrorAction Stop
-                            Write-Output "Removed: $($p.PackageFullName)"
-                        } catch {
-                            Write-Output "Failed: $($p.PackageFullName). Error: $($_.Exception.Message)"
-                        }
-                    }
-                }
-
-                """;
-
-            if (appOptionsMonitor.CurrentValue.Bloatware.RemoveProvisioned)
-                script += """
-                    Write-Output "Searching provisioned package..."
-
-                    $prov = Get-AppxProvisionedPackage -Online |
-                            Where-Object { $_.DisplayName -eq $name }
-
-                    if (-not $prov) {
-                        Write-Output "Provisioned package not found"
-                    }
-                    else {
-                        foreach ($p in $prov) {
-                            try {
-                                Remove-AppxProvisionedPackage -Online -PackageName $p.PackageName -ErrorAction Stop | Out-Null
-                                Write-Output "Removed provisioned package: $($p.PackageName)"
-                            }
-                            catch {
-                                Write-Output "Failed removing provisioned package: $($p.PackageName). Error: $($_.Exception.Message)"
-                            }
-                        }
-                    }
-
-                    """;
-            else
-                script += """
-                    Write-Output "Skipping provisioned package removal (disabled by user)"
-                    """;
+            var script = BuildRemovalScript(
+                safePackageFullName,
+                safeName,
+                appOptionsMonitor.CurrentValue.Bloatware.RemoveProvisioned
+            );
 
             var result = await shellService
                 .QueryPowerShellAsync(script, logger)
@@ -355,6 +311,80 @@ public partial class BloatwareService(
             logger.LogError(ex, "Failed removing AppX package {Name}", appXPackage.Name);
             return new AppXRemovalResult([ex.Message]);
         }
+    }
+
+    /// <summary>
+    ///     Builds the script that removes a package. Both identifiers must already be escaped with
+    ///     <see cref="EscapeForPowerShellLiteral" />.
+    /// </summary>
+    internal static string BuildRemovalScript(
+        string safePackageFullName,
+        string safeName,
+        bool removeProvisioned
+    )
+    {
+        var script = $$"""
+            $pkgFull = '{{safePackageFullName}}'
+            $name = '{{safeName}}'
+
+            $installed = Get-AppxPackage -PackageTypeFilter Main,Bundle,Resource |
+                         Where-Object { $_.PackageFullName -eq $pkgFull -or $_.Name -eq $name }
+
+            if (-not $installed) {
+                Write-Output "No installed package found for $name"
+            } else {
+                foreach ($p in $installed) {
+                    try {
+                        Remove-AppxPackage -Package $p.PackageFullName -ErrorAction Stop
+                        Write-Output "Removed: $($p.PackageFullName)"
+                    } catch {
+                        $reason = $_.Exception.Message
+                        # A bundle takes its main package with it. A failed lookup counts as installed.
+                        $remaining = try {
+                            Get-AppxPackage -PackageTypeFilter Main,Bundle,Resource -ErrorAction Stop |
+                                Where-Object { $_.PackageFullName -eq $p.PackageFullName }
+                        } catch { $p }
+
+                        if ($remaining) {
+                            Write-Output "Failed: $($p.PackageFullName). Error: $reason"
+                        } else {
+                            Write-Output "Already removed: $($p.PackageFullName)"
+                        }
+                    }
+                }
+            }
+
+            """;
+
+        if (removeProvisioned)
+            script += """
+                Write-Output "Searching provisioned package..."
+
+                $prov = Get-AppxProvisionedPackage -Online |
+                        Where-Object { $_.DisplayName -eq $name }
+
+                if (-not $prov) {
+                    Write-Output "Provisioned package not found"
+                }
+                else {
+                    foreach ($p in $prov) {
+                        try {
+                            Remove-AppxProvisionedPackage -Online -PackageName $p.PackageName -ErrorAction Stop | Out-Null
+                            Write-Output "Removed provisioned package: $($p.PackageName)"
+                        }
+                        catch {
+                            Write-Output "Failed removing provisioned package: $($p.PackageName). Error: $($_.Exception.Message)"
+                        }
+                    }
+                }
+
+                """;
+        else
+            script += """
+                Write-Output "Skipping provisioned package removal (disabled by user)"
+                """;
+
+        return script;
     }
 
     private static BitmapSource? ResolveLogo(string installLocation)
