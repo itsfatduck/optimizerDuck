@@ -1,8 +1,8 @@
 ﻿<div align="center">
 
-<a href="https://optimizerduck.vercel.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck Banner" title="optimizerDuck"/></a>
+<a href="https://optimizerduck.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck Banner" title="optimizerDuck"/></a>
 
-# [optimizerDuck](https://optimizerduck.vercel.app/)
+# [optimizerDuck](https://optimizerduck.app/)
 
 **optimizerDuck é uma ferramenta de otimização para Windows gratuita e de código aberto focada em desempenho, privacidade e simplicidade.**
 
@@ -20,7 +20,7 @@
 <br>
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/itsfatduck)
 
-**[Primeiros Passos](https://optimizerduck.vercel.app/docs/guides/getting-started) | [Como Funciona](https://optimizerduck.vercel.app/docs/guides/how-it-works) | [Perguntas Frequentes (FAQ)](https://optimizerduck.vercel.app/docs/faq/general)**
+**[Primeiros Passos](https://optimizerduck.app/docs/guides/getting-started) | [Como Funciona](https://optimizerduck.app/docs/guides/how-it-works) | [Perguntas Frequentes (FAQ)](https://optimizerduck.app/docs/faq/general)**
 
 [English](../../README.md) | [Tiếng Việt](README.vi.md) | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md) | [Русский](README.ru-RU.md) | [Français](README.fr-FR.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [日本語](README.ja-JP.md) | **Português (BR)** | [Türkçe](README.tr-TR.md) | [العربية](README.ar-SA.md) | [Bahasa Indonesia](README.id-ID.md) | [Italiano](README.it-IT.md) | [فارسی](README.fa-IR.md)
 
@@ -64,8 +64,8 @@ Cada estrela ajuda a motivar melhorias futuras.
 
 ---
 
-> [!IMPORTANT]
-> O site e a documentação em [optimizerduck.vercel.app](https://optimizerduck.vercel.app/) atingiram o limite do plano gratuito da Vercel e estão pausados no momento. Eu desenvolvo e mantenho o optimizerDuck sozinho. Se ele ajudou o seu PC, considere me apoiar no [Ko-fi](https://ko-fi.com/itsfatduck) para ajudar a pagar a hospedagem. Para patrocinar o projeto, fale comigo no [Discord](https://discord.gg/tDUBDCYw9Q) ou por e-mail em [itsfatduck@gmail.com](mailto:itsfatduck@gmail.com).
+> [!NOTE]
+> [optimizerduck.app](https://optimizerduck.app/) é o único site oficial. Qualquer outro domínio é falso e não é criado nem mantido por mim. Baixe o optimizerDuck apenas deste site ou do repositório oficial no GitHub [itsfatduck/optimizerDuck](https://github.com/itsfatduck/optimizerDuck).
 
 ## Início Rápido
 
@@ -210,7 +210,7 @@ Consulte a [Política de Privacidade](../../PRIVACY.md) para detalhes sobre noss
 ## Perguntas Frequentes (FAQ)
 
 > [!TIP]
-> Visite as [Perguntas frequentes em nosso site](https://optimizerduck.vercel.app/docs/faq/general) para mais perguntas e respostas.
+> Visite as [Perguntas frequentes em nosso site](https://optimizerduck.app/docs/faq/general) para mais perguntas e respostas.
 
 ### O optimizerDuck é seguro para usar?
 
@@ -258,7 +258,7 @@ Um bug conhecido de exibição do Gerenciador de Tarefas acionado por planos de 
 ## Solução de problemas
 
 > [!TIP]
-> Visite a [página de solução de problemas](https://optimizerduck.vercel.app/docs/faq/troubleshooting) para obter orientações mais detalhadas e soluções para problemas conhecidos.
+> Visite a [página de solução de problemas](https://optimizerduck.app/docs/faq/troubleshooting) para obter orientações mais detalhadas e soluções para problemas conhecidos.
 
 ### O aplicativo não inicia ou trava ao abrir
 
@@ -296,7 +296,7 @@ Abra uma [issue](https://github.com/itsfatduck/optimizerDuck/issues) no GitHub c
 
 ## Documentação
 
-### [Documentação Oficial](https://optimizerduck.vercel.app/docs/guides/getting-started)
+### [Documentação Oficial](https://optimizerduck.app/docs/guides/getting-started)
 
 Guias, detalhes de otimização e dicas de uso.
 
@@ -320,12 +320,12 @@ Se o optimizerDuck ajudou seu PC:
 - ⭐ Dê uma estrela no repositório
 - 💬 Entre no Discord para suporte
 - 🐞 Relate bugs no GitHub
-- 🎁 Apoie o projeto [aqui](https://optimizerduck.vercel.app/docs/contribute/support-me)
+- 🎁 Apoie o projeto [aqui](https://optimizerduck.app/docs/contribute/support-me)
 
 ### Links
 
-- 🌐 [Site](https://optimizerduck.vercel.app/)
-- 📖 [Documentação](https://optimizerduck.vercel.app/docs/guides/getting-started)
+- 🌐 [Site](https://optimizerduck.app/)
+- 📖 [Documentação](https://optimizerduck.app/docs/guides/getting-started)
 - 💬 [Discord](https://discord.gg/tDUBDCYw9Q)
 - 🐞 [Problemas](https://github.com/itsfatduck/optimizerDuck/issues)
 

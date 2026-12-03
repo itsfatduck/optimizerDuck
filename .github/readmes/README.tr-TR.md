@@ -1,8 +1,8 @@
 ﻿<div align="center">
 
-<a href="https://optimizerduck.vercel.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck Banner" title="optimizerDuck"/></a>
+<a href="https://optimizerduck.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck Banner" title="optimizerDuck"/></a>
 
-# [optimizerDuck](https://optimizerduck.vercel.app/)
+# [optimizerDuck](https://optimizerduck.app/)
 
 **optimizerDuck, performans, gizlilik ve sadeliğe odaklanan ücretsiz, açık kaynaklı bir Windows optimizasyon aracıdır.**
 
@@ -20,7 +20,7 @@
 <br>
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/itsfatduck)
 
-**[Başlarken](https://optimizerduck.vercel.app/docs/guides/getting-started) | [Nasıl Çalışır](https://optimizerduck.vercel.app/docs/guides/how-it-works) | [SSS](https://optimizerduck.vercel.app/docs/faq/general)**
+**[Başlarken](https://optimizerduck.app/docs/guides/getting-started) | [Nasıl Çalışır](https://optimizerduck.app/docs/guides/how-it-works) | [SSS](https://optimizerduck.app/docs/faq/general)**
 
 [English](../../README.md) | [Tiếng Việt](README.vi.md) | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md) | [Русский](README.ru-RU.md) | [Français](README.fr-FR.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [日本語](README.ja-JP.md) | [Português (BR)](README.pt-BR.md) | **Türkçe** | [العربية](README.ar-SA.md) | [Bahasa Indonesia](README.id-ID.md) | [Italiano](README.it-IT.md) | [فارسی](README.fa-IR.md)
 
@@ -64,8 +64,8 @@ Her yıldız gelecekteki geliştirmelere motivasyon katıyor.
 
 ---
 
-> [!IMPORTANT]
-> [optimizerduck.vercel.app](https://optimizerduck.vercel.app/) adresindeki web sitesi ve belgeler, Vercel'in ücretsiz plan sınırına ulaştığı için şimdilik duraklatıldı. optimizerDuck'ı tek başıma geliştiriyor ve sürdürüyorum. Bilgisayarınıza yardımcı olduysa hosting masraflarına katkıda bulunmak için beni [Ko-fi](https://ko-fi.com/itsfatduck) üzerinden destekleyebilirsiniz. Projeye sponsor olmak için [Discord](https://discord.gg/tDUBDCYw9Q) üzerinden veya [itsfatduck@gmail.com](mailto:itsfatduck@gmail.com) adresine e-posta göndererek ulaşabilirsiniz.
+> [!NOTE]
+> [optimizerduck.app](https://optimizerduck.app/) tek resmi web sitesidir. Diğer tüm alan adları sahtedir ve tarafımdan geliştirilmez veya sürdürülmez. optimizerDuck'ı yalnızca bu siteden veya resmi GitHub deposundan [itsfatduck/optimizerDuck](https://github.com/itsfatduck/optimizerDuck) indirin.
 
 ## Hızlı Başlangıç
 
@@ -210,7 +210,7 @@ Veri uygulamalarımızla ilgili ayrıntılar için [Gizlilik Politikası'na](../
 ## SSS (Sıkça Sorulan Sorular)
 
 > [!TIP]
-> Daha fazla soru ve cevap için [Web Sitesi SSS](https://optimizerduck.vercel.app/docs/faq/general) sayfasını ziyaret edin.
+> Daha fazla soru ve cevap için [Web Sitesi SSS](https://optimizerduck.app/docs/faq/general) sayfasını ziyaret edin.
 
 ### optimizerDuck kullanmak güvenli mi?
 
@@ -258,7 +258,7 @@ Varsayılan olmayan güç planlarının tetiklediği bilinen bir Görev Yönetic
 ## Sorun Giderme
 
 > [!TIP]
-> Daha ayrıntılı rehberlik ve bilinen sorun çözümleri için [Sorun Giderme sayfasını](https://optimizerduck.vercel.app/docs/faq/troubleshooting) ziyaret edin.
+> Daha ayrıntılı rehberlik ve bilinen sorun çözümleri için [Sorun Giderme sayfasını](https://optimizerduck.app/docs/faq/troubleshooting) ziyaret edin.
 
 ### Uygulama başlatılamıyor veya açılırken çöküyor
 
@@ -296,7 +296,7 @@ GitHub'da mümkün olduğunca ayrıntılı bir [issue](https://github.com/itsfat
 
 ## Belgeler
 
-### [Resmi Belgeler](https://optimizerduck.vercel.app/docs/guides/getting-started)
+### [Resmi Belgeler](https://optimizerduck.app/docs/guides/getting-started)
 
 Rehberler, optimizasyon ayrıntıları ve kullanım ipuçları.
 
@@ -320,12 +320,12 @@ optimizerDuck bilgisayarınıza yardımcı olduysa:
 - ⭐ Depoyu yıldızlayın
 - 💬 Destek için Discord'a katılın
 - 🐞 GitHub'da hata bildirin
-- 🎁 Projeyi [buradan](https://optimizerduck.vercel.app/docs/contribute/support-me) destekleyin
+- 🎁 Projeyi [buradan](https://optimizerduck.app/docs/contribute/support-me) destekleyin
 
 ### Bağlantılar
 
-- 🌐 [Web Sitesi](https://optimizerduck.vercel.app/)
-- 📖 [Belgeler](https://optimizerduck.vercel.app/docs/guides/getting-started)
+- 🌐 [Web Sitesi](https://optimizerduck.app/)
+- 📖 [Belgeler](https://optimizerduck.app/docs/guides/getting-started)
 - 💬 [Discord](https://discord.gg/tDUBDCYw9Q)
 - 🐞 [Sorunlar](https://github.com/itsfatduck/optimizerDuck/issues)
 

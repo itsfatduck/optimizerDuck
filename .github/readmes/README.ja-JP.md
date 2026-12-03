@@ -1,8 +1,8 @@
 ﻿<div align="center">
 
-<a href="https://optimizerduck.vercel.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck バナー" title="optimizerDuck"/></a>
+<a href="https://optimizerduck.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck バナー" title="optimizerDuck"/></a>
 
-# [optimizerDuck](https://optimizerduck.vercel.app/)
+# [optimizerDuck](https://optimizerduck.app/)
 
 **optimizerDuck は、パフォーマンス、プライバシー、シンプルさに焦点を当てた、無料のオープンソース Windows 最適化ツールです。**
 
@@ -20,7 +20,7 @@
 <br>
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/itsfatduck)
 
-**[はじめ方](https://optimizerduck.vercel.app/docs/guides/getting-started) | [仕組み](https://optimizerduck.vercel.app/docs/guides/how-it-works) | [よくある質問](https://optimizerduck.vercel.app/docs/faq/general)**
+**[はじめ方](https://optimizerduck.app/docs/guides/getting-started) | [仕組み](https://optimizerduck.app/docs/guides/how-it-works) | [よくある質問](https://optimizerduck.app/docs/faq/general)**
 
 [English](../../README.md) | [Tiếng Việt](README.vi.md) | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md) | [Русский](README.ru-RU.md) | [Français](README.fr-FR.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | **日本語** | [Português (BR)](README.pt-BR.md) | [Türkçe](README.tr-TR.md) | [العربية](README.ar-SA.md) | [Bahasa Indonesia](README.id-ID.md) | [Italiano](README.it-IT.md) | [فارسی](README.fa-IR.md)
 
@@ -64,8 +64,8 @@ optimizerDuck が PC の改善に役立ったなら、リポジトリに ⭐ を
 
 ---
 
-> [!IMPORTANT]
-> [optimizerduck.vercel.app](https://optimizerduck.vercel.app/) のウェブサイトとドキュメントは、Vercel の無料プランの上限に達したため一時停止しています。optimizerDuck は個人で開発・保守しています。PC の改善に役立ったなら、ホスティング費用のために [Ko-fi](https://ko-fi.com/itsfatduck) でご支援いただけると助かります。プロジェクトのスポンサーにご興味があれば、[Discord](https://discord.gg/tDUBDCYw9Q) またはメール [itsfatduck@gmail.com](mailto:itsfatduck@gmail.com) からご連絡ください。
+> [!NOTE]
+> [optimizerduck.app](https://optimizerduck.app/) が唯一の公式サイトです。それ以外のドメインはすべて偽物で、私が構築・運営しているものではありません。optimizerDuck はこのサイトまたは公式 GitHub リポジトリ [itsfatduck/optimizerDuck](https://github.com/itsfatduck/optimizerDuck) からのみダウンロードしてください。
 
 ## クイックスタート
 
@@ -209,7 +209,7 @@ Windows の最適化とは、単に不必要なオーバーヘッドを減らし
 ## よくある質問
 
 > [!TIP]
-> その他の質問と回答については、[ウェブサイトのFAQ](https://optimizerduck.vercel.app/docs/faq/general)をご覧ください。
+> その他の質問と回答については、[ウェブサイトのFAQ](https://optimizerduck.app/docs/faq/general)をご覧ください。
 
 ### optimizerDuck は安全ですか？
 
@@ -257,7 +257,7 @@ optimizerDuck はコード署名されていません。コード署名証明書
 ## トラブルシューティング
 
 > [!TIP]
-> 詳細なガイダンスと既知の問題の回避策については、[トラブルシューティングページ](https://optimizerduck.vercel.app/docs/faq/troubleshooting)をご覧ください。
+> 詳細なガイダンスと既知の問題の回避策については、[トラブルシューティングページ](https://optimizerduck.app/docs/faq/troubleshooting)をご覧ください。
 
 ### アプリが起動しない、または起動時にクラッシュする
 
@@ -294,7 +294,7 @@ GitHub で [issue](https://github.com/itsfatduck/optimizerDuck/issues) を開き
 
 ## ドキュメント
 
-### [公式ドキュメント](https://optimizerduck.vercel.app/docs/guides/getting-started)
+### [公式ドキュメント](https://optimizerduck.app/docs/guides/getting-started)
 
 ガイド、最適化の詳細、使用上のヒント。
 
@@ -318,12 +318,12 @@ optimizerDuck が PC の改善に役立ったなら：
 - ⭐ リポジトリにスターを付ける
 - 💬 Discord でサポートを得る
 - 🐞 GitHub でバグを報告する
-- 🎁 プロジェクトをサポートする [こちら](https://optimizerduck.vercel.app/docs/contribute/support-me)
+- 🎁 プロジェクトをサポートする [こちら](https://optimizerduck.app/docs/contribute/support-me)
 
 ### リンク
 
-- 🌐 [ウェブサイト](https://optimizerduck.vercel.app/)
-- 📖 [ドキュメント](https://optimizerduck.vercel.app/docs/guides/getting-started)
+- 🌐 [ウェブサイト](https://optimizerduck.app/)
+- 📖 [ドキュメント](https://optimizerduck.app/docs/guides/getting-started)
 - 💬 [Discord](https://discord.gg/tDUBDCYw9Q)
 - 🐞 [Issues](https://github.com/itsfatduck/optimizerDuck/issues)
 

@@ -1,8 +1,8 @@
 ﻿<div align="center">
 
-<a href="https://optimizerduck.vercel.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck Banner" title="optimizerDuck"/></a>
+<a href="https://optimizerduck.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck Banner" title="optimizerDuck"/></a>
 
-# [optimizerDuck](https://optimizerduck.vercel.app/)
+# [optimizerDuck](https://optimizerduck.app/)
 
 **optimizerDuck là công cụ tối ưu Windows miễn phí, mã nguồn mở, tập trung vào hiệu năng, quyền riêng tư và sự đơn giản.**
 
@@ -20,7 +20,7 @@
 <br>
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/itsfatduck)
 
-**[Bắt đầu](https://optimizerduck.vercel.app/docs/guides/getting-started) | [Cách hoạt động](https://optimizerduck.vercel.app/docs/guides/how-it-works) | [Câu hỏi thường gặp](https://optimizerduck.vercel.app/docs/faq/general)**
+**[Bắt đầu](https://optimizerduck.app/docs/guides/getting-started) | [Cách hoạt động](https://optimizerduck.app/docs/guides/how-it-works) | [Câu hỏi thường gặp](https://optimizerduck.app/docs/faq/general)**
 
 [English](../../README.md) | **Tiếng Việt** | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md) | [Русский](README.ru-RU.md) | [Français](README.fr-FR.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [日本語](README.ja-JP.md) | [Português (BR)](README.pt-BR.md) | [Türkçe](README.tr-TR.md) | [العربية](README.ar-SA.md) | [Bahasa Indonesia](README.id-ID.md) | [Italiano](README.it-IT.md) | [فارسی](README.fa-IR.md)
 
@@ -64,8 +64,8 @@ Càng nhiều sao càng có động lực cải thiện công cụ.
 
 ---
 
-> [!IMPORTANT]
-> Website và tài liệu tại [optimizerduck.vercel.app](https://optimizerduck.vercel.app/) đã chạm giới hạn gói miễn phí của Vercel nên đang tạm dừng. Mình tự làm và duy trì optimizerDuck một mình. Nếu công cụ này giúp ích cho PC của bạn, hãy cân nhắc ủng hộ mình trên [Ko-fi](https://ko-fi.com/itsfatduck) để phụ chi phí hosting. Nếu muốn tài trợ cho dự án, bạn có thể nhắn qua [Discord](https://discord.gg/tDUBDCYw9Q) hoặc email [itsfatduck@gmail.com](mailto:itsfatduck@gmail.com).
+> [!NOTE]
+> [optimizerduck.app](https://optimizerduck.app/) là website chính thức duy nhất. Mọi tên miền khác đều là giả và không được mình xây dựng hay phát triển. Chỉ tải optimizerDuck từ website này hoặc kho GitHub chính thức [itsfatduck/optimizerDuck](https://github.com/itsfatduck/optimizerDuck).
 
 ## Bắt đầu nhanh
 
@@ -210,7 +210,7 @@ Xem [Chính sách bảo mật](../../PRIVACY.md) để biết chi tiết về c�
 ## Câu hỏi thường gặp
 
 > [!TIP]
-> Truy cập [FAQ trên Website](https://optimizerduck.vercel.app/docs/faq/general) để xem thêm câu hỏi và câu trả lời.
+> Truy cập [FAQ trên Website](https://optimizerduck.app/docs/faq/general) để xem thêm câu hỏi và câu trả lời.
 
 ### Dùng optimizerDuck có an toàn không?
 
@@ -258,7 +258,7 @@ Lỗi hiển thị của Task Manager khi gặp power plan không mặc định,
 ## Khắc phục sự cố
 
 > [!TIP]
-> Truy cập [Trang khắc phục sự cố](https://optimizerduck.vercel.app/docs/faq/troubleshooting) để xem hướng dẫn chi tiết và giải pháp cho các sự cố đã biết.
+> Truy cập [Trang khắc phục sự cố](https://optimizerduck.app/docs/faq/troubleshooting) để xem hướng dẫn chi tiết và giải pháp cho các sự cố đã biết.
 
 ### Ứng dụng không khởi động được hoặc bị treo khi mở
 
@@ -296,7 +296,7 @@ Hãy mở một [issue](https://github.com/itsfatduck/optimizerDuck/issues) trê
 
 ## Tài liệu
 
-### [Tài liệu chính thức](https://optimizerduck.vercel.app/docs/guides/getting-started)
+### [Tài liệu chính thức](https://optimizerduck.app/docs/guides/getting-started)
 
 Hướng dẫn từng bước, chi tiết các tối ưu và mẹo xài optimizerDuck hiệu quả.
 
@@ -320,12 +320,12 @@ Nếu optimizerDuck có ích cho PC của bạn:
 - ⭐ Star repo
 - 💬 Vào Discord trao đổi
 - 🐞 Báo bug trên GitHub
-- 🎁 Ủng hộ dự án [tại đây](https://optimizerduck.vercel.app/docs/contribute/support-me)
+- 🎁 Ủng hộ dự án [tại đây](https://optimizerduck.app/docs/contribute/support-me)
 
 ### Liên kết
 
-- 🌐 [Website](https://optimizerduck.vercel.app/)
-- 📖 [Tài liệu](https://optimizerduck.vercel.app/docs/guides/getting-started)
+- 🌐 [Website](https://optimizerduck.app/)
+- 📖 [Tài liệu](https://optimizerduck.app/docs/guides/getting-started)
 - 💬 [Discord](https://discord.gg/tDUBDCYw9Q)
 - 🐞 [Issues](https://github.com/itsfatduck/optimizerDuck/issues)
 

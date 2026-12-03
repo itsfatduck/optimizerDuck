@@ -1,8 +1,8 @@
 ﻿<div align="center">
 
-<a href="https://optimizerduck.vercel.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck Banner" title="optimizerDuck"/></a>
+<a href="https://optimizerduck.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck Banner" title="optimizerDuck"/></a>
 
-# [optimizerDuck](https://optimizerduck.vercel.app/)
+# [optimizerDuck](https://optimizerduck.app/)
 
 **optimizerDuck 是一款免費、開源的 Windows 優化工具，旨在提供性能、隱私和簡單性。**
 
@@ -20,7 +20,7 @@
 <br>
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/itsfatduck)
 
-**[開始使用](https://optimizerduck.vercel.app/docs/guides/getting-started) | [運作原理](https://optimizerduck.vercel.app/docs/guides/how-it-works) | [常見問題](https://optimizerduck.vercel.app/docs/faq/general)**
+**[開始使用](https://optimizerduck.app/docs/guides/getting-started) | [運作原理](https://optimizerduck.app/docs/guides/how-it-works) | [常見問題](https://optimizerduck.app/docs/faq/general)**
 
 [English](../../README.md) | [Tiếng Việt](README.vi.md) | **繁體中文** | [简体中文](README.zh-CN.md) | [Русский](README.ru-RU.md) | [Français](README.fr-FR.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [日本語](README.ja-JP.md) | [Português (BR)](README.pt-BR.md) | [Türkçe](README.tr-TR.md) | [العربية](README.ar-SA.md) | [Bahasa Indonesia](README.id-ID.md) | [Italiano](README.it-IT.md) | [فارسی](README.fa-IR.md)
 
@@ -64,8 +64,8 @@
 
 ---
 
-> [!IMPORTANT]
-> [optimizerduck.vercel.app](https://optimizerduck.vercel.app/) 的官網與文件已達到 Vercel 免費方案上限，目前暫時停用。optimizerDuck 由我獨自開發與維護。如果它對您的電腦有幫助，歡迎在 [Ko-fi](https://ko-fi.com/itsfatduck) 上支持我分擔託管費用。如果想成為專案贊助商，可以透過 [Discord](https://discord.gg/tDUBDCYw9Q) 或寄信至 [itsfatduck@gmail.com](mailto:itsfatduck@gmail.com) 聯繫我。
+> [!NOTE]
+> [optimizerduck.app](https://optimizerduck.app/) 是唯一的官方網站。其他網域皆為假冒，並非由我建置或維護。請僅從此網站或官方 GitHub 儲存庫 [itsfatduck/optimizerDuck](https://github.com/itsfatduck/optimizerDuck) 下載 optimizerDuck。
 
 ## 快速開始
 
@@ -210,7 +210,7 @@ Windows 是為數億台配備不同、任務不同、使用者不同的 PC 設�
 ## 常見問題
 
 > [!TIP]
-> 前往[網站 FAQ](https://optimizerduck.vercel.app/docs/faq/general)查看更多問答。
+> 前往[網站 FAQ](https://optimizerduck.app/docs/faq/general)查看更多問答。
 
 ### optimizerDuck 用起來安全嗎？
 
@@ -258,7 +258,7 @@ Windows 是為數億台配備不同、任務不同、使用者不同的 PC 設�
 ## 疑難排解
 
 > [!TIP]
-> 前往[疑難排解頁面](https://optimizerduck.vercel.app/docs/faq/troubleshooting)取得更詳細的指南和已知問題的解決方法。
+> 前往[疑難排解頁面](https://optimizerduck.app/docs/faq/troubleshooting)取得更詳細的指南和已知問題的解決方法。
 
 ### 應用程式無法啟動或啟動時當機
 
@@ -296,7 +296,7 @@ Windows 功能更新偶爾會將某些登錄值與服務設定重設為預設值
 
 ## 文件
 
-### [官方文件](https://optimizerduck.vercel.app/docs/guides/getting-started)
+### [官方文件](https://optimizerduck.app/docs/guides/getting-started)
 
 分步操作指南、每項最佳化的詳細說明，以及使用 optimizerDuck 的最佳實踐。
 
@@ -322,12 +322,12 @@ Windows 功能更新偶爾會將某些登錄值與服務設定重設為預設值
 - ⭐ 給專案點星
 - 💬 加入 Discord 交流
 - 🐞 在 GitHub 回報問題
-- 🎁 支持專案開發 [前往支持](https://optimizerduck.vercel.app/docs/contribute/support-me)
+- 🎁 支持專案開發 [前往支持](https://optimizerduck.app/docs/contribute/support-me)
 
 ### 連結
 
-- 🌐 [官方網站](https://optimizerduck.vercel.app/)
-- 📖 [使用文件](https://optimizerduck.vercel.app/docs/guides/getting-started)
+- 🌐 [官方網站](https://optimizerduck.app/)
+- 📖 [使用文件](https://optimizerduck.app/docs/guides/getting-started)
 - 💬 [Discord](https://discord.gg/tDUBDCYw9Q)
 - 🐞 [問題回報](https://github.com/itsfatduck/optimizerDuck/issues)
 

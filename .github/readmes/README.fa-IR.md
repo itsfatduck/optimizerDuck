@@ -1,8 +1,8 @@
 <div align="center">
 
-<a href="https://optimizerduck.vercel.app/"><img src="../assets/optimizerDuck.png" alt="بنر optimizerDuck" title="optimizerDuck"/></a>
+<a href="https://optimizerduck.app/"><img src="../assets/optimizerDuck.png" alt="بنر optimizerDuck" title="optimizerDuck"/></a>
 
-# ‏[optimizerDuck](https://optimizerduck.vercel.app/)
+# ‏[optimizerDuck](https://optimizerduck.app/)
 
 **ابزار بهینه‌سازی رایگان و متن‌باز ویندوز با تمرکز بر عملکرد، حریم خصوصی و سادگی.**
 
@@ -20,7 +20,7 @@
 <br>
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/itsfatduck)
 
-**[شروع به کار](https://optimizerduck.vercel.app/docs/guides/getting-started) | [نحوه عملکرد](https://optimizerduck.vercel.app/docs/guides/how-it-works) | [سؤالات متداول](https://optimizerduck.vercel.app/docs/faq/general)**
+**[شروع به کار](https://optimizerduck.app/docs/guides/getting-started) | [نحوه عملکرد](https://optimizerduck.app/docs/guides/how-it-works) | [سؤالات متداول](https://optimizerduck.app/docs/faq/general)**
 
 ‏[English](../../README.md) | [Tiếng Việt](README.vi.md) | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md) | [Русский](README.ru-RU.md) | [Français](README.fr-FR.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [日本語](README.ja-JP.md) | [Português (BR)](README.pt-BR.md) | [Türkçe](README.tr-TR.md) | [العربية](README.ar-SA.md) | [Bahasa Indonesia](README.id-ID.md) | [Italiano](README.it-IT.md) | **فارسی**
 
@@ -64,8 +64,8 @@
 
 ---
 
-> [!IMPORTANT]
-> وب‌سایت و مستندات در [optimizerduck.vercel.app](https://optimizerduck.vercel.app/) به سقف پلن رایگان Vercel رسیده‌اند و فعلاً متوقف شده‌اند. من optimizerDuck را به‌تنهایی می‌سازم و نگهداری می‌کنم. اگر این ابزار به رایانه شما کمک کرده است، برای کمک به هزینه هاستینگ می‌توانید از من در [Ko-fi](https://ko-fi.com/itsfatduck) حمایت کنید. برای حمایت مالی از پروژه نیز می‌توانید در [Discord](https://discord.gg/tDUBDCYw9Q) یا از طریق ایمیل [itsfatduck@gmail.com](mailto:itsfatduck@gmail.com) پیام بدهید.
+> [!NOTE]
+> [optimizerduck.app](https://optimizerduck.app/) تنها وب‌سایت رسمی است. هر دامنه دیگری جعلی است و توسط من ساخته یا نگهداری نمی‌شود. optimizerDuck را فقط از این وب‌سایت یا مخزن رسمی GitHub [itsfatduck/optimizerDuck](https://github.com/itsfatduck/optimizerDuck) دانلود کنید.
 
 ## شروع سریع
 
@@ -210,7 +210,7 @@
 ## سؤالات متداول
 
 > [!TIP]
-> برای سؤالات و پاسخ‌های بیشتر به [سؤالات متداول وب‌سایت](https://optimizerduck.vercel.app/docs/faq/general) مراجعه کنید.
+> برای سؤالات و پاسخ‌های بیشتر به [سؤالات متداول وب‌سایت](https://optimizerduck.app/docs/faq/general) مراجعه کنید.
 
 ### آیا استفاده از optimizerDuck امن است؟
 
@@ -258,7 +258,7 @@
 ## عیب‌یابی
 
 > [!TIP]
-> برای راهنمایی دقیق‌تر و راه‌حل‌های مشکلات شناخته‌شده، به [صفحه عیب‌یابی](https://optimizerduck.vercel.app/docs/faq/troubleshooting) مراجعه کنید.
+> برای راهنمایی دقیق‌تر و راه‌حل‌های مشکلات شناخته‌شده، به [صفحه عیب‌یابی](https://optimizerduck.app/docs/faq/troubleshooting) مراجعه کنید.
 
 ### برنامه اجرا نمی‌شود یا در هنگام راه‌اندازی کرش می‌کند
 
@@ -296,7 +296,7 @@
 
 ## مستندات
 
-### [مستندات رسمی](https://optimizerduck.vercel.app/docs/guides/getting-started)
+### [مستندات رسمی](https://optimizerduck.app/docs/guides/getting-started)
 
 راهنماها، جزئیات بهینه‌سازی و نکات استفاده.
 
@@ -320,12 +320,12 @@
 - ⭐ به مخزن ستاره بدهید
 - 💬 برای پشتیبانی به دیسکورد بپیوندید
 - 🐞 باگ‌ها را در گیت‌هاب گزارش کنید
-- 🎁 از پروژه [اینجا](https://optimizerduck.vercel.app/docs/contribute/support-me) حمایت کنید
+- 🎁 از پروژه [اینجا](https://optimizerduck.app/docs/contribute/support-me) حمایت کنید
 
 ### لینک‌ها
 
-- 🌐 [وب‌سایت](https://optimizerduck.vercel.app/)
-- 📖 [مستندات](https://optimizerduck.vercel.app/docs/guides/getting-started)
+- 🌐 [وب‌سایت](https://optimizerduck.app/)
+- 📖 [مستندات](https://optimizerduck.app/docs/guides/getting-started)
 - 💬 [دیسکورد](https://discord.gg/tDUBDCYw9Q)
 - 🐞 [مسائل (Issues)](https://github.com/itsfatduck/optimizerDuck/issues)
 

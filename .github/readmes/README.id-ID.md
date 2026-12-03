@@ -1,8 +1,8 @@
 <div align="center">
 
-<a href="https://optimizerduck.vercel.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck Banner" title="optimizerDuck"/></a>
+<a href="https://optimizerduck.app/"><img src="../assets/optimizerDuck.png" alt="optimizerDuck Banner" title="optimizerDuck"/></a>
 
-# [optimizerDuck](https://optimizerduck.vercel.app/)
+# [optimizerDuck](https://optimizerduck.app/)
 
 **optimizerDuck adalah alat optimasi Windows yang gratis, open-source, dan berfokus pada performa, privasi, serta kesederhanaan.**
 
@@ -20,7 +20,7 @@
 <br>
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/itsfatduck)
 
-**[Mulai Cepat](https://optimizerduck.vercel.app/docs/guides/getting-started) | [Cara Kerja](https://optimizerduck.vercel.app/docs/guides/how-it-works) | [FAQ](https://optimizerduck.vercel.app/docs/faq/general)**
+**[Mulai Cepat](https://optimizerduck.app/docs/guides/getting-started) | [Cara Kerja](https://optimizerduck.app/docs/guides/how-it-works) | [FAQ](https://optimizerduck.app/docs/faq/general)**
 
 [English](../../README.md) | [Tiếng Việt](README.vi.md) | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md) | [Русский](README.ru-RU.md) | [Français](README.fr-FR.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [日本語](README.ja-JP.md) | [Português (BR)](README.pt-BR.md) | [Türkçe](README.tr-TR.md) | [العربية](README.ar-SA.md) | **Bahasa Indonesia** | [Italiano](README.it-IT.md) | [فارسی](README.fa-IR.md)
 
@@ -64,8 +64,8 @@ Setiap bintang membantu memotivasi peningkatan di masa mendatang.
 
 ---
 
-> [!IMPORTANT]
-> Situs web dan dokumentasi di [optimizerduck.vercel.app](https://optimizerduck.vercel.app/) sudah mencapai batas paket gratis Vercel dan dijeda untuk sementara. Saya membangun dan merawat optimizerDuck sendiri. Jika aplikasi ini membantu PC Anda, pertimbangkan untuk mendukung saya di [Ko-fi](https://ko-fi.com/itsfatduck) untuk membantu biaya hosting. Jika ingin menjadi sponsor proyek ini, hubungi saya di [Discord](https://discord.gg/tDUBDCYw9Q) atau melalui email [itsfatduck@gmail.com](mailto:itsfatduck@gmail.com).
+> [!NOTE]
+> [optimizerduck.app](https://optimizerduck.app/) adalah satu-satunya situs web resmi. Domain lain adalah tiruan dan tidak dibangun atau dikelola oleh saya. Unduh optimizerDuck hanya dari situs ini atau repositori resmi GitHub [itsfatduck/optimizerDuck](https://github.com/itsfatduck/optimizerDuck).
 
 ## Mulai Cepat
 
@@ -210,7 +210,7 @@ Lihat [Kebijakan Privasi (Privacy Policy)](../../PRIVACY.md) untuk detail tentan
 ## FAQ
 
 > [!TIP]
-> Kunjungi [Website FAQ](https://optimizerduck.vercel.app/docs/faq/general) kami untuk lebih banyak pertanyaan dan jawaban.
+> Kunjungi [Website FAQ](https://optimizerduck.app/docs/faq/general) kami untuk lebih banyak pertanyaan dan jawaban.
 
 ### Apakah optimizerDuck aman digunakan?
 
@@ -258,7 +258,7 @@ Ada bug tampilan Task Manager yang diketahui terpicu oleh paket daya non-default
 ## Pemecahan Masalah
 
 > [!TIP]
-> Kunjungi halaman [Pemecahan Masalah](https://optimizerduck.vercel.app/docs/faq/troubleshooting) kami untuk panduan lebih terperinci dan perbaikan sementara masalah yang diketahui.
+> Kunjungi halaman [Pemecahan Masalah](https://optimizerduck.app/docs/faq/troubleshooting) kami untuk panduan lebih terperinci dan perbaikan sementara masalah yang diketahui.
 
 ### Aplikasi gagal dimulai atau mogok (crash) saat diluncurkan
 
@@ -296,7 +296,7 @@ Buka sebuah [issue](https://github.com/itsfatduck/optimizerDuck/issues) di GitHu
 
 ## Dokumentasi
 
-### [Dokumentasi Resmi](https://optimizerduck.vercel.app/docs/guides/getting-started)
+### [Dokumentasi Resmi](https://optimizerduck.app/docs/guides/getting-started)
 
 Panduan, detail optimasi, dan tips penggunaan.
 
@@ -320,12 +320,12 @@ Jika optimizerDuck membantu PC Anda:
 - ⭐ Beri bintang (Star) repo ini
 - 💬 Bergabung dengan Discord untuk dukungan
 - 🐞 Laporkan bug di GitHub
-- 🎁 Dukung proyek ini [di sini](https://optimizerduck.vercel.app/docs/contribute/support-me)
+- 🎁 Dukung proyek ini [di sini](https://optimizerduck.app/docs/contribute/support-me)
 
 ### Tautan
 
-- 🌐 [Website](https://optimizerduck.vercel.app/)
-- 📖 [Dokumentasi](https://optimizerduck.vercel.app/docs/guides/getting-started)
+- 🌐 [Website](https://optimizerduck.app/)
+- 📖 [Dokumentasi](https://optimizerduck.app/docs/guides/getting-started)
 - 💬 [Discord](https://discord.gg/tDUBDCYw9Q)
 - 🐞 [Issues](https://github.com/itsfatduck/optimizerDuck/issues)
 
