@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Common.Extensions;
 using optimizerDuck.Common.Helpers;
@@ -53,12 +53,16 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
                 Sources =
                 [
                     Source(
-                        "Fast Startup update and shutdown behavior - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/deployment/updates-not-install-with-fast-startup"
+                        "Updates may not install with Fast Startup - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/updates-not-install-with-fast-startup"
                     ),
                     Source(
                         "Hiberboot Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-wininit#hiberboot"
+                    ),
+                    Source(
+                        "powercfg /hibernate - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options#option_hibernate"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -215,6 +219,10 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
                 ],
                 Sources =
                 [
+                    Source(
+                        "Allow networking during standby (F15576E8) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/no-subgroup-settings-allow-networking-during-standby"
+                    ),
                     Source(
                         "ACConnectivityInStandby_2 Power Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-power#acconnectivityinstandby_2"
@@ -401,6 +409,10 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
                         "Static Configuration Options for Core Parking - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/static-configuration-options-for-core-parking"
                     ),
+                    Source(
+                        "powercfg /duplicatescheme - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options#option_duplicatescheme"
+                    ),
                 ],
             };
 
@@ -505,6 +517,10 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
                     Source(
                         "PowerThrottlingTurnOff Power Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-power#powerthrottlingturnoff"
+                    ),
+                    Source(
+                        "Quality of Service (EcoQoS) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/win32/procthread/quality-of-service"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,

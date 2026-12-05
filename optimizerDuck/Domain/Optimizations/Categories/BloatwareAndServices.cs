@@ -48,7 +48,7 @@ public class BloatwareAndServices()
                 Sources =
                 [
                     Source(
-                        "Turn off Microsoft consumer experiences - Microsoft Learn",
+                        "AllowWindowsConsumerFeatures Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#allowwindowsconsumerfeatures"
                     ),
                 ],
@@ -93,7 +93,11 @@ public class BloatwareAndServices()
                 [
                     Source(
                         "Guidance on disabling Windows system services - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services"
+                        "https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services#system-services"
+                    ),
+                    Source(
+                        "Security guidelines for disabling system services - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows-server/security/windows-services/security-guidelines-for-disabling-system-services-in-windows-server#remote-registry"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -183,7 +187,15 @@ public class BloatwareAndServices()
                 [
                     Source(
                         "Guidance on disabling Windows system services - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services"
+                        "https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services#system-services"
+                    ),
+                    Source(
+                        "Security guidelines for disabling system services - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows-server/security/windows-services/security-guidelines-for-disabling-system-services-in-windows-server"
+                    ),
+                    Source(
+                        "KB5005010: Restricting printer driver installation (Print Spooler) - Microsoft Support",
+                        "https://support.microsoft.com/en-us/servicing/os/windows/2021/07/kb5005010-restricting-installation-of-new-printer-drivers-after-applying-the-july-6-2021-updates"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -276,7 +288,11 @@ public class BloatwareAndServices()
                 Sources =
                 [
                     Source(
-                        "System Services: Windows Search (WSearch) - Microsoft Learn",
+                        "Search indexing in Windows - Microsoft Support",
+                        "https://support.microsoft.com/en-us/windows/experience/performance-optimization/search-indexing-in-windows"
+                    ),
+                    Source(
+                        "Windows Search (WSearch) service - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services#system-services"
                     ),
                 ],
@@ -308,8 +324,12 @@ public class BloatwareAndServices()
                 Sources =
                 [
                     Source(
-                        "Microsoft Edge Startup Boost & Background Mode Policies - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies#startupboostenabled"
+                        "StartupBoostEnabled Policy - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/startupboostenabled"
+                    ),
+                    Source(
+                        "BackgroundModeEnabled Policy - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/backgroundmodeenabled"
                     ),
                 ],
             };

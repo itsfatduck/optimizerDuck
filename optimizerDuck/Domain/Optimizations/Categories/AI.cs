@@ -39,8 +39,12 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
                 Sources =
                 [
                     Source(
-                        "Manage Recall - Microsoft Learn",
+                        "Manage Recall for Windows clients - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/manage-recall"
+                    ),
+                    Source(
+                        "AllowRecallEnablement Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#allowrecallenablement"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -68,7 +72,11 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
                 Sources =
                 [
                     Source(
-                        "Click to Do Policy (DisableClickToDo) - Microsoft Learn",
+                        "Manage Click to Do for Windows clients - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/manage-click-to-do"
+                    ),
+                    Source(
+                        "DisableClickToDo Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#disableclicktodo"
                     ),
                 ],
@@ -115,6 +123,10 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
                         "TurnOffWindowsCopilot Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#turnoffwindowscopilot"
                     ),
+                    Source(
+                        "Updated Windows and Microsoft Copilot Chat experience - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/manage-windows-copilot"
+                    ),
                 ],
                 RequiresRestart = RestartRequirement.SignOut,
             };
@@ -142,8 +154,12 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
                 Sources =
                 [
                     Source(
-                        "Win11Debloat PR #501: Set WSAIFabricSvc to Manual",
+                        "Set WSAIFabricSvc to Manual - Win11Debloat PR #501",
                         "https://github.com/Raphire/Win11Debloat/pull/501"
+                    ),
+                    Source(
+                        "Windows AI Components Host (WSAIFabricSvc) service defaults - batcmd",
+                        "https://batcmd.com/windows/11/services/wsaifabricsvc/"
                     ),
                 ],
             };
@@ -184,12 +200,16 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
                 Sources =
                 [
                     Source(
-                        "Edge HubsSidebarEnabled Policy - Microsoft Learn",
+                        "CopilotPageContext Policy - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/copilotpagecontext"
+                    ),
+                    Source(
+                        "HubsSidebarEnabled Policy - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/hubssidebarenabled"
                     ),
                     Source(
-                        "Microsoft Edge Browser Policy Documentation - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies"
+                        "GenAILocalFoundationalModelSettings Policy - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/genailocalfoundationalmodelsettings"
                     ),
                 ],
             };
@@ -227,8 +247,16 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
                 Sources =
                 [
                     Source(
-                        "DisableCocreator Paint Policy CSP - Microsoft Learn",
+                        "DisableCocreator Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#disablecocreator"
+                    ),
+                    Source(
+                        "DisableGenerativeFill Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#disablegenerativefill"
+                    ),
+                    Source(
+                        "DisableImageCreator Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#disableimagecreator"
                     ),
                 ],
             };

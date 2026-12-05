@@ -31,7 +31,11 @@ public class SecurityAndPrivacy()
                     "AllowTelemetry",
                     0
                 ),
-                new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 0),
+                new(
+                    @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
+                    "AllowTelemetry",
+                    0
+                ),
                 new(
                     @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
                     "DoNotShowFeedbackNotifications",
@@ -51,7 +55,11 @@ public class SecurityAndPrivacy()
                 new(@"HKCU\Software\Policies\Microsoft\Windows\EdgeUI", "DisableMFUTracking", 1),
                 new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat", "DisableInventory", 1),
                 new(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat", "AITEnable", 0),
-                new(@"HKCU\SOFTWARE\Policies\Microsoft\Assistance\Client\1.0", "NoExplicitFeedback", 1),
+                new(
+                    @"HKCU\SOFTWARE\Policies\Microsoft\Assistance\Client\1.0",
+                    "NoExplicitFeedback",
+                    1
+                ),
                 new(@"HKLM\SOFTWARE\Policies\Microsoft\Assistance\Client\1.0", "NoActiveHelp", 1),
                 new(
                     @"HKCU\SOFTWARE\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy",
@@ -119,6 +127,14 @@ public class SecurityAndPrivacy()
                         "Configure Windows diagnostic data - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization"
                     ),
+                    Source(
+                        "AllowTelemetry Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system#allowtelemetry"
+                    ),
+                    Source(
+                        "Connected User Experiences and Telemetry (DiagTrack) service - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services#system-services"
+                    ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
             };
@@ -164,8 +180,12 @@ public class SecurityAndPrivacy()
                 Sources =
                 [
                     Source(
-                        "Windows Error Reporting - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/win32/wer/windows-error-reporting"
+                        "DisableWindowsErrorReporting Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-errorreporting#disablewindowserrorreporting"
+                    ),
+                    Source(
+                        "Windows Error Reporting and diagnostics enablement guidance - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/system-management-components/windows-error-reporting-diagnostics-enablement-guidance"
                     ),
                 ],
             };
@@ -187,12 +207,12 @@ public class SecurityAndPrivacy()
                 Sources =
                 [
                     Source(
-                        "Guidance on configuring system services (PcaSvc) - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services#system-services"
+                        "Program Compatibility Assistant Service (PcaSvc) security guidelines - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows-server/security/windows-services/security-guidelines-for-disabling-system-services-in-windows-server#program-compatibility-assistant-service"
                     ),
                     Source(
-                        "Program Compatibility Assistant Service - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows-server/security/windows-services/security-guidelines-for-disabling-system-services-in-windows-server#program-compatibility-assistant-service"
+                        "Program Compatibility Assistant Service (PcaSvc) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services#system-services"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -249,8 +269,12 @@ public class SecurityAndPrivacy()
                 Sources =
                 [
                     Source(
-                        "Manage connections to Microsoft services - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services"
+                        "DisableAdvertisingId Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy#disableadvertisingid"
+                    ),
+                    Source(
+                        "AllowWindowsConsumerFeatures Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#allowwindowsconsumerfeatures"
                     ),
                 ],
             };
@@ -290,12 +314,12 @@ public class SecurityAndPrivacy()
                 Sources =
                 [
                     Source(
-                        "Manage connections to Microsoft services (Inking & Typing) - Microsoft Learn",
+                        "Inking & Typing data collection (Manage connections) - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services#1821-inking--typing"
                     ),
                     Source(
-                        "Windows Privacy Compliance Guide - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/privacy/windows-privacy-compliance-guide"
+                        "Speech, voice activation, inking, typing, and privacy - Microsoft Support",
+                        "https://support.microsoft.com/en-au/windows/privacy/speech-voice-activation-inking-typing-and-privacy"
                     ),
                 ],
             };
@@ -345,7 +369,7 @@ public class SecurityAndPrivacy()
                     ),
                     Source(
                         "FeedsEnabled Policy CSP - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-feeds#feedsenabled"
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-feeds#feeds-feedsenabled"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Explorer,
@@ -376,7 +400,7 @@ public class SecurityAndPrivacy()
                 Sources =
                 [
                     Source(
-                        "Taskbar Policy Settings (Remove Meet Now) - Microsoft Learn",
+                        "Taskbar Policy Settings (HideSCAMeetNow) - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/configuration/taskbar/policy-settings"
                     ),
                 ],
@@ -408,6 +432,10 @@ public class SecurityAndPrivacy()
                     Source(
                         "PublishUserActivities Privacy Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy#publishuseractivities"
+                    ),
+                    Source(
+                        "Windows activity history and your privacy - Microsoft Support",
+                        "https://support.microsoft.com/en-us/windows/privacy/windows-activity-history-and-your-privacy"
                     ),
                 ],
             };
@@ -447,21 +475,19 @@ public class SecurityAndPrivacy()
 
             if (!isWindows10_1803OrGreater)
             {
-                items.AddRange(
-                    [
-                        new(
-                            @"HKCU\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Permissions\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}",
-                            "SensorPermissionState",
-                            0
-                        ),
-                        new(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Geolocation", "Status", 0),
-                        new(
-                            @"HKLM\SYSTEM\CurrentControlSet\Services\lfsvc\Service\Configuration",
-                            "Status",
-                            0
-                        ),
-                    ]
-                );
+                items.AddRange([
+                    new(
+                        @"HKCU\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Permissions\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}",
+                        "SensorPermissionState",
+                        0
+                    ),
+                    new(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Geolocation", "Status", 0),
+                    new(
+                        @"HKLM\SYSTEM\CurrentControlSet\Services\lfsvc\Service\Configuration",
+                        "Status",
+                        0
+                    ),
+                ]);
             }
 
             return [.. items];
@@ -491,6 +517,10 @@ public class SecurityAndPrivacy()
                     Source(
                         "AllowLocation System Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system#allowlocation"
+                    ),
+                    Source(
+                        "Windows location service and privacy - Microsoft Support",
+                        "https://support.microsoft.com/en-us/windows/privacy/windows-location-service-and-privacy"
                     ),
                 ],
             };
@@ -522,6 +552,10 @@ public class SecurityAndPrivacy()
                     Source(
                         "ADMX_Sensors Policy CSP (DisableSensors) - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-sensors#disablesensors_2"
+                    ),
+                    Source(
+                        "Sensor Service (SensorService) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services#system-services"
                     ),
                 ],
             };
@@ -572,6 +606,10 @@ public class SecurityAndPrivacy()
                         "Configuring and Starting an AutoLogger Session - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/win32/etw/configuring-and-starting-an-autologger-session"
                     ),
+                    Source(
+                        "INF AddAutoLogger and UpdateAutoLogger Directives - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows-hardware/drivers/install/inf-addupdateautologger-directive"
+                    ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
             };
@@ -604,6 +642,10 @@ public class SecurityAndPrivacy()
                     Source(
                         "Configuring and Starting an AutoLogger Session - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/win32/etw/configuring-and-starting-an-autologger-session"
+                    ),
+                    Source(
+                        "Windows Diagnostic Infrastructure (WDI) architecture - Geoff Chappell",
+                        "https://geoffchappell.com/studies/windows/km/ntoskrnl/api/wdi/index.htm"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -651,6 +693,10 @@ public class SecurityAndPrivacy()
                         "AllowCortana Experience Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#allowcortana"
                     ),
+                    Source(
+                        "Configure Cortana with Group Policy and MDM settings - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/configuration/cortana-at-work/cortana-at-work-policy-settings"
+                    ),
                 ],
                 RequiresRestart = RestartRequirement.SignOut,
             };
@@ -689,6 +735,10 @@ public class SecurityAndPrivacy()
                 Sources =
                 [
                     Source(
+                        "Configure Windows Spotlight - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/configuration/windows-spotlight/"
+                    ),
+                    Source(
                         "AllowWindowsSpotlight Experience Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#allowwindowsspotlight"
                     ),
@@ -715,6 +765,10 @@ public class SecurityAndPrivacy()
                     Source(
                         "AllowFindMyDevice Experience Policy CSP - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#allowfindmydevice"
+                    ),
+                    Source(
+                        "Find my device - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/security/cloud-services/find-my-device"
                     ),
                 ],
             };
@@ -745,6 +799,10 @@ public class SecurityAndPrivacy()
                     Source(
                         "Delivery Optimization Reference - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/deployment/do/waas-delivery-optimization-reference"
+                    ),
+                    Source(
+                        "Delivery Optimization FAQ - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/deployment/do/waas-delivery-optimization-faq"
                     ),
                 ],
             };

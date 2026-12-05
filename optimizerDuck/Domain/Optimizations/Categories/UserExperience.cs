@@ -40,8 +40,8 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
                 Sources =
                 [
                     Source(
-                        "Startup apps delayed on Windows 11 (StartupDelayInMSec) - Microsoft Q&A",
-                        "https://learn.microsoft.com/en-us/answers/questions/4059183/startup-apps-artificially-delayed-on-windows-11"
+                        "Windows 11 startup app auto-launch delay - Microsoft Japan Windows Support Blog",
+                        "https://jpwinsup.github.io/blog/2025/11/13/Performance/SlowResponse/AutoRunDelayOnWin11/"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.SignOut,
@@ -65,8 +65,12 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
                 Sources =
                 [
                     Source(
-                        "SystemParameters.MenuShowDelay Property - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/dotnet/api/system.windows.systemparameters.menushowdelay?view=windowsdesktop-10.0"
+                        "MenuShowDelay - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-2000-server/cc978617(v=technet.10)"
+                    ),
+                    Source(
+                        "SPI_SETMENUSHOWDELAY (SystemParametersInfo) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow#spi_setmenushowdelay"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.SignOut,
@@ -125,8 +129,12 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
                 Sources =
                 [
                     Source(
-                        "Experience Policy CSP (Cloud Content) - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience"
+                        "DisableConsumerAccountStateContent Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#disableconsumeraccountstatecontent"
+                    ),
+                    Source(
+                        "CloudContent policy settings (DisableConsumerAccountStateContent) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/previous-versions/managed-desktop/references/windows-11-policy-settings"
                     ),
                 ],
             };
@@ -171,8 +179,12 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
                 Sources =
                 [
                     Source(
-                        "Tips to improve PC performance in Windows - Microsoft Support",
-                        "https://support.microsoft.com/en-us/windows/tips-to-improve-pc-performance-in-windows-b3b3ef5b-5953-fb6a-2528-4bbed82fba96"
+                        "Client Area Animation Parameter - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/win32/winauto/client-area-animation"
+                    ),
+                    Source(
+                        "SPI_SETCLIENTAREAANIMATION (SystemParametersInfo) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow#SPI_SETCLIENTAREAANIMATION"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Explorer,
@@ -222,20 +234,18 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
                 );
             }
 
-            items.AddRange(
-                [
-                    new(
-                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search",
-                        "ConnectedSearchUseWeb",
-                        0
-                    ),
-                    new(
-                        @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search",
-                        "DisableWebSearch",
-                        1
-                    ),
-                ]
-            );
+            items.AddRange([
+                new(
+                    @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search",
+                    "ConnectedSearchUseWeb",
+                    0
+                ),
+                new(
+                    @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search",
+                    "DisableWebSearch",
+                    1
+                ),
+            ]);
 
             return [.. items];
         }
@@ -285,7 +295,7 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
                 [
                     Source(
                         "DisableSearchBoxSuggestions Explorer Policy - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-windowsexplorer"
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-windowsexplorer#disablesearchboxsuggestions"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Explorer,
@@ -318,8 +328,12 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
                 Sources =
                 [
                     Source(
-                        "ADMX_ICM Policy CSP - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-icm"
+                        "ShellNoUseStoreOpenWith Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-icm#shellnousestoreopenwith_1"
+                    ),
+                    Source(
+                        "Exclude an Application from the Open With Dialog - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/win32/shell/how-to-exclude-an-application-from-the-open-with-dialog-box-for-unassociated-file-types"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Explorer,
@@ -353,8 +367,12 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
                 Sources =
                 [
                     Source(
-                        "Manage updates in Windows - Microsoft Support",
-                        "https://support.microsoft.com/en-us/windows/manage-updates-in-windows-643e9ea7-3cf6-7da6-a25c-95d4f7f099fe"
+                        "Pause updates in Windows - Microsoft Support",
+                        "https://support.microsoft.com/en-us/windows/deployment/updates-lifecycle/pause-updates-in-windows"
+                    ),
+                    Source(
+                        "SetMaxPauseDays Update Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-update#setmaxpausedays"
                     ),
                 ],
             };

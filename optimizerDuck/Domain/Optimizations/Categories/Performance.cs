@@ -73,6 +73,10 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
                         "Enterprise Background Activity Controls - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/application-management/enterprise-background-activity-controls"
                     ),
+                    Source(
+                        "Windows background apps and your privacy - Microsoft Support",
+                        "https://support.microsoft.com/en-us/windows/privacy/windows-background-apps-and-your-privacy"
+                    ),
                 ],
                 SetsGroupPolicy = true,
             };
@@ -98,10 +102,6 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
                     Source(
                         "Service Host Grouping in Windows 10/11 - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/application-management/svchost-service-refactoring"
-                    ),
-                    Source(
-                        "WinUtil PR #5170: SvcHost splitting scope",
-                        "https://github.com/ChrisTitusTech/winutil/pull/5170"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -187,6 +187,10 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
                 Sources =
                 [
                     Source(
+                        "Win32PrioritySeparation - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/previous-versions/cc976120(v=technet.10)?redirectedfrom=MSDN"
+                    ),
+                    Source(
                         "Scheduling Priorities - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows/win32/procthread/scheduling-priorities"
                     ),
@@ -265,8 +269,12 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
                 Sources =
                 [
                     Source(
-                        "SystemParametersInfoW (SPI_SETKEYBOARDDELAY & SPI_SETKEYBOARDSPEED) - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow"
+                        "SPI_SETKEYBOARDDELAY (SystemParametersInfo) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow#spi_setkeyboarddelay"
+                    ),
+                    Source(
+                        "SPI_SETKEYBOARDSPEED (SystemParametersInfo) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow#spi_setkeyboardspeed"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.SignOut,
@@ -294,8 +302,16 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
                 Sources =
                 [
                     Source(
-                        "Make your keyboard easier to use - Microsoft Support",
-                        "https://support.microsoft.com/en-us/accessibility/windows/make-your-mouse-keyboard-and-other-input-devices-easier-to-use"
+                        "STICKYKEYS structure - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-stickykeys"
+                    ),
+                    Source(
+                        "FILTERKEYS structure - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-filterkeys"
+                    ),
+                    Source(
+                        "TOGGLEKEYS structure - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-togglekeys"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.SignOut,
@@ -326,8 +342,8 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
                 Sources =
                 [
                     Source(
-                        "WebClient FileSizeLimitInBytes (Error 0x800700DF) - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/error-0x800700df-file-size-exceeds-limit-allowed"
+                        "WebDAV Redirector Registry Settings (FileSizeLimitInBytes) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/archive/blogs/robert_mcmurray/webdav-redirector-registry-settings"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -360,6 +376,10 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
                     Source(
                         "Disable Explorer Automatic Folder Discovery - WinUtil",
                         "https://winutil.christitus.com/code-reference/tweaks/essential-tweaks/disableexplorerautodiscovery/"
+                    ),
+                    Source(
+                        "Disable Automatic Folder Type Discovery in Windows 10 - Winaero",
+                        "https://winaero.com/disable-folder-type-discovery-windows-10/"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Explorer,
@@ -400,12 +420,16 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
                 Sources =
                 [
                     Source(
-                        "Disable SearchHost WebView2 discussion (Feature ID 1694661260) - WinUtil",
-                        "https://github.com/ChrisTitusTech/winutil/issues/4241"
+                        "Why SearchHost.exe runs msedgewebview2.exe - Microsoft Q&A",
+                        "https://learn.microsoft.com/en-us/answers/questions/3850035/why-searchhost-exe-runs-msedgewebview2-exe-and-how"
                     ),
                     Source(
-                        "SearchHost WebView2 RAM overhead discussion - Win11Debloat",
-                        "https://github.com/Raphire/Win11Debloat/issues/403"
+                        "WebView2 end-user FAQ - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/end-user-faq"
+                    ),
+                    Source(
+                        "Disable SearchHost WebView2 discussion (Feature ID 1694661260) - WinUtil",
+                        "https://github.com/ChrisTitusTech/winutil/issues/4241"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -440,8 +464,8 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
                         "https://support.microsoft.com/en-us/windows/options-to-optimize-gaming-performance-in-windows-11-a255f612-2949-4373-a566-ff6f3f474613"
                     ),
                     Source(
-                        "Memory integrity enablement - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/oem-hvci-enablement"
+                        "Enable memory integrity (HVCI) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -506,7 +530,11 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
                 [
                     Source(
                         "Power management setting on a network adapter (PnPCapabilities) - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/power-management-on-network-adapter"
+                        "https://learn.microsoft.com/en-us/previous-versions/troubleshoot/windows-client/power-management-on-network-adapter"
+                    ),
+                    Source(
+                        "SleepyNICCheck (NIC power saving validation) - CSS Exchange",
+                        "https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/SleepyNICCheck/"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,

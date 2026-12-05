@@ -158,7 +158,7 @@ public class Gpu() : OptimizationCategoryBase(OptimizationCategoryOrder.Gpu)
                 Sources =
                 [
                     Source(
-                        "AMD Graphics Power Saving Registry Options - KernelOS",
+                        "Disable ULPS option - KernelOS Documentation",
                         "https://kernelos.org/docs/en/post-install/graphics/graphics_amd/"
                     ),
                     Source(
@@ -195,7 +195,7 @@ public class Gpu() : OptimizationCategoryBase(OptimizationCategoryOrder.Gpu)
                 Sources =
                 [
                     Source(
-                        "AMD Graphics Power Saving Registry Options - KernelOS",
+                        "Disable power gating option - KernelOS Documentation",
                         "https://kernelos.org/docs/en/post-install/graphics/graphics_amd/"
                     ),
                     Source(
@@ -236,7 +236,7 @@ public class Gpu() : OptimizationCategoryBase(OptimizationCategoryOrder.Gpu)
                 Sources =
                 [
                     Source(
-                        "AMD Graphics Power Saving Registry Options - KernelOS",
+                        "Disable clock gating option - KernelOS Documentation",
                         "https://kernelos.org/docs/en/post-install/graphics/graphics_amd/"
                     ),
                     Source(
@@ -273,12 +273,12 @@ public class Gpu() : OptimizationCategoryBase(OptimizationCategoryOrder.Gpu)
                 Sources =
                 [
                     Source(
-                        "AMD Graphics Power Saving Registry Options - KernelOS",
+                        "Disable PCIe link power saving (ASPM) option - KernelOS Documentation",
                         "https://kernelos.org/docs/en/post-install/graphics/graphics_amd/"
                     ),
                     Source(
-                        "WDDM GPU Power Management of Idle States - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows-hardware/drivers/display/gpu-power-management-of-idle-and-active-power"
+                        "PCI_EXPRESS_ASPM_CONTROL (L0s/L1 entry) - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddk/ne-ntddk-pci_express_aspm_control"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -305,8 +305,12 @@ public class Gpu() : OptimizationCategoryBase(OptimizationCategoryOrder.Gpu)
                 Sources =
                 [
                     Source(
-                        "WDDM GPU Power Management of Idle States - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows-hardware/drivers/display/gpu-power-management-of-idle-and-active-power"
+                        "GPU performance states (P-states) - NVIDIA NVAPI Reference",
+                        "https://docs.nvidia.com/nvapi/group__gpupstate.html"
+                    ),
+                    Source(
+                        "Setting Power management mode to Prefer maximum Performance - NVIDIA Support",
+                        "https://nvidia.custhelp.com/app/answers/detail/a_id/3130/~/setting-power-management-mode-from-normal-to-maximum-performance"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -332,6 +336,10 @@ public class Gpu() : OptimizationCategoryBase(OptimizationCategoryOrder.Gpu)
                 Impacts = [Improves(ImpactArea.Latency), Costs(ImpactArea.Power)],
                 Sources =
                 [
+                    Source(
+                        "GPU performance states (P-states) - NVIDIA NVAPI Reference",
+                        "https://docs.nvidia.com/nvapi/group__gpupstate.html"
+                    ),
                     Source(
                         "WDDM GPU Power Management of Idle States - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows-hardware/drivers/display/gpu-power-management-of-idle-and-active-power"
@@ -361,8 +369,8 @@ public class Gpu() : OptimizationCategoryBase(OptimizationCategoryOrder.Gpu)
                 Sources =
                 [
                     Source(
-                        "DXGI Flip Model - Microsoft Learn",
-                        "https://learn.microsoft.com/en-us/windows-hardware/drivers/display/dxgi-flip-model"
+                        "For best performance, use DXGI flip model - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/for-best-performance--use-dxgi-flip-model"
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Reboot,
@@ -393,7 +401,7 @@ public class Gpu() : OptimizationCategoryBase(OptimizationCategoryOrder.Gpu)
                         "https://www.intel.com/content/www/us/en/support/articles/000005552/graphics.html"
                     ),
                     Source(
-                        "Intel Adaptive Sync with 11th-Gen Graphics & DX12 - Intel Developer",
+                        "Enabling Intel Adaptive Sync with 11th-generation Intel Processor Graphics - Intel Developer",
                         "https://www.intel.com/content/www/us/en/developer/articles/technical/enabling-intel-adaptive-sync-with-11th-generation-intel-processor-graphics-and-microsoft.html"
                     ),
                 ],
