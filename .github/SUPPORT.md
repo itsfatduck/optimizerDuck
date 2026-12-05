@@ -26,4 +26,4 @@ Even small contributions make a big difference.
 
 Please do not use issues for general support questions.
 Learn more about how to support optimizerDuck at:
-https://optimizerduck.vercel.app/docs/contribute/overview
+https://optimizerduck.app/docs/contribute/overview

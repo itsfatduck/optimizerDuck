@@ -24,16 +24,16 @@ public static class Shared
     public const string DiscordInviteURL = "https://discord.gg/tDUBDCYw9Q";
 
     /// <summary>The project documentation site.</summary>
-    public const string WebsiteURL = "https://optimizerduck.vercel.app/";
+    public const string WebsiteURL = "https://optimizerduck.app/";
 
     /// <summary>The project's GitHub repository.</summary>
     public const string GitHubRepoURL = "https://github.com/itsfatduck/optimizerDuck";
 
     /// <summary>The community page on the documentation site.</summary>
-    public const string CommunityURL = "https://optimizerduck.vercel.app/docs/community";
+    public const string CommunityURL = "https://optimizerduck.app/docs/community";
 
     /// <summary>The contribution guide on the documentation site.</summary>
-    public const string ContributeURL = "https://optimizerduck.vercel.app/docs/contribute/overview";
+    public const string ContributeURL = "https://optimizerduck.app/docs/contribute/overview";
 
     /// <summary>The third-party notices file on GitHub.</summary>
     public const string AcknowledgementsURL =

@@ -82,7 +82,7 @@ For questions about these Terms:
 
 - 🐛 Open an [Issue](https://github.com/itsfatduck/optimizerDuck/issues)
 - 💬 Join our [Discord](https://discord.gg/tDUBDCYw9Q)
-- 🌐 Visit [optimizerduck.vercel.app](https://optimizerduck.vercel.app/)
+- 🌐 Visit [optimizerduck.app](https://optimizerduck.app/)
 
 ---
 
