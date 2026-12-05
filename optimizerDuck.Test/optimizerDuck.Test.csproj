@@ -13,7 +13,7 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
         <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
-        <PackageReference Include="xunit.v3" Version="4.0.3" />
+        <PackageReference Include="xunit.v3" Version="4.0.4" />
     </ItemGroup>
 
     <ItemGroup>
