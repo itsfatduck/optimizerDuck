@@ -250,9 +250,11 @@ public class RevertStepSerializationTests
     {
         // Literal on-disk shape produced by the PowerShell-era implementation; the step must keep
         // reading it now that restoring goes through the in-process WMI client.
-        var json = JsonNode.Parse(
-            """{"States":[{"InstanceName":"USB\\ROOT_HUB30\\5&1&0_0","Enable":true},{"InstanceName":"USB\\ROOT_HUB30\\5&2&0_0","Enable":false}]}"""
-        )!.AsObject();
+        var json = JsonNode
+            .Parse(
+                """{"States":[{"InstanceName":"USB\\ROOT_HUB30\\5&1&0_0","Enable":true},{"InstanceName":"USB\\ROOT_HUB30\\5&2&0_0","Enable":false}]}"""
+            )!
+            .AsObject();
 
         var restored = UsbPowerRevertStep.FromData(json);
 
@@ -555,6 +557,8 @@ public class RevertStepSerializationTests
     [Fact]
     public void PowerSettingRevertStep_MissingValues_ThrowsFailClosed()
     {
-        Assert.Throws<StepExecutionException>(() => PowerSettingRevertStep.FromData(new JsonObject()));
+        Assert.Throws<StepExecutionException>(() =>
+            PowerSettingRevertStep.FromData(new JsonObject())
+        );
     }
 }

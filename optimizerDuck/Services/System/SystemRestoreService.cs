@@ -83,40 +83,40 @@ public class SystemRestoreService
     public virtual IReadOnlyList<RestorePointInfo> ListRestorePoints()
     {
         return WmiHelper.Query(
-                $"SELECT SequenceNumber, Description, RestorePointType, CreationTime FROM {ClassName}",
-                instances =>
+            $"SELECT SequenceNumber, Description, RestorePointType, CreationTime FROM {ClassName}",
+            instances =>
+            {
+                var points = new List<RestorePointInfo>(instances.Count);
+                foreach (var instance in instances)
                 {
-                    var points = new List<RestorePointInfo>(instances.Count);
-                    foreach (var instance in instances)
+                    if (instance["CreationTime"] is not string raw)
+                        continue;
+
+                    try
                     {
-                        if (instance["CreationTime"] is not string raw)
-                            continue;
-
-                        try
-                        {
-                            points.Add(
-                                new RestorePointInfo(
-                                    instance["SequenceNumber"] is uint sequence ? sequence : 0u,
-                                    instance["RestorePointType"] is uint type ? type : 0u,
-                                    instance["Description"] as string ?? string.Empty,
-                                    ManagementDateTimeConverter.ToDateTime(raw).ToUniversalTime()
-                                )
-                            );
-                        }
-                        catch (ArgumentException)
-                        {
-                            // Skip an unparsable timestamp rather than failing the whole read.
-                            _logger.LogDebug(
-                                "Skipped a restore point with an unreadable CreationTime: {Raw}",
-                                raw
-                            );
-                        }
+                        points.Add(
+                            new RestorePointInfo(
+                                instance["SequenceNumber"] is uint sequence ? sequence : 0u,
+                                instance["RestorePointType"] is uint type ? type : 0u,
+                                instance["Description"] as string ?? string.Empty,
+                                ManagementDateTimeConverter.ToDateTime(raw).ToUniversalTime()
+                            )
+                        );
                     }
+                    catch (ArgumentException)
+                    {
+                        // Skip an unparsable timestamp rather than failing the whole read.
+                        _logger.LogDebug(
+                            "Skipped a restore point with an unreadable CreationTime: {Raw}",
+                            raw
+                        );
+                    }
+                }
 
-                    return (IReadOnlyList<RestorePointInfo>)points;
-                },
-                NamespacePath
-            ) ?? [];
+                return (IReadOnlyList<RestorePointInfo>)points;
+            },
+            NamespacePath
+        ) ?? [];
     }
 
     /// <summary>
@@ -174,15 +174,12 @@ public class SystemRestoreService
         uint eventType = EventTypeBeginSystemChange
     )
     {
-        return Invoke(
-            "CreateRestorePoint",
-            parameters =>
-            {
-                parameters["Description"] = description;
-                parameters["RestorePointType"] = restorePointType;
-                parameters["EventType"] = eventType;
-            }
-        );
+        return Invoke("CreateRestorePoint", parameters =>
+        {
+            parameters["Description"] = description;
+            parameters["RestorePointType"] = restorePointType;
+            parameters["EventType"] = eventType;
+        });
     }
 
     /// <summary>

@@ -495,10 +495,7 @@ public class Preferences : LocalizedObject, ICustomizeCategory
             CustomizeRefreshScope.TaskbarSettings | CustomizeRefreshScope.PolicyUpdate;
 
         protected override IEnumerable<RegistryToggle> RegistryToggles =>
-            BuildRegistryToggles(
-                Shared.IsWindows11OrGreater,
-                Shared.IsWindows10_2004OrGreater
-            );
+            BuildRegistryToggles(Shared.IsWindows11OrGreater, Shared.IsWindows10_2004OrGreater);
 
         internal static IReadOnlyList<RegistryToggle> BuildRegistryToggles(
             bool isWindows11OrGreater,

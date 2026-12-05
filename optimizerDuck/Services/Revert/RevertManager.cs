@@ -81,8 +81,7 @@ public class RevertManager(
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var data =
-                await LoadForWriteAsync(filePath).ConfigureAwait(false)
+            var data = await LoadForWriteAsync(filePath).ConfigureAwait(false)
                 ?? new RevertData
                 {
                     SchemaVersion = SchemaVersion,
@@ -308,8 +307,7 @@ public class RevertManager(
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var data =
-                await LoadForWriteAsync(filePath).ConfigureAwait(false)
+            var data = await LoadForWriteAsync(filePath).ConfigureAwait(false)
                 ?? new RevertData
                 {
                     SchemaVersion = SchemaVersion,

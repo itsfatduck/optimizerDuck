@@ -23,18 +23,14 @@ public class CrossVersionRegistryTargetsTests
     {
         var items = GetDeclaredRegistryItems(new SecurityAndPrivacy.DisableAutoLogger());
 
-        Assert.Contains(
-            items,
-            item => item.Path.EndsWith(@"\Autologger\LwtNetLog", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(items, item =>
+            item.Path.EndsWith(@"\Autologger\LwtNetLog", StringComparison.OrdinalIgnoreCase)
         );
-        Assert.DoesNotContain(
-            items,
-            item => item.Path.EndsWith(@"\Autologger\DiagLog", StringComparison.OrdinalIgnoreCase)
+        Assert.DoesNotContain(items, item =>
+            item.Path.EndsWith(@"\Autologger\DiagLog", StringComparison.OrdinalIgnoreCase)
         );
-        Assert.DoesNotContain(
-            items,
-            item =>
-                item.Path.EndsWith(@"\Autologger\WdiContextLog", StringComparison.OrdinalIgnoreCase)
+        Assert.DoesNotContain(items, item =>
+            item.Path.EndsWith(@"\Autologger\WdiContextLog", StringComparison.OrdinalIgnoreCase)
         );
     }
 
@@ -45,14 +41,11 @@ public class CrossVersionRegistryTargetsTests
         var items = GetDeclaredRegistryItems(optimization);
 
         Assert.Equal(2, items.Length);
-        Assert.Contains(
-            items,
-            item => item.Path.EndsWith(@"\Autologger\DiagLog", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(items, item =>
+            item.Path.EndsWith(@"\Autologger\DiagLog", StringComparison.OrdinalIgnoreCase)
         );
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.EndsWith(@"\Autologger\WdiContextLog", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(items, item =>
+            item.Path.EndsWith(@"\Autologger\WdiContextLog", StringComparison.OrdinalIgnoreCase)
         );
         Assert.Equal(RestartRequirement.Reboot, optimization.Metadata.RequiresRestart);
     }
@@ -60,7 +53,9 @@ public class CrossVersionRegistryTargetsTests
     [Fact]
     public void DisableBackgroundApps_Windows10_IncludesLegacySearchToggleAndPolicyKeys()
     {
-        var items = Performance.DisableBackgroundApps.BuildRegistryItems(isWindows11OrGreater: false);
+        var items = Performance.DisableBackgroundApps.BuildRegistryItems(
+            isWindows11OrGreater: false
+        );
 
         Assert.Equal(3, items.Length);
         Assert.Contains(items, item => item.Name == "GlobalUserDisabled");
@@ -71,7 +66,9 @@ public class CrossVersionRegistryTargetsTests
     [Fact]
     public void DisableBackgroundApps_Windows11_OmitsLegacySearchToggle()
     {
-        var items = Performance.DisableBackgroundApps.BuildRegistryItems(isWindows11OrGreater: true);
+        var items = Performance.DisableBackgroundApps.BuildRegistryItems(
+            isWindows11OrGreater: true
+        );
 
         Assert.Equal(2, items.Length);
         Assert.Contains(items, item => item.Name == "GlobalUserDisabled");
@@ -89,19 +86,15 @@ public class CrossVersionRegistryTargetsTests
 
         Assert.Equal(3, items.Length);
         Assert.Contains(items, item => item.Name == "BingSearchEnabled");
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "ConnectedSearchUseWeb"
-                && Equals(item.Value, 0)
+        Assert.Contains(items, item =>
+            item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "ConnectedSearchUseWeb"
+            && Equals(item.Value, 0)
         );
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "DisableWebSearch"
-                && Equals(item.Value, 1)
+        Assert.Contains(items, item =>
+            item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "DisableWebSearch"
+            && Equals(item.Value, 1)
         );
         Assert.DoesNotContain(items, item => item.Name == "DisableSearchBoxSuggestions");
     }
@@ -117,19 +110,15 @@ public class CrossVersionRegistryTargetsTests
         Assert.Equal(2, items.Length);
         Assert.DoesNotContain(items, item => item.Name == "BingSearchEnabled");
         Assert.DoesNotContain(items, item => item.Name == "DisableSearchBoxSuggestions");
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "ConnectedSearchUseWeb"
-                && Equals(item.Value, 0)
+        Assert.Contains(items, item =>
+            item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "ConnectedSearchUseWeb"
+            && Equals(item.Value, 0)
         );
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "DisableWebSearch"
-                && Equals(item.Value, 1)
+        Assert.Contains(items, item =>
+            item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "DisableWebSearch"
+            && Equals(item.Value, 1)
         );
     }
 
@@ -155,10 +144,7 @@ public class CrossVersionRegistryTargetsTests
         );
 
         var item = Assert.Single(items);
-        Assert.Equal(
-            @"HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings",
-            item.Path
-        );
+        Assert.Equal(@"HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings", item.Path);
         Assert.Equal("IsGlobalWebSearchProviderToggleEnabled", item.Name);
         Assert.Equal(0, Assert.IsType<int>(item.Value));
     }
@@ -170,9 +156,8 @@ public class CrossVersionRegistryTargetsTests
             isWindows11OrGreater: false
         );
 
-        Assert.Contains(
-            items,
-            item => item.Name == "MicrosoftEdgeDataOptIn" && Equals(item.Value, 0)
+        Assert.Contains(items, item =>
+            item.Name == "MicrosoftEdgeDataOptIn" && Equals(item.Value, 0)
         );
         Assert.Contains(items, item => item.Name == "AllowTelemetry");
     }
@@ -197,17 +182,14 @@ public class CrossVersionRegistryTargetsTests
         );
 
         Assert.Contains(items, item => item.Name == "SensorPermissionState");
-        Assert.Contains(
-            items,
-            item => item.Path.EndsWith(@"\Geolocation", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(items, item =>
+            item.Path.EndsWith(@"\Geolocation", StringComparison.OrdinalIgnoreCase)
         );
-        Assert.Contains(
-            items,
-            item => item.Path.EndsWith(@"\lfsvc\Service\Configuration", StringComparison.OrdinalIgnoreCase)
+        Assert.Contains(items, item =>
+            item.Path.EndsWith(@"\lfsvc\Service\Configuration", StringComparison.OrdinalIgnoreCase)
         );
-        Assert.DoesNotContain(
-            items,
-            item => item.Path.Contains(@"PolicyManager\default\WiFi", StringComparison.OrdinalIgnoreCase)
+        Assert.DoesNotContain(items, item =>
+            item.Path.Contains(@"PolicyManager\default\WiFi", StringComparison.OrdinalIgnoreCase)
         );
     }
 
@@ -220,17 +202,14 @@ public class CrossVersionRegistryTargetsTests
 
         Assert.Equal(4, items.Length);
         Assert.Contains(items, item => item.Name == "DisableLocation");
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
-                && item.Path.EndsWith(@"\ConsentStore\location", StringComparison.OrdinalIgnoreCase)
-                && Equals(item.Value, "Deny")
+        Assert.Contains(items, item =>
+            item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+            && item.Path.EndsWith(@"\ConsentStore\location", StringComparison.OrdinalIgnoreCase)
+            && Equals(item.Value, "Deny")
         );
         Assert.DoesNotContain(items, item => item.Name == "SensorPermissionState");
-        Assert.DoesNotContain(
-            items,
-            item => item.Path.Contains(@"PolicyManager\default\WiFi", StringComparison.OrdinalIgnoreCase)
+        Assert.DoesNotContain(items, item =>
+            item.Path.Contains(@"PolicyManager\default\WiFi", StringComparison.OrdinalIgnoreCase)
         );
     }
 
@@ -241,23 +220,17 @@ public class CrossVersionRegistryTargetsTests
             new SecurityAndPrivacy.DisableAdvertisingAndSuggestions()
         );
 
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "Enabled"
+        Assert.Contains(items, item =>
+            item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "Enabled"
         );
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "DisableTailoredExperiencesWithDiagnosticData"
+        Assert.Contains(items, item =>
+            item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "DisableTailoredExperiencesWithDiagnosticData"
         );
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "DisableThirdPartySuggestions"
+        Assert.Contains(items, item =>
+            item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "DisableThirdPartySuggestions"
         );
     }
 
@@ -267,23 +240,17 @@ public class CrossVersionRegistryTargetsTests
         var items = GetDeclaredRegistryItems(new AI.DisableRecall());
 
         Assert.Equal(3, items.Length);
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "DisableAIDataAnalysis"
+        Assert.Contains(items, item =>
+            item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "DisableAIDataAnalysis"
         );
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "DisableAIDataAnalysis"
+        Assert.Contains(items, item =>
+            item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "DisableAIDataAnalysis"
         );
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "AllowRecallEnablement"
+        Assert.Contains(items, item =>
+            item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "AllowRecallEnablement"
         );
         Assert.DoesNotContain(items, item => item.Name == "TurnOffSavingSnapshots");
     }
@@ -294,17 +261,13 @@ public class CrossVersionRegistryTargetsTests
         var items = GetDeclaredRegistryItems(new AI.DisableCopilot());
 
         Assert.Equal(3, items.Length);
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "TurnOffWindowsCopilot"
+        Assert.Contains(items, item =>
+            item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "TurnOffWindowsCopilot"
         );
-        Assert.DoesNotContain(
-            items,
-            item =>
-                item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "TurnOffWindowsCopilot"
+        Assert.DoesNotContain(items, item =>
+            item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "TurnOffWindowsCopilot"
         );
         Assert.Contains(items, item => item.Name == "ShowCopilotButton");
         Assert.Contains(items, item => item.Name == "{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}");
@@ -315,10 +278,11 @@ public class CrossVersionRegistryTargetsTests
     {
         var items = GetDeclaredRegistryItems(new AI.DisableEdgeAI());
 
-        Assert.Contains(items, item => item.Name == "CopilotCDPPageContext" && Equals(item.Value, 0));
-        Assert.Contains(
-            items,
-            item => item.Name == "EdgeEntraCopilotPageContext" && Equals(item.Value, 0)
+        Assert.Contains(items, item =>
+            item.Name == "CopilotCDPPageContext" && Equals(item.Value, 0)
+        );
+        Assert.Contains(items, item =>
+            item.Name == "EdgeEntraCopilotPageContext" && Equals(item.Value, 0)
         );
         Assert.Contains(items, item => item.Name == "AIGenThemesEnabled" && Equals(item.Value, 0));
     }
@@ -352,21 +316,17 @@ public class CrossVersionRegistryTargetsTests
         );
 
         Assert.Contains(items, item => item.Name == "SoftLandingEnabled" && Equals(item.Value, 0));
-        Assert.Contains(
-            items,
-            item => item.Name == "SubscribedContent-310093Enabled" && Equals(item.Value, 0)
+        Assert.Contains(items, item =>
+            item.Name == "SubscribedContent-310093Enabled" && Equals(item.Value, 0)
         );
-        Assert.Contains(
-            items,
-            item => item.Name == "SubscribedContent-338393Enabled" && Equals(item.Value, 0)
+        Assert.Contains(items, item =>
+            item.Name == "SubscribedContent-338393Enabled" && Equals(item.Value, 0)
         );
-        Assert.Contains(
-            items,
-            item => item.Name == "SubscribedContent-353694Enabled" && Equals(item.Value, 0)
+        Assert.Contains(items, item =>
+            item.Name == "SubscribedContent-353694Enabled" && Equals(item.Value, 0)
         );
-        Assert.Contains(
-            items,
-            item => item.Name == "SubscribedContent-353696Enabled" && Equals(item.Value, 0)
+        Assert.Contains(items, item =>
+            item.Name == "SubscribedContent-353696Enabled" && Equals(item.Value, 0)
         );
         Assert.DoesNotContain(items, item => item.Name == "SystemPaneSuggestionsEnabled");
     }
@@ -376,12 +336,10 @@ public class CrossVersionRegistryTargetsTests
     {
         var items = GetDeclaredRegistryItems(new UserExperience.DisableVisualEffects());
 
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.EndsWith(@"\VisualEffects", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "VisualFXSetting"
-                && Equals(item.Value, 3)
+        Assert.Contains(items, item =>
+            item.Path.EndsWith(@"\VisualEffects", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "VisualFXSetting"
+            && Equals(item.Value, 3)
         );
     }
 
@@ -391,19 +349,15 @@ public class CrossVersionRegistryTargetsTests
         var items = GetDeclaredRegistryItems(new UserExperience.DisableStartRecommended());
 
         Assert.Equal(2, items.Length);
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "HideRecommendedSection"
-                && Equals(item.Value, 1)
+        Assert.Contains(items, item =>
+            item.Path.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "HideRecommendedSection"
+            && Equals(item.Value, 1)
         );
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
-                && item.Name == "HideRecommendedSection"
-                && Equals(item.Value, 1)
+        Assert.Contains(items, item =>
+            item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+            && item.Name == "HideRecommendedSection"
+            && Equals(item.Value, 1)
         );
     }
 
@@ -459,10 +413,7 @@ public class CrossVersionRegistryTargetsTests
 
         Assert.Equal(2, items.Length);
         var enableFeeds = Assert.Single(items, item => item.Name == "EnableFeeds");
-        Assert.Equal(
-            @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds",
-            enableFeeds.Path
-        );
+        Assert.Equal(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds", enableFeeds.Path);
         Assert.Equal(0, Assert.IsType<int>(enableFeeds.Value));
 
         var viewMode = Assert.Single(items, item => item.Name == "ShellFeedsTaskbarViewMode");
@@ -514,25 +465,21 @@ public class CrossVersionRegistryTargetsTests
         var items = GetDeclaredRegistryItems(optimization);
 
         Assert.Equal(2, items.Length);
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.Equals(
-                    @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer",
-                    StringComparison.OrdinalIgnoreCase
-                )
-                && item.Name == "NoUseStoreOpenWith"
-                && Equals(item.Value, 1)
+        Assert.Contains(items, item =>
+            item.Path.Equals(
+                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer",
+                StringComparison.OrdinalIgnoreCase
+            )
+            && item.Name == "NoUseStoreOpenWith"
+            && Equals(item.Value, 1)
         );
-        Assert.Contains(
-            items,
-            item =>
-                item.Path.Equals(
-                    @"HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer",
-                    StringComparison.OrdinalIgnoreCase
-                )
-                && item.Name == "NoUseStoreOpenWith"
-                && Equals(item.Value, 1)
+        Assert.Contains(items, item =>
+            item.Path.Equals(
+                @"HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer",
+                StringComparison.OrdinalIgnoreCase
+            )
+            && item.Name == "NoUseStoreOpenWith"
+            && Equals(item.Value, 1)
         );
         Assert.True(optimization.SetsGroupPolicy);
     }

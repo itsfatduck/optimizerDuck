@@ -85,22 +85,15 @@ public class OptimizationRegistry(ILoggerFactory loggerFactory)
         var optimizationCategories = await Task.Run(() =>
                 CategoryDiscovery.Discover<IOptimizationCategory, IOptimization>(
                     nameof(IOptimizationCategory.Optimizations),
-                    t =>
-                        CategoryDiscovery.NestedItems<IOptimization>(
-                            t,
-                            (opt, owner) =>
+                    t => CategoryDiscovery.NestedItems<IOptimization>(t, (opt, owner) =>
+                        {
+                            if (opt is BaseOptimization bo)
                             {
-                                if (opt is BaseOptimization bo)
-                                {
-                                    bo.OwnerType = owner;
-                                    OptimizationValidation.Validate(bo, seenIds);
-                                    ConditionValidation.Validate(
-                                        bo.ConditionType,
-                                        bo.OptimizationKey
-                                    );
-                                }
+                                bo.OwnerType = owner;
+                                OptimizationValidation.Validate(bo, seenIds);
+                                ConditionValidation.Validate(bo.ConditionType, bo.OptimizationKey);
                             }
-                        ),
+                        }),
                     c => (int)c.Order
                 )
             )

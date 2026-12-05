@@ -38,14 +38,11 @@ public class ToolRunPresenterTests
             var dialogs = new FakeContentDialogService();
             var snackbar = new FakeSnackbarService();
             var presenter = NewPresenter(dialogs, snackbar);
-            var request = NewRequest(
-                subject,
-                context =>
-                {
-                    context.Changes.Add("Scheduled Task", "disabled a task", true);
-                    return context.Changes.ToApplyResult();
-                }
-            );
+            var request = NewRequest(subject, context =>
+            {
+                context.Changes.Add("Scheduled Task", "disabled a task", true);
+                return context.Changes.ToApplyResult();
+            });
 
             try
             {
@@ -73,25 +70,22 @@ public class ToolRunPresenterTests
         {
             var subject = NewSubject();
             var presenter = NewPresenter(new FakeContentDialogService(), new FakeSnackbarService());
-            var request = NewRequest(
-                subject,
-                context =>
-                {
-                    context.Changes.Add(
-                        "Scheduled Task",
-                        "disabled a task",
-                        false,
-                        null,
-                        error: "access denied",
-                        retry: retryCall =>
-                        {
-                            retryCall.Changes.Add("Scheduled Task", "disabled a task", true);
-                            return Task.FromResult(OpResult.Success());
-                        }
-                    );
-                    return context.Changes.ToApplyResult();
-                }
-            );
+            var request = NewRequest(subject, context =>
+            {
+                context.Changes.Add(
+                    "Scheduled Task",
+                    "disabled a task",
+                    false,
+                    null,
+                    error: "access denied",
+                    retry: retryCall =>
+                    {
+                        retryCall.Changes.Add("Scheduled Task", "disabled a task", true);
+                        return Task.FromResult(OpResult.Success());
+                    }
+                );
+                return context.Changes.ToApplyResult();
+            });
 
             try
             {
@@ -128,9 +122,8 @@ public class ToolRunPresenterTests
             var dialogs = new FakeContentDialogService();
             var snackbar = new FakeSnackbarService();
             var presenter = NewPresenter(dialogs, snackbar);
-            var request = NewRequest(
-                subject,
-                _ => ApplyResult.False("the entry is no longer on this machine")
+            var request = NewRequest(subject, _ =>
+                ApplyResult.False("the entry is no longer on this machine")
             );
 
             try

@@ -97,11 +97,9 @@ public class ChangeDetailPresentationTests
 
         Assert.Null(row.ActionKey);
         Assert.Contains(row.Chips, chip => chip.Value == "DiagTrack" && chip.ValueIsKey == false);
-        Assert.Contains(
-            row.Chips,
-            chip =>
-                chip.LabelKey == "Optimizer.Details.Field.StartupState"
-                && chip.Value == "Optimizer.Details.Value.Startup.Disabled"
+        Assert.Contains(row.Chips, chip =>
+            chip.LabelKey == "Optimizer.Details.Field.StartupState"
+            && chip.Value == "Optimizer.Details.Value.Startup.Disabled"
         );
     }
 
@@ -122,9 +120,8 @@ public class ChangeDetailPresentationTests
         );
 
         // A path, a name, a type and a value are shown as they are, never translated.
-        Assert.Contains(
-            registry.Chips,
-            chip => chip.LabelKey == "Optimizer.Details.Field.Path" && !chip.ValueIsKey
+        Assert.Contains(registry.Chips, chip =>
+            chip.LabelKey == "Optimizer.Details.Field.Path" && !chip.ValueIsKey
         );
         Assert.Contains(registry.Chips, chip => chip.Value == "REG_DWORD" && !chip.ValueIsKey);
 
@@ -140,19 +137,15 @@ public class ChangeDetailPresentationTests
             ChangeRecordOperation.Apply
         );
 
-        Assert.Contains(
-            service.Chips,
-            chip =>
-                chip.LabelKey == "Optimizer.Details.Field.Previous"
-                && chip.Value == "Optimizer.Details.Value.Startup.Automatic"
-                && chip.ValueIsKey
+        Assert.Contains(service.Chips, chip =>
+            chip.LabelKey == "Optimizer.Details.Field.Previous"
+            && chip.Value == "Optimizer.Details.Value.Startup.Automatic"
+            && chip.ValueIsKey
         );
-        Assert.Contains(
-            service.Chips,
-            chip =>
-                chip.LabelKey == "Optimizer.Details.Field.New"
-                && chip.Value == "Optimizer.Details.Value.Startup.Disabled"
-                && chip.ValueIsKey
+        Assert.Contains(service.Chips, chip =>
+            chip.LabelKey == "Optimizer.Details.Field.New"
+            && chip.Value == "Optimizer.Details.Value.Startup.Disabled"
+            && chip.ValueIsKey
         );
     }
 
@@ -170,11 +163,9 @@ public class ChangeDetailPresentationTests
             ChangeRecordOperation.Apply
         );
 
-        Assert.Contains(
-            absent.Chips,
-            chip =>
-                chip.LabelKey == "Optimizer.Details.Field.Previous"
-                && chip.Value == "Optimizer.Details.Field.Previous.None"
+        Assert.Contains(absent.Chips, chip =>
+            chip.LabelKey == "Optimizer.Details.Field.Previous"
+            && chip.Value == "Optimizer.Details.Field.Previous.None"
         );
 
         // An unreadable state is its own answer: it is never shown as off, and never as absent.
@@ -184,15 +175,12 @@ public class ChangeDetailPresentationTests
             ChangeRecordOperation.Apply
         );
 
-        Assert.Contains(
-            unknown.Chips,
-            chip =>
-                chip.LabelKey == "Optimizer.Details.Field.Previous"
-                && chip.Value == "Optimizer.Details.Value.Unknown"
+        Assert.Contains(unknown.Chips, chip =>
+            chip.LabelKey == "Optimizer.Details.Field.Previous"
+            && chip.Value == "Optimizer.Details.Value.Unknown"
         );
-        Assert.DoesNotContain(
-            unknown.Chips,
-            chip => chip.Value == "Optimizer.Details.Field.Previous.None"
+        Assert.DoesNotContain(unknown.Chips, chip =>
+            chip.Value == "Optimizer.Details.Field.Previous.None"
         );
     }
 
@@ -246,11 +234,9 @@ public class ChangeDetailPresentationTests
         );
 
         Assert.Equal("Processor performance", named.ActionArg);
-        Assert.Contains(
-            named.Chips,
-            chip =>
-                chip.LabelKey == "Optimizer.Details.Field.Setting"
-                && chip.Value == "Processor performance"
+        Assert.Contains(named.Chips, chip =>
+            chip.LabelKey == "Optimizer.Details.Field.Setting"
+            && chip.Value == "Processor performance"
         );
 
         var unnamed = ChangeDetailPresentation.For(
@@ -276,11 +262,9 @@ public class ChangeDetailPresentationTests
             ChangeRecordOperation.Apply
         );
 
-        Assert.Contains(
-            known.Chips,
-            chip =>
-                chip.LabelKey == "Optimizer.Details.Field.Reason"
-                && chip.Value == "Optimizer.Details.Reason.ServiceNotFound"
+        Assert.Contains(known.Chips, chip =>
+            chip.LabelKey == "Optimizer.Details.Field.Reason"
+            && chip.Value == "Optimizer.Details.Reason.ServiceNotFound"
         );
 
         var unknown = ChangeDetailPresentation.For(

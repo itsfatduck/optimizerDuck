@@ -198,12 +198,11 @@ public class LanguageManagerTests : IDisposable
         var missing = new List<string>();
         foreach (var lang in SupportedLanguages.All)
         {
-            var satelliteKeys =
-                Translations
-                    .ResourceManager.GetResourceSet(lang.Culture, true, false)
-                    ?.Cast<DictionaryEntry>()
-                    .Select(e => (string)e.Key)
-                    .ToHashSet()
+            var satelliteKeys = Translations
+                .ResourceManager.GetResourceSet(lang.Culture, true, false)
+                ?.Cast<DictionaryEntry>()
+                .Select(e => (string)e.Key)
+                .ToHashSet()
                 ?? [];
             foreach (var key in neutralKeys)
                 if (!satelliteKeys.Contains(key))
@@ -224,11 +223,10 @@ public class LanguageManagerTests : IDisposable
         var bad = new List<string>();
         foreach (var lang in SupportedLanguages.All)
         {
-            var satellite =
-                Translations
-                    .ResourceManager.GetResourceSet(lang.Culture, true, false)
-                    ?.Cast<DictionaryEntry>()
-                    .ToDictionary(e => (string)e.Key, e => (string?)e.Value)
+            var satellite = Translations
+                .ResourceManager.GetResourceSet(lang.Culture, true, false)
+                ?.Cast<DictionaryEntry>()
+                .ToDictionary(e => (string)e.Key, e => (string?)e.Value)
                 ?? new Dictionary<string, string?>();
             foreach (var (key, neutralValue) in neutral)
             {

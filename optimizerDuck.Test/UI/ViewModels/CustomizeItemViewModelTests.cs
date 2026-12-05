@@ -211,9 +211,8 @@ public class CustomizeItemViewModelTests : IDisposable
         Assert.Equal(1, setting.ApplyCount);
         Assert.Equal(1, vm.CurrentValue);
         Assert.Equal(2, vm.Options!.Count); // Not set gone
-        Assert.DoesNotContain(
-            vm.Options,
-            o => ReferenceEquals(o.Value, BaseCustomizeSetting.MissingValueSentinel)
+        Assert.DoesNotContain(vm.Options, o =>
+            ReferenceEquals(o.Value, BaseCustomizeSetting.MissingValueSentinel)
         );
     }
 
@@ -361,9 +360,8 @@ public class CustomizeItemViewModelTests : IDisposable
 
         await WaitUntilAsync(() => Equals(vm.CurrentValue, 1) && vm.Options!.Count == 2);
 
-        Assert.DoesNotContain(
-            vm.Options,
-            o => ReferenceEquals(o.Value, BaseCustomizeSetting.MissingValueSentinel)
+        Assert.DoesNotContain(vm.Options, o =>
+            ReferenceEquals(o.Value, BaseCustomizeSetting.MissingValueSentinel)
         );
     }
 
@@ -485,11 +483,8 @@ public class CustomizeItemViewModelTests : IDisposable
 
     private sealed class StubSnackbarService : ISnackbarService
     {
-        public List<(
-            string Title,
-            string Message,
-            ControlAppearance Appearance
-        )> Shown { get; } = [];
+        public List<(string Title, string Message, ControlAppearance Appearance)> Shown { get; } =
+        [];
 
         public TimeSpan DefaultTimeOut { get; set; } = TimeSpan.FromSeconds(3);
 

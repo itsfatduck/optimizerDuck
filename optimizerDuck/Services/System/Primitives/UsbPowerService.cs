@@ -40,16 +40,16 @@ public static class UsbPowerService
     public static IReadOnlyList<UsbPowerState> Capture()
     {
         return WmiHelper.Query(
-                DeviceQuery,
-                static devices =>
-                    (IReadOnlyList<UsbPowerState>)
-                        devices
-                            .Select(ToState)
-                            .Where(static state => state is not null)
-                            .Select(static state => state!)
-                            .ToList(),
-                NamespacePath
-            ) ?? [];
+            DeviceQuery,
+            static devices =>
+                (IReadOnlyList<UsbPowerState>)
+                    devices
+                        .Select(ToState)
+                        .Where(static state => state is not null)
+                        .Select(static state => state!)
+                        .ToList(),
+            NamespacePath
+        ) ?? [];
     }
 
     /// <summary>

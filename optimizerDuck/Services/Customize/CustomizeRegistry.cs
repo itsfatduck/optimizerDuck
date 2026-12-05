@@ -81,18 +81,14 @@ public class CustomizeRegistry
 
                 var result = CategoryDiscovery.Discover<ICustomizeCategory, ICustomizeSetting>(
                     nameof(ICustomizeCategory.Features),
-                    t =>
-                        CategoryDiscovery.NestedItems<ICustomizeSetting>(
-                            t,
-                            (opt, owner) =>
+                    t => CategoryDiscovery.NestedItems<ICustomizeSetting>(t, (opt, owner) =>
+                        {
+                            if (opt is BaseCustomizeSetting bo)
                             {
-                                if (opt is BaseCustomizeSetting bo)
-                                {
-                                    bo.OwnerType = owner;
-                                    ConditionValidation.Validate(bo.ConditionType, bo.FeatureKey);
-                                }
+                                bo.OwnerType = owner;
+                                ConditionValidation.Validate(bo.ConditionType, bo.FeatureKey);
                             }
-                        ),
+                        }),
                     c => (int)c.Order
                 );
 

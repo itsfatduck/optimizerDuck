@@ -35,9 +35,7 @@ public class HibernationRevertStepTests
         Assert.Null(HibernationRevertStep.FromData(new JsonObject()).WasPresent);
         Assert.Null(
             HibernationRevertStep
-                .FromData(
-                    new JsonObject { [nameof(HibernationRevertStep.WasPresent)] = null }
-                )
+                .FromData(new JsonObject { [nameof(HibernationRevertStep.WasPresent)] = null })
                 .WasPresent
         );
     }

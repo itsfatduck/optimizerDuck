@@ -49,8 +49,7 @@ public class HibernationRevertStep : IRevertStep
 
         if (!result.Succeeded)
         {
-            var error =
-                result.ExceptionText
+            var error = result.ExceptionText
                 ?? Loc.Instance[
                     "Revert.Hibernation.Error.RestoreFailed",
                     $"0x{result.NativeStatus:X8}"

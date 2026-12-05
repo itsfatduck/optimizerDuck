@@ -129,10 +129,7 @@ public class ConditionTests
     {
         // An unreadable build number never passes a version gate (fail closed),
         // while an entirely unknown snapshot still fails open (see evaluator test).
-        var snapshot = Snapshot() with
-        {
-            Windows = new WindowsInfo(),
-        };
+        var snapshot = Snapshot() with { Windows = new WindowsInfo() };
         var result = new Windows11Condition().Evaluate(snapshot);
         Assert.Equal(ConditionState.Unsupported, result.State);
     }

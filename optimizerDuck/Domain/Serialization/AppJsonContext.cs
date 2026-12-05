@@ -93,7 +93,15 @@ internal static class JsonNodeHelpers
                 return i;
             if (val.TryGetValue<long>(out var l))
                 return checked((int)l);
-            if (val.TryGetValue<string>(out var s) && int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+            if (
+                val.TryGetValue<string>(out var s)
+                && int.TryParse(
+                    s,
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out var parsed
+                )
+            )
                 return parsed;
             if (val.TryGetValue<JsonElement>(out var el))
             {
@@ -101,7 +109,12 @@ internal static class JsonNodeHelpers
                     return ei;
                 if (
                     el.ValueKind == JsonValueKind.String
-                    && int.TryParse(el.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var ep)
+                    && int.TryParse(
+                        el.GetString(),
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out var ep
+                    )
                 )
                     return ep;
             }
@@ -118,7 +131,15 @@ internal static class JsonNodeHelpers
                 return l;
             if (val.TryGetValue<int>(out var i))
                 return i;
-            if (val.TryGetValue<string>(out var s) && long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+            if (
+                val.TryGetValue<string>(out var s)
+                && long.TryParse(
+                    s,
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out var parsed
+                )
+            )
                 return parsed;
             if (val.TryGetValue<JsonElement>(out var el))
             {
@@ -126,7 +147,12 @@ internal static class JsonNodeHelpers
                     return el64;
                 if (
                     el.ValueKind == JsonValueKind.String
-                    && long.TryParse(el.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var ep)
+                    && long.TryParse(
+                        el.GetString(),
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out var ep
+                    )
                 )
                     return ep;
             }
@@ -157,7 +183,12 @@ internal static class JsonNodeHelpers
                     return true;
                 if (
                     el.ValueKind == JsonValueKind.String
-                    && uint.TryParse(el.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out result)
+                    && uint.TryParse(
+                        el.GetString(),
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out result
+                    )
                 )
                     return true;
             }

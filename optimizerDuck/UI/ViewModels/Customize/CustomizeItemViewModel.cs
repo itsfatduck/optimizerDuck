@@ -300,11 +300,7 @@ public partial class CustomizeItemViewModel(
                     await UiThread.InvokeAsync(() =>
                         snackbarService.Show(
                             Loc.Instance["Customize.Snackbar.ApplyFailed.Title"],
-                            Loc.Instance[
-                                "Customize.Snackbar.ApplyFailed.Message",
-                                Name,
-                                errorText
-                            ],
+                            Loc.Instance["Customize.Snackbar.ApplyFailed.Message", Name, errorText],
                             ControlAppearance.Danger,
                             new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
                             TimeSpan.FromSeconds(5)

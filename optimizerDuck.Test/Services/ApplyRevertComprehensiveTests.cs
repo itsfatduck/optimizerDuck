@@ -923,27 +923,16 @@ public class ApplyRevertComprehensiveTests
                         true,
                         new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 0" }
                     );
-                    args.context.Changes.Add(
-                        "Step 2",
-                        "Step 2",
-                        false,
-                        null,
-                        "fail 2",
-                        retry: rc =>
-                        {
-                            rc.Changes.Add(
-                                "Step 2 retry",
-                                "Step 2 retry",
-                                true,
-                                new ShellRevertStep
-                                {
-                                    ShellType = ShellType.CMD,
-                                    Command = "exit 0",
-                                }
-                            );
-                            return Task.FromResult(OpResult.Success());
-                        }
-                    );
+                    args.context.Changes.Add("Step 2", "Step 2", false, null, "fail 2", retry: rc =>
+                    {
+                        rc.Changes.Add(
+                            "Step 2 retry",
+                            "Step 2 retry",
+                            true,
+                            new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 0" }
+                        );
+                        return Task.FromResult(OpResult.Success());
+                    });
                     args.context.Changes.Add(
                         "Step 3",
                         "Step 3",

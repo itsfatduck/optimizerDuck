@@ -200,10 +200,8 @@ public class RegistryServiceTests : IDisposable
         var step = Assert.IsType<RegistryRevertStep>(change.Revert);
         Assert.Equal(RevertAction.NoPreviousValue, step.Action);
         Assert.NotNull(step.CreatedSubKeys);
-        Assert.Contains(
-            step.CreatedSubKeys,
-            path =>
-                path.EndsWith(@"TestOptimizerDuck\CreatedByTest\Deeper", StringComparison.Ordinal)
+        Assert.Contains(step.CreatedSubKeys, path =>
+            path.EndsWith(@"TestOptimizerDuck\CreatedByTest\Deeper", StringComparison.Ordinal)
         );
     }
 

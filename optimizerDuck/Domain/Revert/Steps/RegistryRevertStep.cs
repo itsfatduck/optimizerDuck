@@ -221,9 +221,7 @@ public class RegistryRevertStep : IRevertStep
     /// <returns>A new <see cref="RegistryRevertStep" /> instance.</returns>
     public static RegistryRevertStep FromData(JsonObject data)
     {
-        var kind = Enum.Parse<RegistryValueKind>(
-            JsonNodeHelpers.AsString(data[nameof(Kind)])!
-        );
+        var kind = Enum.Parse<RegistryValueKind>(JsonNodeHelpers.AsString(data[nameof(Kind)])!);
         var token = data[nameof(Value)];
 
         object? value = null;

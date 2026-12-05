@@ -62,8 +62,8 @@ public static class PowerPlanChanges
             detail: new PowerPlanActivateDetail
             {
                 PlanName = name,
-                PreviousPlanName =
-                    plans.GetSchemeName(previousId.Value) ?? previousId.Value.ToString(),
+                PreviousPlanName = plans.GetSchemeName(previousId.Value)
+                    ?? previousId.Value.ToString(),
                 NewPlanName = name,
             }
         );
@@ -116,8 +116,8 @@ public static class PowerPlanChanges
             return install;
         }
 
-        var name =
-            plans.GetSchemeName(install.InstalledId.Value) ?? install.InstalledId.Value.ToString();
+        var name = plans.GetSchemeName(install.InstalledId.Value)
+            ?? install.InstalledId.Value.ToString();
         var step = new PowerPlanRevertStep
         {
             PreviousSchemeId = install.PreviousId.Value,

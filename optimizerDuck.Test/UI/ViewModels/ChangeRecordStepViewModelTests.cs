@@ -51,14 +51,11 @@ public class ChangeRecordStepViewModelTests
 
         // Path, value name, type, previous and new, in that order, each readable.
         Assert.Equal(5, step.Fields.Count);
-        Assert.All(
-            step.Fields,
-            field =>
-            {
-                Assert.False(string.IsNullOrWhiteSpace(field.Label));
-                Assert.False(string.IsNullOrWhiteSpace(field.Value));
-            }
-        );
+        Assert.All(step.Fields, field =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(field.Label));
+            Assert.False(string.IsNullOrWhiteSpace(field.Value));
+        });
         Assert.Equal("0", step.Fields[4].Value);
         Assert.NotEqual("0", step.Fields[3].Value);
     }
@@ -151,25 +148,19 @@ public class ChangeRecordStepViewModelTests
             }
         );
 
-        Assert.Contains(
-            plain.Fields,
-            field => field.Label == Loc.Instance["Optimizer.Details.Field.At"]
+        Assert.Contains(plain.Fields, field =>
+            field.Label == Loc.Instance["Optimizer.Details.Field.At"]
         );
-        Assert.Contains(
-            plain.Fields,
-            field =>
-                field.Label == Loc.Instance["Optimizer.Details.Field.Took"]
-                && field.Value == "12 ms"
+        Assert.Contains(plain.Fields, field =>
+            field.Label == Loc.Instance["Optimizer.Details.Field.Took"] && field.Value == "12 ms"
         );
 
         // A step that succeeded has no code and no second attempt to report.
-        Assert.DoesNotContain(
-            plain.Fields,
-            field => field.Label == Loc.Instance["Optimizer.Details.Field.ErrorCode"]
+        Assert.DoesNotContain(plain.Fields, field =>
+            field.Label == Loc.Instance["Optimizer.Details.Field.ErrorCode"]
         );
-        Assert.DoesNotContain(
-            plain.Fields,
-            field => field.Label == Loc.Instance["Optimizer.Details.Field.Attempt"]
+        Assert.DoesNotContain(plain.Fields, field =>
+            field.Label == Loc.Instance["Optimizer.Details.Field.Attempt"]
         );
 
         var retried = new ChangeRecordStepViewModel(
@@ -185,22 +176,14 @@ public class ChangeRecordStepViewModelTests
             }
         );
 
-        Assert.Contains(
-            retried.Fields,
-            field =>
-                field.Label == Loc.Instance["Optimizer.Details.Field.ErrorCode"]
-                && field.Value == "5"
+        Assert.Contains(retried.Fields, field =>
+            field.Label == Loc.Instance["Optimizer.Details.Field.ErrorCode"] && field.Value == "5"
         );
-        Assert.Contains(
-            retried.Fields,
-            field =>
-                field.Label == Loc.Instance["Optimizer.Details.Field.Attempt"] && field.Value == "2"
+        Assert.Contains(retried.Fields, field =>
+            field.Label == Loc.Instance["Optimizer.Details.Field.Attempt"] && field.Value == "2"
         );
-        Assert.Contains(
-            retried.Fields,
-            field =>
-                field.Label == Loc.Instance["Optimizer.Details.Field.Took"]
-                && field.Value == "1.5 s"
+        Assert.Contains(retried.Fields, field =>
+            field.Label == Loc.Instance["Optimizer.Details.Field.Took"] && field.Value == "1.5 s"
         );
     }
 
@@ -313,9 +296,8 @@ public class ChangeRecordRevertTests
             }
         );
 
-        Assert.Contains(
-            row.Fields,
-            field => field.Value == Loc.Instance["Optimizer.Details.Reason.ServiceNotFound"]
+        Assert.Contains(row.Fields, field =>
+            field.Value == Loc.Instance["Optimizer.Details.Reason.ServiceNotFound"]
         );
     }
 

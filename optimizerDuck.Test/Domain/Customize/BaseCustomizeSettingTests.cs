@@ -1045,9 +1045,8 @@ public class BaseCustomizeSettingTests : IDisposable
         Assert.NotNull(effective);
         Assert.Equal(3, effective!.Count);
         Assert.Equal("notset", setting.CurrentValue);
-        Assert.DoesNotContain(
-            effective,
-            o => ReferenceEquals(o.Value, BaseCustomizeSetting.MissingValueSentinel)
+        Assert.DoesNotContain(effective, o =>
+            ReferenceEquals(o.Value, BaseCustomizeSetting.MissingValueSentinel)
         );
 
         CleanupTestKeys();

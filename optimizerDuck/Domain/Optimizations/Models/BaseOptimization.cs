@@ -33,8 +33,7 @@ public abstract partial class BaseOptimization : LocalizedObject, IOptimization
     private OptimizationAttribute? _meta;
 
     private OptimizationAttribute Meta =>
-        _meta ??=
-            GetType().GetCustomAttribute<OptimizationAttribute>()
+        _meta ??= GetType().GetCustomAttribute<OptimizationAttribute>()
             ?? throw new InvalidOperationException(
                 $"{GetType().Name} is missing [Optimization] attribute"
             );

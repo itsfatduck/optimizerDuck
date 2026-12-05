@@ -24,8 +24,7 @@ public abstract partial class BaseCustomizeSetting : LocalizedObject, ICustomize
     private CustomizeSettingAttribute? _meta;
 
     private CustomizeSettingAttribute Meta =>
-        _meta ??=
-            GetType().GetCustomAttribute<CustomizeSettingAttribute>()
+        _meta ??= GetType().GetCustomAttribute<CustomizeSettingAttribute>()
             ?? throw new InvalidOperationException(
                 $"{GetType().Name} is missing [CustomizeSetting] attribute"
             );
@@ -274,8 +273,7 @@ public abstract partial class BaseCustomizeSetting : LocalizedObject, ICustomize
         else if (ControlType == CustomizeControlType.Dropdown && GetOptions() is { } options)
         {
             // identity first, so a fallback selection never resolves to a declared option.
-            var option =
-                options.FirstOrDefault(o => ReferenceEquals(o.Value, value))
+            var option = options.FirstOrDefault(o => ReferenceEquals(o.Value, value))
                 ?? options.FirstOrDefault(o => ValuesEqual(o.Value, value));
             if (option?.Bindings is { Count: > 0 })
             {

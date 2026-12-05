@@ -260,10 +260,7 @@ public partial class App : Application
             RefreshAccentBrushes(app.Resources, theme);
     }
 
-    internal static void RefreshAccentBrushes(
-        ResourceDictionary resources,
-        ApplicationTheme theme
-    )
+    internal static void RefreshAccentBrushes(ResourceDictionary resources, ApplicationTheme theme)
     {
         var palette = GetAccentPalette(theme);
 

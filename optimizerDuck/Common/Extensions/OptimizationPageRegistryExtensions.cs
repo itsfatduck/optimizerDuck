@@ -50,9 +50,8 @@ internal static class CategoryPageFactory
                 continue;
 
             var capturedCategoryType = categoryType;
-            services.AddSingleton(
-                pageType,
-                sp => Activator.CreateInstance(pageType, createViewModel(sp, capturedCategoryType))!
+            services.AddSingleton(pageType, sp =>
+                Activator.CreateInstance(pageType, createViewModel(sp, capturedCategoryType))!
             );
         }
     }

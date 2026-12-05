@@ -46,8 +46,7 @@ public sealed record OptimizationSource(string Title, string Url, SourceKind Kin
     /// </summary>
     public static OptimizationSource From(string title, string url, SourceKind? kind = null)
     {
-        var resolvedKind =
-            kind
+        var resolvedKind = kind
             ?? (
                 Uri.TryCreate(url, UriKind.Absolute, out var uri)
                 && (

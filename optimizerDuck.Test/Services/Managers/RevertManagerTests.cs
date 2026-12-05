@@ -1204,7 +1204,8 @@ public class RetryableTestRevertStep : IRevertStep
     {
         return new RetryableTestRevertStep
         {
-            StepId = JsonNodeHelpers.AsString(data?[nameof(StepId)]) ?? Guid.NewGuid().ToString("N"),
+            StepId = JsonNodeHelpers.AsString(data?[nameof(StepId)])
+                ?? Guid.NewGuid().ToString("N"),
             RemainingFailures = JsonNodeHelpers.GetInt32(data?[nameof(RemainingFailures)]),
         };
     }

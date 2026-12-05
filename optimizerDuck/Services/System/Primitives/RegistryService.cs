@@ -598,7 +598,10 @@ public static class RegistryService
                         call.Changes.AddNotApplicable(
                             name,
                             description,
-                            facts with { Reason = RegistryReasonValueAbsent }
+                            facts with
+                            {
+                                Reason = RegistryReasonValueAbsent,
+                            }
                         );
                         return OpResult.Success();
                     }
@@ -727,7 +730,10 @@ public static class RegistryService
                 call.Changes.AddNotApplicable(
                     name,
                     description,
-                    facts with { Reason = RegistryReasonKeyExists }
+                    facts with
+                    {
+                        Reason = RegistryReasonKeyExists,
+                    }
                 );
                 return OpResult.Success();
             }
@@ -815,7 +821,10 @@ public static class RegistryService
                 call.Changes.AddNotApplicable(
                     name,
                     description,
-                    facts with { Reason = RegistryReasonKeyAbsent }
+                    facts with
+                    {
+                        Reason = RegistryReasonKeyAbsent,
+                    }
                 );
                 return OpResult.Success();
             }
@@ -1073,8 +1082,7 @@ public static class RegistryService
                 var next = current.OpenSubKey(part, true);
                 if (next == null)
                 {
-                    next =
-                        current.CreateSubKey(part, true)
+                    next = current.CreateSubKey(part, true)
                         ?? throw new InvalidOperationException(
                             $"Failed to create registry key: {root.Name}\\{currentPath}"
                         );

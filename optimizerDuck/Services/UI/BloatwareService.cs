@@ -649,8 +649,7 @@ public partial class BloatwareService(
             var targetSize = TryGetQualifierNumber(TargetSizeRegex, fileNameWithoutExtension);
             var scale = TryGetQualifierNumber(ScaleRegex, fileNameWithoutExtension);
 
-            var resolvedPixelSize =
-                targetSize
+            var resolvedPixelSize = targetSize
                 ?? (scale.HasValue ? logicalBaseSize * scale.Value / 100 : logicalBaseSize);
 
             var score = 0;

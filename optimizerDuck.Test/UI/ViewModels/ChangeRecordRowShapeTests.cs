@@ -39,9 +39,8 @@ public class ChangeRecordRowShapeTests
 
         // "Not applicable" alone says nothing, so the row carries the reason in the UI
         // language.
-        Assert.Contains(
-            step.Fields,
-            field => field.Value == Loc.Instance["Optimizer.Details.Reason.ServiceNotFound"]
+        Assert.Contains(step.Fields, field =>
+            field.Value == Loc.Instance["Optimizer.Details.Reason.ServiceNotFound"]
         );
     }
 

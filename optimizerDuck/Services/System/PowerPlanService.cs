@@ -1002,10 +1002,8 @@ public partial class PowerPlanService
             IntPtr.Zero,
             ref size
         );
-        return ReadProbedString(
-            probe,
-            size,
-            (buf, ref len) => SchemeNameInto(ref id, buf, ref len)
+        return ReadProbedString(probe, size, (buf, ref len) =>
+            SchemeNameInto(ref id, buf, ref len)
         );
     }
 
@@ -1033,10 +1031,8 @@ public partial class PowerPlanService
             IntPtr.Zero,
             ref size
         );
-        return ReadProbedString(
-            probe,
-            size,
-            (buf, ref len) => SchemeDescriptionInto(ref id, buf, ref len)
+        return ReadProbedString(probe, size, (buf, ref len) =>
+            SchemeDescriptionInto(ref id, buf, ref len)
         );
     }
 
@@ -1065,10 +1061,8 @@ public partial class PowerPlanService
             IntPtr.Zero,
             ref size
         );
-        return ReadProbedString(
-            probe,
-            size,
-            (buf, ref len) => GroupNameInto(ref s, ref g, buf, ref len)
+        return ReadProbedString(probe, size, (buf, ref len) =>
+            GroupNameInto(ref s, ref g, buf, ref len)
         );
     }
 
@@ -1102,10 +1096,8 @@ public partial class PowerPlanService
             IntPtr.Zero,
             ref size
         );
-        return ReadProbedString(
-            probe,
-            size,
-            (buf, ref len) => GroupDescriptionInto(ref s, ref g, buf, ref len)
+        return ReadProbedString(probe, size, (buf, ref len) =>
+            GroupDescriptionInto(ref s, ref g, buf, ref len)
         );
     }
 
@@ -1133,10 +1125,8 @@ public partial class PowerPlanService
         var st = settingId;
         uint size = 0;
         var probe = PowerReadFriendlyName(IntPtr.Zero, ref s, ref g, ref st, IntPtr.Zero, ref size);
-        return ReadProbedString(
-            probe,
-            size,
-            (buf, ref len) => SettingNameInto(ref s, ref g, ref st, buf, ref len)
+        return ReadProbedString(probe, size, (buf, ref len) =>
+            SettingNameInto(ref s, ref g, ref st, buf, ref len)
         );
     }
 
@@ -1165,10 +1155,8 @@ public partial class PowerPlanService
         var st = settingId;
         uint size = 0;
         var probe = PowerReadDescription(IntPtr.Zero, ref s, ref g, ref st, IntPtr.Zero, ref size);
-        return ReadProbedString(
-            probe,
-            size,
-            (buf, ref len) => SettingDescriptionInto(ref s, ref g, ref st, buf, ref len)
+        return ReadProbedString(probe, size, (buf, ref len) =>
+            SettingDescriptionInto(ref s, ref g, ref st, buf, ref len)
         );
     }
 
@@ -1196,10 +1184,8 @@ public partial class PowerPlanService
         var st = settingId;
         uint size = 0;
         var probe = PowerReadValueUnitsSpecifier(IntPtr.Zero, ref g, ref st, IntPtr.Zero, ref size);
-        return ReadProbedString(
-            probe,
-            size,
-            (buf, ref len) => UnitsInto(ref g, ref st, buf, ref len)
+        return ReadProbedString(probe, size, (buf, ref len) =>
+            UnitsInto(ref g, ref st, buf, ref len)
         );
     }
 
@@ -1232,10 +1218,8 @@ public partial class PowerPlanService
             IntPtr.Zero,
             ref size
         );
-        return ReadProbedString(
-            probe,
-            size,
-            (buf, ref len) => PossibleNameInto(ref g, ref st, index, buf, ref len)
+        return ReadProbedString(probe, size, (buf, ref len) =>
+            PossibleNameInto(ref g, ref st, index, buf, ref len)
         );
     }
 
@@ -1270,10 +1254,8 @@ public partial class PowerPlanService
             IntPtr.Zero,
             ref size
         );
-        return ReadProbedString(
-            probe,
-            size,
-            (buf, ref len) => PossibleDescriptionInto(ref g, ref st, index, buf, ref len)
+        return ReadProbedString(probe, size, (buf, ref len) =>
+            PossibleDescriptionInto(ref g, ref st, index, buf, ref len)
         );
     }
 
@@ -1449,10 +1431,7 @@ public partial class PowerPlanService
     );
 
     [LibraryImport("powrprof.dll")]
-    private static partial uint PowerSetActiveScheme(
-        IntPtr UserRootPowerKey,
-        ref Guid SchemeGuid
-    );
+    private static partial uint PowerSetActiveScheme(IntPtr UserRootPowerKey, ref Guid SchemeGuid);
 
     [LibraryImport("powrprof.dll", StringMarshalling = StringMarshalling.Utf16)]
     private static partial uint PowerImportPowerScheme(

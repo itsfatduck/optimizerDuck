@@ -96,10 +96,9 @@ public class UsbPowerRevertStep : IRevertStep
     /// </summary>
     public static UsbPowerRevertStep FromData(JsonObject data)
     {
-        var states =
-            data[nameof(States)] is JsonArray arr
-                ? arr.Deserialize(AppJsonContext.Default.ListDeviceState) ?? []
-                : [];
+        var states = data[nameof(States)] is JsonArray arr
+            ? arr.Deserialize(AppJsonContext.Default.ListDeviceState) ?? []
+            : [];
 
         return new UsbPowerRevertStep { States = states };
     }

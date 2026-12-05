@@ -216,27 +216,16 @@ public class OptimizationServiceTests
                         true,
                         new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 11" }
                     );
-                    args.context.Changes.Add(
-                        "step 2",
-                        "step 2",
-                        false,
-                        null,
-                        "fail",
-                        retry: rc =>
-                        {
-                            rc.Changes.Add(
-                                "step 2 retry",
-                                "step 2 retry",
-                                true,
-                                new ShellRevertStep
-                                {
-                                    ShellType = ShellType.CMD,
-                                    Command = "exit 0",
-                                }
-                            );
-                            return Task.FromResult(OpResult.Success());
-                        }
-                    );
+                    args.context.Changes.Add("step 2", "step 2", false, null, "fail", retry: rc =>
+                    {
+                        rc.Changes.Add(
+                            "step 2 retry",
+                            "step 2 retry",
+                            true,
+                            new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 0" }
+                        );
+                        return Task.FromResult(OpResult.Success());
+                    });
                     args.context.Changes.Add(
                         "step 3",
                         "step 3",
@@ -296,27 +285,16 @@ public class OptimizationServiceTests
                         true,
                         new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 11" }
                     );
-                    args.context.Changes.Add(
-                        "step 2",
-                        "step 2",
-                        false,
-                        null,
-                        "fail",
-                        retry: rc =>
-                        {
-                            rc.Changes.Add(
-                                "step 2 retry",
-                                "step 2 retry",
-                                true,
-                                new ShellRevertStep
-                                {
-                                    ShellType = ShellType.CMD,
-                                    Command = "exit 0",
-                                }
-                            );
-                            return Task.FromResult(OpResult.Success());
-                        }
-                    );
+                    args.context.Changes.Add("step 2", "step 2", false, null, "fail", retry: rc =>
+                    {
+                        rc.Changes.Add(
+                            "step 2 retry",
+                            "step 2 retry",
+                            true,
+                            new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 0" }
+                        );
+                        return Task.FromResult(OpResult.Success());
+                    });
                     args.context.Changes.Add(
                         "step 3",
                         "step 3",
@@ -403,54 +381,32 @@ public class OptimizationServiceTests
                         true,
                         new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 11" }
                     );
-                    args.context.Changes.Add(
-                        "step 2",
-                        "step 2",
-                        false,
-                        null,
-                        "fail 2",
-                        retry: rc =>
-                        {
-                            rc.Changes.Add(
-                                "step 2 retry",
-                                "step 2 retry",
-                                true,
-                                new ShellRevertStep
-                                {
-                                    ShellType = ShellType.CMD,
-                                    Command = "exit 22",
-                                }
-                            );
-                            return Task.FromResult(OpResult.Success());
-                        }
-                    );
+                    args.context.Changes.Add("step 2", "step 2", false, null, "fail 2", retry: rc =>
+                    {
+                        rc.Changes.Add(
+                            "step 2 retry",
+                            "step 2 retry",
+                            true,
+                            new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 22" }
+                        );
+                        return Task.FromResult(OpResult.Success());
+                    });
                     args.context.Changes.Add(
                         "step 3",
                         "step 3",
                         true,
                         new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 33" }
                     );
-                    args.context.Changes.Add(
-                        "step 4",
-                        "step 4",
-                        false,
-                        null,
-                        "fail 4",
-                        retry: rc =>
-                        {
-                            rc.Changes.Add(
-                                "step 4 retry",
-                                "step 4 retry",
-                                true,
-                                new ShellRevertStep
-                                {
-                                    ShellType = ShellType.CMD,
-                                    Command = "exit 44",
-                                }
-                            );
-                            return Task.FromResult(OpResult.Success());
-                        }
-                    );
+                    args.context.Changes.Add("step 4", "step 4", false, null, "fail 4", retry: rc =>
+                    {
+                        rc.Changes.Add(
+                            "step 4 retry",
+                            "step 4 retry",
+                            true,
+                            new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 44" }
+                        );
+                        return Task.FromResult(OpResult.Success());
+                    });
                     return Task.FromResult(ApplyResult.True());
                 },
             };

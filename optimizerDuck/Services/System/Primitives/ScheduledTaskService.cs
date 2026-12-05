@@ -69,11 +69,7 @@ public static class ScheduledTaskService
         }
         catch (Exception ex)
         {
-            logger?.LogWarning(
-                "Failed to check task state {Path}: {Error}",
-                fullPath,
-                ex.Message
-            );
+            logger?.LogWarning("Failed to check task state {Path}: {Error}", fullPath, ex.Message);
             return (null, TaskEnabledState.Unknown);
         }
     }
@@ -380,8 +376,7 @@ public static class ScheduledTaskService
         try
         {
             using var ts = new TaskService();
-            var task =
-                ts.GetTask(fullPath)
+            var task = ts.GetTask(fullPath)
                 ?? throw new InvalidOperationException(
                     Loc.Instance["ScheduledTasks.Error.TaskNotFound", fullPath]
                 );
@@ -422,8 +417,7 @@ public static class ScheduledTaskService
         try
         {
             using var ts = new TaskService();
-            var task =
-                ts.GetTask(fullPath)
+            var task = ts.GetTask(fullPath)
                 ?? throw new InvalidOperationException(
                     Loc.Instance["ScheduledTasks.Error.TaskNotFound", fullPath]
                 );
@@ -487,8 +481,7 @@ public static class ScheduledTaskService
         try
         {
             using var ts = new TaskService();
-            var task =
-                ts.GetTask(fullPath)
+            var task = ts.GetTask(fullPath)
                 ?? throw new InvalidOperationException(
                     Loc.Instance["ScheduledTasks.Error.TaskNotFound", fullPath]
                 );

@@ -109,22 +109,14 @@ public partial class BloatwareRemovingDialogViewModel : ProcessingViewModel
     {
         base.OnPropertyChanged(e);
 
-        if (
-            e.PropertyName
-            is nameof(Value)
-                or nameof(Total)
-                or nameof(IsIndeterminate)
-        )
+        if (e.PropertyName is nameof(Value) or nameof(Total) or nameof(IsIndeterminate))
         {
             OnPropertyChanged(nameof(StepCounterText));
             OnPropertyChanged(nameof(ProgressPercent));
             OnPropertyChanged(nameof(ShowProgressDetails));
         }
         else if (
-            e.PropertyName
-            is nameof(Version)
-                or nameof(Architecture)
-                or nameof(ShouldVisibleRisk)
+            e.PropertyName is nameof(Version) or nameof(Architecture) or nameof(ShouldVisibleRisk)
         )
         {
             OnPropertyChanged(nameof(HasMetadataPills));

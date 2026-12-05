@@ -77,9 +77,9 @@ public partial class MainWindow : IWindow
 
             if (!_appOptionsMonitor.CurrentValue.App.LegalAccepted)
             {
-                var legalDialog =
-                    (Application.Current as App)?.AppHost?.Services.GetService<LegalDialog>()
-                    ?? new LegalDialog();
+                var legalDialog = (
+                    Application.Current as App
+                )?.AppHost?.Services.GetService<LegalDialog>() ?? new LegalDialog();
 
                 var dialog = new ContentDialog
                 {

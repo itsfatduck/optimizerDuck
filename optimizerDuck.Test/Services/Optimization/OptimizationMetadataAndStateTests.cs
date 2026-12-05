@@ -716,9 +716,8 @@ public class OptimizationMetadataAndStateTests : IDisposable
             );
             await registry.RefreshLegacyRevertsAsync();
 
-            var legacyTab = Assert.Single(
-                vm.OptimizationCategories,
-                item => item.TargetPageType == typeof(LegacyRevertsPage)
+            var legacyTab = Assert.Single(vm.OptimizationCategories, item =>
+                item.TargetPageType == typeof(LegacyRevertsPage)
             );
             Assert.Null(legacyTab.Icon);
             Assert.Contains(legacyTab, navView.MenuItems.Cast<object>());
@@ -742,9 +741,8 @@ public class OptimizationMetadataAndStateTests : IDisposable
 
             if (baseLegacyCount == 0)
             {
-                Assert.DoesNotContain(
-                    vm.OptimizationCategories,
-                    item => item.TargetPageType == typeof(LegacyRevertsPage)
+                Assert.DoesNotContain(vm.OptimizationCategories, item =>
+                    item.TargetPageType == typeof(LegacyRevertsPage)
                 );
                 Assert.DoesNotContain(legacyTab, navView.MenuItems.Cast<object>());
                 Assert.Equal(1, removalEvents);

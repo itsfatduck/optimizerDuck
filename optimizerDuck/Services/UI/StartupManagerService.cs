@@ -23,6 +23,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
     private static readonly ConcurrentDictionary<string, BitmapSource?> IconCache = new(
         StringComparer.OrdinalIgnoreCase
     );
+
     /// <summary>
     ///     Retrieves all startup applications from registry Run/RunOnce keys (including the 32-bit
     ///     Wow6432Node view), startup folders, and packaged (UWP / MSIX) apps with StartupTask
@@ -298,12 +299,13 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
             if (repository == null)
                 return entries;
 
-            var packageSpecs = new List<(
-                string PackageKeyName,
-                string InstallPath,
-                string PackageId,
-                string? DisplayName
-            )>();
+            var packageSpecs =
+                new List<(
+                    string PackageKeyName,
+                    string InstallPath,
+                    string PackageId,
+                    string? DisplayName
+                )>();
 
             foreach (var packageKeyName in repository.GetSubKeyNames())
             {
@@ -311,12 +313,14 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                 if (packageKey?.GetValue("PackageRootFolder") is not string installPath)
                     continue;
 
-                packageSpecs.Add((
-                    packageKeyName,
-                    installPath,
-                    packageKey.GetValue("PackageID") as string ?? packageKeyName,
-                    packageKey.GetValue("DisplayName") as string
-                ));
+                packageSpecs.Add(
+                    (
+                        packageKeyName,
+                        installPath,
+                        packageKey.GetValue("PackageID") as string ?? packageKeyName,
+                        packageKey.GetValue("DisplayName") as string
+                    )
+                );
             }
 
             var slotEntries = new List<UwpStartupEntry>?[packageSpecs.Count];
@@ -357,11 +361,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                         var identity = manifest
                             .Descendants()
                             .FirstOrDefault(e => e.Name.LocalName == "Identity");
-                        var displayName = ResolvePackageName(
-                            manifest,
-                            identity,
-                            spec.DisplayName
-                        );
+                        var displayName = ResolvePackageName(manifest, identity, spec.DisplayName);
                         var publisher = ResolvePublisher(identity);
                         var logoPath = ResolvePackageLogoPath(manifest, spec.InstallPath);
 
@@ -376,9 +376,10 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                             // executable is the one this entry opens.
                             var application = task.Ancestors()
                                 .FirstOrDefault(e => e.Name.LocalName == "Application");
-                            var name =
-                                ResolveAppName(familyName, (string?)application?.Attribute("Id"))
-                                ?? displayName;
+                            var name = ResolveAppName(
+                                familyName,
+                                (string?)application?.Attribute("Id")
+                            ) ?? displayName;
 
                             var manifestEnabled = string.Equals(
                                 (string?)task.Attribute("Enabled"),
@@ -411,7 +412,9 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                                         IsEnabled = isEnabled,
                                         Publisher = publisher,
                                         FilePath =
-                                            exePath != null && File.Exists(exePath) ? exePath : null,
+                                            exePath != null && File.Exists(exePath)
+                                                ? exePath
+                                                : null,
                                     },
                                     logoPath
                                 )
@@ -543,8 +546,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
         string installPath
     )
     {
-        var exe =
-            (string?)application?.Attribute("Executable")
+        var exe = (string?)application?.Attribute("Executable")
             ?? manifest
                 .Descendants()
                 .Where(e => e.Name.LocalName == "Application")
@@ -562,8 +564,8 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
         var properties = manifest
             .Descendants()
             .FirstOrDefault(e => e.Name.LocalName == "Properties");
-        var declared =
-            (string?)properties?.Elements().FirstOrDefault(e => e.Name.LocalName == "Logo")
+        var declared = (string?)
+            properties?.Elements().FirstOrDefault(e => e.Name.LocalName == "Logo")
             ?? manifest
                 .Descendants()
                 .Where(e => e.Name.LocalName is "VisualElements" or "DefaultTile")
@@ -838,8 +840,8 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
         byte[] data
     )
     {
-        using var approvedKey =
-            rootKey.OpenSubKey(subKeyPath, true) ?? rootKey.CreateSubKey(subKeyPath, true);
+        using var approvedKey = rootKey.OpenSubKey(subKeyPath, true)
+            ?? rootKey.CreateSubKey(subKeyPath, true);
         approvedKey.SetValue(valueName, data, RegistryValueKind.Binary);
     }
 
@@ -875,8 +877,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
 
         const string approvedSubKeyPath =
             @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
-        using var approvedKey =
-            rootKey.OpenSubKey(approvedSubKeyPath, true)
+        using var approvedKey = rootKey.OpenSubKey(approvedSubKeyPath, true)
             ?? rootKey.CreateSubKey(approvedSubKeyPath, true);
         if (approvedKey == null)
             return OpResult.Fail(

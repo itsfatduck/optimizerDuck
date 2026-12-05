@@ -37,10 +37,8 @@ public class ScheduledTasksToolRunTests
         {
             Assert.True(Register(name).Ok);
 
-            var first = await RunAsync(
-                runner,
-                subject,
-                context => ScheduledTaskService.DisableTask(context, fullPath)
+            var first = await RunAsync(runner, subject, context =>
+                ScheduledTaskService.DisableTask(context, fullPath)
             );
 
             Assert.Equal(OptimizationSuccessResult.Success, first.Status);
@@ -49,10 +47,8 @@ public class ScheduledTasksToolRunTests
             Assert.Equal(subject.Key, record!.OptimizationKey);
             Assert.Equal(ChangeKind.Change, Assert.Single(record.Steps).Kind);
 
-            var second = await RunAsync(
-                runner,
-                subject,
-                context => ScheduledTaskService.DisableTask(context, fullPath)
+            var second = await RunAsync(runner, subject, context =>
+                ScheduledTaskService.DisableTask(context, fullPath)
             );
 
             Assert.Equal(OptimizationSuccessResult.NothingToDo, second.Status);
@@ -61,10 +57,8 @@ public class ScheduledTasksToolRunTests
                 Assert.Single(ChangeRecordStore.TryRead(subject.Id)!.Steps).Kind
             );
 
-            var third = await RunAsync(
-                runner,
-                subject,
-                context => ScheduledTaskService.DeleteTask(context, fullPath)
+            var third = await RunAsync(runner, subject, context =>
+                ScheduledTaskService.DeleteTask(context, fullPath)
             );
 
             // Deleting is irreversible, so the run is a success, not nothing to do.

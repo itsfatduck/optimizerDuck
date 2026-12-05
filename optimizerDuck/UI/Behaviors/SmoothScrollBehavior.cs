@@ -149,7 +149,8 @@ public static class SmoothScrollBehavior
             )
             {
                 sv.CanContentScroll =
-                    _globalEnabled && !SupportsPixelContentScroll(sv, state.PreviousCanContentScroll)
+                    _globalEnabled
+                    && !SupportsPixelContentScroll(sv, state.PreviousCanContentScroll)
                         ? false
                         : state.PreviousCanContentScroll;
             }

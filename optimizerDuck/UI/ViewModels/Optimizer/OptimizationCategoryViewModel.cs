@@ -269,9 +269,8 @@ public partial class OptimizationCategoryViewModel : ViewModel
                 return;
             }
 
-            var revertResult = await RunWithProcessingDialogAsync(
-                optimization,
-                p => _optimizationService.RevertAsync(optimization, p)
+            var revertResult = await RunWithProcessingDialogAsync(optimization, p =>
+                _optimizationService.RevertAsync(optimization, p)
             );
 
             if (Application.Current is App app)
@@ -368,9 +367,8 @@ public partial class OptimizationCategoryViewModel : ViewModel
             optimization.Id
         );
 
-        var applyResult = await RunWithProcessingDialogAsync(
-            optimization,
-            p => _optimizationService.ApplyAsync(optimization, p, selectedOptions)
+        var applyResult = await RunWithProcessingDialogAsync(optimization, p =>
+            _optimizationService.ApplyAsync(optimization, p, selectedOptions)
         );
 
         // A complete failure leaves nothing to retry.
@@ -460,9 +458,8 @@ public partial class OptimizationCategoryViewModel : ViewModel
             optimization.Id
         );
 
-        var revertResult = await RunWithProcessingDialogAsync(
-            optimization,
-            p => _optimizationService.RevertAsync(optimization, p)
+        var revertResult = await RunWithProcessingDialogAsync(optimization, p =>
+            _optimizationService.RevertAsync(optimization, p)
         );
 
         if (Application.Current is App app)

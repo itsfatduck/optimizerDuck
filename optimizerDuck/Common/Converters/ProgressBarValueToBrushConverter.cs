@@ -39,10 +39,8 @@ public class ProgressBarValueToBrushConverter : IValueConverter
         return percent switch
         {
             < 0 => DefaultBrush,
-            < 50 => ThemeResource.Get<Brush>("SystemFillColorSuccessBrush")
-                ?? SuccessFallbackBrush,
-            < 80 => ThemeResource.Get<Brush>("SystemFillColorCautionBrush")
-                ?? CautionFallbackBrush,
+            < 50 => ThemeResource.Get<Brush>("SystemFillColorSuccessBrush") ?? SuccessFallbackBrush,
+            < 80 => ThemeResource.Get<Brush>("SystemFillColorCautionBrush") ?? CautionFallbackBrush,
             _ => ThemeResource.Get<Brush>("SystemFillColorCriticalBrush") ?? CriticalFallbackBrush,
         };
     }

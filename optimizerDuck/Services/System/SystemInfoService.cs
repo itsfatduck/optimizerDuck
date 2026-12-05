@@ -43,15 +43,12 @@ internal static class WmiHelper
 
     private static ManagementScope GetScope(string namespacePath = @"root\cimv2")
     {
-        return ScopeCache.GetOrAdd(
-            namespacePath,
-            static ns =>
-            {
-                var scope = new ManagementScope(ns);
-                scope.Connect();
-                return scope;
-            }
-        );
+        return ScopeCache.GetOrAdd(namespacePath, static ns =>
+        {
+            var scope = new ManagementScope(ns);
+            scope.Connect();
+            return scope;
+        });
     }
 
     public static void DisposeScopes()
@@ -507,40 +504,37 @@ internal static class MemoryProvider
         // Null = WMI failed: throw so the Lazy retries on next access.
         // Empty = soldered-in RAM with no rows: valid, cached as-is.
         return WmiHelper.Query(
-                "SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, Manufacturer, PartNumber, DeviceLocator FROM Win32_PhysicalMemory",
-                static items =>
+            "SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, Manufacturer, PartNumber, DeviceLocator FROM Win32_PhysicalMemory",
+            static items =>
+            {
+                var list = new List<MemoryModuleInfo>(items.Count);
+                foreach (var mem in items)
                 {
-                    var list = new List<MemoryModuleInfo>(items.Count);
-                    foreach (var mem in items)
-                    {
-                        var capacityBytes = WmiHelper.GetLong(mem, "Capacity") ?? 0;
-                        if (capacityBytes <= 0)
-                            continue;
-                        var configured = WmiHelper.GetInt(mem, "ConfiguredClockSpeed");
-                        var memType = MapMemoryType(WmiHelper.GetInt(mem, "SMBIOSMemoryType"));
-                        var speed = WmiHelper.GetInt(mem, "Speed");
-                        list.Add(
-                            new MemoryModuleInfo
-                            {
-                                CapacityGB = Math.Round(
-                                    capacityBytes / (1024.0 * 1024.0 * 1024.0),
-                                    2
-                                ),
-                                CapacityBytes = capacityBytes,
-                                SpeedMTps =
-                                    configured is > 0 ? configured
-                                    : speed is > 0 ? speed
-                                    : null,
-                                Type = memType,
-                                Manufacturer = WmiHelper.GetString(mem, "Manufacturer"),
-                                PartNumber = WmiHelper.GetString(mem, "PartNumber"),
-                                Slot = WmiHelper.GetString(mem, "DeviceLocator"),
-                            }
-                        );
-                    }
-                    return list;
+                    var capacityBytes = WmiHelper.GetLong(mem, "Capacity") ?? 0;
+                    if (capacityBytes <= 0)
+                        continue;
+                    var configured = WmiHelper.GetInt(mem, "ConfiguredClockSpeed");
+                    var memType = MapMemoryType(WmiHelper.GetInt(mem, "SMBIOSMemoryType"));
+                    var speed = WmiHelper.GetInt(mem, "Speed");
+                    list.Add(
+                        new MemoryModuleInfo
+                        {
+                            CapacityGB = Math.Round(capacityBytes / (1024.0 * 1024.0 * 1024.0), 2),
+                            CapacityBytes = capacityBytes,
+                            SpeedMTps =
+                                configured is > 0 ? configured
+                                : speed is > 0 ? speed
+                                : null,
+                            Type = memType,
+                            Manufacturer = WmiHelper.GetString(mem, "Manufacturer"),
+                            PartNumber = WmiHelper.GetString(mem, "PartNumber"),
+                            Slot = WmiHelper.GetString(mem, "DeviceLocator"),
+                        }
+                    );
                 }
-            ) ?? throw new InvalidOperationException("Win32_PhysicalMemory query failed.");
+                return list;
+            }
+        ) ?? throw new InvalidOperationException("Win32_PhysicalMemory query failed.");
     }
 
     /// <summary>
@@ -874,36 +868,36 @@ internal static class DiskProvider
         try
         {
             return WmiHelper.Query(
-                    "SELECT DeviceId, FriendlyName, SerialNumber, MediaType, BusType FROM MSFT_PhysicalDisk",
-                    static items =>
+                "SELECT DeviceId, FriendlyName, SerialNumber, MediaType, BusType FROM MSFT_PhysicalDisk",
+                static items =>
+                {
+                    var list = new List<PhysicalDiskInfo>(items.Count);
+                    foreach (var disk in items)
                     {
-                        var list = new List<PhysicalDiskInfo>(items.Count);
-                        foreach (var disk in items)
+                        var mediaValue = WmiHelper.GetInt(disk, "MediaType") ?? 0;
+                        var busValue = WmiHelper.GetInt(disk, "BusType") ?? 0;
+                        var media = mediaValue switch
                         {
-                            var mediaValue = WmiHelper.GetInt(disk, "MediaType") ?? 0;
-                            var busValue = WmiHelper.GetInt(disk, "BusType") ?? 0;
-                            var media = mediaValue switch
-                            {
-                                // MSFT_PhysicalDisk MediaType: 3 HDD, 4 SSD, 5 SCM.
-                                3 => StorageMediaType.Hdd,
-                                4 => busValue == 17 ? StorageMediaType.Nvme : StorageMediaType.Ssd,
-                                _ => StorageMediaType.Unknown,
-                            };
-                            var deviceId = NullIfEmpty(WmiHelper.GetString(disk, "DeviceId")) ?? "";
-                            list.Add(
-                                new PhysicalDiskInfo(
-                                    deviceId,
-                                    TryParseDiskNumber(deviceId),
-                                    NullIfEmpty(WmiHelper.GetString(disk, "FriendlyName")),
-                                    NullIfEmpty(WmiHelper.GetString(disk, "SerialNumber"))?.Trim(),
-                                    media
-                                )
-                            );
-                        }
-                        return list;
-                    },
-                    @"root\Microsoft\Windows\Storage"
-                ) ?? new List<PhysicalDiskInfo>();
+                            // MSFT_PhysicalDisk MediaType: 3 HDD, 4 SSD, 5 SCM.
+                            3 => StorageMediaType.Hdd,
+                            4 => busValue == 17 ? StorageMediaType.Nvme : StorageMediaType.Ssd,
+                            _ => StorageMediaType.Unknown,
+                        };
+                        var deviceId = NullIfEmpty(WmiHelper.GetString(disk, "DeviceId")) ?? "";
+                        list.Add(
+                            new PhysicalDiskInfo(
+                                deviceId,
+                                TryParseDiskNumber(deviceId),
+                                NullIfEmpty(WmiHelper.GetString(disk, "FriendlyName")),
+                                NullIfEmpty(WmiHelper.GetString(disk, "SerialNumber"))?.Trim(),
+                                media
+                            )
+                        );
+                    }
+                    return list;
+                },
+                @"root\Microsoft\Windows\Storage"
+            ) ?? new List<PhysicalDiskInfo>();
         }
         catch
         {
@@ -916,32 +910,32 @@ internal static class DiskProvider
         try
         {
             return WmiHelper.Query(
-                    "SELECT DeviceID, Model, Index, MediaType, InterfaceType FROM Win32_DiskDrive",
-                    static items =>
+                "SELECT DeviceID, Model, Index, MediaType, InterfaceType FROM Win32_DiskDrive",
+                static items =>
+                {
+                    var list = new List<PhysicalDiskInfo>(items.Count);
+                    foreach (var disk in items)
                     {
-                        var list = new List<PhysicalDiskInfo>(items.Count);
-                        foreach (var disk in items)
-                        {
-                            var model = NullIfEmpty(WmiHelper.GetString(disk, "Model"));
-                            var media = MapDriveMedia(
-                                WmiHelper.GetString(disk, "MediaType"),
-                                WmiHelper.GetString(disk, "InterfaceType")
-                            );
-                            list.Add(
-                                new PhysicalDiskInfo(
-                                    WmiHelper.GetString(disk, "DeviceID") ?? "",
-                                    WmiHelper.GetInt(disk, "Index") ?? -1,
-                                    model,
-                                    null,
-                                    media != StorageMediaType.Unknown ? media
-                                        : model is not null ? InferFromModel(model)
-                                        : StorageMediaType.Unknown
-                                )
-                            );
-                        }
-                        return list;
+                        var model = NullIfEmpty(WmiHelper.GetString(disk, "Model"));
+                        var media = MapDriveMedia(
+                            WmiHelper.GetString(disk, "MediaType"),
+                            WmiHelper.GetString(disk, "InterfaceType")
+                        );
+                        list.Add(
+                            new PhysicalDiskInfo(
+                                WmiHelper.GetString(disk, "DeviceID") ?? "",
+                                WmiHelper.GetInt(disk, "Index") ?? -1,
+                                model,
+                                null,
+                                media != StorageMediaType.Unknown ? media
+                                    : model is not null ? InferFromModel(model)
+                                    : StorageMediaType.Unknown
+                            )
+                        );
                     }
-                ) ?? new List<PhysicalDiskInfo>();
+                    return list;
+                }
+            ) ?? new List<PhysicalDiskInfo>();
         }
         catch
         {
@@ -962,23 +956,22 @@ internal static class DiskProvider
             if (byNumber.Count == 0)
                 return map;
 
-            var rows =
-                WmiHelper.Query(
-                    "SELECT DriveLetter, DiskNumber FROM MSFT_Partition WHERE DriveLetter IS NOT NULL",
-                    static items =>
+            var rows = WmiHelper.Query(
+                "SELECT DriveLetter, DiskNumber FROM MSFT_Partition WHERE DriveLetter IS NOT NULL",
+                static items =>
+                {
+                    var list = new List<(string Letter, int Disk)>(items.Count);
+                    foreach (var p in items)
                     {
-                        var list = new List<(string Letter, int Disk)>(items.Count);
-                        foreach (var p in items)
-                        {
-                            var letter = WmiHelper.GetString(p, "DriveLetter");
-                            var number = WmiHelper.GetInt(p, "DiskNumber");
-                            if (!string.IsNullOrEmpty(letter) && number.HasValue)
-                                list.Add((letter!, number.Value));
-                        }
-                        return list;
-                    },
-                    @"root\Microsoft\Windows\Storage"
-                ) ?? new List<(string, int)>();
+                        var letter = WmiHelper.GetString(p, "DriveLetter");
+                        var number = WmiHelper.GetInt(p, "DiskNumber");
+                        if (!string.IsNullOrEmpty(letter) && number.HasValue)
+                            list.Add((letter!, number.Value));
+                    }
+                    return list;
+                },
+                @"root\Microsoft\Windows\Storage"
+            ) ?? new List<(string, int)>();
 
             foreach (var (letter, number) in rows)
                 if (byNumber.TryGetValue(number, out var info))
@@ -1298,42 +1291,39 @@ internal static class GpuProvider
         try
         {
             return WmiHelper.Query(
-                    "SELECT Name, DriverVersion, DriverDate, DeviceID, PNPDeviceID, AdapterRAM FROM Win32_VideoController",
-                    static items =>
+                "SELECT Name, DriverVersion, DriverDate, DeviceID, PNPDeviceID, AdapterRAM FROM Win32_VideoController",
+                static items =>
+                {
+                    var list = new List<GpuInfo>(items.Count);
+                    foreach (var c in items)
                     {
-                        var list = new List<GpuInfo>(items.Count);
-                        foreach (var c in items)
-                        {
-                            var name = WmiHelper.GetString(c, "Name");
-                            if (string.IsNullOrWhiteSpace(name) || IsVirtualAdapter(name!))
-                                continue;
-                            var adapterRam = WmiHelper.GetLong(c, "AdapterRAM") ?? 0;
-                            var vramMB = adapterRam is > 0 and < TruncatedAdapterRamBytes
-                                ? (int)(adapterRam / (1024 * 1024))
-                                : (int?)null;
-                            var pnpId = WmiHelper.GetString(c, "PNPDeviceID");
-                            var vendor = DetectVendor(name!, pnpId);
-                            var driverVersion = WmiHelper.GetString(c, "DriverVersion");
-                            list.Add(
-                                new GpuInfo
-                                {
-                                    Name = name,
-                                    Vendor = vendor,
-                                    VramMB = vramMB,
-                                    DriverVersion = driverVersion,
-                                    DriverDisplayVersion = BrandDriverVersion(
-                                        vendor,
-                                        driverVersion
-                                    ),
-                                    DriverDate = WmiHelper.GetWmiDate(c, "DriverDate"),
-                                    DeviceId = WmiHelper.GetString(c, "DeviceID"),
-                                    PnpDeviceId = pnpId,
-                                }
-                            );
-                        }
-                        return (IReadOnlyList<GpuInfo>)list;
+                        var name = WmiHelper.GetString(c, "Name");
+                        if (string.IsNullOrWhiteSpace(name) || IsVirtualAdapter(name!))
+                            continue;
+                        var adapterRam = WmiHelper.GetLong(c, "AdapterRAM") ?? 0;
+                        var vramMB = adapterRam is > 0 and < TruncatedAdapterRamBytes
+                            ? (int)(adapterRam / (1024 * 1024))
+                            : (int?)null;
+                        var pnpId = WmiHelper.GetString(c, "PNPDeviceID");
+                        var vendor = DetectVendor(name!, pnpId);
+                        var driverVersion = WmiHelper.GetString(c, "DriverVersion");
+                        list.Add(
+                            new GpuInfo
+                            {
+                                Name = name,
+                                Vendor = vendor,
+                                VramMB = vramMB,
+                                DriverVersion = driverVersion,
+                                DriverDisplayVersion = BrandDriverVersion(vendor, driverVersion),
+                                DriverDate = WmiHelper.GetWmiDate(c, "DriverDate"),
+                                DeviceId = WmiHelper.GetString(c, "DeviceID"),
+                                PnpDeviceId = pnpId,
+                            }
+                        );
                     }
-                ) ?? [];
+                    return (IReadOnlyList<GpuInfo>)list;
+                }
+            ) ?? [];
         }
         catch
         {
@@ -1346,33 +1336,33 @@ internal static class GpuProvider
         try
         {
             return WmiHelper.Query(
-                    "SELECT Name, DriverVersion, DriverDate, DeviceID, PNPDeviceID, ConfigManagerErrorCode FROM Win32_VideoController",
-                    static items =>
+                "SELECT Name, DriverVersion, DriverDate, DeviceID, PNPDeviceID, ConfigManagerErrorCode FROM Win32_VideoController",
+                static items =>
+                {
+                    var list = new List<WmiGpuEntry>(items.Count);
+                    foreach (var c in items)
                     {
-                        var list = new List<WmiGpuEntry>(items.Count);
-                        foreach (var c in items)
-                        {
-                            var pnpId = WmiHelper.GetString(c, "PNPDeviceID");
-                            ParsePnpIds(pnpId, out var vendorId, out var deviceId);
-                            list.Add(
-                                new WmiGpuEntry(
-                                    WmiHelper.GetString(c, "Name"),
-                                    WmiHelper.GetString(c, "DriverVersion"),
-                                    WmiHelper.GetWmiDate(c, "DriverDate"),
-                                    WmiHelper.GetString(c, "DeviceID"),
-                                    pnpId,
-                                    vendorId,
-                                    deviceId,
-                                    WmiHelper.GetInt(c, "ConfigManagerErrorCode")
-                                )
-                            );
-                        }
-                        // Rows with a nonzero ConfigManagerErrorCode are stale or disabled, so they
-                        // sort last and only match when no working row does.
-                        return list.OrderByDescending(static e => e.ConfigErrorCode is null or 0)
-                            .ToList();
+                        var pnpId = WmiHelper.GetString(c, "PNPDeviceID");
+                        ParsePnpIds(pnpId, out var vendorId, out var deviceId);
+                        list.Add(
+                            new WmiGpuEntry(
+                                WmiHelper.GetString(c, "Name"),
+                                WmiHelper.GetString(c, "DriverVersion"),
+                                WmiHelper.GetWmiDate(c, "DriverDate"),
+                                WmiHelper.GetString(c, "DeviceID"),
+                                pnpId,
+                                vendorId,
+                                deviceId,
+                                WmiHelper.GetInt(c, "ConfigManagerErrorCode")
+                            )
+                        );
                     }
-                ) ?? new List<WmiGpuEntry>();
+                    // Rows with a nonzero ConfigManagerErrorCode are stale or disabled, so they
+                    // sort last and only match when no working row does.
+                    return list.OrderByDescending(static e => e.ConfigErrorCode is null or 0)
+                        .ToList();
+                }
+            ) ?? new List<WmiGpuEntry>();
         }
         catch
         {
@@ -1581,8 +1571,7 @@ internal static class WindowsProvider
             {
                 if (ntKey != null)
                 {
-                    var buildText =
-                        ntKey.GetValue("CurrentBuildNumber")?.ToString()
+                    var buildText = ntKey.GetValue("CurrentBuildNumber")?.ToString()
                         ?? ntKey.GetValue("CurrentBuild")?.ToString();
                     if (int.TryParse(buildText?.Split('.')[0], out var parsed))
                         build = parsed;

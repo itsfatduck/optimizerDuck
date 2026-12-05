@@ -34,7 +34,9 @@ public class RangeObservableCollection<T> : ObservableCollection<T>
 
         OnPropertyChanged(new PropertyChangedEventArgs("Count"));
         OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
-        OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        OnCollectionChanged(
+            new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset)
+        );
     }
 
     protected override void OnCollectionChanged(NotifyCollectionChangedEventArgs e)

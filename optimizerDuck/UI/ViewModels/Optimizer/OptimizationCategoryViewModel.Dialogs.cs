@@ -189,18 +189,16 @@ public partial class OptimizationCategoryViewModel
 
             if (operation == OptimizationOperation.Revert)
             {
-                var retryResult = await RunWithProcessingDialogAsync(
-                    optimization,
-                    progress =>
-                        OptimizationService.RetryFailedStepsWithResultsAsync(
-                            remainingFailedSteps,
-                            true,
-                            _logger,
-                            revertManager: null,
-                            optimizationId: null,
-                            optimizationKey: null,
-                            progress: progress
-                        )
+                var retryResult = await RunWithProcessingDialogAsync(optimization, progress =>
+                    OptimizationService.RetryFailedStepsWithResultsAsync(
+                        remainingFailedSteps,
+                        true,
+                        _logger,
+                        revertManager: null,
+                        optimizationId: null,
+                        optimizationKey: null,
+                        progress: progress
+                    )
                 );
 
                 foreach (var recoveredStep in retryResult.RecoveredSteps)
@@ -225,18 +223,16 @@ public partial class OptimizationCategoryViewModel
             }
             else
             {
-                var retryResult = await RunWithProcessingDialogAsync(
-                    optimization,
-                    progress =>
-                        OptimizationService.RetryFailedStepsWithResultsAsync(
-                            remainingFailedSteps,
-                            false,
-                            _logger,
-                            _revertManager,
-                            optimization.Id,
-                            optimization.OptimizationKey,
-                            progress
-                        )
+                var retryResult = await RunWithProcessingDialogAsync(optimization, progress =>
+                    OptimizationService.RetryFailedStepsWithResultsAsync(
+                        remainingFailedSteps,
+                        false,
+                        _logger,
+                        _revertManager,
+                        optimization.Id,
+                        optimization.OptimizationKey,
+                        progress
+                    )
                 );
 
                 var newFailed = retryResult.FailedSteps.OrderBy(s => s.Index).ToList();

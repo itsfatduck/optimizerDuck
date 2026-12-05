@@ -15,9 +15,8 @@ public static class ConditionEvaluator
     private static readonly ConcurrentDictionary<Type, ICondition> ConditionCache = new();
 
     private static ICondition GetOrCreateCondition(Type conditionType) =>
-        ConditionCache.GetOrAdd(
-            conditionType,
-            static t => (ICondition)Activator.CreateInstance(t)!
+        ConditionCache.GetOrAdd(conditionType, static t =>
+            (ICondition)Activator.CreateInstance(t)!
         );
 
     /// <summary>

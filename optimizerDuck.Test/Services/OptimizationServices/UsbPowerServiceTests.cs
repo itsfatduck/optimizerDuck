@@ -18,10 +18,8 @@ public class UsbPowerServiceTests
     {
         var captured = UsbPowerService.Capture();
 
-        Assert.All(
-            captured,
-            state =>
-                Assert.Contains(@"USB\ROOT", state.InstanceName, StringComparison.OrdinalIgnoreCase)
+        Assert.All(captured, state =>
+            Assert.Contains(@"USB\ROOT", state.InstanceName, StringComparison.OrdinalIgnoreCase)
         );
     }
 
@@ -82,10 +80,8 @@ public class UsbPowerServiceTests
         if (rows is not > 0)
             Assert.Skip("This host exposes no root\\wmi power rows, so there is nothing to pin.");
 
-        Assert.All(
-            locatable,
-            hasPath =>
-                Assert.True(hasPath, "the USB write query returned an instance without __PATH")
+        Assert.All(locatable, hasPath =>
+            Assert.True(hasPath, "the USB write query returned an instance without __PATH")
         );
     }
 
@@ -120,9 +116,8 @@ public class UsbPowerServiceTests
             new(@"USB\ROOT_HUB30\3", false),
         };
 
-        var planned = UsbPowerService.SelectChanges(
-            current,
-            state => captured.FirstOrDefault(c => c.InstanceName == state.InstanceName)?.Enable
+        var planned = UsbPowerService.SelectChanges(current, state =>
+            captured.FirstOrDefault(c => c.InstanceName == state.InstanceName)?.Enable
         );
 
         var only = Assert.Single(planned);
