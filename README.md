@@ -58,8 +58,6 @@ Every star helps motivate future improvements.
 
 </details>
 
-<img src="./.github/assets/app.png" alt="optimizerDuck Dark Mode" title="optimizerDuck Dark Mode" width="800"/>
-
 </div>
 
 ---
@@ -70,6 +68,9 @@ Every star helps motivate future improvements.
 ## Quick Start
 
 1. Download from **[GitHub Releases](https://github.com/itsfatduck/optimizerDuck/releases/latest)**
+
+   Check **Settings > System > About > System type**. In **Assets**, choose the `optimizerDuck-Windows-x64-…exe` file for 64-bit Windows on an x64 processor (most Intel and AMD PCs), or `optimizerDuck-Windows-arm64-…exe` for 64-bit Windows on an ARM processor such as Snapdragon.
+
 2. Run the `.exe` directly, no installation required
 3. Choose the optimizations you want, apply them, and restart your PC when you're ready
 
@@ -97,6 +98,7 @@ Every star helps motivate future improvements.
 > | 🇮🇩 | Indonesian | Bahasa Indonesia | [nekowawolf](https://github.com/nekowawolf) |
 > | 🇮🇹 | Italian | Italiano | [bandrea83](https://github.com/bandrea83) |
 > | 🇮🇷 | Persian | فارسی | [NimaHp](https://github.com/NimaHp) |
+> | 🇭🇺 | Hungarian | Magyar | [kigyocsaba](https://github.com/kigyocsaba) |
 > | 🇺🇦 | Ukrainian | Українська | [mxsn997](https://github.com/mxsn997) |
 > 
 > Want to add your language? See [CONTRIBUTING.md](./CONTRIBUTING.md) ([Japanese](.github/contributing/CONTRIBUTING.ja-JP.md), [Turkish](.github/contributing/CONTRIBUTING.tr-TR.md)).
@@ -111,45 +113,45 @@ At the same time, many settings that can improve performance, reduce latency, or
 
 optimizerDuck brings everything together in one place. It helps you optimize Windows, remove unnecessary components, customize system settings, and manage common Windows features without digging through the Registry, Group Policy, or PowerShell.
 
-It also includes built-in management tools, allowing you to see what is running, remove what you don't need, and restore changes whenever necessary.
+It also includes built-in management tools, for reviewing startup entries and scheduled tasks, removing selected apps, and cleaning selected files.
 
 **[Why optimize Windows?](#why-optimize-windows-instead-of-just-upgrading-your-hardware)**
 
 ### System Optimizations
 
-42 tweaks across 7 categories, each with a clear description and risk rating so you know exactly what each change does before applying it.
+62 tweaks across 7 categories, each with a clear description and risk rating so you know exactly what each change does before applying it. In v2.30.0, Optimize shows live Windows status, trade-offs, and options on supported cards.
 
 | Category                 | What it covers                                                                                                                                       |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Performance**          | Service host tuning based on your RAM, process priority adjustments, keyboard latency reduction, and multimedia scheduler tweaks for smoother gaming |
-| **Privacy**              | Disable Windows telemetry, error reporting, advertising ID, location tracking, Cortana, Copilot, and content delivery suggestions                    |
+| **Security & Privacy**   | Disable Windows telemetry, error reporting, advertising ID, location tracking, Cortana, and content delivery suggestions                    |
 | **GPU**                  | Vendor-specific registry tweaks for AMD, NVIDIA, and Intel GPUs, covering power states, clock gating, and display latency                            |
-| **Power**                | Disable hibernation and fast startup, turn off USB selective suspend, install a custom high-performance power plan, and disable power throttling     |
-| **Bloatware & Services** | Block OEM app reinstall behavior and fine-tune startup types for 200+ Windows services                                                               |
-| **User Experience**      | Remove menu show delays, disable visual effects like taskbar animations and transparency for a snappier feel                                         |
-| **AI**                   | Disable Windows Recall snapshots and the Click To Do AI overlay (Windows 11)                                                                         |
+| **Power Management**     | Disable hibernation and fast startup, turn off USB selective suspend, install a custom high-performance power plan, and disable power throttling     |
+| **Bloatware & Services** | Block selected preinstalled app behavior and adjust selected Windows services, Search indexing, and Edge background startup |
+| **User Experience**      | Adjust menu hover delay, visual effects, Start menu web search, and File Explorer search suggestions                                         |
+| **AI**                   | Adjust Recall, Click To Do, Copilot, AI Fabric startup, and AI features in Edge, Paint, and Notepad |
 
 > [!NOTE]
-> The optimizations here are researched from well-known tools with large user bases, nothing is AI-generated or blindly added. Every tweak is chosen for real-world impact.
+> Open **Details** for the sources and trade-offs for each optimization.
 
 ### Customize
 
-44 settings across 4 categories. No need to dig through the registry, just toggles, dropdowns, and number inputs presented in one place:
+47 settings across 4 categories. No need to dig through the registry, just toggles and dropdowns presented in one place:
 
 - **Desktop**: Show or hide icons (This PC, Recycle Bin, Network, User Files, Control Panel, all desktop icons), remove shortcut arrow overlays
-- **Preferences**: Taskbar alignment, widgets, Task View, End Task and last active click buttons, search box display, clock seconds, dark mode, file extensions, hidden files, clipboard history, compact view, snap assist, item checkboxes, classic context menu, Bing search, toast and sync notifications, system suggestions, window shake, and launching File Explorer to This PC
-- **Gaming**: Game Mode, Game Bar, background recording, mouse acceleration, fullscreen optimizations, hardware-accelerated GPU scheduling
-- **System**: Num Lock on boot, Developer Mode, sideloading trusted apps, long paths, and battery percentage
+- **Preferences**: Taskbar alignment, widgets, Task View, End Task and last active click buttons, search box display, clock seconds, dark mode, file extensions, hidden files, clipboard history, compact view, snap assist, item checkboxes, classic context menu, Bing search, toast and sync notifications, system suggestions, window shake, launching File Explorer to This PC, transparency effects, and taskbar animations
+- **Gaming**: Game Mode, Game Bar, background recording, mouse acceleration, fullscreen optimizations, hardware-accelerated GPU scheduling, Multi-Plane Overlay, and the NVIDIA DLSS indicator
+- **System**: Num Lock on boot, Developer Mode, sideloading trusted apps, long paths, battery percentage, verbose status, UTC hardware clock, and smart name resolution
 
 ### Built-in Tools
 
 | Tool                  | What it does                                                                                                                                     |
 | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **System Dashboard**  | View your CPU, RAM, GPU, storage drives, and OS details in one panel                                                                             |
-| **Startup Manager**   | See every app and task that launches at boot, toggle them on or off, and open their file location                                                |
+| **Startup Manager**   | Review startup apps and logon tasks, toggle them on or off, and open their file location                                                |
 | **Scheduled Tasks**   | Browse, run, stop, enable, disable, or delete Windows scheduled tasks                                                                            |
 | **Disk Cleanup**      | Scan and clear temp files, system cache, Windows Update leftovers, prefetch, thumbnails, recycle bin, crash dumps, and old Windows installations |
-| **Bloatware Remover** | Lists all removable AppX packages with risk badges (Safe, Caution, Unknown), so you can pick what to remove                                      |
+| **Bloatware Remover** | Lists AppX packages and shows Safe or Caution badges where classified, so you can pick what to remove                                      |
 
 ### Why optimize Windows instead of just upgrading your hardware?
 
@@ -165,7 +167,7 @@ This is especially true after reinstalling Windows. Even after installing all dr
 
 Optimizing Windows is simply about reducing unnecessary overhead so your PC can spend more of its resources on what actually matters, whether that's gaming, programming, content creation, or everyday work.
 
-It won't magically double your FPS, but it can reduce background activity, lower system latency, improve responsiveness, and help your hardware perform more consistently.
+Changing a setting can reduce the background activity it controls. Any impact on FPS, latency, or responsiveness depends on your system and workload.
 
 This is also one reason why many people recommend Linux for better performance and lower system overhead. If you prefer staying on Windows for its software compatibility and familiar experience, optimizerDuck helps you get the best possible experience without switching operating systems.
 
@@ -200,9 +202,8 @@ Changing system settings carries risk. optimizerDuck is built around reversibili
 
 See the [Privacy Policy](./PRIVACY.md) for details on our data practices.
 
-- **Automatic backups**: Every change writes a revert file to a local folder. You can restore individual tweaks or roll back everything
-- **One-click revert**: Undo any applied optimization from the UI with a single click
-- **Risk ratings**: Each tweak is labeled Safe, Moderate, or Risky based on its potential impact
+- **Revert backups** let you attempt to restore recorded settings. Backups for retired optimizations appear in **Optimize > Legacy Backups**.
+- **Risk ratings**: Each tweak is labeled Safe, Caution, or Expert based on its potential impact
 - **No defaults applied**: Nothing runs until you select it. The tool does not enable anything on its own
 - **Restore point prompt**: Before your first optimization, the app suggests creating a Windows restore point
 
@@ -221,9 +222,7 @@ The app does **not** collect any telemetry, usage data, or personal information.
 
 ### Does optimizerDuck actually improve performance, reduce latency, or speed up my network?
 
-It can help. Every optimization in optimizerDuck is **researched from well-known tools, community guides, and hardware vendor recommendations**, nothing is AI-generated, blindly added, or made up. Each tweak addresses a real setting that Windows configures conservatively by default (e.g., service host grouping, GPU power states, network throttling, process scheduling).
-
-There are no fake registry hacks here, every change has a documented purpose and real-world impact backed by community testing and vendor documentation.
+The effect of a setting depends on your hardware, Windows build, and workload. Review the sources in **Details** and compare the same workload before and after a change if you want to measure its effect.
 
 ### Why does Windows SmartScreen / Defender flag the download?
 
@@ -236,11 +235,11 @@ To bypass, click **"More info" > "Run anyway"**. If you are still concerned:
 
 ### Can I revert changes if something goes wrong?
 
-Yes. Every optimization creates a revert file before applying. You can undo individual tweaks or roll back everything from the UI with one click. The app also suggests creating a Windows System Restore point before your first optimization.
+When a backup is available, turn off an applied optimization or review the available actions in **Details**. Check the reported result.
 
 ### Does this work on Windows 10 and Windows 11?
 
-Yes. optimizerDuck supports **Windows 10/11 (x64 & ARM64)**.
+v2.30.0 provides **x64 and ARM64** executables for **Windows 10 and Windows 11**. Feature availability depends on the Windows build, hardware, and installed components.
 
 ### Do I need administrator rights?
 
@@ -252,7 +251,7 @@ No. The app contains zero telemetry, analytics, or phone-home functionality. It 
 
 ### Why does Task Manager show 100% CPU after applying the power plan? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-A known Task Manager display bug triggered by non-default power plans, it incorrectly reports 100% CPU on some systems while actual load is normal. Visual only, does **not** affect real performance or cause overheating. If unwanted, simply toggle off this optimization.
+Issue #29 reports a 100% reading after applying the power plan. Check CPU usage with another monitor. If you want to undo the plan change, turn off the optimization when a backup is available.
 
 ---
 

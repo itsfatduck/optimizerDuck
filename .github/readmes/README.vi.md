@@ -58,8 +58,6 @@ Càng nhiều sao càng có động lực cải thiện công cụ.
 
 </details>
 
-<img src="../assets/app.png" alt="optimizerDuck Chế độ tối" title="optimizerDuck Chế độ tối" width="800"/>
-
 </div>
 
 ---
@@ -70,6 +68,9 @@ Càng nhiều sao càng có động lực cải thiện công cụ.
 ## Bắt đầu nhanh
 
 1. Tải về từ **[GitHub Releases](https://github.com/itsfatduck/optimizerDuck/releases/latest)**
+
+   Vào **Cài đặt > Hệ thống > Giới thiệu > Loại hệ thống** để kiểm tra. Trong mục **Assets**, tải `optimizerDuck-Windows-x64-…exe` nếu dùng Windows 64 bit trên CPU x64 (đa số máy Intel và AMD), hoặc `optimizerDuck-Windows-arm64-…exe` nếu dùng Windows 64 bit trên CPU ARM như Snapdragon.
+
 2. Chạy trực tiếp file `.exe`, không cần cài đặt
 3. Chọn các tối ưu bạn muốn, áp dụng và khởi động lại máy khi sẵn sàng
 
@@ -97,6 +98,8 @@ Càng nhiều sao càng có động lực cải thiện công cụ.
 > | 🇮🇩 | Tiếng Indonesia | Bahasa Indonesia | [nekowawolf](https://github.com/nekowawolf) |
 > | 🇮🇹 | Tiếng Ý | Italiano | [bandrea83](https://github.com/bandrea83) |
 > | 🇮🇷 | Tiếng Ba Tư | فارسی | [NimaHp](https://github.com/NimaHp) |
+> | 🇺🇦 | Tiếng Ukraina | Українська | [mxsn997](https://github.com/mxsn997) |
+> | 🇭🇺 | Tiếng Hungary | Magyar | [kigyocsaba](https://github.com/kigyocsaba) |
 > 
 > Muốn thêm ngôn ngữ của bạn? Xem [CONTRIBUTING.md](../../CONTRIBUTING.md) ([bản tiếng Nhật](../contributing/CONTRIBUTING.ja-JP.md), [bản tiếng Thổ Nhĩ Kỳ](../contributing/CONTRIBUTING.tr-TR.md)).
 
@@ -116,24 +119,24 @@ Nó cũng tích hợp sẵn các công cụ quản lý, cho bạn thấy cái g�
 
 ### Tối ưu hệ thống
 
-42 tinh chỉnh chia làm 7 nhóm, cái nào cũng có mô tả rõ ràng và gắn nhãn rủi ro để bạn biết mình đang bấm vào cái gì trước khi áp dụng.
+62 tinh chỉnh chia làm 7 nhóm, cái nào cũng có mô tả rõ ràng và gắn nhãn rủi ro để bạn biết mình đang bấm vào cái gì trước khi áp dụng.
 
 | Danh mục                | Nội dung                                                                                                                                                          |
 | :---------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Hiệu suất**           | Tinh chỉnh Service Host dựa trên RAM máy bạn, điều chỉnh ưu tiên tiến trình, giảm độ trễ bàn phím, tối ưu Multimedia Scheduler cho trải nghiệm chơi game mượt hơn |
-| **Quyền riêng tư**      | Vô hiệu hóa telemetry Windows, báo cáo lỗi, ID quảng cáo, theo dõi vị trí, Cortana, Copilot và gợi ý phân phối nội dung                                           |
+| **Quyền riêng tư**      | Vô hiệu hóa telemetry Windows, báo cáo lỗi, ID quảng cáo, theo dõi vị trí, Cortana và gợi ý phân phối nội dung                                           |
 | **GPU**                 | Tinh chỉnh registry theo từng hãng cho GPU AMD, NVIDIA và Intel, bao gồm trạng thái nguồn, clock gating và độ trễ hiển thị                                        |
 | **Nguồn điện**          | Tắt chế độ ngủ đông và khởi động nhanh, tắt USB selective suspend, cài đặt power plan hiệu năng cao tùy chỉnh, vô hiệu hóa power throttling                       |
-| **Bloatware & Dịch vụ** | Chặn hành vi cài lại ứng dụng OEM và tinh chỉnh chế độ khởi động cho hơn 200 dịch vụ Windows                                                                      |
+| **Bloatware & Dịch vụ** | Chặn cài lại ứng dụng cài sẵn, chỉnh một số dịch vụ, lập chỉ mục tìm kiếm và khởi động Edge trong nền |
 | **Trải nghiệm**         | Loại bỏ độ trễ hiển thị menu, tắt hiệu ứng hình ảnh như animation thanh taskbar và độ trong suốt để máy phản hồi nhanh hơn                                        |
-| **AI**                  | Tắt ảnh chụp Windows Recall và lớp phủ AI Click To Do (Windows 11)                                                                                                 |
+| **AI**                  | Chỉnh Recall, Click To Do, Copilot, chế độ khởi động AI Fabric và tính năng AI trong Edge, Paint, Notepad |
 
 > [!NOTE]
-> Các tối ưu ở đây được tham khảo từ các công cụ nổi tiếng và đông người dùng, không có gì do AI tạo ra hay thêm vào mù quáng. Mỗi tinh chỉnh đều được chọn vì có tác dụng thực tế.
+> Hiệu quả tùy phần cứng, bản Windows và tác vụ bạn chạy. Mở phần chi tiết của từng tinh chỉnh để xem nó đổi gì và tham khảo từ đâu.
 
 ### Tùy chỉnh
 
-Không cần mò registry, toàn toggle, dropdown với ô nhập số hết, tất cả gom một chỗ. Chia làm bốn nhóm:
+Có 47 mục. Không cần mò registry, toàn toggle, với dropdown hết, tất cả gom một chỗ. Chia làm bốn nhóm:
 
 - **Màn hình nền**: Ẩn/hiện icon (This PC, Thùng rác, Network, User Files, Control Panel, tất cả icon màn hình nền), bỏ mũi tên shortcut
 - **Tùy chỉnh chung**: Căn taskbar, widget, nút Task View, End Task và nhấp cửa sổ hoạt động gần đây, hiển thị hộp tìm kiếm, giây đồng hồ, chế độ tối, đuôi file, file ẩn, lịch sử clipboard, compact view, snap assist, checkbox, menu chuột phải cổ điển, tìm kiếm Bing, thông báo Toast và đồng bộ Explorer, gợi ý hệ thống, lắc cửa sổ, vị trí khởi động File Explorer
@@ -199,8 +202,7 @@ Thay đổi cài đặt hệ thống có rủi ro, nên tụi mình xây dựng 
 
 Xem [Chính sách bảo mật](../../PRIVACY.md) để biết chi tiết về cách chúng tôi xử lý dữ liệu.
 
-- **Tự động backup**: Mỗi thay đổi đều ghi file hoàn tác vào thư mục riêng. Bạn có thể phục hồi từng cái hoặc rollback hết
-- **Hoàn tác một click**: Undo cái nào đã áp dụng thẳng từ giao diện
+- **Tự động backup**. Nếu còn bản backup, dùng Hoàn tác để thử phục hồi các thay đổi đã ghi. Mục đã ngừng dùng có backup sẽ nằm trong Legacy Backups.
 - **Gắn nhãn rủi ro**: Mỗi tinh chỉnh có nhãn An toàn, Trung bình hoặc Rủi ro tùy mức ảnh hưởng
 - **Không tự ý áp dụng**: Bạn chọn thì mới chạy, tool không tự động bật gì hết
 - **Nhắc tạo restore point**: Lần đầu tối ưu, app sẽ gợi ý bạn tạo điểm khôi phục Windows
@@ -220,9 +222,7 @@ Có chứ. optimizerDuck là **mã nguồn mở** (GPL v3), nghĩa là ai cũng 
 
 ### optimizerDuck có thực sự giúp máy chạy nhanh hơn, giảm lag hay tăng tốc mạng không?
 
-Có thể giúp được. Mấy cái tinh chỉnh trong optimizerDuck đều **tham khảo từ các tool nổi tiếng, hướng dẫn trong cộng đồng và khuyến nghị từ hãng phần cứng**, chứ không phải AI bịa ra hay thêm đại cho có. Mỗi cái đều canh vào một cài đặt thật mà Windows để ở mức an toàn quá mức (ví dụ như nhóm service host, chế độ nguồn GPU, bóp băng thông mạng, lập lịch tiến trình).
-
-Không có mấy món registry hãm vô đây, cái nào cũng có mục đích rõ ràng và đã được kiểm chứng qua cộng đồng với tài liệu từ hãng.
+Hiệu quả tùy phần cứng, bản Windows và tác vụ bạn chạy. Mở phần chi tiết của từng tinh chỉnh để xem nó đổi gì và tham khảo từ đâu.
 
 ### Sao Windows SmartScreen / Defender lại báo động khi tải về?
 
@@ -235,7 +235,7 @@ Tại optimizerDuck không có ký số (code-sign), vì cái chứng chỉ ký 
 
 ### Bị lỗi có hoàn tác được không?
 
-Được. Trước khi áp dụng cái gì optimizerDuck cũng tạo file để hoàn tác hết. Bạn có thể undo từng cái riêng lẻ hoặc quăng hết từ giao diện chỉ một cú bấm. Trước lần tinh chỉnh đầu tiên app cũng sẽ gợi ý tạo điểm khôi phục Windows luôn.
+Nếu còn bản backup, dùng Hoàn tác để thử phục hồi các thay đổi đã ghi. Mục đã ngừng dùng có backup sẽ nằm trong Legacy Backups.
 
 ### Xài được trên Windows 10 và Windows 11 không?
 
@@ -353,7 +353,7 @@ Luôn tạo **điểm khôi phục** trước khi áp dụng thay đổi.
 <div align="center">
 
 <a href="../../LICENSE">
-<img src=".github/assets/gplv3.png" alt="GPL v3 License" title="GPL v3 License"/>
+<img src="../assets/gplv3.png" alt="GPL v3 License" title="GPL v3 License"/>
 </a>
 
 **[Giấy phép GPL v3](https://www.gnu.org/licenses/gpl-3.0.en.html)**<br>Xem [LICENSE](../../LICENSE).

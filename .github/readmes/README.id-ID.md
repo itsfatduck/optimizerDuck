@@ -58,8 +58,6 @@ Setiap bintang membantu memotivasi peningkatan di masa mendatang.
 
 </details>
 
-<img src="../assets/app.png" alt="optimizerDuck Dark Mode" title="optimizerDuck Dark Mode" width="800"/>
-
 </div>
 
 ---
@@ -70,6 +68,9 @@ Setiap bintang membantu memotivasi peningkatan di masa mendatang.
 ## Mulai Cepat
 
 1. Unduh dari **[GitHub Releases](https://github.com/itsfatduck/optimizerDuck/releases/latest)**
+
+   Periksa **Pengaturan > Sistem > Tentang > Jenis sistem**. Di **Assets**, pilih `optimizerDuck-Windows-x64-…exe` untuk Windows 64 bit dengan prosesor x64 (sebagian besar PC Intel dan AMD), atau `optimizerDuck-Windows-arm64-…exe` untuk Windows 64 bit dengan prosesor ARM seperti Snapdragon.
+
 2. Jalankan `.exe` secara langsung, tidak perlu instalasi
 3. Pilih optimasi yang Anda inginkan, terapkan, dan restart PC Anda jika sudah siap
 
@@ -97,6 +98,8 @@ Setiap bintang membantu memotivasi peningkatan di masa mendatang.
 > | 🇮🇩 | Indonesia | Bahasa Indonesia | [nekowawolf](https://github.com/nekowawolf) |
 > | 🇮🇹 | Italia | Italiano | [bandrea83](https://github.com/bandrea83) |
 > | 🇮🇷 | Persia | فارسی | [NimaHp](https://github.com/NimaHp) |
+> | 🇺🇦 | Ukraina | Українська | [mxsn997](https://github.com/mxsn997) |
+> | 🇭🇺 | Hungaria | Magyar | [kigyocsaba](https://github.com/kigyocsaba) |
 > 
 > Ingin menambahkan bahasa Anda? Lihat [CONTRIBUTING.md](../../CONTRIBUTING.md) ([Japanese](../contributing/CONTRIBUTING.ja-JP.md), [Turkish](../contributing/CONTRIBUTING.tr-TR.md)).
 
@@ -116,24 +119,24 @@ Alat ini juga dilengkapi dengan fungsi manajemen bawaan, memungkinkan Anda melih
 
 ### Optimasi Sistem
 
-42 penyesuaian di 7 kategori, masing-masing dengan deskripsi jelas dan peringkat risiko sehingga Anda tahu persis apa yang dilakukan setiap perubahan sebelum menerapkannya.
+62 penyesuaian di 7 kategori, masing-masing dengan deskripsi jelas dan peringkat risiko sehingga Anda tahu persis apa yang dilakukan setiap perubahan sebelum menerapkannya.
 
 | Kategori                 | Apa yang dicakup                                                                                                                                     |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Performance**          | Tuning service host berdasarkan RAM Anda, penyesuaian prioritas proses, pengurangan latensi keyboard, dan tweak scheduler multimedia untuk gaming yang lebih mulus |
-| **Privacy**              | Menonaktifkan telemetri Windows, pelaporan kesalahan, ID iklan, pelacakan lokasi, Cortana, Copilot, dan saran pengiriman konten                    |
+| **Privacy**              | Menonaktifkan telemetri Windows, pelaporan kesalahan, ID iklan, pelacakan lokasi, Cortana, dan saran pengiriman konten                    |
 | **GPU**                  | Tweak registri khusus vendor untuk GPU AMD, NVIDIA, dan Intel, mencakup status daya, clock gating, dan latensi layar                            |
 | **Power**                | Menonaktifkan hibernasi dan fast startup, mematikan penangguhan selektif USB, menginstal paket daya kustom berkinerja tinggi, dan menonaktifkan power throttling     |
-| **Bloatware & Services** | Memblokir perilaku instal ulang aplikasi OEM dan menyesuaikan jenis startup untuk 200+ layanan Windows                                                               |
+| **Bloatware & Services** | Mengatur pemasangan ulang aplikasi bawaan, layanan tertentu, pengindeksan pencarian, dan startup Edge di latar belakang |
 | **User Experience**      | Menghilangkan jeda penampilan menu, menonaktifkan efek visual seperti animasi taskbar dan transparansi agar terasa lebih responsif                                         |
-| **AI**                   | Menonaktifkan snapshot Windows Recall dan overlay AI Click To Do (Windows 11)                                                                                           |
+| **AI**                   | Pengaturan Recall, Click To Do, Copilot, startup AI Fabric, dan fitur AI di Edge, Paint, serta Notepad |
 
 > [!NOTE]
-> Optimasi di sini diteliti dari alat-alat terkenal dengan basis pengguna yang besar, tidak ada yang dibuat oleh AI atau ditambahkan secara asal. Setiap penyesuaian dipilih karena dampaknya di dunia nyata.
+> Dampaknya bergantung pada perangkat keras, versi Windows, dan beban kerja. Lihat detail tiap penyesuaian untuk mengetahui target dan sumbernya.
 
 ### Kustomisasi (Customize)
 
-Tidak perlu lagi mencari-cari di registri, cukup tombol sakelar (toggle), menu tarik-turun (dropdown), dan input angka yang disajikan di satu tempat. Terbagi menjadi empat kategori:
+47 pengaturan. Tidak perlu lagi mencari-cari di registri, cukup tombol sakelar (toggle) dan menu tarik-turun (dropdown) yang disajikan di satu tempat. Terbagi menjadi empat kategori:
 
 - **Desktop**: Menampilkan atau menyembunyikan ikon (This PC, Recycle Bin, Network, User Files, Control Panel, semua ikon desktop), menghapus overlay tanda panah pintasan (shortcut)
 - **Preferences**: Perataan taskbar, widget, tombol Task View, End Task, dan Klik Aktif Terakhir, tampilan kotak pencarian, detik pada jam, mode gelap (dark mode), ekstensi file, file tersembunyi, riwayat clipboard, tampilan ringkas (compact view), snap assist, kotak centang item, menu konteks klasik, pencarian Bing, notifikasi toast dan sinkronisasi Explorer, saran sistem, goyangan jendela, dan lokasi awal File Explorer
@@ -199,8 +202,7 @@ Mengubah pengaturan sistem membawa risiko. optimizerDuck dibangun di seputar kem
 
 Lihat [Kebijakan Privasi (Privacy Policy)](../../PRIVACY.md) untuk detail tentang praktik data kami.
 
-- **Pencadangan otomatis**: Setiap perubahan menulis file pengembalian (revert) ke folder lokal. Anda dapat memulihkan penyesuaian individual atau membatalkan semuanya
-- **Pengembalian sekali klik (One-click revert)**: Batalkan optimasi apa pun yang diterapkan dari UI dengan satu klik
+- **Pencadangan otomatis**. Gunakan Revert jika ada cadangan untuk mencoba memulihkan perubahan yang tercatat.
 - **Peringkat risiko**: Setiap tweak diberi label Aman, Sedang, atau Berisiko berdasarkan potensi dampaknya
 - **Tidak ada default yang diterapkan**: Tidak ada yang berjalan sampai Anda memilihnya. Alat ini tidak mengaktifkan apa pun dengan sendirinya
 - **Prompt titik pemulihan**: Sebelum optimasi pertama Anda, aplikasi menyarankan untuk membuat titik pemulihan Windows (restore point)
@@ -220,9 +222,7 @@ Aplikasi ini **tidak** mengumpulkan telemetri, data penggunaan, atau informasi p
 
 ### Apakah optimizerDuck benar-benar meningkatkan performa, mengurangi latensi, atau mempercepat jaringan saya?
 
-Ini bisa membantu. Setiap optimasi di optimizerDuck **diteliti dari alat-alat terkenal, panduan komunitas, dan rekomendasi vendor perangkat keras**, tidak ada yang dibuat oleh AI, ditambahkan secara buta, atau dikarang-karang. Setiap penyesuaian membahas pengaturan nyata yang secara default dikonfigurasi secara konservatif oleh Windows (mis., pengelompokan service host, status daya GPU, network throttling, penjadwalan proses).
-
-Tidak ada peretasan registri palsu di sini, setiap perubahan memiliki tujuan yang terdokumentasi dan dampak dunia nyata yang didukung oleh pengujian komunitas dan dokumentasi vendor.
+Dampaknya bergantung pada perangkat keras, versi Windows, dan beban kerja. Lihat detail tiap penyesuaian untuk mengetahui target dan sumbernya.
 
 ### Mengapa Windows SmartScreen / Defender menandai unduhan ini?
 
@@ -235,7 +235,7 @@ Untuk melewatinya, klik **"Info lebih lanjut" (More info) > "Tetap jalankan" (Ru
 
 ### Bisakah saya mengembalikan perubahan jika terjadi kesalahan?
 
-Ya. Setiap optimasi membuat file revert sebelum diterapkan. Anda dapat membatalkan penyesuaian individual atau mengembalikan semuanya dari antarmuka (UI) dengan satu klik. Aplikasi ini juga menyarankan pembuatan titik Pemulihan Sistem Windows sebelum optimasi pertama Anda.
+Gunakan Revert jika ada cadangan untuk mencoba memulihkan perubahan yang tercatat.
 
 ### Apakah ini berfungsi di Windows 10 dan Windows 11?
 
@@ -353,7 +353,7 @@ Selalu buat **titik pemulihan (restore point)** sebelum menerapkan perubahan.
 <div align="center">
 
 <a href="../../LICENSE">
-<img src=".github/assets/gplv3.png" alt="GPL v3 License" title="GPL v3 License"/>
+<img src="../assets/gplv3.png" alt="GPL v3 License" title="GPL v3 License"/>
 </a>
 
 **[Lisensi GPL v3](https://www.gnu.org/licenses/gpl-3.0.en.html)**<br>Lihat [LICENSE](../../LICENSE).

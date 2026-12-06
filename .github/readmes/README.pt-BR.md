@@ -58,8 +58,6 @@ Cada estrela ajuda a motivar melhorias futuras.
 
 </details>
 
-<img src="../assets/app.png" alt="optimizerDuck Modo Escuro" title="optimizerDuck Modo Escuro" width="800"/>
-
 </div>
 
 ---
@@ -70,6 +68,9 @@ Cada estrela ajuda a motivar melhorias futuras.
 ## Início Rápido
 
 1. Baixe em **[GitHub Releases](https://github.com/itsfatduck/optimizerDuck/releases/latest)**
+
+   Confira **Configurações > Sistema > Sobre > Tipo de sistema**. Em **Assets**, escolha `optimizerDuck-Windows-x64-…exe` para Windows de 64 bits em processador x64 (a maioria dos PCs Intel e AMD) ou `optimizerDuck-Windows-arm64-…exe` para Windows de 64 bits em processador ARM, como Snapdragon.
+
 2. Execute o arquivo `.exe` diretamente, sem necessidade de instalação
 3. Escolha as otimizações desejadas, aplique-as e reinicie seu PC quando estiver pronto
 
@@ -97,6 +98,8 @@ Cada estrela ajuda a motivar melhorias futuras.
 > | 🇮🇩 | Indonésio | Bahasa Indonesia | [nekowawolf](https://github.com/nekowawolf) |
 > | 🇮🇹 | Italiano | Italiano | [bandrea83](https://github.com/bandrea83) |
 > | 🇮🇷 | Persa | فارسی | [NimaHp](https://github.com/NimaHp) |
+> | 🇺🇦 | Ucraniano | Українська | [mxsn997](https://github.com/mxsn997) |
+> | 🇭🇺 | Húngaro | Magyar | [kigyocsaba](https://github.com/kigyocsaba) |
 > 
 > Quer adicionar seu idioma? Veja [CONTRIBUTING.md](../../CONTRIBUTING.md) ([Japonês](../contributing/CONTRIBUTING.ja-JP.md), [Turco](../contributing/CONTRIBUTING.tr-TR.md)).
 
@@ -116,24 +119,24 @@ Ele também inclui ferramentas de gerenciamento integradas, permitindo que você
 
 ### Otimizações do Sistema
 
-42 ajustes em 7 categorias, cada um com uma descrição clara e classificação de risco para você saber exatamente o que cada alteração faz antes de aplicá-la.
+62 ajustes em 7 categorias, cada um com uma descrição clara e classificação de risco para você saber exatamente o que cada alteração faz antes de aplicá-la.
 
 | Categoria | O que cobre |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Desempenho** | Ajuste de host de serviço baseado na sua RAM, ajustes de prioridade de processos, redução de latência do teclado e ajustes do agendador multimídia para jogos mais fluidos |
-| **Privacidade** | Desativar telemetria do Windows, relatórios de erros, ID de anúncio, rastreamento de localização, Cortana, Copilot e sugestões de entrega de conteúdo |
+| **Privacidade** | Desativar telemetria do Windows, relatórios de erros, ID de anúncio, rastreamento de localização, Cortana e sugestões de entrega de conteúdo |
 | **GPU** | Ajustes de registro específicos por fabricante para GPUs AMD, NVIDIA e Intel, cobrindo estados de energia, clock gating e latência de exibição |
 | **Energia** | Desativar hibernação e inicialização rápida, desligar a suspensão seletiva de USB, instalar um plano de energia personalizado de alto desempenho e desativar a limitação de energia (power throttling) |
-| **Bloatware e Serviços** | Bloquear o comportamento de reinstalação de aplicativos OEM e ajustar os tipos de inicialização para mais de 200 serviços do Windows |
+| **Bloatware e Serviços** | Controle a reinstalação de apps pré-instalados, alguns serviços, a indexação de pesquisa e a inicialização do Edge em segundo plano |
 | **Experiência do Usuário**| Remover atrasos de exibição de menus, desativar efeitos visuais como animações da barra de tarefas e transparência para uma sensação de maior rapidez |
-| **IA** | Desativar as capturas de IA do Windows Recall e a sobreposição de IA do Click To Do (Windows 11) |
+| **IA** | Ajustes de Recall, Click To Do, Copilot, inicialização do AI Fabric e recursos de IA do Edge, Paint e Notepad |
 
 > [!NOTE]
-> As otimizações apresentadas aqui são pesquisadas de ferramentas conhecidas com grande base de usuários, nada é gerado por IA ou adicionado cegamente. Cada ajuste é escolhido pelo seu impacto no mundo real.
+> O efeito depende do hardware, da versão do Windows e da carga de trabalho. Consulte os detalhes de cada ajuste para ver o que ele altera e suas fontes.
 
 ### Personalização
 
-Sem necessidade de vasculhar o registro, apenas interruptores, menus suspensos e campos numéricos apresentados em um só lugar. Organizado em quatro categorias:
+47 configurações. Sem necessidade de vasculhar o registro, apenas interruptores e menus suspensos apresentados em um só lugar. Organizado em quatro categorias:
 
 - **Área de Trabalho**: Exibir ou ocultar ícones (Este Computador, Lixeira, Rede, Arquivos do Usuário, Painel de Controle, todos os ícones da área de trabalho), remover setas de atalhos
 - **Preferências**: Alinhamento da barra de tarefas, widgets, botões Visão de Tarefas, Finalizar Tarefa e clique da última janela ativa, exibição da caixa de pesquisa, segundos no relógio, modo escuro, extensões de arquivos, arquivos ocultos, histórico da área de transferência, visualização compacta, assistente de alinhamento, caixas de seleção de itens, menu de contexto clássico, pesquisa do Bing, notificações de toast e de sincronização, sugestões do sistema, agitar janela e local de inicialização do Explorador de Arquivos
@@ -199,8 +202,7 @@ Alterar as configurações do sistema traz riscos. O optimizerDuck é construíd
 
 Consulte a [Política de Privacidade](../../PRIVACY.md) para detalhes sobre nossas práticas de dados.
 
-- **Backups automáticos**: Cada alteração grava um arquivo de reversão em uma pasta local. Você pode restaurar ajustes individuais ou reverter tudo
-- **Reversão com um clique**: Desfaça qualquer otimização aplicada a partir da interface do usuário com um único clique
+- **Backups automáticos**. Use Reverter quando houver um backup para tentar restaurar as alterações registradas.
 - **Classificações de risco**: Cada ajuste é rotulado como Seguro, Moderado ou Arriscado com base em seu impacto potencial
 - **Sem padrões aplicados**: Nada é executado até que você selecione. A ferramenta não ativa nada por conta própria
 - **Prompt de ponto de restauração**: Antes da primeira otimização, o aplicativo sugere a criação de um ponto de restauração do Windows
@@ -220,9 +222,7 @@ O aplicativo **não** coleta nenhuma telemetria, dados de uso ou informações p
 
 ### O optimizerDuck realmente melhora o desempenho, reduz a latência ou acelera minha rede?
 
-Pode ajudar. Cada otimização no optimizerDuck é **pesquisada de ferramentas conhecidas, guias da comunidade e recomendações de fabricantes de hardware**, nada é gerado por IA, adicionado cegamente ou inventado. Cada ajuste aborda uma configuração real que o Windows configura de forma conservadora por padrão (por exemplo, agrupamento de hosts de serviço, estados de energia da GPU, limitação de rede, agendamento de processos).
-
-Não há hacks falsos de registro aqui, cada alteração tem um propósito documentado e impacto real no mundo real respaldado por testes da comunidade e documentação do fabricante.
+O efeito depende do hardware, da versão do Windows e da carga de trabalho. Consulte os detalhes de cada ajuste para ver o que ele altera e suas fontes.
 
 ### Por que o Windows SmartScreen / Defender sinaliza o download?
 
@@ -235,7 +235,7 @@ Para prosseguir, clique em **"Mais informações" > "Executar assim mesmo"**. Se
 
 ### Posso reverter as alterações se algo der errado?
 
-Sim. Cada otimização cria um arquivo de reversão antes de ser aplicada. Você pode desfazer ajustes individuais ou reverter tudo a partir da interface do usuário com um clique. O aplicativo também sugere a criação de um ponto de restauração do sistema Windows antes de sua primeira otimização.
+Use Reverter quando houver um backup para tentar restaurar as alterações registradas.
 
 ### Isso funciona no Windows 10 e Windows 11?
 
@@ -353,7 +353,7 @@ Sempre crie um **ponto de restauração** antes de aplicar as alterações.
 <div align="center">
 
 <a href="../../LICENSE">
-<img src=".github/assets/gplv3.png" alt="Licença GPL v3" title="Licença GPL v3"/>
+<img src="../assets/gplv3.png" alt="Licença GPL v3" title="Licença GPL v3"/>
 </a>
 
 **[Licença GPL v3](https://www.gnu.org/licenses/gpl-3.0.en.html)**<br>Veja [LICENSE](../../LICENSE).

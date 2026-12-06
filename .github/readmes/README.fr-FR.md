@@ -58,8 +58,6 @@ Chaque étoile aide à motiver les améliorations futures.
 
 </details>
 
-<img src="../assets/app.png" alt="optimizerDuck Mode sombre" title="optimizerDuck Mode sombre" width="800"/>
-
 </div>
 
 ---
@@ -70,6 +68,9 @@ Chaque étoile aide à motiver les améliorations futures.
 ## Démarrage rapide
 
 1. Téléchargez depuis **[GitHub Releases](https://github.com/itsfatduck/optimizerDuck/releases/latest)**
+
+   Consultez **Paramètres > Système > Informations système > Type du système**. Dans **Assets**, choisissez `optimizerDuck-Windows-x64-…exe` pour Windows 64 bits sur un processeur x64 (la plupart des PC Intel et AMD) ou `optimizerDuck-Windows-arm64-…exe` pour Windows 64 bits sur un processeur ARM comme Snapdragon.
+
 2. Exécutez le fichier `.exe` directement, aucune installation requise
 3. Choisissez les optimisations souhaitez, appliquez-les et redémarrez votre PC lorsque vous êtes prêt
 
@@ -97,6 +98,8 @@ Chaque étoile aide à motiver les améliorations futures.
 > | 🇮🇩 | Indonésien | Bahasa Indonesia | [nekowawolf](https://github.com/nekowawolf) |
 > | 🇮🇹 | Italien | Italiano | [bandrea83](https://github.com/bandrea83) |
 > | 🇮🇷 | Persan | فارسی | [NimaHp](https://github.com/NimaHp) |
+> | 🇺🇦 | Ukrainien | Українська | [mxsn997](https://github.com/mxsn997) |
+> | 🇭🇺 | Hongrois | Magyar | [kigyocsaba](https://github.com/kigyocsaba) |
 > 
 > Vous souhaitez ajouter votre langue ? Consultez [CONTRIBUTING.md](../../CONTRIBUTING.md) ([version japonaise](../contributing/CONTRIBUTING.ja-JP.md), [version turque](../contributing/CONTRIBUTING.tr-TR.md)).
 
@@ -116,24 +119,24 @@ Il comprend également des outils de gestion intégrés qui vous permettent de v
 
 ### Optimisations système
 
-42 tweaks répartis dans 7 catégories, chacun avec une description claire et un indice de risque pour que vous sachiez exactement ce que fait chaque modification avant de l'appliquer.
+62 tweaks répartis dans 7 catégories, chacun avec une description claire et un indice de risque pour que vous sachiez exactement ce que fait chaque modification avant de l'appliquer.
 
 | Catégorie                  | Ce qu'elle couvre                                                                                                                                                                                                |
 | :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Performance**            | Réglage du Service Host en fonction de votre RAM, ajustement de la priorité des processus, réduction de la latence du clavier et optimisation du planificateur multimédia pour une expérience de jeu plus fluide |
-| **Confidentialité**        | Désactiver la télémétrie Windows, le rapport d'erreurs, l'ID publicitaire, la localisation, Cortana, Copilot et les suggestions de contenu                                                                       |
+| **Confidentialité**        | Désactiver la télémétrie Windows, le rapport d'erreurs, l'ID publicitaire, la localisation, Cortana et les suggestions de contenu                                                                       |
 | **GPU**                    | Tweaks registre spéciques aux vendeurs pour GPU AMD, NVIDIA et Intel, couvrant les états d'alimentation, le clock gating et la latence d'affichage                                                               |
 | **Alimentation**           | Désactiver l'hibernation et le démarrage rapide, désactiver la suspension sélective USB, installer un plan d'alimentation haute performance personnalisé et désactiver le throttling d'alimentation              |
-| **Bloatware & Services**   | Bloquer le comportement de réinstallation des applications OEM et affiner les types de démarrage pour plus de 200 services Windows                                                                               |
+| **Bloatware & Services**   | Contrôler la réinstallation d’applications préinstallées, certains services, l’indexation Windows et le démarrage d’Edge en arrière-plan |
 | **Expérience utilisateur** | Supprimer les délais d'affichage des menus, désactiver les effets visuels comme les animations de la barre des tâches et la transparence pour une réactivité accrue                                              |
-| **IA**                     | Désactiver les instantanés de Windows Recall et l'overlay IA de Click To Do (Windows 11)                                                                                                                        |
+| **IA**                     | Réglages de Recall, Click To Do, Copilot, du démarrage d’AI Fabric et des fonctions IA dans Edge, Paint et Notepad |
 
 > [!NOTE]
-> Les optimisations ici sont issues d'outils reconnus avec une large base d'utilisateurs : rien n'est généré par IA ou ajouté aveuglément. Chaque réglage est choisi pour son impact réel.
+> L’effet dépend du matériel, de la version de Windows et de l’usage. Consulte les détails pour voir ce que le tweak change et ses sources.
 
 ### Personnaliser
 
-Pas besoin de fouiller le registre : interrupteurs, listes déroulantes et champs numériques présentés au même endroit. Quatre catégories :
+47 réglages. Pas besoin de fouiller le registre : interrupteurs et listes déroulantes présentés au même endroit. Quatre catégories :
 
 - **Bureau** : Afficher ou masquer les icônes (Ce PC, Corbeille, Réseau, Fichiers utilisateur, Panneau de configuration, toutes les icônes du bureau), supprimer les flèches de raccourci
 - **Préférences** : Alignement de la barre des tâches, widgets, boutons Task View, Fin de tâche et dernière fenêtre active, affichage de la zone de recherche, secondes sur l'horloge, mode sombre, extensions de fichiers, fichiers cachés, historique du presse-papiers, vue compacte, assistance au collage, cases à cocher, menu contextuel classique, recherche Bing, notifications toast et de synchronisation, suggestions système, secousse de fenêtre et emplacement de démarrage de l'Explorateur de fichiers
@@ -199,8 +202,7 @@ Modifier les paramètres système comporte des risques. optimizerDuck est constr
 
 Consultez la [Politique de confidentialité](../../PRIVACY.md) pour plus de détails sur nos pratiques de données.
 
-- **Sauvegardes automatiques** : Chaque modification écrit un fichier d'annulation dans un dossier local. Vous pouvez restaurer des tweaks individuels ou tout rétablir
-- **Annulation en un clic** : Annulez toute optimisation appliquée directement depuis l'interface
+- **Sauvegardes automatiques**. Si une sauvegarde est disponible, utilise l’action d’annulation pour tenter de rétablir les valeurs enregistrées.
 - **Indices de risque** : Chaque tweak est étiqueté Sûr, Modéré ou Risqué en fonction de son impact potentiel
 - **Aucune valeur par défaut appliquée** : Rien ne s'exécute tant que vous ne le sélectionnez. L'outil n'active rien de lui-même
 - **Invitation de point de restauration** : Avant votre première optimisation, l'application vous propose de créer un point de restauration Windows
@@ -220,9 +222,7 @@ L'app **ne collecte rien** : pas de télémétrie, pas de données d'utilisation
 
 ### optimizerDuck améliore vraiment les perfs, réduit la latence ou accélère le réseau ?
 
-Ça peut aider. Chaque optimisation dans optimizerDuck est **tirée d'outils connus, de guides communautaires et de recommandations des fabricants** : rien n'est généré par IA, ajouté au hasard ou inventé. Chaque réglage touche un vrai paramètre que Windows configure trop prudemment par défaut (groupement des services hôtes, états d'alimentation GPU, limitation réseau, ordonnancement des processus).
-
-Y'a pas de faux hacks de registre ici, chaque modif a un but documenté et un impact réel confirmé par la communauté et les specs constructeurs.
+L’effet dépend du matériel, de la version de Windows et de l’usage. Consulte les détails pour voir ce que le tweak change et ses sources.
 
 ### Pourquoi Windows SmartScreen / Defender bloque le téléchargement ?
 
@@ -235,7 +235,7 @@ Pour passer : clique sur **"Plus d'informations" > "Exécuter quand même"**. Si
 
 ### Je peux annuler les changements si ça foire ?
 
-Oui. Chaque optimisation crée un fichier d'annulation avant de s'appliquer. Tu peux défaire des réglages individuels ou tout restaurer d'un clic depuis l'interface. L'app te proposera aussi de créer un point de restauration Windows avant ta première optimisation.
+Si une sauvegarde est disponible, utilise l’action d’annulation pour tenter de rétablir les valeurs enregistrées.
 
 ### Ça marche sur Windows 10 et Windows 11 ?
 
@@ -353,7 +353,7 @@ Créez toujours un **point de restauration** avant d'appliquer des modifications
 <div align="center">
 
 <a href="../../LICENSE">
-<img src=".github/assets/gplv3.png" alt="Licence GPL v3" title="Licence GPL v3"/>
+<img src="../assets/gplv3.png" alt="Licence GPL v3" title="Licence GPL v3"/>
 </a>
 
 **[Licence GPL v3](https://www.gnu.org/licenses/gpl-3.0.en.html)**<br>Voir [LICENSE](../../LICENSE).

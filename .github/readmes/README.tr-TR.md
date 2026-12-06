@@ -58,8 +58,6 @@ Her yıldız gelecekteki geliştirmelere motivasyon katıyor.
 
 </details>
 
-<img src="../assets/app.png" alt="optimizerDuck Karanlık Mod" title="optimizerDuck Karanlık Mod" width="800"/>
-
 </div>
 
 ---
@@ -70,6 +68,9 @@ Her yıldız gelecekteki geliştirmelere motivasyon katıyor.
 ## Hızlı Başlangıç
 
 1. **[GitHub Releases](https://github.com/itsfatduck/optimizerDuck/releases/latest)** sayfasından indirin
+
+   **Ayarlar > Sistem > Hakkında > Sistem türü** bölümüne bakın. **Assets** altında x64 işlemcide 64 bit Windows kullanıyorsanız (çoğu Intel ve AMD bilgisayar) `optimizerDuck-Windows-x64-…exe`, Snapdragon gibi bir ARM işlemcide 64 bit Windows kullanıyorsanız `optimizerDuck-Windows-arm64-…exe` dosyasını indirin.
+
 2. `.exe` dosyasını doğrudan çalıştırın, kurulum gerekmez
 3. İstediğiniz optimizasyonları seçin, uygulayın ve hazır olduğunuzda bilgisayarınızı yeniden başlatın
 
@@ -97,6 +98,8 @@ Her yıldız gelecekteki geliştirmelere motivasyon katıyor.
 > | 🇮🇩 | Endonezce | Bahasa Indonesia | [nekowawolf](https://github.com/nekowawolf) |
 > | 🇮🇹 | İtalyanca | Italiano | [bandrea83](https://github.com/bandrea83) |
 > | 🇮🇷 | Farsça | فارسی | [NimaHp](https://github.com/NimaHp) |
+> | 🇺🇦 | Ukraynaca | Українська | [mxsn997](https://github.com/mxsn997) |
+> | 🇭🇺 | Macarca | Magyar | [kigyocsaba](https://github.com/kigyocsaba) |
 > 
 > Dilinizi eklemek ister misiniz? Bkz. [CONTRIBUTING.md](../../CONTRIBUTING.md) ([Japonca](../contributing/CONTRIBUTING.ja-JP.md), [Türkçe](../contributing/CONTRIBUTING.tr-TR.md)).
 
@@ -116,24 +119,24 @@ Ayrıca, neyin çalıştığını görmenize, ihtiyacınız olmayanı kaldırman
 
 ### Sistem Optimizasyonları
 
-7 kategoride 42 düzenleme; her biri açık bir açıklama ve risk derecesiyle birlikte sunulur, böylece uygulamadan önce her değişikliğin tam olarak ne yaptığını bilirsiniz.
+7 kategoride 62 düzenleme; her biri açık bir açıklama ve risk derecesiyle birlikte sunulur, böylece uygulamadan önce her değişikliğin tam olarak ne yaptığını bilirsiniz.
 
 | Kategori | Kapsam |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Performans** | RAM'inize göre servis host ayarları, işlem önceliği düzenlemeleri, klavye gecikmesi azaltma ve daha akıcı oyun deneyimi için multimedya zamanlayıcı optimizasyonları |
-| **Gizlilik** | Windows telemetrisi, hata raporlama, reklam kimliği, konum takibi, Cortana, Copilot ve içerik dağıtım önerilerini devre dışı bırakma |
+| **Gizlilik** | Windows telemetrisi, hata raporlama, reklam kimliği, konum takibi, Cortana ve içerik dağıtım önerilerini devre dışı bırakma |
 | **GPU** | AMD, NVIDIA ve Intel GPU'lar için satıcıya özel kayıt defteri düzenlemeleri; güç durumları, saat kapılama ve ekran gecikmesini kapsar |
 | **Güç** | Hazırda bekletme ve hızlı başlatmayı devre dışı bırakma, USB seçici askıya almayı kapatma, özel yüksek performanslı güç planı kurma ve güç kısıtlamayı devre dışı bırakma |
-| **Şişirilmiş Yazılım & Servisler** | OEM uygulama yeniden yükleme davranışını engelleme ve 200'den fazla Windows servisi için başlangıç türlerini ince ayar |
+| **Şişirilmiş Yazılım & Servisler** | Önceden yüklenen uygulamaların yeniden kurulmasını, belirli hizmetleri, arama dizinini ve Edge’in arka planda başlatılmasını yönetme |
 | **Kullanıcı Deneyimi** | Menü gösterme gecikmelerini kaldırma, görev çubuğu animasyonları ve şeffaflık gibi görsel efektleri devre dışı bırakarak daha hızlı bir his |
-| **Yapay Zeka** | Windows Recall anlık görüntülerini ve Click To Do yapay zeka katmanını devre dışı bırakma (Windows 11) |
+| **Yapay Zeka** | Recall, Click To Do, Copilot, AI Fabric başlangıcı ve Edge, Paint, Notepad yapay zekâ özelliklerini ayarlama |
 
 > [!NOTE]
-> Buradaki optimizasyonlar, büyük kullanıcı tabanına sahip tanınmış araçlardan araştırılmıştır; hiçbiri yapay zeka tarafından üretilmemiş veya körce eklenilmemiştir. Her düzenleme gerçek dünya etkisi gözetilerek seçilmiştir.
+> Etki donanıma, Windows sürümüne ve iş yüküne bağlıdır. Her optimizasyonun hedefi ve kaynakları ayrıntılarında yer alır.
 
 ### Özelleştir
 
-Kayıt defterinde aramanıza gerek yok; geçiş düğmeleri, açılır menüler ve sayı girdileri tek bir yerde sunulmuştur. Dört kategoride düzenlenmiştir:
+47 ayar. Kayıt defterinde aramanıza gerek yok; geçiş düğmeleri ve açılır menüler tek bir yerde sunulmuştur. Dört kategoride düzenlenmiştir:
 
 - **Masaüstü**: Simgeleri göster veya gizle (Bu Bilgisayar, Geri Dönüşüm Kutusu, Ağ, Kullanıcı Dosyaları, Denetim Masası, tüm masaüstü simgeleri), kısayol ok işaretlerini kaldır
 - **Tercihler**: Görev çubuğu hizalaması, widget'lar, Görev Görünümü, Görevi Sonlandır ve son aktif tıklama düğmeleri, arama kutusu görünümü, saat saniyeleri, karanlık mod, dosya uzantıları, gizli dosyalar, pano geçmişi, kompakt görünüm, yapış yardımcısı, öğe onay kutuları, klasik bağlam menüsü, Bing arama, bildirim ve eşitleme bildirimleri, sistem önerileri, pencere sallama ve Dosya Gezgini başlangıç konumu
@@ -199,8 +202,7 @@ Sistem ayarlarını değiştirmek risk taşır. optimizerDuck, geri alınabilirl
 
 Veri uygulamalarımızla ilgili ayrıntılar için [Gizlilik Politikası'na](../../PRIVACY.md) bakın.
 
-- **Otomatik yedekler**: Her değişiklik yerel bir klasöre geri alma dosyası yazar. Bireysel düzenlemeleri geri yükleyebilir veya her şeyi geri alabilirsiniz
-- **Tek tıkla geri alma**: Arayüzden tek tıklamayla uygulanan herhangi bir optimizasyonu geri alın
+- **Otomatik yedekler**. Yedek varsa kaydedilen değişiklikleri geri yüklemeyi denemek için Geri Al’ı kullanın.
 - **Risk dereceleri**: Her düzenleme olası etkisine göre Güvenli, Orta veya Riskli olarak etiketlenir
 - **Varsayılan uygulama yok**: Siz seçene kadar hiçbir şey çalıştırılmaz. Araç kendi başına hiçbir şeyi etkinleştirmez
 - **Geri yükleme noktası istemi**: İlk optimizasyondan önce uygulama, bir Windows geri yükleme noktası oluşturmanızı önerir
@@ -220,9 +222,7 @@ Uygulama herhangi bir telemetri, kullanım verisi veya kişisel bilgi **toplamaz
 
 ### optimizerDuck gerçekten performansı artırıyor, gecikmeyi azaltıyor veya ağımı hızlandırıyor mu?
 
-Yardımcı olabilir. optimizerDuck'taki her optimizasyon, **tanınmış araçlardan, topluluk rehberlerinden ve donanım üreticisi önerilerinden araştırılmıştır**; hiçbiri yapay zeka tarafından üretilmemiş, körce eklenilmemiş veya uydurulmamıştır. Her düzenleme, Windows'un varsayılan olarak ihtiyatlı biçimde yapılandırdığı gerçek bir ayarı ele alır (örn. servis host gruplandırması, GPU güç durumları, ağ kısıtlaması, işlem zamanlaması).
-
-Burada sahte kayıt defteri hileleri yoktur; her değişiklik belgelenmiş bir amaca ve topluluk testleri ile üretici belgelerinin desteklediği gerçek dünya etkisine sahiptir.
+Etki donanıma, Windows sürümüne ve iş yüküne bağlıdır. Her optimizasyonun hedefi ve kaynakları ayrıntılarında yer alır.
 
 ### Windows SmartScreen / Defender neden indirmeyi işaretliyor?
 
@@ -235,7 +235,7 @@ Devam etmek için **"Daha fazla bilgi" > "Yine de çalıştır"** seçeneğine t
 
 ### Bir şeyler ters giderse değişiklikleri geri alabilir miyim?
 
-Evet. Her optimizasyon uygulanmadan önce bir geri alma dosyası oluşturur. Arayüzden tek tıklamayla bireysel düzenlemeleri geri alabilir veya her şeyi geri yükleyebilirsiniz. Uygulama ayrıca ilk optimizasyonunuzdan önce bir Windows Sistem Geri Yükleme noktası oluşturmanızı önerir.
+Yedek varsa kaydedilen değişiklikleri geri yüklemeyi denemek için Geri Al’ı kullanın.
 
 ### Bu Windows 10 ve Windows 11'de çalışıyor mu?
 
@@ -353,7 +353,7 @@ Değişiklik uygulamadan önce her zaman bir **geri yükleme noktası** oluştur
 <div align="center">
 
 <a href="../../LICENSE">
-<img src=".github/assets/gplv3.png" alt="GPL v3 Lisansı" title="GPL v3 Lisansı"/>
+<img src="../assets/gplv3.png" alt="GPL v3 Lisansı" title="GPL v3 Lisansı"/>
 </a>
 
 **[GPL v3 Lisansı](https://www.gnu.org/licenses/gpl-3.0.en.html)**<br>Bkz. [LICENSE](../../LICENSE).

@@ -58,8 +58,6 @@
 
 </details>
 
-<img src="../assets/app.png" alt="optimizerDuck 深色模式" title="optimizerDuck 深色模式" width="800"/>
-
 </div>
 
 ---
@@ -70,6 +68,9 @@
 ## 快速開始
 
 1. 從 **[GitHub Releases](https://github.com/itsfatduck/optimizerDuck/releases/latest)** 下載
+
+   到 **設定 > 系統 > 關於 > 系統類型** 查看。如果是 x64 處理器（多數 Intel 和 AMD 電腦）搭配 64 位元 Windows，請到 **Assets** 下載 `optimizerDuck-Windows-x64-…exe`。如果是 Snapdragon 等 ARM 處理器搭配 64 位元 Windows，請下載 `optimizerDuck-Windows-arm64-…exe`。
+
 2. 直接執行 `.exe`，無需安裝
 3. 挑選您要套用的最佳化項目，套用後重新啟動電腦
 
@@ -97,6 +98,8 @@
 > | 🇮🇩 | 印尼語 | Bahasa Indonesia | [nekowawolf](https://github.com/nekowawolf) |
 > | 🇮🇹 | 義大利語 | Italiano | [bandrea83](https://github.com/bandrea83) |
 > | 🇮🇷 | 波斯語 | فارسی | [NimaHp](https://github.com/NimaHp) |
+> | 🇺🇦 | 烏克蘭語 | Українська | [mxsn997](https://github.com/mxsn997) |
+> | 🇭🇺 | 匈牙利語 | Magyar | [kigyocsaba](https://github.com/kigyocsaba) |
 > 
 > 想加入您的語言嗎？請查看[貢獻指南](../../CONTRIBUTING.md)（[日文版](../contributing/CONTRIBUTING.ja-JP.md)、[土耳其語版](../contributing/CONTRIBUTING.tr-TR.md)）。
 
@@ -116,24 +119,24 @@ optimizerDuck 把這一切集於一身。它幫你優化 Windows、移除不必�
 
 ### 系統最佳化
 
-42 項調整，分為 7 大類別。每項都有清楚說明與風險評級，讓您在套用前就了解這項變更會做什麼。
+62 項調整，分為 7 大類別。每項都有清楚說明與風險評級，讓您在套用前就了解這項變更會做什麼。
 
 | 類別               | 涵蓋內容                                                                                                    |
 | :----------------- | :---------------------------------------------------------------------------------------------------------- |
 | **效能**           | 依據您的記憶體容量調整 Service Host、程序優先順序調整、降低鍵盤延遲、多媒體排程器優化以獲得更順暢的遊戲體驗 |
-| **隱私**           | 停用 Windows 遙測、錯誤回報、廣告 ID、位置追蹤、Cortana、Copilot 及內容傳遞建議                             |
+| **隱私**           | 停用 Windows 遙測、錯誤回報、廣告 ID、位置追蹤、Cortana 及內容傳遞建議                             |
 | **GPU**            | 針對 AMD、NVIDIA、Intel 顯示卡的專屬登錄檔調整，涵蓋電源狀態、時脈閘控和顯示延遲                            |
 | **電源**           | 停用休眠與快速啟動、關閉 USB 選擇性暫停、安裝高效能自訂電源計畫、停用電源節流                               |
-| **冗餘軟體與服務** | 阻止 OEM 應用程式重新安裝行為，並精細調整 200 多項 Windows 服務的啟動類型                                   |
+| **冗餘軟體與服務** | 管理預載應用程式的重新安裝、部分 Windows 服務、搜尋索引與 Edge 背景啟動 |
 | **使用體驗**       | 移除選單顯示延遲、停用工作列動畫和透明度等視覺效果，讓系統反應更迅速                                        |
-| **AI**             | 停用 Windows Recall 與 Click To Do 的 AI 覆蓋層（Windows 11）                                               |
+| **AI**             | 調整 Recall、Click To Do、Copilot、AI Fabric 啟動方式，以及 Edge、小畫家和記事本的 AI 功能 |
 
 > [!NOTE]
-> 這裡的優化皆來自知名工具與大量使用者的經驗：沒有 AI 自動生成或盲目添加的項目。每一項調整都是根據實際效果挑選。
+> 實際效果取決於硬體、Windows 版本和工作負載。開啟各項最佳化的詳細資訊可查看變更目標和參考來源。
 
 ### 自訂設定
 
-不用翻註冊表：切換開關、下拉選單、數字輸入，都在同一頁。分為四個類別：
+共有 47 項設定。不用翻註冊表：切換開關、下拉選單，都在同一頁。分為四個類別：
 
 - **桌面**：顯示或隱藏圖示（本機、資源回收筒、網路、使用者資料夾、控制台、所有桌面圖示），移除捷徑箭頭
 - **偏好設定**：工作列對齊、小工具、Task View、End Task 和最後活動點擊按鈕、搜尋方塊顯示、時鐘秒數、深色模式、副檔名、隱藏檔案、剪貼簿歷史、緊湊模式、視窗貼齊、項目核取方塊、傳統右鍵選單、Bing 搜尋、快顯通知和同步通知、系統建議、視窗搖晃、檔案總管啟動位置
@@ -199,8 +202,7 @@ Windows 是為數億台配備不同、任務不同、使用者不同的 PC 設�
 
 有關資料處理方式的詳細資訊，請參閱[隱私權政策](../../PRIVACY.md)。
 
-- **自動備份**：每次變更都會將還原檔案寫入本機資料夾。您可以還原單一調整或全部復原
-- **一鍵還原**：從介面直接點擊即可撤銷已套用的任何最佳化
+- **自動備份**. 有備份時，可透過還原功能嘗試恢復已記錄的變更。
 - **風險評級**：每項調整都標示為安全、中等或高風險，依據其潛在影響程度分類
 - **不預設套用**：在您手動選擇之前不會執行任何操作。工具不會自行啟用任何變更
 - **還原點提醒**：在套用第一個最佳化之前，應用程式會建議您建立 Windows 還原點
@@ -220,9 +222,7 @@ Windows 是為數億台配備不同、任務不同、使用者不同的 PC 設�
 
 ### optimizerDuck 真的能讓電腦變快、降低延遲或加快網路嗎？
 
-多少有幫助。optimizerDuck 裡的每個調整都**參考了知名工具、社群教學和硬體廠商的建議**，沒有什麼 AI 亂生成或瞎掰的東西。每項調整針對的都是 Windows 預設設得太保守的實際設定（比如服務主機分組、GPU 電源狀態、網路節流、行程排程）。
-
-這裡沒有那種騙人的登錄檔密技，每項改動都有憑有據，經過社群測試和廠商文件背書。
+實際效果取決於硬體、Windows 版本和工作負載。開啟各項最佳化的詳細資訊可查看變更目標和參考來源。
 
 ### 為什麼 Windows SmartScreen / Defender 會封鎖下載？
 
@@ -235,7 +235,7 @@ Windows 是為數億台配備不同、任務不同、使用者不同的 PC 設�
 
 ### 出錯了能還原嗎？
 
-可以。每項優化套用前都會先產生還原檔。你可以從介面一鍵復原單一調整，或乾脆全部復原。第一次使用前，程式也會建議你先建立 Windows 還原點。
+有備份時，可透過還原功能嘗試恢復已記錄的變更。
 
 ### 支援 Windows 10 和 Windows 11 嗎？
 
@@ -355,7 +355,7 @@ optimizerDuck 按**「現況」**提供，不附帶任何形式的保證。
 <div align="center">
 
 <a href="../../LICENSE">
-<img src=".github/assets/gplv3.png" alt="GPL v3 License" title="GPL v3 License"/>
+<img src="../assets/gplv3.png" alt="GPL v3 License" title="GPL v3 License"/>
 </a>
 
 **[GPL v3 授權](https://www.gnu.org/licenses/gpl-3.0.en.html)**<br>參見 [LICENSE](../../LICENSE)。

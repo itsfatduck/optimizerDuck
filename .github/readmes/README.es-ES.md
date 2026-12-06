@@ -58,8 +58,6 @@ Cada estrella nos motiva a realizar futuras mejoras.
 
 </details>
 
-<img src="../assets/app.png" alt="optimizerDuck Modo Oscuro" title="optimizerDuck Modo Oscuro" width="800"/>
-
 </div>
 
 ---
@@ -70,6 +68,9 @@ Cada estrella nos motiva a realizar futuras mejoras.
 ## Inicio Rápido
 
 1. Descárgalo desde **[GitHub Releases](https://github.com/itsfatduck/optimizerDuck/releases/latest)**
+
+   Consulta **Configuración > Sistema > Acerca de > Tipo de sistema**. En **Assets**, elige `optimizerDuck-Windows-x64-…exe` para Windows de 64 bits en un procesador x64 (la mayoría de los equipos Intel y AMD) o `optimizerDuck-Windows-arm64-…exe` para Windows de 64 bits en un procesador ARM como Snapdragon.
+
 2. Ejecuta el archivo `.exe` directamente, no requiere instalación.
 3. Elige las optimizaciones que desees, aplícalas y reinicia tu PC cuando estés listo.
 
@@ -97,6 +98,8 @@ Cada estrella nos motiva a realizar futuras mejoras.
 > | 🇮🇩 | Indonesio | Bahasa Indonesia | [nekowawolf](https://github.com/nekowawolf) |
 > | 🇮🇹 | Italiano | Italiano | [bandrea83](https://github.com/bandrea83) |
 > | 🇮🇷 | Persa | فارسی | [NimaHp](https://github.com/NimaHp) |
+> | 🇺🇦 | Ucraniano | Українська | [mxsn997](https://github.com/mxsn997) |
+> | 🇭🇺 | Húngaro | Magyar | [kigyocsaba](https://github.com/kigyocsaba) |
 > 
 > ¿Quieres añadir tu idioma? Consulta [CONTRIBUTING.md](../../CONTRIBUTING.md) ([versión en japonés](../contributing/CONTRIBUTING.ja-JP.md), [versión en turco](../contributing/CONTRIBUTING.tr-TR.md)).
 
@@ -116,24 +119,24 @@ También incluye herramientas de gestión integradas que te permiten ver qué se
 
 ### Optimizaciones del Sistema
 
-42 ajustes distribuidos en 7 categorías, cada uno con una descripción clara y una calificación de riesgo para que sepas exactamente qué hace cada cambio antes de aplicarlo.
+62 ajustes distribuidos en 7 categorías, cada uno con una descripción clara y una calificación de riesgo para que sepas exactamente qué hace cada cambio antes de aplicarlo.
 
 | Categoría                  | Qué abarca                                                                                                                                                                 |
 | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Rendimiento**            | Ajuste de servicios según tu RAM, prioridad de procesos, reducción de latencia del teclado y configuración del programador multimedia para jugar más fluido                |
-| **Privacidad**             | Desactiva la telemetría, el informe de errores, la publicidad personalizada, el rastreo de ubicación, Cortana, Copilot y sugerencias del sistema                           |
+| **Privacidad**             | Desactiva la telemetría, el informe de errores, la publicidad personalizada, el rastreo de ubicación, Cortana y sugerencias del sistema                           |
 | **GPU**                    | Ajustes del registro específicos para GPUs AMD, NVIDIA e Intel, abarcando estados de energía, velocidades de reloj y latencia de pantalla                                  |
 | **Energía**                | Desactiva la hibernación y el inicio rápido, evita la suspensión de puertos USB, instala un plan de energía de alto rendimiento y desactiva el estrangulamiento de energía |
-| **Bloatware y Servicios**  | Bloquea la reinstalación automática de apps y ajusta los tipos de inicio de más de 200 servicios de Windows                                                                |
+| **Bloatware y Servicios**  | Controla la reinstalación de apps preinstaladas, algunos servicios, la indexación de búsqueda y el inicio de Edge en segundo plano |
 | **Experiencia de Usuario** | Elimina los retrasos al mostrar menús y desactiva efectos visuales (animaciones, transparencias) para una respuesta más instantánea del sistema                            |
-| **IA**                     | Desactiva las instantáneas de Windows Recall y la superposición de IA de Click To Do (Windows 11)                                                                          |
+| **IA**                     | Ajustes de Recall, Click To Do, Copilot, inicio de AI Fabric y funciones de IA de Edge, Paint y Notepad |
 
 > [!NOTE]
-> Las optimizaciones han sido investigadas a partir de herramientas reconocidas con amplias bases de usuarios; nada se ha generado por IA ni añadido a ciegas. Cada ajuste está elegido por su impacto real.
+> El resultado depende del hardware, la versión de Windows y el uso. Consulta los detalles para ver qué cambia cada ajuste y sus fuentes.
 
 ### Personalizar
 
-No hay necesidad de buscar en el registro; simplemente usa interruptores y menús desplegables reunidos en un solo lugar. Organizado en cuatro categorías:
+47 opciones. No hay necesidad de buscar en el registro; simplemente usa interruptores y menús desplegables reunidos en un solo lugar. Organizado en cuatro categorías:
 
 - **Escritorio**: Muestra u oculta íconos (Este Equipo, Papelera de reciclaje, Red, Archivos de usuario, Panel de control, todos los íconos del escritorio), elimina las flechas de acceso directo.
 - **Preferencias**: Alineación de la barra de tareas, widgets, botones de Vista de tareas, Finalizar tarea y última ventana activa, visualización del cuadro de búsqueda, segundos en el reloj, modo oscuro, extensiones de archivos, archivos ocultos, historial del portapapeles, vista compacta, asistente de ajuste, casillas de verificación de elementos, menú contextual clásico, búsqueda de Bing, notificaciones emergentes y de sincronización, sugerencias del sistema, agitar ventana y ubicación de inicio del Explorador de archivos.
@@ -199,8 +202,7 @@ Cambiar configuraciones del sistema conlleva riesgos. optimizerDuck está diseñ
 
 Consulta la [Política de Privacidad](../../PRIVACY.md) para más detalles sobre cómo gestionamos los datos.
 
-- **Copias de seguridad automáticas**: Cada cambio guarda un archivo de reversión en una carpeta local. Puedes restaurar ajustes individuales o revertir todo.
-- **Reversión con un clic**: Deshaz cualquier optimización aplicada desde la interfaz con un solo clic.
+- **Copias de seguridad automáticas**. Usa Revertir si hay una copia de seguridad para intentar restaurar los cambios registrados.
 - **Calificaciones de riesgo**: Cada ajuste está catalogado como Seguro, Moderado o Riesgoso basándose en su impacto potencial.
 - **Sin configuraciones automáticas**: Nada se ejecuta hasta que tú lo seleccionas. La herramienta no activa nada por sí sola.
 - **Sugerencia de Punto de Restauración**: Antes de tu primera optimización, la aplicación te recomendará crear un punto de restauración de Windows.
@@ -220,9 +222,7 @@ La app **no** recolecta telemetría, datos de uso ni información personal. Mira
 
 ### ¿optimizerDuck realmente mejora el rendimiento, reduce la latencia o acelera la red?
 
-Puede ayudar. Cada ajuste en optimizerDuck está **sacado de herramientas conocidas, guías de la comunidad y recomendaciones de fabricantes** : nada generado por IA, añadido al tuntún o inventado. Cada cambio toca una configuración real que Windows deja demasiado conservadora por defecto (agrupación de servicios host, estados de energía de la GPU, limitación de red, planificación de procesos).
-
-No hay trucos falsos de registro aquí, cada modificación tiene un propósito documentado y un impacto real respaldado por la comunidad y los fabricantes.
+El resultado depende del hardware, la versión de Windows y el uso. Consulta los detalles para ver qué cambia cada ajuste y sus fuentes.
 
 ### ¿Por qué Windows SmartScreen / Defender marca la descarga?
 
@@ -235,7 +235,7 @@ Para saltarlo, haz clic en **"Más información" > "Ejecutar de todas formas"**.
 
 ### ¿Se pueden revertir los cambios si algo sale mal?
 
-Sí. Cada optimización crea un archivo de reversión antes de aplicarse. Puedes deshacer ajustes individuales o revertirlo todo desde la interfaz con un solo clic. La app también te sugerirá crear un punto de restauración de Windows antes de tu primera optimización.
+Usa Revertir si hay una copia de seguridad para intentar restaurar los cambios registrados.
 
 ### ¿Funciona en Windows 10 y Windows 11?
 
@@ -353,7 +353,7 @@ Siempre crea un **punto de restauración** antes de aplicar cambios.
 <div align="center">
 
 <a href="../../LICENSE">
-<img src=".github/assets/gplv3.png" alt="Licencia GPL v3" title="Licencia GPL v3"/>
+<img src="../assets/gplv3.png" alt="Licencia GPL v3" title="Licencia GPL v3"/>
 </a>
 
 **[Licencia GPL v3](https://www.gnu.org/licenses/gpl-3.0.es.html)**<br>Consulta el archivo [LICENSE](../../LICENSE).
