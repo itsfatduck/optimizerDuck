@@ -100,18 +100,19 @@ public partial class DiskCleanupViewModel(
     {
         await base.OnNavigatedToAsync();
 
-        if (!IsAllScanned && !IsScanning)
-        {
-            _ = ScanAsync();
-        }
-
         ApplySort();
+        DeselectEmptyItems();
+        UpdateProperties();
 
+        if (!IsAllScanned && !IsScanning)
+            _ = ScanAsync();
+    }
+
+    private void DeselectEmptyItems()
+    {
         foreach (var item in CleanupItems)
             if (item.SizeBytes == 0)
                 item.IsSelected = false;
-
-        UpdateProperties();
     }
 
     [RelayCommand]
@@ -123,7 +124,9 @@ public partial class DiskCleanupViewModel(
         IsScanning = true;
         try
         {
-            await diskCleanupService.ScanAllAsync(CleanupItems);
+            await diskCleanupService.ScanAllAsync(CleanupItems.ToArray());
+            DeselectEmptyItems();
+            ApplySort();
         }
         catch (Exception ex)
         {
@@ -184,7 +187,7 @@ public partial class DiskCleanupViewModel(
         finally
         {
             IsCleaning = false;
-            await RescanItemsAsync();
+            await ScanAsync();
         }
     }
 
@@ -266,7 +269,7 @@ public partial class DiskCleanupViewModel(
         finally
         {
             IsCleaning = false;
-            await RescanItemsAsync();
+            await ScanAsync();
         }
     }
 
@@ -334,25 +337,6 @@ public partial class DiskCleanupViewModel(
                 new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
                 TimeSpan.FromSeconds(3)
             );
-        }
-    }
-
-    private async Task RescanItemsAsync()
-    {
-        IsScanning = true;
-        try
-        {
-            await diskCleanupService.ScanAllAsync(CleanupItems);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to refresh cleanup items");
-        }
-        finally
-        {
-            IsScanning = false;
-            UpdateProperties();
-            ApplySort();
         }
     }
 

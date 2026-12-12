@@ -11,6 +11,9 @@ namespace optimizerDuck.Test.UI.ViewModels;
 
 public class DiskCleanupViewModelTests
 {
+    private const int SortBySize = 0;
+    private const int SortByPath = 2;
+
     private static DiskCleanupViewModel NewViewModel(
         StubSnackbarService? snackbar = null,
         StubContentDialogService? dialog = null
@@ -21,6 +24,64 @@ public class DiskCleanupViewModelTests
             dialog ?? new StubContentDialogService(),
             NullLogger<DiskCleanupViewModel>.Instance
         );
+
+    [Theory]
+    [InlineData(SortBySize, true)]
+    [InlineData(SortBySize, false)]
+    [InlineData(SortByPath, true)]
+    [InlineData(SortByPath, false)]
+    public async Task ScanCommand_SizesChange_AppliesCurrentSortAndClearsEmptySelection(
+        int sortBy,
+        bool selected
+    )
+    {
+        var root = Directory.CreateTempSubdirectory("optimizerDuck_ScanVm_");
+        try
+        {
+            var empty = new CleanupItem
+            {
+                Id = "TempFiles",
+                Path = root.CreateSubdirectory("a").FullName,
+                Icon = SymbolRegular.Document24,
+                SizeBytes = 10,
+                IsScanned = true,
+            };
+            var populated = new CleanupItem
+            {
+                Id = "SystemTemp",
+                Path = root.CreateSubdirectory("b").FullName,
+                Icon = SymbolRegular.Document24,
+                SizeBytes = 1,
+                IsSelected = selected,
+                IsScanned = true,
+            };
+            await File.WriteAllTextAsync(
+                Path.Combine(populated.Path, "data.tmp"),
+                "123456",
+                TestContext.Current.CancellationToken
+            );
+
+            await RunInStaThreadAsync(async () =>
+            {
+                var vm = NewViewModel();
+                vm.CleanupItems = [empty, populated];
+                vm.SelectedSortByIndex = sortBy;
+
+                await vm.ScanCommand.ExecuteAsync(null);
+
+                Assert.Same(sortBy == SortBySize ? populated : empty, vm.CleanupItems[0]);
+                Assert.Equal(6, populated.SizeBytes);
+                Assert.False(empty.IsSelected);
+                Assert.Equal(selected, populated.IsSelected);
+                Assert.Equal(selected ? 1 : 0, vm.SelectedCount);
+                Assert.Equal(selected ? 6 : 0, vm.TotalSelectedSizeBytes);
+            });
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
 
     [Fact]
     public async Task CleanItemCommand_IgnoresNullZeroSizeAndBusyStates()
