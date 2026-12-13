@@ -12,6 +12,7 @@ using optimizerDuck.Domain.Customize.Models;
 using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Conditions;
 using optimizerDuck.Services.Configuration;
+using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.System;
 using optimizerDuck.UI.ViewModels.Customize;
 using Wpf.Ui;
@@ -74,6 +75,7 @@ public partial class CustomizeCategoryViewModel : ViewModel
         ILoggerFactory loggerFactory,
         IRegistryWatcher registryWatcher,
         SystemInfoService systemInfoService,
+        OperationRunner runner,
         ISnackbarService? snackbarService = null
     )
     {
@@ -88,7 +90,13 @@ public partial class CustomizeCategoryViewModel : ViewModel
         _allSettings.Clear();
         foreach (var setting in _currentCategory.Features)
             _allSettings.Add(
-                new CustomizeItemViewModel(setting, loggerFactory, registryWatcher, snackbarService)
+                new CustomizeItemViewModel(
+                    setting,
+                    loggerFactory,
+                    registryWatcher,
+                    runner,
+                    snackbarService
+                )
             );
     }
 
@@ -103,7 +111,7 @@ public partial class CustomizeCategoryViewModel : ViewModel
         // All collection and UI mutation stays on the UI thread.
         await UiThread.InvokeAsync(async () =>
         {
-            EvaluateConditions(snapshot);
+            EvaluateConditions(_systemInfoService.Snapshot);
             PartitionUnsupportedSettings();
 
             await Task.WhenAll(_allSettings.Select(s => s.LoadStateAsync()));
@@ -180,14 +188,17 @@ public partial class CustomizeCategoryViewModel : ViewModel
     }
 
     /// <inheritdoc />
-    public override Task OnNavigatedToAsync()
+    public override async Task OnNavigatedToAsync()
     {
         ApplicationThemeManager.Changed -= OnThemeChanged;
         ApplicationThemeManager.Changed += OnThemeChanged;
 
         _systemInfoService.SnapshotRefreshed += OnSnapshotRefreshed;
 
-        return base.OnNavigatedToAsync();
+        var wasInitialized = IsInitialized;
+        await base.OnNavigatedToAsync();
+        if (wasInitialized)
+            await ReEvaluateConditionsAsync();
     }
 
     /// <inheritdoc />
@@ -203,24 +214,22 @@ public partial class CustomizeCategoryViewModel : ViewModel
     ///     refreshed.
     /// </summary>
     private void OnSnapshotRefreshed(object? sender, SystemInfo snapshot) =>
-        ReEvaluateConditions(snapshot);
+        _ = ReEvaluateConditionsAsync();
 
     /// <summary>
     ///     Re-evaluates every condition and rebuilds the partitions on a language change.
     /// </summary>
     protected override void OnLanguageChanged(CultureInfo newCulture) =>
-        ReEvaluateConditions(_systemInfoService.Snapshot);
+        _ = ReEvaluateConditionsAsync();
 
-    private void ReEvaluateConditions(SystemInfo snapshot)
-    {
-        _ = UiThread.InvokeAsync(() =>
+    private Task ReEvaluateConditionsAsync() =>
+        UiThread.InvokeAsync(() =>
         {
-            EvaluateConditions(snapshot);
+            EvaluateConditions(_systemInfoService.Snapshot);
             PartitionUnsupportedSettings();
             BuildUnsupportedSections();
             ApplyFilters();
         });
-    }
 
     #endregion
 

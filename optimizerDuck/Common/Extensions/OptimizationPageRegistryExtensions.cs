@@ -110,6 +110,7 @@ public static class CustomizePageRegistryExtensions
             sp.GetRequiredService<ILoggerFactory>(),
             sp.GetRequiredService<IRegistryWatcher>(),
             sp.GetRequiredService<SystemInfoService>(),
+            sp.GetRequiredService<OperationRunner>(),
             sp.GetRequiredService<ISnackbarService>()
         );
     }

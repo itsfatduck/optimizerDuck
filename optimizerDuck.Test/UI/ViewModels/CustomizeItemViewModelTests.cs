@@ -8,8 +8,11 @@ using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
+using optimizerDuck.Services.History;
+using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.ViewModels.Customize;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -89,7 +92,12 @@ public class CustomizeItemViewModelTests : IDisposable
     {
         var setting = new TestDropdownVmSetting { OwnerType = typeof(TestDropdownVmSetting) };
         var watcher = new FakeRegistryWatcher();
-        var vm = new CustomizeItemViewModel(setting, NullLoggerFactory.Instance, watcher);
+        var vm = new CustomizeItemViewModel(
+            setting,
+            NullLoggerFactory.Instance,
+            watcher,
+            TestRunner.New()
+        );
         return (setting, watcher, vm);
     }
 
@@ -513,6 +521,7 @@ public class CustomizeItemViewModelTests : IDisposable
                 setting,
                 NullLoggerFactory.Instance,
                 watcher,
+                TestRunner.New(),
                 snackbar
             );
 
@@ -527,8 +536,132 @@ public class CustomizeItemViewModelTests : IDisposable
             );
             Assert.Contains("Access denied", snackbar.Shown[0].Message);
             Assert.Equal(ControlAppearance.Danger, snackbar.Shown[0].Appearance);
+            var subject = ToolSubjects.Customize(setting);
+            var record = Assert.IsType<ChangeRecord>(ChangeRecordStore.TryRead(subject.Id));
+            Assert.Equal("Failed", record.Outcome);
+            Assert.Equal("Access denied", Assert.Single(record.Steps).Error);
+            Assert.False(await RevertManager.IsAppliedAsync(subject.Id));
         });
     }
+
+    [CustomizeSetting(Icon = SymbolRegular.Settings24)]
+    private sealed class RegistryToggleVmSetting(bool partial) : BaseCustomizeSetting
+    {
+        public int RefreshCount { get; private set; }
+        protected override bool NeedsPostAction => true;
+
+        protected override IEnumerable<RegistryToggle> RegistryToggles =>
+            partial
+                ?
+                [
+                    new() { Path = TestKeyPath, Name = RegName },
+                    new()
+                    {
+                        Path = TestKeyPath,
+                        Name = "Rejected",
+                        OnValues = ["not a DWORD"],
+                    },
+                ]
+                : [new() { Path = TestKeyPath, Name = RegName }];
+
+        protected override Task ExecutePostActionAsync()
+        {
+            RefreshCount++;
+            return Task.CompletedTask;
+        }
+    }
+
+    [Theory]
+    [InlineData(true, "PartialSuccess", 1, 1)]
+    [InlineData(false, "NothingToDo", 0, 0)]
+    public Task Toggle_RecordsPartialOrSkipAndOnlyRefreshesAfterMutation(
+        bool partial,
+        string outcome,
+        int changed,
+        int failed
+    ) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var setting = new RegistryToggleVmSetting(partial)
+            {
+                OwnerType = typeof(RegistryToggleVmSetting),
+            };
+            var snackbar = new StubSnackbarService();
+            using var vm = new CustomizeItemViewModel(
+                setting,
+                NullLoggerFactory.Instance,
+                new FakeRegistryWatcher(),
+                TestRunner.New(),
+                snackbar
+            );
+            await vm.LoadStateAsync();
+            if (!partial)
+                WriteValue(1); // It reached target after the last UI read.
+
+            vm.ToggleCommand.Execute(null);
+            await WaitUntilAsync(() => !vm.IsLoading);
+
+            var subject = ToolSubjects.Customize(setting);
+            var record = Assert.IsType<ChangeRecord>(ChangeRecordStore.TryRead(subject.Id));
+            Assert.Equal(outcome, record.Outcome);
+            Assert.Equal(changed, record.ChangedCount);
+            Assert.Equal(failed, record.FailedCount);
+            Assert.Equal(1, ReadValue());
+            Assert.Equal(changed, setting.RefreshCount);
+            Assert.False(await RevertManager.IsAppliedAsync(subject.Id));
+            if (partial)
+            {
+                Assert.False(vm.IsEnabled);
+                Assert.Equal(ControlAppearance.Caution, Assert.Single(snackbar.Shown).Appearance);
+            }
+            else
+            {
+                Assert.True(vm.IsEnabled);
+                Assert.Equal(ChangeKind.Skip, Assert.Single(record.Steps).Kind);
+                Assert.Empty(snackbar.Shown);
+            }
+        });
+
+    [CustomizeSetting(Icon = SymbolRegular.Settings24)]
+    private sealed class StringVmSetting : BaseCustomizeSetting
+    {
+        public int ApplyCount { get; private set; }
+        public override CustomizeControlType ControlType => CustomizeControlType.String;
+        public override object? CurrentValue => ReadValue();
+
+        public override Task<OpResult> ApplyAsync(object? value, OpCall call)
+        {
+            ApplyCount++;
+            return Task.FromResult(
+                RegistryService.Write(call, new RegistryItem(TestKeyPath, RegName, value))
+            );
+        }
+    }
+
+    [Fact]
+    public Task DebouncedTextEdit_OnlyWritesAndRecordsTheLastValue() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var setting = new StringVmSetting { OwnerType = typeof(StringVmSetting) };
+            using var vm = new CustomizeItemViewModel(
+                setting,
+                NullLoggerFactory.Instance,
+                new FakeRegistryWatcher(),
+                TestRunner.New()
+            );
+            await vm.LoadStateAsync();
+
+            vm.CurrentValue = "discarded";
+            vm.CurrentValue = "kept";
+            await WaitUntilAsync(() => Equals(ReadValue(), "kept") && !vm.IsLoading);
+
+            Assert.Equal(1, setting.ApplyCount);
+            var subject = ToolSubjects.Customize(setting);
+            var record = Assert.IsType<ChangeRecord>(ChangeRecordStore.TryRead(subject.Id));
+            Assert.Equal("Success", record.Outcome);
+            Assert.Equal("kept", Assert.Single(record.Steps).NewValue);
+            Assert.False(await RevertManager.IsAppliedAsync(subject.Id));
+        });
 
     private static Task RunInStaThreadAsync(Func<Task> action)
     {
