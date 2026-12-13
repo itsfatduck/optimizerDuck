@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Threading;
+using optimizerDuck.UI.Behaviors;
 using optimizerDuck.UI.Pages;
 using Wpf.Ui.Markup;
 using static optimizerDuck.Test.UI.StaThread;
@@ -130,16 +131,23 @@ public sealed class NavigationLifecycleTests
             Assert.Equal(1, nav.BackClicks);
         });
 
-    [Fact]
-    public Task SourceChanges_UseCurrentItemsForIdTagAndType() =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task SourceChanges_UseCurrentItemsForIdTagAndType(bool behavior) =>
         RunInStaThreadAsync(async () =>
         {
             using var nav = new TestNavigation(top: true);
             var a = Item<FirstPage>("a");
             var legacy = Item<LegacyRevertsPage>("legacy");
             var tabs = new ObservableCollection<NavigationViewItem> { a, legacy };
-            void SetSource(ObservableCollection<NavigationViewItem>? source) =>
-                nav.MenuItemsSource = source;
+            void SetSource(ObservableCollection<NavigationViewItem>? source)
+            {
+                if (behavior)
+                    NavigationViewMenuItemsBehavior.SetItemsSource(nav, source);
+                else
+                    nav.MenuItemsSource = source;
+            }
 
             SetSource(tabs);
             await nav.LoadAsync();

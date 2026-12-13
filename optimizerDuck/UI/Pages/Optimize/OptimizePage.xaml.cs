@@ -7,6 +7,8 @@ namespace optimizerDuck.UI.Pages;
 
 public partial class OptimizePage : INavigableView<OptimizeViewModel>
 {
+    private DispatcherOperation? _pendingSelection;
+
     public OptimizePage(OptimizeViewModel viewModel, INavigationViewPageProvider pageProvider)
     {
         ViewModel = viewModel;
@@ -15,33 +17,42 @@ public partial class OptimizePage : INavigableView<OptimizeViewModel>
         InitializeComponent();
 
         RootNavigation.SetPageProviderService(pageProvider);
-        ViewModel.OptimizationsLoaded += OnOptimizationsLoaded;
-        ViewModel.LegacyTabRemoved += OnLegacyTabRemoved;
+        Loaded += (_, _) =>
+        {
+            ViewModel.OptimizationsLoaded += ScheduleSelection;
+            ViewModel.LegacyTabRemoved += ScheduleSelection;
+            ScheduleSelection();
+        };
+        Unloaded += (_, _) =>
+        {
+            ViewModel.OptimizationsLoaded -= ScheduleSelection;
+            ViewModel.LegacyTabRemoved -= ScheduleSelection;
+            _pendingSelection?.Abort();
+            _pendingSelection = null;
+        };
     }
 
     public OptimizeViewModel ViewModel { get; }
 
-    private void OnOptimizationsLoaded() =>
-        Dispatcher.BeginInvoke(NavigateToFirstCategory, DispatcherPriority.ContextIdle);
-
-    private void OnLegacyTabRemoved()
+    private void ScheduleSelection()
     {
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (
-                RootNavigation.SelectedItem is null
-                || RootNavigation.SelectedItem.TargetPageType == typeof(LegacyRevertsPage)
-            )
-            {
-                NavigateToFirstCategory();
-            }
-        });
+        if (_pendingSelection is not null || RootNavigation.SelectedItem is not null)
+            return;
+
+        _pendingSelection = Dispatcher.BeginInvoke(
+            DispatcherPriority.ContextIdle,
+            NavigateToFirstCategory
+        );
     }
 
     private void NavigateToFirstCategory()
     {
-        var first = ViewModel.OptimizationCategories.FirstOrDefault();
-        if (first?.TargetPageType != null)
-            RootNavigation.Navigate(first.TargetPageType);
+        _pendingSelection = null;
+        if (RootNavigation.IsLoaded && RootNavigation.SelectedItem is null)
+        {
+            var first = ViewModel.OptimizationCategories.FirstOrDefault();
+            if (first?.TargetPageType != null)
+                RootNavigation.Navigate(first.TargetPageType);
+        }
     }
 }
