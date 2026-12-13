@@ -1,5 +1,6 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Exceptions;
@@ -23,11 +24,13 @@ public class UsbPowerRevertStep : IRevertStep
         /// <summary>
         ///     Gets or sets the WMI <c>InstanceName</c> of the USB device.
         /// </summary>
+        [JsonRequired]
         public string InstanceName { get; set; } = string.Empty;
 
         /// <summary>
         ///     Gets or sets a value that indicates whether the device was originally enabled.
         /// </summary>
+        [JsonRequired]
         public bool Enable { get; set; }
     }
 
@@ -43,11 +46,22 @@ public class UsbPowerRevertStep : IRevertStep
     public string Description => Loc.Instance["Revert.UsbPower.Description"];
 
     /// <inheritdoc />
-    public Task<bool> ExecuteAsync(RevertContext context, ILogger logger)
+    public Task<bool> ExecuteAsync(RevertContext context, ILogger logger) =>
+        Task.FromResult(Execute(logger, UsbPowerService.Restore, context));
+
+    internal bool Execute(
+        ILogger logger,
+        Func<
+            IReadOnlyList<UsbPowerService.UsbPowerState>,
+            IReadOnlyList<UsbPowerService.HubWrite>?
+        > restore,
+        RevertContext? context = null
+    )
     {
         if (States.Count == 0)
-            return Task.FromResult(true);
+            return true;
 
+        ValidateStates(States);
         var captured = States
             .Select(static state => new UsbPowerService.UsbPowerState(
                 state.InstanceName,
@@ -55,11 +69,17 @@ public class UsbPowerRevertStep : IRevertStep
             ))
             .ToList();
 
-        var result = UsbPowerService.Restore(captured);
-
-        if (result is null || result.FailedDevices.Count > 0)
+        var result = restore(captured);
+        if (result?.Any(device => !device.Failed && device.Previous.HasValue) == true)
+            context?.Changes.AddIrreversible(Type, Description);
+        if (result is null || result.Any(device => device.Failed))
         {
-            var detail = result is null ? string.Empty : string.Join(", ", result.FailedDevices);
+            var detail = result is null
+                ? string.Empty
+                : string.Join(
+                    ", ",
+                    result.Where(device => device.Failed).Select(device => device.InstanceName)
+                );
             logger.LogWarning(
                 "[USB][REVERT][FAIL] WMI restore refused or unavailable for {Detail}",
                 detail
@@ -70,7 +90,7 @@ public class UsbPowerRevertStep : IRevertStep
             );
         }
 
-        return Task.FromResult(true);
+        return true;
     }
 
     /// <inheritdoc />
@@ -96,10 +116,24 @@ public class UsbPowerRevertStep : IRevertStep
     /// </summary>
     public static UsbPowerRevertStep FromData(JsonObject data)
     {
-        var states = data[nameof(States)] is JsonArray arr
-            ? arr.Deserialize(AppJsonContext.Default.ListDeviceState) ?? []
-            : [];
-
+        if (data[nameof(States)] is not JsonArray arr)
+            throw new JsonException("USB power backup requires a States array.");
+        var states = arr.Deserialize(AppJsonContext.Default.ListDeviceState) ?? [];
+        ValidateStates(states);
         return new UsbPowerRevertStep { States = states };
+    }
+
+    private static void ValidateStates(IList<DeviceState> states)
+    {
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var state in states)
+            if (
+                state is null
+                || string.IsNullOrWhiteSpace(state.InstanceName)
+                || !ids.Add(state.InstanceName)
+            )
+                throw new JsonException(
+                    "USB power backup requires a distinct instance name for every device."
+                );
     }
 }

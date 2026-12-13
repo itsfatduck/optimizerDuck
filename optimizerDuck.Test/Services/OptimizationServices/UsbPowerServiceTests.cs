@@ -1,162 +1,391 @@
-﻿using Microsoft.Extensions.Logging.Abstractions;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using optimizerDuck.Domain.Abstractions;
+using optimizerDuck.Domain.Exceptions;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Categories;
 using optimizerDuck.Domain.Revert.Steps;
+using optimizerDuck.Services.Optimization;
+using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Test.Services.Managers;
+using optimizerDuck.Test.TestDoubles;
 
 namespace optimizerDuck.Test.Services.OptimizationServices;
 
-/// <summary>
-///     Live <c>root\wmi</c> tests. Reads only: no test here flips a real device's power setting,
-///     because that is a system change (task 6.4 compares against the PowerShell oracle instead).
-/// </summary>
 public class UsbPowerServiceTests
 {
     [Fact]
-    public void Capture_ReturnsOnlyRootHubDevices()
-    {
-        var captured = UsbPowerService.Capture();
-
-        Assert.All(captured, state =>
-            Assert.Contains(@"USB\ROOT", state.InstanceName, StringComparison.OrdinalIgnoreCase)
-        );
-    }
-
-    [Fact]
-    public void Capture_IsStableAcrossCalls()
-    {
-        var first = UsbPowerService.Capture();
-        var second = UsbPowerService.Capture();
-
-        Assert.Equal(
-            first.Select(s => s.InstanceName).OrderBy(n => n, StringComparer.OrdinalIgnoreCase),
-            second.Select(s => s.InstanceName).OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
-        );
-    }
-
-    [Fact]
-    public void Restore_WithNothingCaptured_ChangesNothing()
-    {
-        // The write loop skips every device when the captured set is empty, so this exercises the
-        // "only flip devices that differ" rule without touching a single device.
-        var result = UsbPowerService.Restore([]);
-
-        Assert.NotNull(result);
-        Assert.Equal(0, result.ChangedCount);
-    }
-
-    [Fact]
-    public void Capture_ThenRestore_OfCapturedState_WouldBeANoOp()
-    {
-        // Feeding back exactly what Windows reports must ask for no change at all.
-        var captured = UsbPowerService.Capture();
-
-        var result = UsbPowerService.Restore(captured);
-
-        Assert.NotNull(result);
-        Assert.Equal(0, result.ChangedCount);
-    }
-
-    [Fact]
     public void WriteQuery_ReturnsLocatableInstances()
     {
-        // ManagementObject.Put() needs a complete object path. A partial property select leaves
-        // __PATH empty, which the provider refuses as "Invalid object" (verified on 2026-09-14),
-        // so the write query has to request whole instances. Read only: no device state changes.
-        var locatable = new List<bool>();
-
-        var rows = WmiHelper.Query(
+        var paths = WmiHelper.Query(
             UsbPowerService.DeviceQuery,
-            items =>
-            {
-                foreach (var device in items)
-                    locatable.Add(!string.IsNullOrEmpty(device["__PATH"] as string));
-                return items.Count;
-            },
+            items => items.Select(device => device["__PATH"] as string).ToList(),
             @"root\wmi"
         );
 
-        if (rows is not > 0)
-            Assert.Skip("This host exposes no root\\wmi power rows, so there is nothing to pin.");
+        if (paths is not { Count: > 0 })
+            Assert.Skip("This host exposes no root\\wmi power rows.");
 
-        Assert.All(locatable, hasPath =>
-            Assert.True(hasPath, "the USB write query returned an instance without __PATH")
-        );
+        Assert.All(paths, path => Assert.False(string.IsNullOrEmpty(path)));
     }
 
     [Fact]
-    public void SelectChanges_DisableTargetsOnlyDevicesThatAreEnabled()
+    public void Disable_CapturesOnlyTheHubsItChangesDuringThisPass()
     {
-        var current = new List<UsbPowerService.UsbPowerState>
-        {
-            new(@"USB\ROOT_HUB30\1", true),
-            new(@"USB\ROOT_HUB30\2", false),
-        };
+        var disconnected = new Hub("gone", true);
+        var alreadyDisabled = new Hub("off", false);
+        var before = UsbPowerService.Capture([disconnected, alreadyDisabled]);
+        Assert.NotNull(before);
 
-        var planned = UsbPowerService.SelectChanges(current, _ => false);
-
-        var only = Assert.Single(planned);
-        Assert.Equal(@"USB\ROOT_HUB30\1", only.InstanceName);
-        Assert.False(only.Enable);
-    }
-
-    [Fact]
-    public void SelectChanges_RestoreTargetsOnlyDevicesThatDiffer()
-    {
-        var current = new List<UsbPowerService.UsbPowerState>
-        {
-            new(@"USB\ROOT_HUB30\1", false),
-            new(@"USB\ROOT_HUB30\2", true),
-        };
-        var captured = new List<UsbPowerService.UsbPowerState>
-        {
-            new(@"USB\ROOT_HUB30\1", true),
-            new(@"USB\ROOT_HUB30\2", true),
-            new(@"USB\ROOT_HUB30\3", false),
-        };
-
-        var planned = UsbPowerService.SelectChanges(current, state =>
-            captured.FirstOrDefault(c => c.InstanceName == state.InstanceName)?.Enable
+        var newlyConnected = new Hub("new", true);
+        var call = NewCall();
+        var result = PowerManagement.DisableUSBPowerSaving.Apply(call, name =>
+            UsbPowerService.Disable([newlyConnected, alreadyDisabled], name)
         );
 
-        var only = Assert.Single(planned);
-        Assert.Equal(@"USB\ROOT_HUB30\1", only.InstanceName);
-        Assert.True(only.Enable);
+        Assert.True(result.Ok);
+        var change = Assert.Single(call.Changes.Changes);
+        var state = Assert.Single(Assert.IsType<UsbPowerRevertStep>(change.Revert).States);
+        Assert.Equal(newlyConnected.InstanceName, state.InstanceName);
+        Assert.True(state.Enable);
+        Assert.False(newlyConnected.Enabled);
+        Assert.Equal(0, disconnected.Writes);
+        Assert.Equal(0, alreadyDisabled.Writes);
     }
 
     [Fact]
-    public void SelectChanges_DeviceAlreadyInTheRequestedState_IsLeftAlone()
+    public void Apply_DistinguishesEmptyQueryFromFailureAndUnreadableState()
     {
-        var current = new List<UsbPowerService.UsbPowerState> { new(@"USB\ROOT_HUB30\1", true) };
+        var empty = NewCall();
+        Assert.True(PowerManagement.DisableUSBPowerSaving.Apply(empty, _ => []).Ok);
+        Assert.Equal(ChangeKind.NotApplicable, Assert.Single(empty.Changes.Changes).Kind);
 
-        Assert.Empty(UsbPowerService.SelectChanges(current, _ => true));
+        var unavailable = NewCall();
+        Assert.False(PowerManagement.DisableUSBPowerSaving.Apply(unavailable, _ => null).Ok);
+        var failure = Assert.Single(unavailable.Changes.FailedSteps);
+        Assert.Null(failure.Retry);
+        Assert.Null(failure.Revert);
+
+        var unreadable = new Hub("unreadable", null);
+        Assert.Null(UsbPowerService.Capture([unreadable]));
+        var unknown = NewCall();
+        Assert.False(
+            PowerManagement
+                .DisableUSBPowerSaving.Apply(unknown, name =>
+                    UsbPowerService.Disable([unreadable], name)
+                )
+                .Ok
+        );
+        var unknownDevice = Assert.Single(unknown.Changes.FailedSteps);
+        Assert.NotNull(unknownDevice.Retry);
+        Assert.Null(unknownDevice.Revert);
+        Assert.Equal(0, unreadable.Writes);
     }
 
     [Fact]
-    public void CategoryPartialWrite_RecordsTheRevertStepAndReportsTheFailure()
+    public async Task PartialApply_RetryPersistsOnlyTheOriginalHubWhenItReconnects()
     {
-        // The devices that were changed keep their recorded state, even though the outcome for
-        // the write is a failure because another device refused.
-        var call = new OpCall { Changes = new ChangeSet(), Logger = NullLogger.Instance };
-        var revertStep = new UsbPowerRevertStep
+        var first = new Hub("first", true);
+        var denied = new Hub("second", true) { RefuseWrite = true };
+        var unrelated = new Hub("unrelated", true);
+        UsbPowerService.IHub[] connected = [first, denied];
+        var call = NewCall();
+        Assert.False(
+            PowerManagement
+                .DisableUSBPowerSaving.Apply(call, name => UsbPowerService.Disable(connected, name))
+                .Ok
+        );
+        var failure = Assert.Single(call.Changes.FailedSteps);
+        Assert.Null(failure.Revert);
+        Assert.NotNull(failure.Retry);
+        var manager = new RevertManager(
+            NullLogger<RevertManager>.Instance,
+            TestShell.New(),
+            new PowerPlanService(NullLogger<PowerPlanService>.Instance),
+            TimeProvider.System
+        )
+        {
+            StepReaders = new Dictionary<string, Func<JsonObject, IRevertStep>>
+            {
+                ["UsbPower"] = data => new SimulatedRestore(UsbPowerRevertStep.FromData(data), () =>
+                    connected
+                ),
+            },
+        };
+        var id = Guid.NewGuid();
+        var token = TestContext.Current.CancellationToken;
+        try
+        {
+            await manager.SaveRevertDataAsync(call.Changes, id, "USB", token);
+            var data = await RevertManager.GetRevertDataAsync(id);
+            Assert.NotNull(data);
+            var firstBackup = Assert.Single(data.Steps);
+            Assert.NotNull(firstBackup);
+            var firstState = Assert.Single(UsbPowerRevertStep.FromData(firstBackup.Data).States);
+            Assert.Equal(first.InstanceName, firstState.InstanceName);
+            Assert.True(firstState.Enable);
+
+            connected = [unrelated];
+            var missing = NewCall();
+            Assert.False((await failure.Retry(missing)).Ok);
+            Assert.Null(Assert.Single(missing.Changes.FailedSteps).Revert);
+
+            var reconnected = new Hub(denied.InstanceName.ToUpperInvariant(), true);
+            connected = [unrelated, reconnected];
+            var retry = await OptimizationService.RetryFailedStepsWithResultsAsync(
+                [failure],
+                reverseOrder: false,
+                NullLogger.Instance,
+                revertManager: manager,
+                optimizationId: id,
+                optimizationKey: "USB"
+            );
+            Assert.Empty(retry.FailedSteps);
+            Assert.Single(retry.RecoveredSteps);
+            Assert.False(reconnected.Enabled);
+            Assert.Equal(0, unrelated.Writes);
+
+            data = await RevertManager.GetRevertDataAsync(id);
+            Assert.NotNull(data);
+            var saved = data
+                .Steps.Select(step => Assert.Single(UsbPowerRevertStep.FromData(step!.Data).States))
+                .ToList();
+            Assert.Equal(
+                [first.InstanceName, reconnected.InstanceName],
+                saved.Select(s => s.InstanceName)
+            );
+            Assert.All(saved, s => Assert.True(s.Enable));
+
+            // Only the second hub is connected. Its successful revert is removed from disk.
+            var optimization = new MockOptimization(id);
+            var partial = await manager.RevertAsync(optimization, cancellationToken: token);
+            Assert.False(partial.Success);
+            Assert.True(reconnected.Enabled);
+            data = await RevertManager.GetRevertDataAsync(id);
+            Assert.NotNull(data);
+            var remaining = Assert.Single(data.Steps, step => step is not null);
+            var pending = Assert.Single(UsbPowerRevertStep.FromData(remaining!.Data).States);
+            Assert.Equal(first.InstanceName, pending.InstanceName);
+
+            connected = [first, unrelated];
+            var restored = await manager.RevertAsync(optimization, cancellationToken: token);
+            Assert.True(restored.Success);
+            Assert.True(first.Enabled);
+            Assert.Null(await RevertManager.GetRevertDataAsync(id));
+            Assert.Equal(0, unrelated.Writes);
+        }
+        finally
+        {
+            manager.RemoveRevertData(id);
+        }
+    }
+
+    [Fact]
+    public void Restore_LegacySnapshotKeepsMissingHubsPendingUntilTheirStateIsVerified()
+    {
+        var present = new Hub("first", true);
+        var missing = new Hub("SECOND", false);
+        var unrelated = new Hub("third", true);
+        var step = new UsbPowerRevertStep
         {
             States =
             [
-                new UsbPowerRevertStep.DeviceState
-                {
-                    InstanceName = @"USB\ROOT_HUB30\1",
-                    Enable = true,
-                },
+                new() { InstanceName = present.InstanceName, Enable = false },
+                new() { InstanceName = "second", Enable = true },
             ],
         };
-        var write = new UsbPowerService.UsbPowerWriteResult(1, [@"USB\ROOT_HUB30\2"]);
+        var legacy = UsbPowerRevertStep.FromData(step.ToData());
+        Assert.Throws<StepExecutionException>(() => legacy.Execute(NullLogger.Instance, _ => null));
+        var failure = Assert.Throws<StepExecutionException>(() =>
+            legacy.Execute(NullLogger.Instance, states =>
+                UsbPowerService.Restore([present, unrelated], states)
+            )
+        );
+        Assert.Contains("second", failure.ErrorDetail);
+        Assert.False(present.Enabled);
 
-        var result = PowerManagement.DisableUSBPowerSaving.Apply(call, revertStep, write);
+        missing.IgnoreWrite = true;
+        UsbPowerService.IHub[] connected = [present, missing, unrelated];
+        Assert.Throws<StepExecutionException>(() =>
+            legacy.Execute(NullLogger.Instance, states =>
+                UsbPowerService.Restore(connected, states)
+            )
+        );
 
-        Assert.False(result.Ok);
-        var change = Assert.Single(call.Changes.Changes);
-        Assert.False(change.Ok);
-        Assert.Same(revertStep, change.Revert);
+        missing.IgnoreWrite = false;
+        Assert.True(
+            legacy.Execute(NullLogger.Instance, states =>
+                UsbPowerService.Restore(connected, states)
+            )
+        );
+        Assert.True(missing.Enabled);
+        Assert.Equal(1, present.Writes);
+        Assert.Equal(0, unrelated.Writes);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Apply_KeepsTheOriginalWhenACompletedWriteCannotBeVerified(
+        bool disconnectDuringWrite
+    )
+    {
+        var unverifiable = new Hub("changed", true)
+        {
+            LoseReadback = true,
+            DisconnectDuringWrite = disconnectDuringWrite,
+        };
+        var unchanged = new Hub("ignored", true) { IgnoreWrite = true };
+        var call = NewCall();
+
+        Assert.False(
+            PowerManagement
+                .DisableUSBPowerSaving.Apply(call, name =>
+                    UsbPowerService.Disable([unverifiable, unchanged], name)
+                )
+                .Ok
+        );
+
+        Assert.Collection(
+            call.Changes.FailedSteps,
+            changed =>
+            {
+                var step = Assert.IsType<UsbPowerRevertStep>(changed.Revert);
+                var state = Assert.Single(step.States);
+                Assert.Equal(unverifiable.InstanceName, state.InstanceName);
+                Assert.True(state.Enable);
+                Assert.False(unverifiable.Enabled);
+                var reconnected = new Hub(unverifiable.InstanceName, unverifiable.Enabled);
+                Assert.True(
+                    step.Execute(NullLogger.Instance, states =>
+                        UsbPowerService.Restore([reconnected], states)
+                    )
+                );
+                Assert.True(reconnected.Enabled);
+            },
+            ignored => Assert.Null(ignored.Revert)
+        );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Retry_WithAnUnverifiedWrite_PersistsItsCompensationOnce(bool throwsAfterWrite)
+    {
+        var hub = new Hub("second", true) { LoseReadback = true };
+        var failure = new Change
+        {
+            Index = 1,
+            Name = "USB",
+            Ok = false,
+            Retry = call =>
+            {
+                var result = PowerManagement.DisableUSBPowerSaving.Apply(
+                    call,
+                    name => UsbPowerService.Disable([hub], name),
+                    hub.InstanceName
+                );
+                if (throwsAfterWrite && !result.Ok)
+                    throw new InvalidOperationException(
+                        "Verification failed after recording the write."
+                    );
+                return Task.FromResult(result);
+            },
+        };
+        var manager = new RevertManager(
+            NullLogger<RevertManager>.Instance,
+            TestShell.New(),
+            new PowerPlanService(NullLogger<PowerPlanService>.Instance),
+            TimeProvider.System
+        );
+        var id = Guid.NewGuid();
+        try
+        {
+            var unverified = await OptimizationService.RetryFailedStepsWithResultsAsync(
+                [failure],
+                false,
+                NullLogger.Instance,
+                manager,
+                id,
+                "USB"
+            );
+            Assert.Empty(unverified.RecoveredSteps);
+            var pending = Assert.Single(unverified.FailedSteps);
+            Assert.NotNull(pending.Revert);
+            var backup = await RevertManager.GetRevertDataAsync(id);
+            Assert.NotNull(backup);
+            var entry = Assert.Single(backup.Steps);
+            Assert.NotNull(entry);
+            var original = Assert.Single(UsbPowerRevertStep.FromData(entry.Data).States);
+            Assert.Equal(hub.InstanceName, original.InstanceName);
+            Assert.True(original.Enable);
+
+            hub.LoseReadback = false;
+            var verified = await OptimizationService.RetryFailedStepsWithResultsAsync(
+                [pending],
+                false,
+                NullLogger.Instance,
+                manager,
+                id,
+                "USB"
+            );
+            Assert.Empty(verified.FailedSteps);
+            Assert.Equal(ChangeKind.Skip, Assert.Single(verified.RecoveredSteps).Kind);
+            Assert.Equal(1, hub.Writes);
+            backup = await RevertManager.GetRevertDataAsync(id);
+            Assert.NotNull(backup);
+            Assert.Single(backup.Steps);
+        }
+        finally
+        {
+            manager.RemoveRevertData(id);
+        }
+    }
+
+    private static OpCall NewCall() => new() { Logger = NullLogger.Instance };
+
+    private sealed class SimulatedRestore(
+        UsbPowerRevertStep step,
+        Func<UsbPowerService.IHub[]> connected
+    ) : IRevertStep
+    {
+        public string Type => step.Type;
+        public string Description => step.Description;
+
+        public JsonObject ToData() => step.ToData();
+
+        public Task<bool> ExecuteAsync(RevertContext context, ILogger logger) =>
+            Task.FromResult(
+                step.Execute(logger, states => UsbPowerService.Restore(connected(), states))
+            );
+    }
+
+    private sealed class Hub(string name, bool? enabled) : UsbPowerService.IHub
+    {
+        public string InstanceName { get; } = name;
+        public bool? Enabled { get; private set; } = enabled;
+        public bool RefuseWrite { get; init; }
+        public bool DisconnectDuringWrite { get; init; }
+        public bool IgnoreWrite { get; set; }
+        public bool LoseReadback { get; set; }
+        public int Writes { get; private set; }
+
+        public bool? ReadEnabled() => LoseReadback && Writes > 0 ? null : Enabled;
+
+        public void WriteEnabled(bool value)
+        {
+            Writes++;
+            if (RefuseWrite)
+                throw new UnauthorizedAccessException();
+            if (!IgnoreWrite)
+                Enabled = value;
+            if (DisconnectDuringWrite)
+                throw new InvalidOperationException(
+                    "Hub disconnected while committing this write."
+                );
+        }
     }
 }

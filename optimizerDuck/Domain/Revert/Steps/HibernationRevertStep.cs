@@ -1,9 +1,8 @@
-﻿using System.Text.Json.Nodes;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Exceptions;
 using optimizerDuck.Domain.Serialization;
-using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System.Primitives;
 
@@ -35,33 +34,50 @@ public class HibernationRevertStep : IRevertStep
             : Loc.Instance["Revert.Hibernation.Description"];
 
     /// <inheritdoc />
-    public Task<bool> ExecuteAsync(RevertContext context, ILogger logger)
+    public Task<bool> ExecuteAsync(RevertContext context, ILogger logger) =>
+        Task.FromResult(
+            Restore(
+                context,
+                logger,
+                HibernationService.IsHibernationFilePresent,
+                HibernationService.SetHibernationFile
+            )
+        );
+
+    internal bool Restore(
+        RevertContext context,
+        ILogger logger,
+        Func<bool?> read,
+        Func<bool, HibernationService.HibernationChangeResult> write
+    )
     {
+        // Legacy backup: keep the failed entry rather than guessing or consuming it.
         if (WasPresent is not { } present)
+            throw new StepExecutionException(Description, null);
+
+        var (before, after, request) = HibernationService.ChangeTo(present, read, write);
+        if (request is not null && after == present)
+            context.Changes.AddIrreversible(Type, Description);
+
+        if (request is { Succeeded: false })
         {
-            logger.LogWarning(
-                "[HIBERNATION][REVERT][SKIP] the previous state was unknown, nothing restored"
+            var status = $"0x{request.NativeStatus:X8}";
+            logger.LogWarning("[HIBERNATION][REVERT][FAIL] NTSTATUS {Status}", status);
+            throw new StepExecutionException(
+                Loc.Instance["Revert.Hibernation.Error.RestoreFailed", status],
+                request.ExceptionText
             );
-            return Task.FromResult(true);
         }
 
-        var result = HibernationService.SetHibernationFile(present);
-
-        if (!result.Succeeded)
-        {
-            var error = result.ExceptionText
-                ?? Loc.Instance[
-                    "Revert.Hibernation.Error.RestoreFailed",
-                    $"0x{result.NativeStatus:X8}"
-                ];
-            logger.LogWarning(
-                "[HIBERNATION][REVERT][FAIL] NTSTATUS 0x{Status:X8}",
-                result.NativeStatus
+        if (after != present)
+            throw new StepExecutionException(
+                Loc.Instance["Revert.Error.StepFailed"],
+                before is null
+                    ? ServiceStrings.HibernationErrorReadFailed
+                    : ServiceStrings.HibernationErrorVerifyFailed
             );
-            throw new StepExecutionException(error, result.ExceptionText ?? string.Empty);
-        }
 
-        return Task.FromResult(true);
+        return true;
     }
 
     /// <inheritdoc />

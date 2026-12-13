@@ -210,7 +210,20 @@ public static class PowerPlanChanges
                             dcValue
                         )
                     ),
-                detail: previousPair is null ? null : facts
+                detail: previousPair is null ? null : facts,
+                mutationConfirmed: step is not null
+                    && (
+                        (
+                            plans.GetSettingValue(schemeId, subgroupId, settingId, PowerSource.Ac)
+                                is uint ac
+                            && ac != prevAc
+                        )
+                        || (
+                            plans.GetSettingValue(schemeId, subgroupId, settingId, PowerSource.Dc)
+                                is uint dc
+                            && dc != prevDc
+                        )
+                    )
             );
             return result;
         }
@@ -223,7 +236,9 @@ public static class PowerPlanChanges
             detail: facts with
             {
                 NewValue = $"AC {acValue} / DC {dcValue}",
-            }
+            },
+            mutationConfirmed: (acValue.HasValue && acValue != prevAc)
+                || (dcValue.HasValue && dcValue != prevDc)
         );
         return OpResult.Success(step);
     }

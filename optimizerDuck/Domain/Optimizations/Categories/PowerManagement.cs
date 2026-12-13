@@ -88,18 +88,35 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
             SystemInfo snapshot,
             IReadOnlyDictionary<string, string>? appliedOptions = null,
             CancellationToken cancellationToken = default
+        ) =>
+            Task.FromResult(
+                ProbeMode(
+                    snapshot,
+                    appliedOptions,
+                    HibernationService.IsHibernationFilePresent(),
+                    () => StateProbe.RegistryMatches(FastStartupItem)
+                )
+            );
+
+        internal static bool? ProbeMode(
+            SystemInfo snapshot,
+            IReadOnlyDictionary<string, string>? appliedOptions,
+            bool? hiberPresent,
+            Func<bool?> fastStartupDisabled
         )
         {
-            var hiberPresent = HibernationService.IsHibernationFilePresent();
-            if (appliedOptions?.GetString(OptionKeyMode) == ModeFastStartupOnly)
+            var mode = appliedOptions is null
+                ? DefaultModeFor(snapshot)
+                : appliedOptions.GetString(OptionKeyMode);
+            if (mode == ModeFastStartupOnly)
             {
-                if (hiberPresent == false)
-                    return Task.FromResult<bool?>(true);
-
-                return Task.FromResult(StateProbe.RegistryMatches(FastStartupItem));
+                if (hiberPresent is false)
+                    return true;
+                var disabled = fastStartupDisabled();
+                return hiberPresent is null && disabled != true ? null : disabled;
             }
 
-            return Task.FromResult<bool?>(hiberPresent is { } present ? !present : null);
+            return mode == ModeDisableAll ? !hiberPresent : null;
         }
 
         public override Task<ApplyResult> ApplyAsync(
@@ -108,6 +125,11 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
         )
         {
             var mode = context.Options.GetString(OptionKeyMode, DefaultModeFor(context.Snapshot));
+            mode = mode == ModeFastStartupOnly ? ModeFastStartupOnly : ModeDisableAll;
+            context.Changes.OptionBatch = new(
+                Guid.NewGuid(),
+                new Dictionary<string, string> { [OptionKeyMode] = mode }
+            );
 
             if (mode == ModeFastStartupOnly)
             {
@@ -116,26 +138,24 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
                 return Task.FromResult(context.Changes.ToApplyResult());
             }
 
-            var wasPresent = HibernationService.IsHibernationFilePresent();
-            if (wasPresent is null)
-                context.Logger.LogWarning(
-                    "Hibernation state could not be read, the recorded step will mark it unknown"
-                );
-
-            Apply(context, wasPresent);
+            Apply(
+                context,
+                HibernationService.IsHibernationFilePresent,
+                HibernationService.SetHibernationFile
+            );
 
             return Task.FromResult(context.Changes.ToApplyResult());
         }
 
-        /// <summary>
-        ///     Whether the native call is needed. An unknown state is attempted, because a failed
-        ///     read is not the same as "already disabled".
-        /// </summary>
-        internal static bool NeedsHibernationChange(bool? wasPresent) => wasPresent is not false;
-
-        internal static OpResult Apply(OpCall call, bool? wasPresent)
+        internal static OpResult Apply(
+            OpCall call,
+            Func<bool?> read,
+            Func<bool, HibernationService.HibernationChangeResult> write
+        )
         {
-            if (!NeedsHibernationChange(wasPresent))
+            call.CancellationToken.ThrowIfCancellationRequested();
+            var (before, after, request) = HibernationService.ChangeTo(false, read, write);
+            if (before is false)
             {
                 call.Changes.AddSkip(
                     ServiceStrings.HibernationName,
@@ -146,51 +166,42 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
                 return OpResult.Success();
             }
 
-            var result = HibernationService.SetHibernationFile(present: false);
-            var revert = new HibernationRevertStep { WasPresent = wasPresent };
-
-            if (result.Succeeded)
+            var disabled = before is true && after is false;
+            var revert =
+                before is true && after is not true
+                    ? new HibernationRevertStep { WasPresent = true }
+                    : null;
+            var succeeded = request is { Succeeded: true } && disabled;
+            var error = succeeded
+                ? null
+                : Loc.Instance[
+                    "Optimization.Apply.Error.Failed",
+                    Loc.Instance["Optimizer.PowerManagement.DisableHibernateAndFastStartup.Name"]
+                ];
+            var errorDetail = request switch
             {
-                call.Changes.Add(
-                    ServiceStrings.HibernationName,
-                    ServiceStrings.HibernationDescriptionDisable,
-                    true,
-                    revert,
-                    detail: new HibernationDetail
-                    {
-                        PreviousPresent = wasPresent,
-                        NewPresent = false,
-                    }
-                );
-                call.Logger.LogInformation(
-                    "Disabled hibernation and Fast Startup. Previous state: {State}",
-                    wasPresent is { } present
-                        ? present
-                            ? "Enabled"
-                            : "Disabled"
-                        : "Unknown"
-                );
-                return OpResult.Success(revert);
-            }
-
-            var error = ServiceStrings.Format(
-                ServiceStrings.HibernationErrorChangeFailed,
-                $"0x{result.NativeStatus:X8}"
-            );
-            call.Logger.LogWarning(
-                "[HIBERNATION][FAIL] NTSTATUS 0x{Status:X8}",
-                result.NativeStatus
-            );
+                null => ServiceStrings.HibernationErrorReadFailed,
+                { Succeeded: false } => request.ExceptionText
+                    ?? ServiceStrings.Format(
+                        ServiceStrings.HibernationErrorChangeFailed,
+                        $"0x{request.NativeStatus:X8}"
+                    ),
+                _ => succeeded ? null : ServiceStrings.HibernationErrorVerifyFailed,
+            };
+            if (!succeeded)
+                call.Logger.LogWarning("Hibernation change failed: {Reason}", errorDetail);
             call.Changes.Add(
                 ServiceStrings.HibernationName,
                 ServiceStrings.HibernationDescriptionDisable,
-                false,
-                null,
+                succeeded,
+                revert,
                 error,
-                result.ExceptionText,
-                retryCall => Task.FromResult(Apply(retryCall, wasPresent))
+                errorDetail,
+                succeeded ? null : retryCall => Task.FromResult(Apply(retryCall, read, write)),
+                detail: new HibernationDetail { PreviousPresent = before, NewPresent = after },
+                mutationConfirmed: disabled
             );
-            return OpResult.Fail(error, result.ExceptionText);
+            return succeeded ? OpResult.Success(revert) : OpResult.Fail(error!, errorDetail);
         }
     }
 
@@ -263,11 +274,11 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
             CancellationToken cancellationToken = default
         )
         {
-            var captured = UsbPowerService.Capture();
-            if (captured.Count == 0)
-                return Task.FromResult<bool?>(null);
-
-            return Task.FromResult<bool?>(captured.All(static s => !s.Enable));
+            cancellationToken.ThrowIfCancellationRequested();
+            var states = UsbPowerService.Capture();
+            return Task.FromResult<bool?>(
+                states is { Count: > 0 } ? states.All(state => !state.Enable) : null
+            );
         }
 
         public override Task<ApplyResult> ApplyAsync(
@@ -275,109 +286,96 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
             OptimizationContext context
         )
         {
-            context.Logger.LogInformation("Saving current USB power state");
-            var captured = UsbPowerService.Capture();
-            if (captured.Count == 0)
-            {
-                context.Logger.LogInformation("No USB devices found, nothing to change");
-                context.Changes.AddNotApplicable(
-                    ServiceStrings.UsbPowerName,
-                    ServiceStrings.UsbPowerInfoNoDevices,
-                    new UsbPowerDetail { DeviceCount = 0, Reason = UsbReasonNoDevices }
-                );
-                return Task.FromResult(context.Changes.ToApplyResult());
-            }
-
-            context.Logger.LogInformation("Disabling USB power saving");
-            var revertStep = new UsbPowerRevertStep
-            {
-                States = captured
-                    .Select(static state => new UsbPowerRevertStep.DeviceState
-                    {
-                        InstanceName = state.InstanceName,
-                        Enable = state.Enable,
-                    })
-                    .ToList(),
-            };
-
-            Apply(context, revertStep, UsbPowerService.Disable());
-
+            Apply(context, UsbPowerService.Disable);
             return Task.FromResult(context.Changes.ToApplyResult());
         }
 
         internal static OpResult Apply(
             OpCall call,
-            UsbPowerRevertStep revertStep,
-            UsbPowerService.UsbPowerWriteResult? result
+            Func<string?, IReadOnlyList<UsbPowerService.HubWrite>?> disable,
+            string? instanceName = null
         )
         {
-            var description = ServiceStrings.Format(
-                ServiceStrings.UsbPowerDescriptionDisable,
-                revertStep.States.Count
-            );
+            call.CancellationToken.ThrowIfCancellationRequested();
+            var devices = disable(instanceName);
+            if (devices is null)
+                return RecordFailure(instanceName, null);
 
-            if (result is { FailedDevices.Count: > 0 })
+            if (devices.Count == 0)
             {
-                var detail = string.Join(", ", result.FailedDevices);
-                call.Logger.LogWarning(
-                    "[USB][PARTIAL] {Count} device(s) changed, {Failed} refused: {Detail}",
-                    result.ChangedCount,
-                    result.FailedDevices.Count,
-                    detail
-                );
-                call.Changes.Add(
+                call.Changes.AddNotApplicable(
                     ServiceStrings.UsbPowerName,
-                    description,
-                    false,
-                    revertStep,
-                    ServiceStrings.UsbPowerErrorChangeFailed,
-                    detail,
-                    retryCall =>
-                        Task.FromResult(Apply(retryCall, revertStep, UsbPowerService.Disable()))
+                    ServiceStrings.UsbPowerInfoNoDevices,
+                    new UsbPowerDetail { DeviceCount = 0, Reason = UsbReasonNoDevices }
                 );
-                return OpResult.Fail(ServiceStrings.UsbPowerErrorChangeFailed, detail);
+                return OpResult.Success();
             }
 
-            if (result is { ChangedCount: 0 })
+            OpResult? firstFailure = null;
+            var changed = 0;
+            foreach (var device in devices)
             {
-                call.Logger.LogInformation("[USB][SKIP] every device already at the target");
+                var revert = device.Previous is bool enabled
+                    ? new UsbPowerRevertStep
+                    {
+                        States = [new() { InstanceName = device.InstanceName, Enable = enabled }],
+                    }
+                    : null;
+
+                if (device.Failed)
+                {
+                    var failure = RecordFailure(device.InstanceName, revert);
+                    firstFailure ??= failure;
+                }
+                else if (revert is not null)
+                {
+                    changed++;
+                    call.Changes.Add(
+                        ServiceStrings.UsbPowerName,
+                        ServiceStrings.Format(ServiceStrings.UsbPowerDescriptionDisable, 1),
+                        true,
+                        revert,
+                        detail: new UsbPowerDetail { DeviceCount = 1 }
+                    );
+                }
+            }
+
+            if (firstFailure is not null)
+                return firstFailure;
+
+            if (changed == 0)
                 call.Changes.AddSkip(
                     ServiceStrings.UsbPowerName,
                     ServiceStrings.UsbPowerInfoAlreadyConfigured,
                     new UsbPowerDetail { DeviceCount = 0 }
                 );
-                return OpResult.Success();
-            }
 
-            if (result is not null)
+            return OpResult.Success();
+
+            OpResult RecordFailure(string? name, UsbPowerRevertStep? revert)
             {
+                var error = ServiceStrings.UsbPowerErrorChangeFailed;
+                call.Logger.LogWarning(
+                    "[USB][FAIL] Could not verify power saving for {Device}",
+                    name
+                );
                 call.Changes.Add(
                     ServiceStrings.UsbPowerName,
-                    description,
-                    true,
-                    revertStep,
-                    detail: new UsbPowerDetail { DeviceCount = result.ChangedCount }
+                    ServiceStrings.Format(
+                        ServiceStrings.UsbPowerDescriptionDisable,
+                        name is null ? 0 : 1
+                    ),
+                    false,
+                    revert,
+                    error,
+                    name,
+                    name is null
+                        ? null
+                        : retryCall => Task.FromResult(Apply(retryCall, disable, name)),
+                    mutationConfirmed: false
                 );
-                call.Logger.LogInformation(
-                    "[USB][OK] power saving disabled, {Count} device(s) changed",
-                    result.ChangedCount
-                );
-                return OpResult.Success(revertStep);
+                return OpResult.Fail(error, name);
             }
-
-            var error = ServiceStrings.UsbPowerErrorChangeFailed;
-            call.Logger.LogWarning("[USB][FAIL] WMI write refused or unavailable");
-            call.Changes.Add(
-                ServiceStrings.UsbPowerName,
-                description,
-                false,
-                null,
-                error,
-                null,
-                retryCall =>
-                    Task.FromResult(Apply(retryCall, revertStep, UsbPowerService.Disable()))
-            );
-            return OpResult.Fail(error, null);
         }
     }
 

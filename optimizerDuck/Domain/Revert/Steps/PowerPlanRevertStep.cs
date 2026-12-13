@@ -57,6 +57,8 @@ public class PowerPlanRevertStep : IRevertStep
                     ],
                     null
                 );
+            if (activation.PreviousSchemeId is Guid previous && previous != PreviousSchemeId)
+                context.Changes.AddIrreversible(Type, Description);
             restored = true;
         }
 
@@ -77,6 +79,7 @@ public class PowerPlanRevertStep : IRevertStep
                             ],
                             deleted.ErrorDetail
                         );
+                    context.Changes.AddIrreversible(Type, Description);
                 }
             }
         }

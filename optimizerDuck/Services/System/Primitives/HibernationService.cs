@@ -102,6 +102,21 @@ public static partial class HibernationService
         }
     }
 
+    internal static (bool? Before, bool? After, HibernationChangeResult? Request) ChangeTo(
+        bool present,
+        Func<bool?> read,
+        Func<bool, HibernationChangeResult> write
+    )
+    {
+        var before = read();
+        if (before is null || before == present)
+            return (before, before, null);
+
+        var request = write(present);
+        // Even a failed request needs read-back: it may have changed the file.
+        return (before, read(), request);
+    }
+
     [LibraryImport("powrprof.dll")]
     private static partial int CallNtPowerInformation(
         int informationLevel,

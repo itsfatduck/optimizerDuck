@@ -235,14 +235,31 @@ public class RevertStepSerializationTests
     }
 
     [Fact]
-    public void UsbPowerRevertStep_EmptyStates_RoundTrip()
+    public void UsbPowerRevertStep_ExplicitEmptyStates_RoundTripsWithoutQueryingHardware()
     {
-        var original = new UsbPowerRevertStep();
-
-        var json = original.ToData();
-        var restored = UsbPowerRevertStep.FromData(json);
-
+        var empty = new UsbPowerRevertStep();
+        var restored = UsbPowerRevertStep.FromData(empty.ToData());
         Assert.Empty(restored.States);
+        Assert.True(
+            restored.Execute(Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, _ =>
+                throw new InvalidOperationException("An empty v1 snapshot requires no hardware")
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData("""{}""")]
+    [InlineData("""{"States":[null]}""")]
+    [InlineData("""{"States":[{"InstanceName":"A"}]}""")]
+    [InlineData("""{"States":[{"InstanceName":" ","Enable":false}]}""")]
+    [InlineData("""{"States":[{"InstanceName":"A","Enable":null}]}""")]
+    [InlineData(
+        """{"States":[{"InstanceName":"A","Enable":false},{"InstanceName":"a","Enable":true}]}"""
+    )]
+    public void UsbPowerRevertStep_MalformedBackupFailsClosed(string payload)
+    {
+        var data = JsonNode.Parse(payload)!.AsObject();
+        Assert.Throws<System.Text.Json.JsonException>(() => UsbPowerRevertStep.FromData(data));
     }
 
     [Fact]
