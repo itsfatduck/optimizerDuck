@@ -21,10 +21,15 @@ public partial class DashboardViewModel : ViewModel
     private readonly ILogger<DashboardViewModel> _logger;
     private readonly ISnackbarService _snackbarService;
     private readonly SystemInfoService _systemInfoService;
-    private readonly UpdaterService _updaterService;
-
+    private readonly Func<CancellationToken, Task<string?>> _checkForUpdates;
+    private readonly Func<Task<(MemoryInfo, StorageInfo)>> _readRuntimeInfo;
     private readonly DispatcherTimer _updateTimer;
+    private Task? _refresh;
+    private int _generation;
+    private bool _active;
     private bool _ticking;
+
+    internal bool IsPolling => _updateTimer.IsEnabled;
 
     [ObservableProperty]
     private ApplicationTheme _currentApplicationTheme = ApplicationTheme.Unknown;
@@ -74,11 +79,34 @@ public partial class DashboardViewModel : ViewModel
         UpdaterService updaterService,
         IContentDialogService contentDialogService
     )
+        : this(
+            systemInfoService,
+            snackbarService,
+            logger,
+            contentDialogService,
+            updaterService.CheckForUpdatesAsync,
+            () =>
+                Task.Run(() =>
+                {
+                    systemInfoService.RefreshIncomplete();
+                    return (systemInfoService.GetLiveMemory(), systemInfoService.GetLiveStorage());
+                })
+        ) { }
+
+    internal DashboardViewModel(
+        SystemInfoService systemInfoService,
+        ISnackbarService snackbarService,
+        ILogger<DashboardViewModel> logger,
+        IContentDialogService contentDialogService,
+        Func<CancellationToken, Task<string?>> checkForUpdates,
+        Func<Task<(MemoryInfo, StorageInfo)>> readRuntimeInfo
+    )
     {
         _systemInfoService = systemInfoService;
         _snackbarService = snackbarService;
         _logger = logger;
-        _updaterService = updaterService;
+        _checkForUpdates = checkForUpdates;
+        _readRuntimeInfo = readRuntimeInfo;
         _contentDialogService = contentDialogService;
 
         _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -105,9 +133,8 @@ public partial class DashboardViewModel : ViewModel
 
     protected override async Task InitializeOnceAsync()
     {
-        await LoadSystemInfoAsync(refresh: false);
+        await _systemInfoService.EnsureSnapshotAsync();
         _systemInfoService.LogSummary();
-        ApplicationThemeManager.Changed += OnThemeChanged;
         _ = CheckForUpdatesInBackgroundAsync();
     }
 
@@ -116,15 +143,11 @@ public partial class DashboardViewModel : ViewModel
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            var version = await _updaterService.CheckForUpdatesAsync(cts.Token);
+            var version = await _checkForUpdates(cts.Token);
             if (version is not null)
             {
-                await UiThread.InvokeAsync(() =>
-                {
-                    _updateNotified = true;
-                    IsUpdateInfoOpen = true;
-                    LatestVersion = version;
-                });
+                LatestVersion = version;
+                ShowPendingUpdate();
             }
         }
         catch (Exception ex)
@@ -133,23 +156,37 @@ public partial class DashboardViewModel : ViewModel
         }
     }
 
-    /// <inheritdoc />
-    public override async Task OnNavigatedToAsync()
+    private void ShowPendingUpdate()
     {
-        await base.OnNavigatedToAsync();
-
-        if (IsLoading)
+        if (!_active || _updateNotified || LatestVersion is null)
             return;
 
-        ApplySnapshot(_systemInfoService.Snapshot);
+        _updateNotified = true;
+        IsUpdateInfoOpen = true;
+    }
 
-        _updateTimer.Start();
+    /// <inheritdoc />
+    public override Task OnNavigatedToAsync()
+    {
+        if (!_active)
+        {
+            _active = true;
+            CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
+            ApplicationThemeManager.Changed += OnThemeChanged;
+        }
+
+        ShowPendingUpdate();
+        return LoadSystemInfoAsync(refresh: false);
     }
 
     /// <inheritdoc />
     public override Task OnNavigatedFromAsync()
     {
+        _active = false;
+        _generation++;
         _updateTimer.Stop();
+        IsLoading = false;
+        ApplicationThemeManager.Changed -= OnThemeChanged;
         return base.OnNavigatedFromAsync();
     }
 
@@ -171,10 +208,8 @@ public partial class DashboardViewModel : ViewModel
     #region Commands
 
     [RelayCommand]
-    private async Task RefreshAsync()
-    {
-        await LoadSystemInfoAsync();
-    }
+    private Task RefreshAsync() =>
+        _active && !IsLoading ? LoadSystemInfoAsync(refresh: true) : Task.CompletedTask;
 
     [RelayCommand]
     private void SelectDisk(StorageVolume diskVolume)
@@ -300,27 +335,35 @@ public partial class DashboardViewModel : ViewModel
 
     #region Helpers
 
-    private async Task LoadSystemInfoAsync(bool refresh = true)
+    private async Task LoadSystemInfoAsync(bool refresh)
     {
-        if (IsLoading)
-            return;
-
-        IsLoading = true;
+        // The snapshot belongs to the service. Only the current visit can publish it or start polling.
+        var generation = ++_generation;
+        _updateTimer.Stop();
+        var pendingRefresh = _refresh is { IsCompleted: false } running ? running : null;
+        IsLoading = refresh || !IsInitialized || pendingRefresh is not null;
         HasSystemInfoLoadFailed = false;
 
         try
         {
-            if (refresh)
-                await _systemInfoService.RefreshAsync();
+            if (refresh && IsInitialized)
+            {
+                pendingRefresh = _systemInfoService.RefreshAsync();
+                _refresh = pendingRefresh;
+            }
             else
-                await _systemInfoService.EnsureSnapshotAsync();
+                await base.OnNavigatedToAsync();
 
-            ApplySnapshot(_systemInfoService.Snapshot);
+            if (pendingRefresh is not null)
+                await pendingRefresh;
         }
         catch (Exception ex)
         {
-            HasSystemInfoLoadFailed = true;
             _logger.LogError(ex, "Failed to load system information");
+            if (generation != _generation)
+                return;
+
+            HasSystemInfoLoadFailed = true;
             _snackbarService.Show(
                 Loc.Instance["Snackbar.OpenFailed.Title"],
                 Loc.Instance["Snackbar.OpenFailed.Message"],
@@ -328,29 +371,40 @@ public partial class DashboardViewModel : ViewModel
                 new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
                 TimeSpan.FromSeconds(5)
             );
+            return;
         }
         finally
         {
-            IsLoading = false;
+            if (_refresh == pendingRefresh)
+                _refresh = null;
+            if (generation == _generation)
+                IsLoading = false;
         }
+
+        if (generation != _generation)
+            return;
+
+        ApplySnapshot(_systemInfoService.Snapshot);
+        if (generation == _generation)
+            _updateTimer.Start();
     }
 
     /// <summary>
     ///     Runs every two seconds, picking up recovered sections without waiting on WMI.
     /// </summary>
-    private async void OnUpdateTick(object? sender, EventArgs e)
+    private async void OnUpdateTick(object? sender, EventArgs e) => await UpdateRuntimeInfoAsync();
+
+    internal async Task UpdateRuntimeInfoAsync()
     {
-        if (_ticking || IsLoading)
+        if (_ticking || !IsPolling)
             return;
+
+        var generation = _generation;
         _ticking = true;
         try
         {
-            var (memory, storage) = await Task.Run(() =>
-            {
-                _systemInfoService.RefreshIncomplete();
-                return (_systemInfoService.GetLiveMemory(), _systemInfoService.GetLiveStorage());
-            });
-            if (IsLoading)
+            var (memory, storage) = await _readRuntimeInfo();
+            if (generation != _generation)
                 return;
 
             ApplySnapshot(_systemInfoService.Snapshot);

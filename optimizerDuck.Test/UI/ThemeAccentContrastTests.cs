@@ -2,10 +2,10 @@ using System.IO.Packaging;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Threading;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using Wpf.Ui.Markup;
+using static optimizerDuck.Test.UI.StaThread;
 using Button = Wpf.Ui.Controls.Button;
 
 namespace optimizerDuck.Test.UI;
@@ -76,42 +76,6 @@ public class ThemeAccentContrastTests
             window.Close();
             return Task.CompletedTask;
         });
-
-    private static Task RunInStaThreadAsync(Func<Task> action)
-    {
-        var tcs = new TaskCompletionSource();
-        var thread = new Thread(() =>
-        {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            SynchronizationContext.SetSynchronizationContext(
-                new DispatcherSynchronizationContext(dispatcher)
-            );
-            var frame = new DispatcherFrame();
-
-            dispatcher.InvokeAsync(async () =>
-            {
-                try
-                {
-                    await action();
-                    tcs.SetResult();
-                }
-                catch (Exception ex)
-                {
-                    tcs.SetException(ex);
-                }
-                finally
-                {
-                    frame.Continue = false;
-                }
-            });
-
-            Dispatcher.PushFrame(frame);
-        });
-
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        return tcs.Task;
-    }
 
     private static double ContrastRatio(Color foreground, Color background)
     {

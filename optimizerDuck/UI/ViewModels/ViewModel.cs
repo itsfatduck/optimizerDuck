@@ -19,23 +19,23 @@ namespace optimizerDuck.UI.ViewModels;
 /// </remarks>
 public abstract class ViewModel : LocalizedObject, INavigationAware
 {
-    private bool _isInitialized;
+    private Task? _initialization;
 
     /// <summary>
     ///     Gets a value that indicates whether the one-time initialization has completed.
     /// </summary>
     /// <value>
-    ///     <see langword="true"/> if <see cref="InitializeOnceAsync"/> has finished;
+    ///     <see langword="true"/> if <see cref="InitializeOnceAsync"/> completed successfully;
     ///     otherwise <see langword="false"/>.
     /// </value>
-    protected bool IsInitialized => _isInitialized;
+    protected bool IsInitialized => _initialization?.IsCompletedSuccessfully == true;
 
     /// <summary>
     ///     Runs one-time initialization logic the first time the page is navigated to.
     /// </summary>
     /// <remarks>
-    ///     Override this method to load data or subscribe to events. It runs only once
-    ///     per view model lifetime, even if the user navigates away and back.
+    ///     Override this method to load data or subscribe to events. Successful initialization
+    ///     is reused across visits. A later visit may retry a canceled or failed attempt.
     /// </remarks>
     protected virtual Task InitializeOnceAsync() => Task.CompletedTask;
 
@@ -43,27 +43,36 @@ public abstract class ViewModel : LocalizedObject, INavigationAware
     ///     Called when the page becomes the active view.
     /// </summary>
     /// <remarks>
-    ///     Ensures <see cref="InitializeOnceAsync"/> runs exactly once, then calls
-    ///     <see cref="OnNavigatedTo()"/>. If initialization fails, the flag resets
-    ///     so the next navigation can retry.
+    ///     Visits that overlap share one initialization. A later visit can retry after
+    ///     cancellation or failure.
     /// </remarks>
     public virtual async Task OnNavigatedToAsync()
     {
-        if (!_isInitialized)
+        var initialization = _initialization;
+        if (initialization is null or { IsFaulted: true } or { IsCanceled: true })
         {
-            _isInitialized = true;
+            // An initializer can raise events before its first await. Publish the shared task first.
+            var pending = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            initialization = pending.Task;
+            _initialization = initialization;
             try
             {
                 await InitializeOnceAsync();
+                pending.SetResult();
             }
-            catch
+            catch (OperationCanceledException ex)
             {
-                // Reset flag so a future navigation can retry initialization
-                _isInitialized = false;
-                throw;
+                pending.SetCanceled(ex.CancellationToken);
+            }
+            catch (Exception ex)
+            {
+                pending.SetException(ex);
             }
         }
 
+        await initialization;
         OnNavigatedTo();
     }
 
