@@ -63,8 +63,10 @@
     >
   </PropertyGroup>
   <PropertyGroup>
-    <IsPackable>true</IsPackable>
-    <IsPublishable>true</IsPublishable>
+    <!-- Build local references without the upstream NuGet release pipeline. -->
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
+    <SourceLinkEnabled>false</SourceLinkEnabled>
     <ContinuousIntegrationBuild>$(TF_BUILD)</ContinuousIntegrationBuild>
   </PropertyGroup>
   <PropertyGroup Condition="'$(IsBelowNet8)' == 'false'">
