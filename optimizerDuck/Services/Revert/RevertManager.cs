@@ -116,6 +116,8 @@ public class RevertManager(
         }
 
         var failedSteps = new List<Change>();
+        var failedEntryIds = new HashSet<Guid>();
+        var allStepsFailed = true;
         var cleanupFailed = false;
         var total = steps.Count;
         var context = new RevertContext
@@ -185,6 +187,8 @@ public class RevertManager(
                         );
                     }
                 }
+                if (entry.EntryId is Guid failedId)
+                    failedEntryIds.Add(failedId);
                 failedSteps.Add(
                     new Change
                     {
@@ -202,6 +206,7 @@ public class RevertManager(
                                         RetryStepAsync(
                                             id,
                                             identity,
+                                            failedEntryIds,
                                             step,
                                             context with
                                             {
@@ -217,6 +222,7 @@ public class RevertManager(
                 continue;
             }
 
+            allStepsFailed = false;
             try
             {
                 await PruneEntryAsync(id, data!, entry).ConfigureAwait(false);
@@ -225,6 +231,18 @@ public class RevertManager(
             {
                 _logger.LogError(ex, "Could not checkpoint revert progress for {Id}", id);
                 cleanupFailed = true;
+                // Retrying individual steps cannot finish the interrupted journal pass.
+                failedSteps.Add(
+                    new Change
+                    {
+                        Index = entry.Index,
+                        Name = optimization.Name,
+                        Description = optimization.OptimizationKey,
+                        Error = Loc.Instance["Optimization.Revert.Error.Failed", optimization.Name],
+                        ErrorDetail = ex.Message,
+                        Ok = false,
+                    }
+                );
                 break;
             }
         }
@@ -233,9 +251,9 @@ public class RevertManager(
         {
             ModifiedSystem = context.Changes.HasConfirmedMutation,
             Success = failedSteps.Count == 0 && !cleanupFailed,
-            AllStepsFailed = failedSteps.Count == total,
+            AllStepsFailed = allStepsFailed,
             Message =
-                failedSteps.Count == total || cleanupFailed
+                allStepsFailed || cleanupFailed
                     ? Loc.Instance["Optimization.Revert.Error.Failed", optimization.Name]
                 : failedSteps.Count > 0
                     ? Loc.Instance[
@@ -322,6 +340,7 @@ public class RevertManager(
     private async Task<OpResult> RetryStepAsync(
         Guid id,
         Guid identity,
+        IReadOnlySet<Guid> failedEntryIds,
         IRevertStep step,
         RevertContext context,
         CancellationToken cancellationToken
@@ -331,7 +350,17 @@ public class RevertManager(
         var entry = data
             ?.Steps.OfType<RevertStepData>()
             .SingleOrDefault(s => s.EntryId == identity);
-        if (entry == null || data!.Steps.OfType<RevertStepData>().Any(s => s.Index > entry.Index))
+        // As in the original reverse pass, continue past other failures from that pass.
+        // A later apply creates new identities and must still be undone first.
+        if (
+            entry == null
+            || data!
+                .Steps.OfType<RevertStepData>()
+                .Any(s =>
+                    s.Index > entry.Index
+                    && (s.EntryId is not Guid other || !failedEntryIds.Contains(other))
+                )
+        )
             return OpResult.Fail(Loc.Instance["Revert.Error.StepFailed"]);
         cancellationToken.ThrowIfCancellationRequested();
         if (!await step.ExecuteAsync(context, _logger).ConfigureAwait(false))
