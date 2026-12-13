@@ -5,6 +5,8 @@
 
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media.Effects;
+using System.Windows.Threading;
 
 namespace Wpf.Ui.Controls;
 
@@ -28,13 +30,17 @@ public class EffectThicknessDecorator : Decorator
         nameof(AnimationElement),
         typeof(UIElement),
         typeof(EffectThicknessDecorator),
-        new PropertyMetadata(default(UIElement))
+        new PropertyMetadata(null, OnAnimationElementChanged)
     );
 
-    private PopupContainer? _popupContainer;
+    private FrameworkElement? _host;
+    private DispatcherTimer? _delay;
+    private (UIElement Element, Effect Effect)? _pendingEffect;
 
     public EffectThicknessDecorator()
     {
+        Loaded += (_, _) => AttachHost();
+        Unloaded += (_, _) => DetachHost();
         SizeChanged += (_, _) => UpdateLayout();
     }
 
@@ -60,24 +66,22 @@ public class EffectThicknessDecorator : Decorator
     }
 
     /// <inheritdoc />
-    protected override int VisualChildrenCount => 1;
-
-    /// <inheritdoc />
     protected override void OnVisualParentChanged(DependencyObject oldParent)
     {
         base.OnVisualParentChanged(oldParent);
 
-        if (IsInitialized)
+        if (VisualParent is null)
         {
-            SetPopupContainer();
+            DetachHost();
         }
-    }
-
-    /// <inheritdoc />
-    protected override Visual GetVisualChild(int index)
-    {
-        // Only 1 child...
-        return Child;
+        else if (IsLoaded)
+        {
+            AttachHost();
+        }
+        else if (IsInitialized)
+        {
+            ApplyMargin(FindHost());
+        }
     }
 
     /// <inheritdoc />
@@ -85,121 +89,132 @@ public class EffectThicknessDecorator : Decorator
     {
         base.OnInitialized(e);
 
-        SetPopupContainer();
+        // Reserve room for the shadow before the first measure, even for an unopened popup.
+        ApplyMargin(FindHost());
     }
 
-    private void SetPopupContainer()
+    private FrameworkElement? FindHost()
     {
-        PopupContainer? popupContainer = null;
-
-        switch (VisualParent)
+        FrameworkElement? element = this;
+        while (element is not null)
         {
-            case ContextMenu contextMenu:
-                popupContainer = new PopupContainer(contextMenu);
-                break;
-            case ToolTip toolTip:
-                popupContainer = new PopupContainer(toolTip);
-                break;
-            default:
-                if (GetParentPopup(this) is { } parentPopup)
-                {
-                    popupContainer = new PopupContainer(parentPopup);
-                }
+            if (element is Popup or System.Windows.Controls.ToolTip or System.Windows.Controls.ContextMenu)
+            {
+                return element;
+            }
 
-                break;
+            element = element.Parent as FrameworkElement
+                ?? VisualTreeHelper.GetParent(element) as FrameworkElement;
         }
 
-        if (popupContainer == null || _popupContainer?.FrameworkElement == popupContainer.FrameworkElement)
+        return null;
+    }
+
+    private void AttachHost()
+    {
+        FrameworkElement? host = FindHost();
+        if (_host == host)
         {
             return;
         }
 
-        popupContainer.Opened += (_, _) =>
+        DetachHost();
+        _host = host;
+        ApplyMargin(host);
+
+        switch (host)
         {
-            if (AnimationElement is { Effect: { } effect } animationElement && AnimationDelay.Ticks > 0)
-            {
-                animationElement.Effect = null;
+            case Popup popup:
+                popup.Opened += OnHostOpened;
+                popup.Closed += OnHostClosed;
+                break;
+            case ToolTip toolTip:
+                toolTip.Opened += OnHostOpened;
+                toolTip.Closed += OnHostClosed;
+                break;
+            case ContextMenu menu:
+                menu.Opened += OnHostOpened;
+                menu.Closed += OnHostClosed;
+                break;
+        }
 
-                Task.Delay(AnimationDelay)
-                    .ContinueWith(_ => Dispatcher.Invoke(() => animationElement.Effect = effect));
-            }
-        };
-
-        _popupContainer = popupContainer;
-        ApplyMargin();
-    }
-
-    private static Popup? GetParentPopup(FrameworkElement element)
-    {
-        while (true)
+        // Popup.Opened may precede the child's Loaded event.
+        if (host is Popup { IsOpen: true } or ToolTip { IsOpen: true } or ContextMenu { IsOpen: true })
         {
-            switch (element.Parent)
-            {
-                case Popup popup:
-                    return popup;
-                case FrameworkElement frameworkElement:
-                    element = frameworkElement;
-                    continue;
-            }
-
-            if (VisualTreeHelper.GetParent(element) is FrameworkElement parent)
-            {
-                element = parent;
-                continue;
-            }
-
-            return null;
+            DelayEffect();
         }
     }
+
+    private void DetachHost()
+    {
+        switch (_host)
+        {
+            case Popup popup:
+                popup.Opened -= OnHostOpened;
+                popup.Closed -= OnHostClosed;
+                break;
+            case ToolTip toolTip:
+                toolTip.Opened -= OnHostOpened;
+                toolTip.Closed -= OnHostClosed;
+                break;
+            case ContextMenu menu:
+                menu.Opened -= OnHostOpened;
+                menu.Closed -= OnHostClosed;
+                break;
+        }
+
+        _host = null;
+        RestoreEffect();
+    }
+
+    private void OnHostOpened(object? sender, EventArgs args) => DelayEffect();
+
+    private void OnHostClosed(object? sender, EventArgs args) => RestoreEffect();
+
+    private void DelayEffect()
+    {
+        if (AnimationDelay <= TimeSpan.Zero || AnimationElement is not { Effect: { } effect } element)
+        {
+            return;
+        }
+
+        if (_delay is null)
+        {
+            _delay = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher);
+            _delay.Tick += (_, _) => RestoreEffect();
+        }
+
+        _pendingEffect = (element, effect);
+        _delay.Interval = AnimationDelay;
+        _delay.Start();
+        element.SetCurrentValue(EffectProperty, null);
+    }
+
+    private void RestoreEffect()
+    {
+        _delay?.Stop();
+        if (_pendingEffect is { } pending)
+        {
+            _pendingEffect = null;
+            if (pending.Element.Effect is null)
+            {
+                pending.Element.SetCurrentValue(EffectProperty, pending.Effect);
+            }
+        }
+    }
+
+    private static void OnAnimationElementChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((EffectThicknessDecorator)d).RestoreEffect();
 
     private static void OnThicknessChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is EffectThicknessDecorator decorator)
-        {
-            decorator.ApplyMargin();
-        }
+        EffectThicknessDecorator decorator = (EffectThicknessDecorator)d;
+        decorator.ApplyMargin(decorator.FindHost());
     }
 
-    private void ApplyMargin()
+    private void ApplyMargin(FrameworkElement? host)
     {
-        _popupContainer?.SetMargin(Thickness);
-    }
-
-    private class PopupContainer
-    {
-        private readonly ContextMenu? _contextMenu;
-        private readonly Popup? _popup;
-        private readonly ToolTip? _toolTip;
-
-        public PopupContainer(ContextMenu contextMenu)
-        {
-            _contextMenu = contextMenu;
-            contextMenu.Opened += (sender, args) => Opened?.Invoke(sender, args);
-        }
-
-        public PopupContainer(ToolTip toolTip)
-        {
-            _toolTip = toolTip;
-            toolTip.Opened += (sender, args) => Opened?.Invoke(sender, args);
-        }
-
-        public PopupContainer(Popup popup)
-        {
-            _popup = popup;
-            popup.Opened += (sender, args) => Opened?.Invoke(sender, args);
-        }
-
-        public event EventHandler Opened;
-
-        public FrameworkElement? FrameworkElement =>
-            _contextMenu ?? _toolTip ?? _popup?.Child as FrameworkElement;
-
-        public void SetMargin(Thickness margin)
-        {
-            if (FrameworkElement is { } frameworkElement)
-            {
-                frameworkElement.Margin = margin;
-            }
-        }
+        FrameworkElement? target = host is Popup popup ? popup.Child as FrameworkElement : host;
+        target?.SetCurrentValue(MarginProperty, Thickness);
     }
 }
