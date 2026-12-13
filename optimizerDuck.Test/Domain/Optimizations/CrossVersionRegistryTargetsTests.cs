@@ -1,4 +1,5 @@
 using System.Reflection;
+using optimizerDuck.Domain.Conditions;
 using optimizerDuck.Domain.Customize.Categories;
 using optimizerDuck.Domain.Optimizations.Categories;
 using optimizerDuck.Domain.Optimizations.Models;
@@ -76,50 +77,68 @@ public class CrossVersionRegistryTargetsTests
         Assert.DoesNotContain(items, item => item.Name == "BackgroundAppGlobalToggle");
     }
 
-    [Fact]
-    public void DisableStartMenuWebSearch_Windows10_IncludesBingSearchEnabledAndSearchPolicies()
+    [Theory]
+    [InlineData(18363, true, "BingSearchEnabled")]
+    [InlineData(19041, true, "DisableSearchBoxSuggestions")]
+    [InlineData(26100, false, "DisableSearchBoxSuggestions")]
+    [InlineData(26300, false, "DisableSearchBoxSuggestions")]
+    public void StartMenuWebSearch_OptimizeAndCustomizeTargetsByWindowsTier(
+        int build,
+        bool hasLegacyPreference,
+        string requiredCustomizeTarget
+    )
     {
-        var items = UserExperience.DisableStartMenuWebSearch.BuildRegistryItems(
-            isWindows11OrGreater: false,
-            isWindows11_26H2OrGreater: false
+        const string legacy = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Search";
+        const string explorer = @"HKCU\Software\Policies\Microsoft\Windows\Explorer";
+        const string searchPolicy = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search";
+        var isWindows11 = build >= WindowsBuilds.Windows11;
+        var optimize = UserExperience.DisableStartMenuWebSearch.BuildRegistryItems(
+            isWindows11,
+            build >= WindowsBuilds.Windows11_26H2
+        );
+        var customize = Preferences.BingSearch.BuildRegistryToggles(
+            isWindows11,
+            build >= WindowsBuilds.Windows10_2004
         );
 
-        Assert.Equal(3, items.Length);
-        Assert.Contains(items, item => item.Name == "BingSearchEnabled");
-        Assert.Contains(items, item =>
-            item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
-            && item.Name == "ConnectedSearchUseWeb"
-            && Equals(item.Value, 0)
-        );
-        Assert.Contains(items, item =>
-            item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
-            && item.Name == "DisableWebSearch"
-            && Equals(item.Value, 1)
-        );
-        Assert.DoesNotContain(items, item => item.Name == "DisableSearchBoxSuggestions");
-    }
+        RegistryItem[] machinePolicies =
+        [
+            new(searchPolicy, "ConnectedSearchUseWeb", 0),
+            new(searchPolicy, "DisableWebSearch", 1),
+        ];
+        RegistryItem[] expected =
+            build == 26300
+                ?
+                [
+                    new(
+                        @"HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings",
+                        "IsGlobalWebSearchProviderToggleEnabled",
+                        0
+                    ),
+                ]
+            : hasLegacyPreference ? [new(legacy, "BingSearchEnabled", 0), .. machinePolicies]
+            : machinePolicies;
+        Assert.Equal(expected, optimize);
 
-    [Fact]
-    public void DisableStartMenuWebSearch_Windows11_OmitsBingSearchEnabledAndSearchBoxSuggestions()
-    {
-        var items = UserExperience.DisableStartMenuWebSearch.BuildRegistryItems(
-            isWindows11OrGreater: true,
-            isWindows11_26H2OrGreater: false
-        );
-
-        Assert.Equal(2, items.Length);
-        Assert.DoesNotContain(items, item => item.Name == "BingSearchEnabled");
-        Assert.DoesNotContain(items, item => item.Name == "DisableSearchBoxSuggestions");
-        Assert.Contains(items, item =>
-            item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
-            && item.Name == "ConnectedSearchUseWeb"
-            && Equals(item.Value, 0)
-        );
-        Assert.Contains(items, item =>
-            item.Path.EndsWith(@"\Windows Search", StringComparison.OrdinalIgnoreCase)
-            && item.Name == "DisableWebSearch"
-            && Equals(item.Value, 1)
-        );
+        var required = Assert.Single(customize, t => !t.IsOptional);
+        Assert.Equal(requiredCustomizeTarget, required.Name);
+        Assert.Equal(hasLegacyPreference ? 2 : 1, customize.Count);
+        var explorerToggle = Assert.Single(customize, t => t.Name == "DisableSearchBoxSuggestions");
+        Assert.Equal(explorer, explorerToggle.Path);
+        Assert.Equal(1, Assert.Single(explorerToggle.OffValues));
+        if (hasLegacyPreference)
+        {
+            var legacyToggle = Assert.Single(customize, t => t.Name == "BingSearchEnabled");
+            Assert.Equal(
+                new RegistryItem(legacy, "BingSearchEnabled", 0),
+                new RegistryItem(
+                    legacyToggle.Path,
+                    legacyToggle.Name,
+                    Assert.Single(legacyToggle.OffValues),
+                    legacyToggle.ValueKind
+                )
+            );
+        }
     }
 
     [Fact]
@@ -133,20 +152,6 @@ public class CrossVersionRegistryTargetsTests
         Assert.Equal("DisableSearchBoxSuggestions", item.Name);
         Assert.Equal(1, Assert.IsType<int>(item.Value));
         Assert.True(optimization.SetsGroupPolicy);
-    }
-
-    [Fact]
-    public void DisableStartMenuWebSearch_Windows11_26H2_UsesSearchSettingsToggleOnly()
-    {
-        var items = UserExperience.DisableStartMenuWebSearch.BuildRegistryItems(
-            isWindows11OrGreater: true,
-            isWindows11_26H2OrGreater: true
-        );
-
-        var item = Assert.Single(items);
-        Assert.Equal(@"HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings", item.Path);
-        Assert.Equal("IsGlobalWebSearchProviderToggleEnabled", item.Name);
-        Assert.Equal(0, Assert.IsType<int>(item.Value));
     }
 
     [Fact]
@@ -359,49 +364,6 @@ public class CrossVersionRegistryTargetsTests
             && item.Name == "HideRecommendedSection"
             && Equals(item.Value, 1)
         );
-    }
-
-    [Fact]
-    public void BingSearch_Windows10Pre2004_RequiresLegacyToggleAndMakesPolicyOptional()
-    {
-        var toggles = Preferences.BingSearch.BuildRegistryToggles(
-            isWindows11OrGreater: false,
-            isWindows10_2004OrGreater: false
-        );
-
-        Assert.Equal(2, toggles.Count);
-        var legacy = Assert.Single(toggles, t => t.Name == "BingSearchEnabled");
-        var policy = Assert.Single(toggles, t => t.Name == "DisableSearchBoxSuggestions");
-        Assert.False(legacy.IsOptional);
-        Assert.True(policy.IsOptional);
-    }
-
-    [Fact]
-    public void BingSearch_Windows102004AndLater_RequiresPolicyToggleAndMakesLegacyOptional()
-    {
-        var toggles = Preferences.BingSearch.BuildRegistryToggles(
-            isWindows11OrGreater: false,
-            isWindows10_2004OrGreater: true
-        );
-
-        Assert.Equal(2, toggles.Count);
-        var policy = Assert.Single(toggles, t => t.Name == "DisableSearchBoxSuggestions");
-        var legacy = Assert.Single(toggles, t => t.Name == "BingSearchEnabled");
-        Assert.False(policy.IsOptional);
-        Assert.True(legacy.IsOptional);
-    }
-
-    [Fact]
-    public void BingSearch_Windows11_UsesPolicyToggleOnly()
-    {
-        var toggles = Preferences.BingSearch.BuildRegistryToggles(
-            isWindows11OrGreater: true,
-            isWindows10_2004OrGreater: true
-        );
-
-        var policy = Assert.Single(toggles);
-        Assert.Equal("DisableSearchBoxSuggestions", policy.Name);
-        Assert.False(policy.IsOptional);
     }
 
     [Fact]

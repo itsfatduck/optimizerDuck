@@ -21,10 +21,11 @@ public static class StateProbe
 
         foreach (var item in items)
         {
-            if (!RegistryService.TryReadValue(item, out var actual))
+            var actual = RegistryService.ReadValue(item);
+            if (actual.State == RegistryReadState.Error)
                 return null;
 
-            if (actual is null || !RegistryValues.Equal(actual, item.Value, item.Kind))
+            if (!actual.Matches(item.Value, item.Kind))
                 return false;
         }
 
@@ -35,12 +36,12 @@ public static class StateProbe
     ///     Returns <see langword="true" /> when the specified registry value is absent,
     ///     <see langword="false" /> if present, or <see langword="null" /> on read error.
     /// </summary>
-    public static bool? RegistryValueAbsent(string path, string name)
+    public static bool? RegistryValueAbsent(string path, string? name)
     {
-        if (!RegistryService.TryReadValue(new RegistryItem(path, name), out var actual))
-            return null;
-
-        return actual is null;
+        var actual = RegistryService.ReadValue(new RegistryItem(path, name));
+        return actual.State == RegistryReadState.Error
+            ? null
+            : actual.State == RegistryReadState.Missing;
     }
 
     /// <summary>

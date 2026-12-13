@@ -58,20 +58,20 @@ public class RegistryToggle
     /// </summary>
     public bool GetState()
     {
-        var value = GetRawValue();
+        var actual = RegistryService.ReadValue(new RegistryItem(Path, Name));
+        if (actual.State == RegistryReadState.Error)
+            throw new IOException($"Failed to read registry value {Path}\\{Name}.");
 
-        if (value is null)
-        {
-            if (IsValueInList(null, OnValues))
-                return true;
+        if (actual.State == RegistryReadState.Present)
+            return OnValues.Any(target => actual.Matches(target, ValueKind));
 
-            if (IsValueInList(null, OffValues))
-                return false;
+        if (OnValues.Contains(null))
+            return true;
 
-            value = DefaultValue;
-        }
+        if (OffValues.Contains(null))
+            return false;
 
-        return IsValueInList(value, OnValues);
+        return OnValues.Any(target => RegistryValues.Equal(DefaultValue, target, ValueKind));
     }
 
     /// <summary>
@@ -88,88 +88,5 @@ public class RegistryToggle
             return RegistryService.Write(call, new RegistryItem(Path, Name, firstValue, ValueKind));
 
         return RegistryService.DeleteValue(call, new RegistryItem(Path, Name));
-    }
-
-    private object? GetRawValue()
-    {
-        if (!RegistryService.TryReadValue(new RegistryItem(Path, Name), out var value))
-            throw new IOException($"Failed to read registry value {Path}\\{Name}.");
-
-        return value;
-    }
-
-    private static bool IsValueInList(object? value, IReadOnlyList<object?> values)
-    {
-        foreach (var target in values)
-        {
-            if (AreEqual(value, target))
-                return true;
-        }
-
-        return false;
-    }
-
-    private static bool AreEqual(object? a, object? b)
-    {
-        if (a == null && b == null)
-            return true;
-
-        if (a == null || b == null)
-            return false;
-
-        // Handle numeric types with direct comparison to avoid precision loss
-        if (a is IConvertible && b is IConvertible)
-        {
-            try
-            {
-                if (a.GetType() == b.GetType())
-                {
-                    return a.Equals(b);
-                }
-
-                // For numeric types, compare as the most precise type
-                var typeA = a.GetType();
-                var typeB = b.GetType();
-
-                if (
-                    (
-                        typeA == typeof(int)
-                        || typeA == typeof(long)
-                        || typeA == typeof(short)
-                        || typeA == typeof(byte)
-                    )
-                    && (
-                        typeB == typeof(int)
-                        || typeB == typeof(long)
-                        || typeB == typeof(short)
-                        || typeB == typeof(byte)
-                    )
-                )
-                {
-                    return Convert.ToInt64(a) == Convert.ToInt64(b);
-                }
-
-                if (
-                    (typeA == typeof(float) || typeA == typeof(double) || typeA == typeof(decimal))
-                    && (
-                        typeB == typeof(float)
-                        || typeB == typeof(double)
-                        || typeB == typeof(decimal)
-                    )
-                )
-                {
-                    return Convert.ToDouble(a) == Convert.ToDouble(b);
-                }
-
-                var da = Convert.ToDecimal(a);
-                var db = Convert.ToDecimal(b);
-                return da == db;
-            }
-            catch { }
-        }
-
-        var strA = a.ToString();
-        var strB = b.ToString();
-        return strA != null && strB != null && strA.Equals(strB, StringComparison.Ordinal);
     }
 }

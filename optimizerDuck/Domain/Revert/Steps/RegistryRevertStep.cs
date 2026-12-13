@@ -1,4 +1,4 @@
-using System.Text.Json;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
@@ -7,7 +7,6 @@ using optimizerDuck.Domain.Exceptions;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Serialization;
-using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System.Primitives;
 
@@ -67,15 +66,18 @@ public class RegistryRevertStep : IRevertStep
             RevertAction.RestorePrevious => Loc.Instance[
                 "Revert.Registry.Description.Restore",
                 Path,
-                Name ?? "(Default)"
+                string.IsNullOrEmpty(Name) ? "(Default)" : Name
             ],
             RevertAction.NoPreviousValue => Loc.Instance[
                 "Revert.Registry.Description.Delete",
                 Path,
-                Name ?? "(Default)"
+                string.IsNullOrEmpty(Name) ? "(Default)" : Name
             ],
             RevertAction.RestoreKey => Loc.Instance["Revert.Registry.Description.RestoreKey", Path],
-            RevertAction.DeleteKey => Loc.Instance["Revert.Registry.Description.DeleteKey", Path],
+            RevertAction.DeleteKey or RevertAction.CleanupCreatedKeys => Loc.Instance[
+                "Revert.Registry.Description.DeleteKey",
+                Path
+            ],
             RevertAction.RestoreKeyTree => Loc.Instance[
                 "Revert.Registry.Description.RestoreKey",
                 Path
@@ -86,18 +88,33 @@ public class RegistryRevertStep : IRevertStep
     /// <inheritdoc />
     public async Task<bool> ExecuteAsync(RevertContext context, ILogger logger)
     {
-        var opCall = new OpCall { Logger = logger };
+        var opCall = new OpCall { Logger = logger, Changes = context.Changes };
+        // v1 used null + created keys for both key-only work and a real default-value write.
+        var ambiguousLegacyAction =
+            Action == RevertAction.NoPreviousValue && Name is null && CreatedSubKeys?.Count > 0;
+        if (ambiguousLegacyAction)
+        {
+            var current = RegistryService.ReadValue(new RegistryItem(Path), logger);
+            if (current.State != RegistryReadState.Missing)
+                throw VerificationError(
+                    $"Legacy backup cannot tell whether it wrote the default value at {Path}. "
+                        + "Review that value manually before clearing the backup. Nothing was changed by this step."
+                );
+        }
+
         OpResult result = Action switch
         {
-            RevertAction.NoPreviousValue => RegistryService.DeleteValue(
+            RevertAction.NoPreviousValue when !ambiguousLegacyAction => RegistryService.DeleteValue(
                 opCall,
-                new RegistryItem(Path, Name!)
+                new RegistryItem(Path, Name)
             ),
 
-            RevertAction.RestorePrevious => Value == null
-                ? RegistryService.DeleteValue(opCall, new RegistryItem(Path, Name!))
-                : RegistryService.Write(opCall, new RegistryItem(Path, Name!, Value, Kind)),
+            RevertAction.NoPreviousValue => OpResult.Success(),
+            RevertAction.CleanupCreatedKeys when CreatedSubKeys?.Count > 0 => OpResult.Success(),
 
+            RevertAction.RestorePrevious => Value == null
+                ? RegistryService.DeleteValue(opCall, new RegistryItem(Path, Name))
+                : RegistryService.Write(opCall, new RegistryItem(Path, Name, Value, Kind)),
             RevertAction.RestoreKey => RegistryService.CreateSubKey(opCall, new RegistryItem(Path)),
 
             RevertAction.DeleteKey => RegistryService.DeleteSubKeyTree(
@@ -116,11 +133,17 @@ public class RegistryRevertStep : IRevertStep
         if (!result.Ok)
             throw new StepExecutionException(result.Error ?? Description, result.ErrorDetail);
 
-        // Read-back verify for the local value actions.
-        VerifyRestore(opCall);
+        if (!ambiguousLegacyAction)
+            VerifyRestore(opCall);
 
         if (CreatedSubKeys?.Count > 0)
-            RegistryService.CleanupEmptyKeys(CreatedSubKeys, opCall.Logger);
+        {
+            var (cleaned, modified) = RegistryService.CleanupEmptyKeys(CreatedSubKeys, logger);
+            if (modified)
+                context.Changes.AddIrreversible(Type, Description);
+            if (!cleaned)
+                throw VerificationError($"Could not clean up created registry keys at {Path}.");
+        }
 
         return true;
     }
@@ -185,6 +208,7 @@ public class RegistryRevertStep : IRevertStep
                     obj[nameof(Value)] = Value.ToString();
                 }
                 break;
+            case RegistryValueKind.None:
             case RegistryValueKind.Binary:
                 if (Value is byte[] bytes)
                     obj[nameof(Value)] = Convert.ToBase64String(bytes);
@@ -221,46 +245,42 @@ public class RegistryRevertStep : IRevertStep
     /// <returns>A new <see cref="RegistryRevertStep" /> instance.</returns>
     public static RegistryRevertStep FromData(JsonObject data)
     {
+        var action = Enum.Parse<RevertAction>(JsonNodeHelpers.AsString(data[nameof(Action)])!);
+        if (
+            action == RevertAction.CleanupCreatedKeys
+            && data[nameof(CreatedSubKeys)] is not JsonArray { Count: > 0 }
+        )
+            throw new FormatException("The registry backup is missing the created key paths.");
         var kind = Enum.Parse<RegistryValueKind>(JsonNodeHelpers.AsString(data[nameof(Kind)])!);
         var token = data[nameof(Value)];
 
-        object? value = null;
-        if (
-            token is not null
-            && !(token is JsonValue jv && jv.GetValueKind() == JsonValueKind.Null)
-        )
-        {
-            switch (kind)
+        if (action == RevertAction.RestorePrevious && !data.ContainsKey(nameof(Value)))
+            throw new FormatException("The registry backup is missing its Value field.");
+
+        object? value = token is null
+            ? null
+            : kind switch
             {
-                case RegistryValueKind.DWord:
-                    value = JsonNodeHelpers.GetInt32(token);
-                    break;
-                case RegistryValueKind.QWord:
-                    value = JsonNodeHelpers.GetInt64(token);
-                    break;
-                case RegistryValueKind.String:
-                case RegistryValueKind.ExpandString:
-                    value = JsonNodeHelpers.AsString(token);
-                    break;
-                case RegistryValueKind.MultiString:
-                    if (token is JsonArray arr)
-                    {
-                        var items = new string[arr.Count];
-                        for (var i = 0; i < arr.Count; i++)
-                            items[i] = JsonNodeHelpers.AsString(arr[i]) ?? string.Empty;
-                        value = items;
-                    }
-                    break;
-                case RegistryValueKind.Binary:
-                    // stored as base64 string
-                    var base64 = JsonNodeHelpers.AsString(token);
-                    value = base64 != null ? Convert.FromBase64String(base64) : null;
-                    break;
-                default:
-                    value = JsonNodeHelpers.AsString(token);
-                    break;
-            }
-        }
+                RegistryValueKind.DWord => int.Parse(
+                    JsonNodeHelpers.AsString(token)!,
+                    CultureInfo.InvariantCulture
+                ),
+                RegistryValueKind.QWord => long.Parse(
+                    JsonNodeHelpers.AsString(token)!,
+                    CultureInfo.InvariantCulture
+                ),
+                RegistryValueKind.String or RegistryValueKind.ExpandString =>
+                    token.GetValue<string>(),
+                RegistryValueKind.MultiString when token is JsonArray arr => arr.Select(item =>
+                        item?.GetValue<string>()
+                        ?? throw new FormatException("A registry multi-string cannot contain null.")
+                    )
+                    .ToArray(),
+                RegistryValueKind.Binary or RegistryValueKind.None => Convert.FromBase64String(
+                    token.GetValue<string>()
+                ),
+                _ => throw new FormatException($"Invalid registry backup value for {kind}."),
+            };
 
         List<string>? createdSubKeys = null;
         if (data[nameof(CreatedSubKeys)] is JsonArray subKeysArray)
@@ -282,7 +302,7 @@ public class RegistryRevertStep : IRevertStep
 
         return new RegistryRevertStep
         {
-            Action = Enum.Parse<RevertAction>(JsonNodeHelpers.AsString(data[nameof(Action)])!),
+            Action = action,
             Path = JsonNodeHelpers.AsString(data[nameof(Path)])!,
             Name = JsonNodeHelpers.AsString(data[nameof(Name)]),
             Value = value,
@@ -296,40 +316,21 @@ public class RegistryRevertStep : IRevertStep
     {
         switch (Action)
         {
-            case RevertAction.RestorePrevious when Value != null:
-            {
-                var item = new RegistryItem(Path, Name!);
-                if (!RegistryService.TryReadValue(item, out var actual, call.Logger))
-                    throw new StepExecutionException(
-                        $"Registry verify failed at {Path}:{Name}: could not read the value.",
-                        null
-                    );
-                if (!ValuesEqual(actual, Value, Kind))
-                    throw new StepExecutionException(
-                        $"Registry verify failed at {Path}:{Name}: expected '{Value}', actual '{actual}'",
-                        null
-                    );
-                break;
-            }
             case RevertAction.NoPreviousValue:
             case RevertAction.RestorePrevious:
             {
-                // a failed read is not "absent".
+                var actual = RegistryService.ReadValue(new RegistryItem(Path, Name), call.Logger);
+                if (actual.State == RegistryReadState.Error)
+                    throw VerificationError($"Could not read the registry value at {Path}:{Name}.");
+
                 if (
-                    !RegistryService.TryReadValue(
-                        new RegistryItem(Path, Name!),
-                        out var actual,
-                        call.Logger
-                    )
+                    Value is null
+                        ? actual.State != RegistryReadState.Missing
+                        : !actual.Matches(Value, Kind)
                 )
-                    throw new StepExecutionException(
-                        $"Registry verify failed at {Path}:{Name}: could not read the value.",
-                        null
-                    );
-                if (actual != null)
-                    throw new StepExecutionException(
-                        $"Registry verify failed at {Path}:{Name}: expected '<absent>', actual '{actual}'",
-                        null
+                    throw VerificationError(
+                        $"Registry verify failed at {Path}:{Name}: expected {Kind} '{Value}', "
+                            + $"read {actual.State} ({actual.Kind} '{actual.Value}')."
                     );
                 break;
             }
@@ -374,8 +375,8 @@ public class RegistryRevertStep : IRevertStep
         }
     }
 
-    private static bool ValuesEqual(object? actual, object? expected, RegistryValueKind kind) =>
-        RegistryValues.Equal(actual, expected, kind);
+    private static StepExecutionException VerificationError(string detail) =>
+        new(Loc.Instance["Revert.Error.StepFailed"], detail);
 
     private async Task<bool> ExecuteSubStepsAsync(RevertContext context, ILogger logger)
     {
@@ -412,4 +413,7 @@ public enum RevertAction
     ///     sequentially.
     /// </summary>
     RestoreKeyTree,
+
+    /// <summary>Remove only the tracked keys that are still empty, without deleting any values.</summary>
+    CleanupCreatedKeys,
 }

@@ -1,10 +1,14 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using System.Buffers;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.AccessControl;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Revert.Steps;
@@ -16,8 +20,33 @@ namespace optimizerDuck.Services.System.Primitives;
 ///     value for revert. Stateless and static: callers pass an <see cref="OpCall" /> that receives
 ///     the recorded changes.
 /// </summary>
-public static class RegistryService
+public static partial class RegistryService
 {
+    private const int ErrorFileNotFound = 2;
+    private const int ErrorAccessDenied = 5;
+    private const int ErrorMoreData = 234;
+
+    [LibraryImport(
+        "advapi32.dll",
+        EntryPoint = "RegQueryValueExW",
+        StringMarshalling = StringMarshalling.Utf16
+    )]
+    private static unsafe partial int RegQueryValueEx(
+        SafeRegistryHandle key,
+        string name,
+        nint reserved,
+        out int type,
+        byte* data,
+        ref int length
+    );
+
+    [LibraryImport(
+        "advapi32.dll",
+        EntryPoint = "RegDeleteValueW",
+        StringMarshalling = StringMarshalling.Utf16
+    )]
+    private static partial int RegDeleteValue(SafeRegistryHandle key, string name);
+
     private static readonly Dictionary<string, RegistryKey> RootKeysMap = new(
         StringComparer.OrdinalIgnoreCase
     )
@@ -71,7 +100,7 @@ public static class RegistryService
 
     private static bool TryOpenSubKey(
         RegistryKey rootKey,
-        string? subPath,
+        string subPath,
         out RegistryKey? key,
         out bool shouldDispose,
         bool writable,
@@ -88,14 +117,9 @@ public static class RegistryService
         error = null;
         errorDetail = null;
 
-        if (string.IsNullOrEmpty(subPath))
-        {
-            key = rootKey;
-            return true;
-        }
-
         try
         {
+            // Open the empty path too so native calls use a handle owned by this operation.
             var opened = writableRights.HasValue
                 ? rootKey.OpenSubKey(
                     subPath,
@@ -163,7 +187,10 @@ public static class RegistryService
         openErrorDetail = null;
 
         if (!TryParsePath(item.Path, logger, out var rootKey, out var subPath))
+        {
+            openError = $"Failed to parse registry path: {item.Path}.";
             return default;
+        }
 
         if (
             !TryOpenSubKey(
@@ -270,9 +297,15 @@ public static class RegistryService
     /// </returns>
     public static bool TryReadValue(RegistryItem item, out object? value, ILogger? logger = null)
     {
-        value = null;
+        var read = ReadValue(item, logger);
+        value = read.Value;
+        return read.State != RegistryReadState.Error;
+    }
+
+    internal static RegistryValueRead ReadValue(RegistryItem item, ILogger? logger = null)
+    {
         if (!TryParsePath(item.Path, logger, out var rootKey, out var subPath))
-            return false;
+            return new(RegistryReadState.Error);
 
         if (
             !TryOpenSubKey(
@@ -288,23 +321,16 @@ public static class RegistryService
                 out _
             )
         )
-            // An absent key is a successful query with an absent value; an error is a failed query.
-            return openError is null;
+            return new(openError is null ? RegistryReadState.Missing : RegistryReadState.Error);
 
         try
         {
-            value = key?.GetValue(
-                NormalizeValueName(item.Name),
-                null,
-                RegistryValueOptions.DoNotExpandEnvironmentNames
-            );
-            return true;
+            return ReadValue(key!, NormalizeValueName(item.Name));
         }
         catch (Exception ex)
         {
             logger?.LogError(ex, "Failed to read registry {Path}:{Name}", item.Path, item.Name!);
-            value = null;
-            return false;
+            return new(RegistryReadState.Error);
         }
         finally
         {
@@ -312,6 +338,89 @@ public static class RegistryService
                 key?.Dispose();
         }
     }
+
+    private static unsafe RegistryValueRead ReadValue(RegistryKey key, string name)
+    {
+        // Query kind and raw data together. RegistryKey.GetValue can hide native errors and
+        // normalize malformed data, and separate kind/data reads can observe different writes.
+        Span<byte> buffer = stackalloc byte[512];
+        var length = buffer.Length;
+        var handle = key.Handle;
+        int status;
+        int type;
+        fixed (byte* data = buffer)
+            status = RegQueryValueEx(handle, name, 0, out type, data, ref length);
+
+        if (status != ErrorMoreData)
+            return DecodeRead(status, type, buffer, length);
+
+        var rented = ArrayPool<byte>.Shared.Rent(length);
+        try
+        {
+            length = rented.Length;
+            fixed (byte* data = rented)
+                status = RegQueryValueEx(handle, name, 0, out type, data, ref length);
+            return DecodeRead(status, type, rented, length);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(rented);
+        }
+    }
+
+    private static RegistryValueRead DecodeRead(
+        int status,
+        int type,
+        ReadOnlySpan<byte> buffer,
+        int length
+    )
+    {
+        if (status == ErrorFileNotFound)
+            return default;
+        if (status != 0)
+            throw RegistryError(status);
+
+        var data = buffer[..length];
+        var kind = type switch
+        {
+            0 => RegistryValueKind.None,
+            > 0 => (RegistryValueKind)type,
+            _ => RegistryValueKind.Unknown,
+        };
+        object value = kind switch
+        {
+            RegistryValueKind.DWord when length == sizeof(int) => MemoryMarshal.Read<int>(data),
+            RegistryValueKind.QWord when length == sizeof(long) => MemoryMarshal.Read<long>(data),
+            RegistryValueKind.Binary or RegistryValueKind.None => data.ToArray(),
+            // Like DoNotExpandEnvironmentNames, return REG_EXPAND_SZ verbatim.
+            RegistryValueKind.String
+            or RegistryValueKind.ExpandString when length % sizeof(char) == 0 => TrimTerminator(
+                    MemoryMarshal.Cast<byte, char>(data)
+                )
+                .ToString(),
+            RegistryValueKind.MultiString when length % sizeof(char) == 0 => DecodeMultiString(
+                MemoryMarshal.Cast<byte, char>(data)
+            ),
+            _ => throw new IOException(
+                $"Unsupported or malformed registry value (type {type}, {length} bytes)."
+            ),
+        };
+        return new(RegistryReadState.Present, kind, value);
+    }
+
+    private static ReadOnlySpan<char> TrimTerminator(ReadOnlySpan<char> text) =>
+        !text.IsEmpty && text[^1] == '\0' ? text[..^1] : text;
+
+    private static string[] DecodeMultiString(ReadOnlySpan<char> text)
+    {
+        text = TrimTerminator(text);
+        return text.IsEmpty ? [] : TrimTerminator(text).ToString().Split('\0');
+    }
+
+    private static Exception RegistryError(int status) =>
+        status == ErrorAccessDenied
+            ? new UnauthorizedAccessException(new Win32Exception(status).Message)
+            : new Win32Exception(status);
 
     /// <summary>Reads a registry value and converts it to the specified type.</summary>
     /// <typeparam name="T">The target type to convert the value to.</typeparam>
@@ -323,46 +432,26 @@ public static class RegistryService
     /// </returns>
     public static T? Read<T>(RegistryItem item, ILogger? logger = null)
     {
-        return WithKey(
-            item,
-            key =>
-            {
-                try
-                {
-                    var valueName = NormalizeValueName(item.Name);
-                    var value = key.GetValue(
-                        valueName,
-                        null,
-                        RegistryValueOptions.DoNotExpandEnvironmentNames
-                    );
-                    if (value is null)
-                        return default;
+        var read = ReadValue(item, logger);
+        if (read.Value is not { } value)
+            return default;
 
-                    var result = ConvertRegistryValue<T>(value);
-                    logger?.LogInformation(
-                        "Read registry {Path}:{Name} = {Value}",
-                        item.Path,
-                        item.Name!,
-                        result?.ToString() ?? "<null>"
-                    );
-                    return result;
-                }
-                catch (Exception ex)
-                {
-                    logger?.LogError(
-                        ex,
-                        "Failed to read registry {Path}:{Name}",
-                        item.Path,
-                        item.Name!
-                    );
-                    return default;
-                }
-            },
-            logger,
-            out _,
-            out _,
-            out _
-        );
+        try
+        {
+            var result = ConvertRegistryValue<T>(value);
+            logger?.LogInformation(
+                "Read registry {Path}:{Name} = {Value}",
+                item.Path,
+                item.Name!,
+                result
+            );
+            return result;
+        }
+        catch (Exception ex)
+        {
+            logger?.LogError(ex, "Failed to convert registry {Path}:{Name}", item.Path, item.Name!);
+            return default;
+        }
     }
 
     /// <summary>Writes a value to the registry, backing up the previous value for revert.</summary>
@@ -400,6 +489,24 @@ public static class RegistryService
             NewValue = DescribeValue(item.Value),
         };
 
+        OpResult Skip(RegistryValueRead current)
+        {
+            logger.LogInformation(
+                "Skip write registry {Path}:{Name} (already set)",
+                item.Path,
+                item.Name!
+            );
+            call.Changes.AddSkip(
+                name,
+                description,
+                facts with
+                {
+                    PreviousValue = DescribeValue(current.Value),
+                }
+            );
+            return OpResult.Success();
+        }
+
         var result = WithKey<OpResult>(
             item,
             regKey =>
@@ -407,47 +514,25 @@ public static class RegistryService
                 try
                 {
                     var valueName = NormalizeValueName(item.Name);
-                    var backupValue = regKey.GetValue(
-                        valueName,
-                        null,
-                        RegistryValueOptions.DoNotExpandEnvironmentNames
-                    );
-                    facts = facts with { PreviousValue = DescribeValue(backupValue) };
-                    var valueExists =
-                        backupValue != null
-                        || regKey
-                            .GetValueNames()
-                            .Contains(valueName, StringComparer.OrdinalIgnoreCase);
-                    var backupKind = valueExists
-                        ? regKey.GetValueKind(valueName)
-                        : RegistryValueKind.Unknown;
+                    var current = ReadValue(regKey, valueName);
+                    if (current.Matches(item.Value, item.Kind))
+                        return Skip(current);
 
-                    if (
-                        valueExists
-                        && backupKind == item.Kind
-                        && ValuesEqual(backupValue, item.Value, item.Kind)
-                    )
-                    {
-                        logger.LogInformation(
-                            "Skip write registry {Path}:{Name} (already set)",
-                            item.Path,
-                            item.Name!
-                        );
-                        call.Changes.AddSkip(name, description, facts);
-                        return OpResult.Success();
-                    }
+                    facts = facts with { PreviousValue = DescribeValue(current.Value) };
 
                     regKey.SetValue(valueName, item.Value, item.Kind);
 
                     var revertStep = new RegistryRevertStep
                     {
-                        Action = valueExists
-                            ? RevertAction.RestorePrevious
-                            : RevertAction.NoPreviousValue,
+                        Action =
+                            current.State == RegistryReadState.Present
+                                ? RevertAction.RestorePrevious
+                                : RevertAction.NoPreviousValue,
                         Path = item.Path,
-                        Name = item.Name,
-                        Value = backupValue,
-                        Kind = backupKind,
+                        // Empty (not null) identifies a real write to the unnamed value in v1.
+                        Name = valueName,
+                        Value = current.Value,
+                        Kind = current.Kind,
                         CreatedSubKeys = createdSubKeys,
                     };
 
@@ -476,15 +561,7 @@ public static class RegistryService
                         false,
                         // Subkeys created before the value write are this run's doing, so a
                         // failure still records how to remove exactly those keys.
-                        createdSubKeys.Count > 0
-                            ? new RegistryRevertStep
-                            {
-                                Action = RevertAction.NoPreviousValue,
-                                Path = item.Path,
-                                Name = null,
-                                CreatedSubKeys = createdSubKeys,
-                            }
-                            : null,
+                        CreatedKeysRevert(item.Path, createdSubKeys),
                         error,
                         errorDetail,
                         (OpCall rc) => Task.FromResult(Write(rc, item)),
@@ -508,15 +585,7 @@ public static class RegistryService
                         false,
                         // Subkeys created before the value write are this run's doing, so a
                         // failure still records how to remove exactly those keys.
-                        createdSubKeys.Count > 0
-                            ? new RegistryRevertStep
-                            {
-                                Action = RevertAction.NoPreviousValue,
-                                Path = item.Path,
-                                Name = null,
-                                CreatedSubKeys = createdSubKeys,
-                            }
-                            : null,
+                        CreatedKeysRevert(item.Path, createdSubKeys),
                         error,
                         errorDetail,
                         (OpCall rc) => Task.FromResult(Write(rc, item)),
@@ -537,13 +606,19 @@ public static class RegistryService
 
         if (result is null)
         {
-            if (openError is null)
-                return OpResult.Fail($"Failed to access registry {item.Path}:{item.Name}.");
+            if (createdSubKeys.Count == 0 && openError is not null)
+            {
+                var current = ReadValue(item, logger);
+                if (current.Matches(item.Value, item.Kind))
+                    return Skip(current);
+            }
+
+            openError ??= $"Failed to access registry {item.Path}:{item.Name}.";
             call.Changes.Add(
                 name,
                 description,
                 false,
-                null,
+                CreatedKeysRevert(item.Path, createdSubKeys),
                 openError,
                 openErrorDetail,
                 (OpCall rc) => Task.FromResult(Write(rc, item)),
@@ -571,6 +646,24 @@ public static class RegistryService
         var logger = call.Logger;
         var facts = new RegistryValueRemoveDetail { Target = item.Path, ValueName = item.Name };
 
+        OpResult AlreadyAbsent()
+        {
+            logger.LogInformation(
+                "Skip delete registry {Path}:{Name} (not found)",
+                item.Path,
+                item.Name!
+            );
+            call.Changes.AddNotApplicable(
+                name,
+                description,
+                facts with
+                {
+                    Reason = RegistryReasonValueAbsent,
+                }
+            );
+            return OpResult.Success();
+        }
+
         var result = WithKey<OpResult>(
             item,
             regKey =>
@@ -578,49 +671,28 @@ public static class RegistryService
                 try
                 {
                     var valueName = NormalizeValueName(item.Name);
-                    var backupValue = regKey.GetValue(
-                        valueName,
-                        null,
-                        RegistryValueOptions.DoNotExpandEnvironmentNames
-                    );
-                    if (
-                        backupValue == null
-                        && !regKey
-                            .GetValueNames()
-                            .Contains(valueName, StringComparer.OrdinalIgnoreCase)
-                    )
-                    {
-                        logger.LogInformation(
-                            "Skip delete registry {Path}:{Name} (not found)",
-                            item.Path,
-                            item.Name!
-                        );
-                        call.Changes.AddNotApplicable(
-                            name,
-                            description,
-                            facts with
-                            {
-                                Reason = RegistryReasonValueAbsent,
-                            }
-                        );
-                        return OpResult.Success();
-                    }
+                    var current = ReadValue(regKey, valueName);
+                    if (current.State == RegistryReadState.Missing)
+                        return AlreadyAbsent();
 
-                    var backupKind = regKey.GetValueKind(valueName);
                     facts = facts with
                     {
-                        ValueType = backupKind.ToString(),
-                        PreviousValue = DescribeValue(backupValue),
+                        ValueType = current.Kind.ToString(),
+                        PreviousValue = DescribeValue(current.Value),
                     };
-                    regKey.DeleteValue(valueName, false);
+                    var status = RegDeleteValue(regKey.Handle, valueName);
+                    if (status == ErrorFileNotFound)
+                        return AlreadyAbsent();
+                    if (status != 0)
+                        throw RegistryError(status);
 
                     var revertStep = new RegistryRevertStep
                     {
                         Action = RevertAction.RestorePrevious,
                         Path = item.Path,
                         Name = item.Name,
-                        Value = backupValue,
-                        Kind = backupKind,
+                        Value = current.Value,
+                        Kind = current.Kind,
                     };
 
                     logger.LogInformation("Deleted registry {Path}:{Name}", item.Path, item.Name!);
@@ -683,8 +755,9 @@ public static class RegistryService
 
         if (result is null)
         {
-            if (openError is null)
-                return OpResult.Fail($"Failed to access registry {item.Path}:{item.Name}.");
+            if (openError is null || ReadValue(item, logger).State == RegistryReadState.Missing)
+                return AlreadyAbsent();
+
             call.Changes.Add(
                 name,
                 description,
@@ -740,13 +813,7 @@ public static class RegistryService
 
             using var newKey = CreateSubKeyTrack(rootKey, subPath, createdSubKeys, logger);
 
-            var revertStep = new RegistryRevertStep
-            {
-                Action = RevertAction.NoPreviousValue,
-                Path = item.Path,
-                Name = null,
-                CreatedSubKeys = createdSubKeys,
-            };
+            var revertStep = CreatedKeysRevert(item.Path, createdSubKeys);
 
             logger.LogInformation("Created registry key {Path}", item.Path);
             call.Changes.Add(name, description, true, revertStep, detail: facts);
@@ -764,7 +831,7 @@ public static class RegistryService
                 name,
                 description,
                 false,
-                null,
+                CreatedKeysRevert(item.Path, createdSubKeys),
                 error,
                 errorDetail,
                 (OpCall rc) => Task.FromResult(CreateSubKey(rc, item)),
@@ -781,7 +848,7 @@ public static class RegistryService
                 name,
                 description,
                 false,
-                null,
+                CreatedKeysRevert(item.Path, createdSubKeys),
                 error,
                 errorDetail,
                 (OpCall rc) => Task.FromResult(CreateSubKey(rc, item)),
@@ -790,6 +857,19 @@ public static class RegistryService
             return OpResult.Fail(error, errorDetail);
         }
     }
+
+    private static RegistryRevertStep? CreatedKeysRevert(
+        string path,
+        List<string> createdSubKeys
+    ) =>
+        createdSubKeys.Count == 0
+            ? null
+            : new()
+            {
+                Action = RevertAction.CleanupCreatedKeys,
+                Path = path,
+                CreatedSubKeys = createdSubKeys,
+            };
 
     /// <summary>
     ///     Deletes an entire registry key tree, backing up all values and subkeys for revert.
@@ -947,18 +1027,20 @@ public static class RegistryService
                 return;
             }
 
+            var current = ReadValue(key, valueName);
+            if (current.State != RegistryReadState.Present)
+                throw new IOException(
+                    $"Registry value changed during backup: {keyPath}:{valueName}."
+                );
+
             steps.Add(
                 new RegistryRevertStep
                 {
                     Action = RevertAction.RestorePrevious,
                     Path = keyPath,
                     Name = string.IsNullOrEmpty(valueName) ? null : valueName,
-                    Value = key.GetValue(
-                        valueName,
-                        null,
-                        RegistryValueOptions.DoNotExpandEnvironmentNames
-                    ),
-                    Kind = key.GetValueKind(valueName),
+                    Value = current.Value,
+                    Kind = current.Kind,
                 }
             );
         }
@@ -1120,10 +1202,15 @@ public static class RegistryService
     /// </remarks>
     /// <param name="createdSubKeys">The list of registry key paths that were created.</param>
     /// <param name="logger">Optional logger; <see langword="null" /> means silent.</param>
-    public static void CleanupEmptyKeys(IEnumerable<string> createdSubKeys, ILogger? logger = null)
+    /// <returns>Whether cleanup completed and whether any keys were removed.</returns>
+    public static (bool Succeeded, bool ModifiedSystem) CleanupEmptyKeys(
+        IEnumerable<string> createdSubKeys,
+        ILogger? logger = null
+    )
     {
+        var succeeded = true;
+        var modifiedSystem = false;
         var sortedKeys = createdSubKeys
-            .Where(k => !string.IsNullOrWhiteSpace(k))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(k => k.Count(c => c == '\\'))
             .ToList();
@@ -1131,8 +1218,14 @@ public static class RegistryService
         foreach (var fullPath in sortedKeys)
             try
             {
-                if (!TryParsePath(fullPath, logger, out var root, out var subPath))
+                if (
+                    !TryParsePath(fullPath, logger, out var root, out var subPath)
+                    || subPath.Length == 0
+                )
+                {
+                    succeeded = false;
                     continue;
+                }
 
                 using var key = root.OpenSubKey(subPath, false);
 
@@ -1147,38 +1240,37 @@ public static class RegistryService
 
                     if (string.IsNullOrEmpty(parentPath))
                     {
-                        root.DeleteSubKey(keyName, false);
+                        root.DeleteSubKey(keyName);
                     }
                     else
                     {
                         using var parent = root.OpenSubKey(parentPath, true);
-                        parent?.DeleteSubKey(keyName, false);
+                        if (parent == null)
+                            continue;
+                        parent.DeleteSubKey(keyName);
+                    }
+
+                    modifiedSystem = true;
+                    using var remaining = root.OpenSubKey(subPath, false);
+                    if (remaining is { SubKeyCount: 0, ValueCount: 0 })
+                    {
+                        succeeded = false;
+                        logger?.LogError(
+                            "Empty registry key still exists after cleanup: {Path}",
+                            fullPath
+                        );
+                        continue;
                     }
 
                     logger?.LogInformation("Cleaned up empty registry key {Path}", fullPath);
                 }
-                else
-                {
-                    logger?.LogDebug(
-                        "Skipped cleanup of registry key {Path} (has {SubKeyCount} subkeys and {ValueCount} values)",
-                        fullPath,
-                        key.SubKeyCount,
-                        key.ValueCount
-                    );
-                }
-            }
-            catch (UnauthorizedAccessException)
-            {
-                logger?.LogWarning("Access denied cleaning up registry key: {Path}", fullPath);
-            }
-            catch (IOException ex)
-            {
-                logger?.LogError(ex, "I/O error cleaning up registry key: {Path}", fullPath);
             }
             catch (Exception ex)
             {
+                succeeded = false;
                 logger?.LogError(ex, "Failed to cleanup registry key: {Path}", fullPath);
             }
+        return (succeeded, modifiedSystem);
     }
 
     #region Helpers
@@ -1198,8 +1290,24 @@ public static class RegistryService
             _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty,
         };
 
-    private static bool ValuesEqual(object? actual, object? expected, RegistryValueKind kind) =>
-        RegistryValues.Equal(actual, expected, kind);
-
     #endregion Helpers
+}
+
+internal enum RegistryReadState
+{
+    Missing,
+    Present,
+    Error,
+}
+
+internal readonly record struct RegistryValueRead(
+    RegistryReadState State,
+    RegistryValueKind Kind = RegistryValueKind.Unknown,
+    object? Value = null
+)
+{
+    internal bool Matches(object? expected, RegistryValueKind kind) =>
+        State == RegistryReadState.Present
+        && Kind == kind
+        && RegistryValues.Equal(Value, expected, kind);
 }

@@ -159,12 +159,18 @@ public abstract partial class BaseCustomizeSetting : LocalizedObject, ICustomize
     /// </summary>
     internal static readonly object MissingValueSentinel = new();
 
-    /// <summary>Fallback option label: "Not set" when missing, else "Custom".</summary>
+    private static readonly object UnreadableValueSentinel = new();
+
+    /// <summary>Creates a fallback option for missing, unreadable or nonmatching data.</summary>
     private static SettingOption CreateCustomOption(object value) =>
         new(
             ReferenceEquals(value, MissingValueSentinel)
                 ? Loc.Instance[CustomOptionNotSetTranslationKey]
-                : Loc.Instance[CustomOptionTranslationKey],
+                : Loc.Instance[
+                    ReferenceEquals(value, UnreadableValueSentinel)
+                        ? "Common.Unknown"
+                        : CustomOptionTranslationKey
+                ],
             value
         );
 
@@ -258,6 +264,7 @@ public abstract partial class BaseCustomizeSetting : LocalizedObject, ICustomize
         {
             foreach (var toggle in RegistryToggles)
             {
+                call.CancellationToken.ThrowIfCancellationRequested();
                 try
                 {
                     var toggleResult = toggle.SetState(isOn, call);
@@ -297,8 +304,8 @@ public abstract partial class BaseCustomizeSetting : LocalizedObject, ICustomize
             }
         }
 
-        // a refresh after a failed write would mask the failure.
-        if (NeedsPostAction && firstFailure is null)
+        // An earlier write still needs its refresh when a later target failed.
+        if (NeedsPostAction && call.Changes.HasConfirmedMutation)
             await ExecutePostActionAsync();
 
         return firstFailure ?? OpResult.Success();
@@ -530,34 +537,41 @@ public abstract partial class BaseCustomizeSetting : LocalizedObject, ICustomize
         IReadOnlyList<SettingOption> options
     )
     {
+        // Options that share a binding must agree on what was read for this resolution.
+        var values = new Dictionary<(string Path, string? Name), RegistryValueRead>();
+        RegistryValueRead Read(RegistryBinding binding)
+        {
+            var key = (binding.Path, binding.Name);
+            if (!values.TryGetValue(key, out var actual))
+            {
+                actual = RegistryService.ReadValue(new RegistryItem(binding.Path, binding.Name));
+                values.Add(key, actual);
+            }
+            return actual;
+        }
+
         foreach (var option in options)
         {
             if (option.Bindings is not { Count: > 0 })
                 continue;
 
-            var allMatch = option.Bindings.All(b =>
-            {
-                var actual = RegistryService.Read<object>(new RegistryItem(b.Path, b.Name));
-                return b.Matches(actual);
-            });
-
-            if (allMatch)
+            if (option.Bindings.All(b => b.Matches(Read(b))))
                 return (true, option.Value);
         }
 
-        return (false, ReadPrimaryRawValue(options));
-    }
-
-    private static object? ReadPrimaryRawValue(IReadOnlyList<SettingOption> options)
-    {
         foreach (var option in options)
         {
             if (option.PrimaryBinding is not { } binding)
                 continue;
 
-            return RegistryService.Read<object>(new RegistryItem(binding.Path, binding.Name));
+            var primary = Read(binding);
+            if (primary.State == RegistryReadState.Present)
+                return (false, primary.Value);
+            break;
         }
 
-        return null;
+        return values.Values.Any(actual => actual.State == RegistryReadState.Error)
+            ? (false, UnreadableValueSentinel)
+            : (false, null);
     }
 }

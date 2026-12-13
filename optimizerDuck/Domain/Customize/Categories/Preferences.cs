@@ -502,6 +502,7 @@ public class Preferences : LocalizedObject, ICustomizeCategory
             bool isWindows10_2004OrGreater
         )
         {
+            // This setting changes the user configuration, not device policy.
             static RegistryToggle CreatePolicyToggle(bool isOptional) =>
                 new()
                 {
@@ -517,12 +518,13 @@ public class Preferences : LocalizedObject, ICustomizeCategory
             static RegistryToggle CreateLegacySearchToggle(bool isOptional) =>
                 new()
                 {
-                    Path = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Search",
-                    Name = "BingSearchEnabled",
+                    Path = StartMenuWebSearchRegistry.LegacyPreferenceOff.Path,
+                    Name = StartMenuWebSearchRegistry.LegacyPreferenceOff.Name!,
                     // null = value absent, which keeps Windows default (Bing search on)
                     OnValues = [1, null],
-                    OffValues = [0],
+                    OffValues = [StartMenuWebSearchRegistry.LegacyPreferenceOff.Value],
                     DefaultValue = 1,
+                    ValueKind = StartMenuWebSearchRegistry.LegacyPreferenceOff.Kind,
                     IsOptional = isOptional,
                 };
 
@@ -578,7 +580,7 @@ public class Preferences : LocalizedObject, ICustomizeCategory
             else
                 result = RegistryService.DeleteSubKeyTree(call, new RegistryItem(BasePath));
 
-            if (NeedsPostAction)
+            if (NeedsPostAction && call.Changes.HasConfirmedMutation)
                 await ExecutePostActionAsync();
 
             return result;

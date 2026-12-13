@@ -100,7 +100,7 @@ public class SystemFeatures : LocalizedObject, ICustomizeCategory
                 )
             );
 
-            if (NeedsPostAction)
+            if (NeedsPostAction && call.Changes.HasConfirmedMutation)
                 await ExecutePostActionAsync();
 
             return result;
