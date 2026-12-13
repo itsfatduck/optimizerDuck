@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq.Expressions;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
@@ -15,148 +16,181 @@ namespace optimizerDuck.Services.Configuration;
 /// </summary>
 public class ConfigManager(IConfiguration configuration, ILogger<ConfigManager> logger)
 {
-    private readonly string _configPath = Path.Combine(Shared.RootDirectory, "appsettings.json");
-
+    private readonly string _configPath = Path.Combine(Shared.RootDirectory, FileName);
+    private const string FileName = "appsettings.json";
+    private static readonly JsonNodeOptions KeyOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+    };
+    private static readonly JsonDocumentOptions ReadOptions = new()
+    {
+        CommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
+    private static readonly PropertyInfo[] Sections = typeof(AppSettings).GetProperties();
     private readonly SemaphoreSlim _lock = new(1, 1);
+    private JsonObject _cache = new(KeyOptions);
 
-    private JsonObject _cache = new();
-
-    /// <summary>
-    ///     Initializes the configuration manager by loading settings from disk.
-    /// </summary>
-    public async Task InitializeAsync()
+    internal ConfigManager(
+        IConfiguration configuration,
+        ILogger<ConfigManager> logger,
+        string directory
+    )
+        : this(configuration, logger)
     {
-        _cache = await LoadConfigAsync().ConfigureAwait(false);
+        _configPath = Path.Combine(directory, FileName);
     }
 
-    /// <summary>
-    ///     Seeds the configuration cache with an already validated <see cref="JsonObject" /> so
-    ///     startup does not read and parse <c>appsettings.json</c> twice.
-    /// </summary>
-    internal void InitializeFromCache(JsonObject cache)
-    {
-        ArgumentNullException.ThrowIfNull(cache);
-        _cache = cache;
-        logger.LogInformation("Loaded config with {Count} top-level sections", cache.Count);
-    }
+    internal void InitializeFromCache(JsonObject cache) => _cache = cache;
 
-    /// <summary>
-    ///     Ensures all default configuration keys exist. Adds missing keys with default values and
-    ///     logs them.
-    /// </summary>
-    public async Task EnsureDefaultsAsync()
+    /// <summary>Loads the settings before the options provider opens the file.</summary>
+    internal static async Task<JsonObject> PrepareConfigAsync(string directory, ILogger logger)
     {
-        await _lock.WaitAsync().ConfigureAwait(false);
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, FileName);
+        string? content = null;
         try
         {
-            var defaults = new AppSettings();
-            var addedKeys = new List<string>();
-
-            var properties = typeof(AppSettings).GetProperties();
-            foreach (var prop in properties)
-            {
-                if (
-                    prop.PropertyType.IsClass
-                    && !prop.PropertyType.IsPrimitive
-                    && prop.PropertyType != typeof(string)
-                )
-                {
-                    var nestedObj = prop.GetValue(defaults);
-                    if (nestedObj != null)
-                    {
-                        var nestedProps = prop.PropertyType.GetProperties();
-                        foreach (var nestedProp in nestedProps)
-                        {
-                            var key = $"{prop.Name}:{nestedProp.Name}";
-                            var value = nestedProp.GetValue(nestedObj);
-                            if (value == null)
-                                continue;
-
-                            var existsFlat = GetTokenIgnoreCase(_cache, key) != null;
-                            var existsNested = CheckNestedExists(
-                                _cache,
-                                prop.Name,
-                                nestedProp.Name
-                            );
-
-                            if (!existsFlat && !existsNested)
-                            {
-                                EnsureNestedValue(
-                                    _cache,
-                                    prop.Name,
-                                    nestedProp.Name,
-                                    value.ToString() ?? ""
-                                );
-                                addedKeys.Add($"{key} = {value}");
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (addedKeys.Count > 0)
-            {
-                CleanupDuplicateKeys(_cache);
-                await SaveConfigAsync().ConfigureAwait(false);
-                logger.LogInformation(
-                    "Added {Count} missing config keys: {Keys}",
-                    addedKeys.Count,
-                    string.Join(", ", addedKeys)
-                );
-            }
+            content = await File.ReadAllTextAsync(path).ConfigureAwait(false);
         }
-        finally
+        catch (FileNotFoundException) { }
+
+        var changed = content is null;
+        var backupKind = "legacy";
+        JsonObject candidate;
+        try
         {
-            _lock.Release();
-        }
-    }
-
-    private static bool CheckNestedExists(JsonObject root, string section, string key)
-    {
-        var sectionToken = GetTokenIgnoreCase(root, section);
-        if (sectionToken is not JsonObject sectionObj)
-            return false;
-        return GetTokenIgnoreCase(sectionObj, key) != null;
-    }
-
-    private static void EnsureNestedValue(JsonObject root, string section, string key, string value)
-    {
-        var sectionObj = GetOrCreateObjectIgnoreCase(root, section);
-        SetValueIgnoreCase(sectionObj, key, value);
-    }
-
-    /// <summary>
-    ///     Cleans up duplicate flat keys that also exist in nested format.
-    /// </summary>
-    private static void CleanupDuplicateKeys(JsonObject root)
-    {
-        var properties = typeof(AppSettings).GetProperties();
-        var flatKeysToRemove = new List<string>();
-
-        foreach (var prop in properties)
-        {
-            if (
-                prop.PropertyType.IsClass
-                && !prop.PropertyType.IsPrimitive
-                && prop.PropertyType != typeof(string)
-            )
+            if (content is null)
+                candidate = new JsonObject(KeyOptions);
+            else
             {
-                var nestedProps = prop.PropertyType.GetProperties();
-                foreach (var nestedProp in nestedProps)
-                {
-                    var flatKey = $"{prop.Name}:{nestedProp.Name}";
-                    var sectionToken = GetTokenIgnoreCase(root, prop.Name);
-                    if (sectionToken is JsonObject)
-                    {
-                        if (GetTokenIgnoreCase(root, flatKey) != null)
-                            flatKeysToRemove.Add(flatKey);
-                    }
-                }
+                using var document = JsonDocument.Parse(content, ReadOptions);
+                if (document.RootElement.ValueKind != JsonValueKind.Object)
+                    throw new JsonException("Config root must be a JSON object.");
+
+                candidate = CopyObject(document.RootElement, ref changed, root: true);
+            }
+        }
+        catch (JsonException ex)
+        {
+            logger.LogWarning(ex, "Unreadable config will be preserved before restoring defaults");
+            candidate = new JsonObject(KeyOptions);
+            backupKind = "corrupt";
+            changed = true;
+        }
+
+        var defaults = new AppSettings();
+        foreach (var section in Sections)
+        {
+            var target = GetSection(candidate, section.Name, ref changed);
+            var values = section.GetValue(defaults);
+            foreach (var setting in section.PropertyType.GetProperties())
+            {
+                if (target[setting.Name] is not null)
+                    continue;
+
+                target[setting.Name] = setting.GetValue(values)?.ToString();
+                changed = true;
             }
         }
 
-        foreach (var key in flatKeysToRemove)
-            root.Remove(key);
+        if (changed)
+        {
+            var backup = content is null ? null : $"{path}.{backupKind}-{Guid.NewGuid():N}.bak";
+            await WriteConfigAsync(path, candidate, backup).ConfigureAwait(false);
+            if (backup is not null)
+                logger.LogInformation("Saved previous config as {Backup}", backup);
+        }
+
+        return candidate;
+    }
+
+    private static JsonObject CopyObject(JsonElement source, ref bool changed, bool root = false)
+    {
+        var target = new JsonObject(KeyOptions);
+        foreach (var property in source.EnumerateObject())
+        {
+            if (root && LegacySection(property.Name) is not null)
+                continue;
+            MergeValue(target, property.Name, CopyValue(property.Value, ref changed), ref changed);
+        }
+
+        if (root)
+            foreach (var property in source.EnumerateObject())
+            {
+                if (LegacySection(property.Name) is not { } section)
+                    continue;
+
+                var subkey = property.Name[(section.Length + 1)..];
+                var nested = GetSection(target, section, ref changed);
+                var value = CopyValue(property.Value, ref changed);
+                while (subkey.IndexOf(':') is var separator && separator > 0)
+                {
+                    var key = subkey[..separator];
+                    if (nested[key] is JsonObject branch)
+                        nested = branch;
+                    else if (nested[key] is not null)
+                        break;
+                    else
+                        nested = (JsonObject)(nested[key] = new JsonObject(KeyOptions));
+                    subkey = subkey[(separator + 1)..];
+                }
+                MergeValue(nested, subkey, value, ref changed);
+                changed = true;
+            }
+        return target;
+    }
+
+    private static JsonNode? CopyValue(JsonElement value, ref bool changed)
+    {
+        if (value.ValueKind == JsonValueKind.Object)
+            return CopyObject(value, ref changed);
+        if (value.ValueKind == JsonValueKind.Array)
+        {
+            var list = new JsonArray(KeyOptions);
+            foreach (var child in value.EnumerateArray())
+                list.Add(CopyValue(child, ref changed));
+            return list;
+        }
+        return value.ValueKind == JsonValueKind.Null ? null : JsonValue.Create(value.Clone());
+    }
+
+    private static string? LegacySection(string key)
+    {
+        var separator = key.IndexOf(':');
+        if (separator <= 0 || separator == key.Length - 1)
+            return null;
+        foreach (var section in Sections)
+            if (key.AsSpan(0, separator).Equals(section.Name, StringComparison.OrdinalIgnoreCase))
+                return section.Name;
+        return null;
+    }
+
+    private static JsonObject GetSection(JsonObject root, string name, ref bool changed)
+    {
+        if (root[name] is JsonObject section)
+            return section;
+
+        changed = true;
+        section = new JsonObject(KeyOptions);
+        root[name] = section;
+        return section;
+    }
+
+    private static void MergeValue(JsonObject target, string key, JsonNode? value, ref bool changed)
+    {
+        if (!target.TryGetPropertyValue(key, out var previous))
+        {
+            target.Add(key, value);
+            return;
+        }
+
+        changed = true;
+        if (previous is null)
+            target[key] = value;
+        else if (previous is JsonObject existing && value is JsonObject additional)
+            foreach (var (name, child) in additional)
+                MergeValue(existing, name, child?.DeepClone(), ref changed);
     }
 
     /// <summary>
@@ -207,50 +241,46 @@ public class ConfigManager(IConfiguration configuration, ILogger<ConfigManager> 
     /// </summary>
     /// <param name="key">The configuration key (e.g., "App:Language").</param>
     /// <param name="value">The value to set.</param>
-    public async Task SetAsync(string key, string value)
-    {
-        await _lock.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            var parts = key.Split(':');
-            var current = _cache;
-
-            for (var i = 0; i < parts.Length - 1; i++)
-                current = GetOrCreateObjectIgnoreCase(current, parts[i]);
-
-            SetValueIgnoreCase(current, parts[^1], value);
-            await SaveConfigAsync().ConfigureAwait(false);
-            logger.LogInformation("Config key {Key} set to {Value}", key, value);
-        }
-        finally
-        {
-            _lock.Release();
-        }
-    }
+    public Task SetAsync(string key, string value) => UpdateAsync(key, value);
 
     /// <summary>
     ///     Removes a configuration value by key.
     /// </summary>
     /// <param name="key">The configuration key to remove.</param>
-    public async Task RemoveAsync(string key)
+    public Task RemoveAsync(string key) => UpdateAsync(key, null);
+
+    private async Task UpdateAsync(string key, string? value)
     {
+        var parts = key.Split(':');
         await _lock.WaitAsync().ConfigureAwait(false);
         try
         {
-            var parts = key.Split(':');
-            var current = _cache;
+            var existing = FindParent(_cache, parts, create: false);
+            if (
+                value is null
+                    ? existing?.ContainsKey(parts[^1]) != true
+                    : JsonNodeHelpers.AsString(existing?[parts[^1]]) == value
+            )
+                return;
 
-            for (var i = 0; i < parts.Length - 1; i++)
+            var candidate = (JsonObject)_cache.DeepClone();
+            var target = FindParent(candidate, parts, create: true)!;
+            if (value is null)
+                target.Remove(parts[^1]);
+            else
+                target[parts[^1]] = value;
+
+            await WriteConfigAsync(_configPath, candidate).ConfigureAwait(false);
+            _cache = candidate;
+            try
             {
-                var next = GetTokenIgnoreCase(current, parts[i]);
-                if (next is not JsonObject nextObj)
-                    return;
-                current = nextObj;
+                (configuration as IConfigurationRoot)?.Reload();
             }
-
-            RemoveIgnoreCase(current, parts[^1]);
-            await SaveConfigAsync().ConfigureAwait(false);
-            logger.LogInformation("Config key {Key} removed", key);
+            catch (Exception ex)
+            {
+                // Persistence succeeded; an options listener cannot turn it into a rollback.
+                logger.LogError(ex, "Config saved but notifying options listeners failed");
+            }
         }
         finally
         {
@@ -258,191 +288,57 @@ public class ConfigManager(IConfiguration configuration, ILogger<ConfigManager> 
         }
     }
 
-    /// <summary>
-    ///     Loads configuration from disk.
-    /// </summary>
-    /// <returns>The loaded configuration as a <see cref="JsonObject" />.</returns>
-    private async Task<JsonObject> LoadConfigAsync()
+    private static JsonObject? FindParent(JsonObject root, string[] parts, bool create)
     {
-        try
+        var current = root;
+        for (var i = 0; i < parts.Length - 1; i++)
         {
-            var configDir = Path.GetDirectoryName(_configPath);
-            if (!string.IsNullOrEmpty(configDir))
-                Directory.CreateDirectory(configDir);
-
-            if (!File.Exists(_configPath))
-            {
-                logger.LogInformation("Config file not found, starting with empty config");
-                return new JsonObject();
-            }
-
-            var content = await File.ReadAllTextAsync(_configPath).ConfigureAwait(false);
-
-            if (string.IsNullOrWhiteSpace(content))
-            {
-                logger.LogInformation("Config file is empty, starting with empty config");
-                return new JsonObject();
-            }
-
-            if (JsonNode.Parse(content) is not JsonObject config)
-            {
-                logger.LogInformation("Config file is invalid, starting with empty config");
-                return new JsonObject();
-            }
-
-            var propertyCount = config.Count;
-            logger.LogInformation("Loaded config with {Count} top-level sections", propertyCount);
-            return config;
+            if (current[parts[i]] is JsonObject child)
+                current = child;
+            else if (!create)
+                return null;
+            else if (current[parts[i]] is not null)
+                throw new InvalidOperationException($"Config path '{parts[i]}' is not an object.");
+            else
+                current = (JsonObject)(current[parts[i]] = new JsonObject(KeyOptions));
         }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Invalid config file, resetting");
-            return new JsonObject();
-        }
+        return current;
     }
 
-    /// <summary>
-    ///     Saves the current configuration to disk.
-    /// </summary>
-    private async Task SaveConfigAsync()
+    private static async Task WriteConfigAsync(
+        string path,
+        JsonObject candidate,
+        string? backup = null
+    )
     {
-        await File.WriteAllTextAsync(
-                _configPath,
-                _cache.ToJsonString(AppJsonContext.IndentedOptions)
+        var temp = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await using (
+                var stream = new FileStream(
+                    temp,
+                    FileMode.CreateNew,
+                    FileAccess.Write,
+                    FileShare.None,
+                    4096,
+                    FileOptions.WriteThrough | FileOptions.Asynchronous
+                )
             )
-            .ConfigureAwait(false);
-
-        (configuration as IConfigurationRoot)?.Reload();
-    }
-
-    /// <summary>
-    ///     Gets a node by key (case-insensitive).
-    /// </summary>
-    private static JsonNode? GetTokenIgnoreCase(JsonObject obj, string key)
-    {
-        foreach (var kvp in obj)
-            if (string.Equals(kvp.Key, key, StringComparison.OrdinalIgnoreCase))
-                return kvp.Value;
-        return null;
-    }
-
-    /// <summary>
-    ///     Gets or creates an object by key (case-insensitive).
-    /// </summary>
-    private static JsonObject GetOrCreateObjectIgnoreCase(JsonObject current, string key)
-    {
-        string? firstKey = null;
-        JsonNode? firstValue = null;
-        List<string>? extraNames = null;
-
-        foreach (var kvp in current)
-            if (string.Equals(kvp.Key, key, StringComparison.OrdinalIgnoreCase))
             {
-                if (firstKey == null)
-                {
-                    firstKey = kvp.Key;
-                    firstValue = kvp.Value;
-                }
-                else
-                {
-                    (extraNames ??= []).Add(kvp.Key);
-                }
+                await JsonSerializer
+                    .SerializeAsync(stream, candidate, AppJsonContext.Default.JsonObject)
+                    .ConfigureAwait(false);
+                stream.Flush(flushToDisk: true);
             }
 
-        if (extraNames != null)
-            foreach (var name in extraNames)
-                current.Remove(name);
-
-        if (firstValue is JsonObject existing)
-            return existing;
-
-        var created = new JsonObject();
-        current[firstKey ?? key] = created;
-        return created;
-    }
-
-    /// <summary>
-    ///     Sets a value by key (case-insensitive).
-    /// </summary>
-    private static void SetValueIgnoreCase(JsonObject current, string key, string value)
-    {
-        RemoveIgnoreCase(current, key);
-        current[key] = value;
-    }
-
-    /// <summary>
-    ///     Removes a value by key (case-insensitive).
-    /// </summary>
-    private static void RemoveIgnoreCase(JsonObject current, string key)
-    {
-        List<string>? toRemove = null;
-        foreach (var kvp in current)
-            if (string.Equals(kvp.Key, key, StringComparison.OrdinalIgnoreCase))
-                (toRemove ??= []).Add(kvp.Key);
-
-        if (toRemove != null)
-            foreach (var name in toRemove)
-                current.Remove(name);
-    }
-
-    /// <summary>
-    ///     Validates and ensures the config file exists and is valid JSON.
-    /// </summary>
-    public static void ValidateConfig(ILogger logger)
-    {
-        _ = ValidateConfigAndReturnCache(logger);
-    }
-
-    /// <summary>
-    ///     Validates <c>appsettings.json</c> once and returns the parsed root object for reuse.
-    /// </summary>
-    internal static JsonObject ValidateConfigAndReturnCache(ILogger logger)
-    {
-        var configPath = Path.Combine(Shared.RootDirectory, "appsettings.json");
-
-        try
-        {
-            var configDir = Path.GetDirectoryName(configPath);
-            if (!string.IsNullOrEmpty(configDir))
-                Directory.CreateDirectory(configDir);
-
-            if (!File.Exists(configPath))
-            {
-                File.WriteAllText(configPath, "{}");
-                logger.LogInformation("Created default empty config file: {Path}", configPath);
-                return new JsonObject();
-            }
-
-            var content = File.ReadAllText(configPath);
-            if (string.IsNullOrWhiteSpace(content))
-            {
-                File.WriteAllText(configPath, "{}");
-                logger.LogWarning("Config file was empty, reset to empty: {Path}", configPath);
-                return new JsonObject();
-            }
-
-            // Quick check for basic JSON structure before full parse
-            var trimmed = content.AsSpan().Trim();
-            if (!trimmed.StartsWith('{') || !trimmed.EndsWith('}'))
-            {
-                File.WriteAllText(configPath, "{}");
-                logger.LogWarning(
-                    "Config file was not valid JSON, reset to empty: {Path}",
-                    configPath
-                );
-                return new JsonObject();
-            }
-
-            if (JsonNode.Parse(content) is not JsonObject parsed)
-                throw new JsonException("Config root must be a JSON object.");
-
-            return parsed;
+            if (File.Exists(path))
+                File.Replace(temp, path, backup);
+            else
+                File.Move(temp, path);
         }
-        catch
+        finally
         {
-            File.WriteAllText(configPath, "{}");
-            logger.LogWarning("Config file was corrupted, reset to empty: {Path}", configPath);
-            return new JsonObject();
+            File.Delete(temp);
         }
     }
 }

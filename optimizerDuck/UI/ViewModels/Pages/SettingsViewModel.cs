@@ -1,8 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Globalization;
-using System.Windows;
-using System.Windows.Input;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,7 +8,6 @@ using Microsoft.Extensions.Options;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Configuration;
 using optimizerDuck.Domain.UI;
-using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.Revert;
@@ -20,7 +16,6 @@ using optimizerDuck.UI.Behaviors;
 using Wpf.Ui;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
-using Wpf.Ui.Extensions;
 
 namespace optimizerDuck.UI.ViewModels.Pages;
 
@@ -34,6 +29,16 @@ public partial class SettingsViewModel(
     ILogger<SettingsViewModel> logger
 ) : ViewModel
 {
+    private readonly SettingEdit _themeEdit = new();
+    private readonly SettingEdit _cultureEdit = new();
+    private readonly SettingEdit _timeoutEdit = new();
+    private bool _active;
+    private bool _syncing;
+    private int _navigation;
+
+    internal Task PendingEdits =>
+        Task.WhenAll(_themeEdit.Pending, _cultureEdit.Pending, _timeoutEdit.Pending);
+
     [ObservableProperty]
     private ApplicationTheme _currentApplicationTheme = ApplicationTheme.Unknown;
 
@@ -55,29 +60,59 @@ public partial class SettingsViewModel(
 
     public ObservableCollection<LanguageOption> Languages { get; } = new(SupportedLanguages.All);
 
-    protected override Task InitializeOnceAsync()
+    public override async Task OnNavigatedToAsync()
     {
-        SelectedCultureName = appOptionsMonitor.CurrentValue.App.Language;
-        ShellTimeoutMs = appOptionsMonitor.CurrentValue.Optimize.ShellTimeoutMs;
-        ShowSnackbarNotificationAfterAppliedSuccessfully = appOptionsMonitor
-            .CurrentValue
-            .Optimize
-            .ShowCompletionNotification;
-        SmoothScrolling = appOptionsMonitor.CurrentValue.Optimize.SmoothScrolling;
-        SmoothScrollBehavior.GlobalEnabled = SmoothScrolling;
-        RemoveProvisioned = appOptionsMonitor.CurrentValue.Bloatware.RemoveProvisioned;
-        CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
+        var navigation = ++_navigation;
+        await base.OnNavigatedToAsync();
+        await PendingEdits;
+        if (navigation != _navigation)
+            return;
 
+        var settings = appOptionsMonitor.CurrentValue;
+        Sync(() =>
+        {
+            SelectedCultureName = settings.App.Language;
+            ShellTimeoutMs = settings.Optimize.ShellTimeoutMs;
+            ShowSnackbarNotificationAfterAppliedSuccessfully = settings
+                .Optimize
+                .ShowCompletionNotification;
+            SmoothScrolling = settings.Optimize.SmoothScrolling;
+            SmoothScrollBehavior.GlobalEnabled = SmoothScrolling;
+            RemoveProvisioned = settings.Bloatware.RemoveProvisioned;
+            CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
+        });
+
+        _active = true;
+        ApplicationThemeManager.Changed -= OnThemeChanged;
         ApplicationThemeManager.Changed += OnThemeChanged;
-
-        return Task.CompletedTask;
     }
 
-    private void OnThemeChanged(ApplicationTheme currentApplicationTheme, Color systemAccent)
+    public override Task OnNavigatedFromAsync()
     {
-        // The theme may have been changed outside the settings page.
-        if (CurrentApplicationTheme != currentApplicationTheme)
-            CurrentApplicationTheme = currentApplicationTheme;
+        _navigation++;
+        _active = false;
+        ApplicationThemeManager.Changed -= OnThemeChanged;
+        return base.OnNavigatedFromAsync();
+    }
+
+    private void OnThemeChanged(ApplicationTheme theme, Color systemAccent) =>
+        _ = UiThread.InvokeAsync(() =>
+        {
+            if (_active && !_syncing)
+                Sync(() => CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme());
+        });
+
+    private void Sync(Action update)
+    {
+        _syncing = true;
+        try
+        {
+            update();
+        }
+        finally
+        {
+            _syncing = false;
+        }
     }
 
     #region Helpers
@@ -101,27 +136,16 @@ public partial class SettingsViewModel(
 
     #endregion Helpers
 
-    private async Task SaveConfigAsync(Func<Task> saveAction, Func<Task>? revertAction = null)
+    private void ReportSaveFailure(Exception ex)
     {
-        try
-        {
-            await saveAction();
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to save configuration");
-            if (revertAction != null)
-            {
-                try
-                {
-                    await revertAction();
-                }
-                catch (Exception revertEx)
-                {
-                    logger.LogError(revertEx, "Failed to revert UI property");
-                }
-            }
-        }
+        logger.LogError(ex, "Failed to save configuration");
+        snackbarService.Show(
+            Loc.Instance["Settings.Header.Title"],
+            Loc.Instance["Optimization.Toggle.Snackbar.Error.Message", ex.Message],
+            ControlAppearance.Danger,
+            new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
+            TimeSpan.FromSeconds(5)
+        );
     }
 
     #region Commands
@@ -354,111 +378,52 @@ public partial class SettingsViewModel(
 
     partial void OnSelectedCultureNameChanged(string value)
     {
-        if (!IsInitialized)
-            return;
-        if (string.IsNullOrEmpty(value))
+        if (!_active || _syncing || string.IsNullOrEmpty(value))
             return;
 
-        var oldValue = appOptionsMonitor.CurrentValue.App.Language;
-        _ = SafeFireAndForgetAsync(
-            async () =>
-            {
-                await configManager.SetAsync(x => x.App.Language, value);
-            },
-            async () =>
-            {
-                await Application.Current.Dispatcher.InvokeAsync(() =>
-                    SelectedCultureName = oldValue
-                );
-            }
+        Sync(() => AppearancePreview.ApplyCulture(value));
+        _cultureEdit.Save(
+            () => configManager.SetAsync(x => x.App.Language, value),
+            () =>
+                Sync(() =>
+                {
+                    SelectedCultureName = appOptionsMonitor.CurrentValue.App.Language;
+                    AppearancePreview.ApplyCulture(SelectedCultureName);
+                }),
+            ReportSaveFailure
         );
-
-        if (value == Loc.CurrentCulture.Name)
-            return;
-
-        Mouse.OverrideCursor = Cursors.Wait;
-        try
-        {
-            Loc.Instance.ChangeCulture(new CultureInfo(value));
-        }
-        finally
-        {
-            Mouse.OverrideCursor = null;
-        }
     }
 
-    partial void OnCurrentApplicationThemeChanged(
-        ApplicationTheme oldValue,
-        ApplicationTheme newValue
-    )
+    partial void OnCurrentApplicationThemeChanged(ApplicationTheme value)
     {
-        if (!IsInitialized)
+        if (!_active || _syncing || value == ApplicationTheme.Unknown)
             return;
-        // Theme first: ApplyAccentFor reads GetAppTheme() cache to pick
-        // AccentFillColorDefault (secondary for Dark, primary for Light).
-        ApplicationThemeManager.Apply(newValue, updateAccent: false);
-        App.ApplyAccentFor(newValue);
 
-        _ = SaveConfigAsync(
-            async () =>
-            {
-                await configManager.SetAsync(x => x.App.Theme, newValue);
-            },
-            async () =>
-            {
-                CurrentApplicationTheme = oldValue;
-            }
+        Sync(() => AppearancePreview.ApplyTheme(value));
+        _themeEdit.Save(
+            () => configManager.SetAsync(x => x.App.Theme, value),
+            () =>
+                Sync(() =>
+                {
+                    CurrentApplicationTheme = appOptionsMonitor.CurrentValue.App.Theme;
+                    AppearancePreview.ApplyTheme(CurrentApplicationTheme);
+                }),
+            ReportSaveFailure
         );
     }
 
     partial void OnShellTimeoutMsChanged(int value)
     {
-        if (!IsInitialized)
-            return;
-        if (value <= 0)
+        if (!_active || _syncing || value <= 0)
             return;
 
-        var oldValue = appOptionsMonitor.CurrentValue.Optimize.ShellTimeoutMs;
-        _ = SaveConfigAsync(
-            async () =>
-            {
-                await configManager.SetAsync(x => x.Optimize.ShellTimeoutMs, value);
-            },
-            async () =>
-            {
-                ShellTimeoutMs = oldValue;
-            }
+        _timeoutEdit.Save(
+            () => configManager.SetAsync(x => x.Optimize.ShellTimeoutMs, value),
+            () =>
+                Sync(() => ShellTimeoutMs = appOptionsMonitor.CurrentValue.Optimize.ShellTimeoutMs),
+            ReportSaveFailure
         );
     }
 
     #endregion Property Changed
-
-    /// <summary>
-    ///     Fires an async task without awaiting it, catching every exception it throws.
-    /// </summary>
-    private async Task SafeFireAndForgetAsync(
-        Func<Task> taskFactory,
-        Func<Task>? revertAction = null
-    )
-    {
-        try
-        {
-            await taskFactory();
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "An error occurred in a fire-and-forget operation");
-            if (revertAction != null)
-            {
-                try
-                {
-                    await revertAction();
-                }
-                catch (Exception revertEx)
-                {
-                    logger.LogError(revertEx, "Failed to revert after error");
-                }
-            }
-        }
-    }
 }

@@ -463,7 +463,8 @@ public partial class App : Application
             Log.Logger,
             dispose: false
         );
-        var initialConfigCache = ConfigManager.ValidateConfigAndReturnCache(
+        var initialConfigCache = await ConfigManager.PrepareConfigAsync(
+            Shared.RootDirectory,
             bootstrapLoggerFactory.CreateLogger(typeof(ConfigManager))
         );
 
@@ -491,11 +492,7 @@ public partial class App : Application
         await _host.StartAsync();
 
         var config = _host.Services.GetRequiredService<ConfigManager>();
-        if (initialConfigCache is not null)
-            config.InitializeFromCache(initialConfigCache);
-        else
-            await config.InitializeAsync();
-        await config.EnsureDefaultsAsync();
+        config.InitializeFromCache(initialConfigCache);
 
         var appOptionsMonitor = _host.Services.GetRequiredService<IOptionsMonitor<AppSettings>>();
 

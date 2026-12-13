@@ -1,0 +1,165 @@
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using optimizerDuck.Domain.Configuration;
+using optimizerDuck.Services.Configuration;
+using Wpf.Ui.Appearance;
+
+namespace optimizerDuck.Test.Services;
+
+public sealed class ConfigManagerTests : IDisposable
+{
+    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory(
+        "optimizerDuck-config-"
+    );
+    private string ConfigPath => Path.Combine(_root.FullName, "appsettings.json");
+
+    [Theory]
+    [InlineData("""{"App:Language":"vi-VN","App:Theme":"Light"}""", ApplicationTheme.Light)]
+    [InlineData(
+        """
+        {
+          "aPp:LANGUAGE": "vi-VN",
+          "App:Theme": "Dark",
+          "APP:Future:Mode": "flat",
+          "APP": { "Theme": "Light", "Future": { "Mode": "nested", "Keep": [1, true] } },
+          "app": { "AnotherField": 42 },
+          "Plugin:keep": 17
+        }
+        """,
+        ApplicationTheme.Light
+    )]
+    public async Task Prepare_LegacyKeysSurviveDefaults_NestedWinsAndOldFileIsPreserved(
+        string original,
+        ApplicationTheme theme
+    )
+    {
+        await File.WriteAllTextAsync(ConfigPath, original, TestContext.Current.CancellationToken);
+        var cache = await PrepareAsync();
+        using var root = ReadConfiguration();
+        var loaded = root.Get<AppSettings>()!;
+        Assert.Equal("vi-VN", loaded.App.Language);
+        Assert.Equal(theme, loaded.App.Theme);
+        if (original.Contains("Plugin", StringComparison.Ordinal))
+        {
+            Assert.Equal("nested", root["App:Future:Mode"]);
+            Assert.Equal("True", root["app:Future:Keep:1"]);
+            Assert.Equal("42", root["App:AnotherField"]);
+            Assert.Equal("17", root["Plugin:keep"]);
+        }
+        var backup = Assert.Single(_root.GetFiles("appsettings.json.legacy-*.bak"));
+        Assert.Equal(
+            original,
+            await File.ReadAllTextAsync(backup.FullName, TestContext.Current.CancellationToken)
+        );
+
+        var manager = NewManager(root, cache);
+        await manager.SetAsync("OPTIMIZE:ShellTimeoutMs", "32000");
+        var expected = await File.ReadAllTextAsync(
+            ConfigPath,
+            TestContext.Current.CancellationToken
+        );
+        await PrepareAsync();
+        Assert.Equal(
+            expected,
+            await File.ReadAllTextAsync(ConfigPath, TestContext.Current.CancellationToken)
+        );
+        Assert.Single(_root.GetFiles("*.bak"));
+        Assert.Equal(32000, root.Get<AppSettings>()!.Optimize.ShellTimeoutMs);
+        Assert.Equal("vi-VN", root["App:Language"]);
+        if (original.Contains("Plugin", StringComparison.Ordinal))
+            Assert.Equal("17", root["Plugin:keep"]);
+    }
+
+    [Theory]
+    [InlineData("{\"App\":")]
+    [InlineData("[]")]
+    [InlineData("  ")]
+    public async Task Prepare_PreservesUnreadableInputByteForByteBeforeRestoringDefaults(
+        string original
+    )
+    {
+        await File.WriteAllTextAsync(
+            ConfigPath,
+            original,
+            System.Text.Encoding.Unicode,
+            TestContext.Current.CancellationToken
+        );
+        var bytes = await File.ReadAllBytesAsync(ConfigPath, TestContext.Current.CancellationToken);
+        await PrepareAsync();
+
+        var backup = Assert.Single(_root.GetFiles("appsettings.json.corrupt-*.bak"));
+        Assert.Equal(
+            bytes,
+            await File.ReadAllBytesAsync(backup.FullName, TestContext.Current.CancellationToken)
+        );
+        using var root = ReadConfiguration();
+        Assert.Equal(new AppSettings().App.Language, root["App:Language"]);
+        Assert.Empty(_root.GetFiles("*.tmp"));
+    }
+
+    [Fact]
+    public async Task FailedReplacementDoesNotPolluteNextWriteOrPublishOptions()
+    {
+        var cache = await PrepareAsync();
+        using var root = ReadConfiguration();
+        using var provider = new ServiceCollection()
+            .Configure<AppSettings>(root)
+            .BuildServiceProvider();
+        var monitor = provider.GetRequiredService<IOptionsMonitor<AppSettings>>();
+        var published = new List<string>();
+        using var listener = monitor.OnChange(settings => published.Add(settings.App.Language));
+        var manager = NewManager(root, cache);
+        var before = await File.ReadAllBytesAsync(
+            ConfigPath,
+            TestContext.Current.CancellationToken
+        );
+
+        using (File.Open(ConfigPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var failure = await Record.ExceptionAsync(() =>
+                manager.SetAsync(x => x.App.Language, "vi-VN")
+            );
+            Assert.True(failure is IOException or UnauthorizedAccessException, failure?.ToString());
+        }
+        Assert.Equal(
+            before,
+            await File.ReadAllBytesAsync(ConfigPath, TestContext.Current.CancellationToken)
+        );
+        Assert.Empty(published);
+        Assert.Equal("en-US", monitor.CurrentValue.App.Language);
+        Assert.Empty(_root.GetFiles("*.tmp"));
+
+        await manager.SetAsync(x => x.Optimize.ShellTimeoutMs, 34000);
+        Assert.NotEmpty(published);
+        Assert.All(published, language => Assert.Equal("en-US", language));
+        Assert.Equal(34000, monitor.CurrentValue.Optimize.ShellTimeoutMs);
+        var notifications = published.Count;
+        await manager.SetAsync(x => x.Optimize.ShellTimeoutMs, 34000);
+        Assert.Equal(notifications, published.Count);
+    }
+
+    private Task<JsonObject> PrepareAsync() =>
+        ConfigManager.PrepareConfigAsync(_root.FullName, NullLogger.Instance);
+
+    private ConfigurationRoot ReadConfiguration() =>
+        (ConfigurationRoot)
+            new ConfigurationBuilder()
+                .AddJsonFile(ConfigPath, optional: false, reloadOnChange: false)
+                .Build();
+
+    private ConfigManager NewManager(IConfiguration configuration, JsonObject cache)
+    {
+        var manager = new ConfigManager(
+            configuration,
+            NullLogger<ConfigManager>.Instance,
+            _root.FullName
+        );
+        manager.InitializeFromCache(cache);
+        return manager;
+    }
+
+    public void Dispose() => _root.Delete(recursive: true);
+}
