@@ -62,7 +62,7 @@ public static class Shared
         : (FileVersionInfo.GetVersionInfo(ExePath).FileVersion ?? "1.0.0");
 
     /// <summary>AppX package names the bloatware scan marks as safe to remove.</summary>
-    public static readonly HashSet<string> SafeApps = new()
+    public static readonly HashSet<string> SafeApps = new(StringComparer.OrdinalIgnoreCase)
     {
         // Bing / MSN / News
         "Microsoft.BingWeather",
@@ -161,7 +161,7 @@ public static class Shared
     };
 
     /// <summary>AppX package names the bloatware scan marks as risky to remove.</summary>
-    public static readonly HashSet<string> CautionApps = new()
+    public static readonly HashSet<string> CautionApps = new(StringComparer.OrdinalIgnoreCase)
     {
         // Core Utilities (default handlers for common file types)
         "Microsoft.WindowsCalculator",
@@ -252,8 +252,8 @@ public static class Shared
         "CyberLinkMediaSuiteEssentials", // OEM media suite
     };
 
-    /// <summary>The per-user data directory under LocalApplicationData.</summary>
-    public static string RootDirectory =>
+    /// <summary>The application's data directory, rooted in LocalApplicationData by default.</summary>
+    public static string RootDirectory { get; internal set; } =
         Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "optimizerDuck"
