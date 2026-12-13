@@ -250,7 +250,7 @@
                                                         <ui:ToggleSwitch
                                                             AutomationProperties.Name="{Binding Name}"
                                                             IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                                            IsEnabled="{Binding DataContext.ViewModel.IsTogglingApp, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource InverseBooleanConverter}}"
+                                                            IsEnabled="{Binding DataContext.ViewModel.CanToggleApp, RelativeSource={RelativeSource AncestorType=Page}}"
                                                             OffContent="{ext:Loc Common.Toggle.Off}"
                                                             OnContent="{ext:Loc Common.Toggle.On}" />
                                                         <ui:SymbolIcon FontSize="16" Symbol="Open24" />

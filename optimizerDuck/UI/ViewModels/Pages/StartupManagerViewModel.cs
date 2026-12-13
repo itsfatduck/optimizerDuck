@@ -47,6 +47,7 @@ public partial class StartupManagerViewModel : ViewModel
     private int _appSortByIndex;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanToggleApp))]
     private bool _isTogglingApp;
 
     internal Task PendingAppToggle { get; private set; } = Task.CompletedTask;
@@ -56,6 +57,7 @@ public partial class StartupManagerViewModel : ViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotLoading))]
+    [NotifyPropertyChangedFor(nameof(CanToggleApp))]
     [NotifyPropertyChangedFor(nameof(ShowRefreshButton))]
     private bool _isLoading;
 
@@ -85,6 +87,7 @@ public partial class StartupManagerViewModel : ViewModel
     public RangeObservableCollection<StartupTask> Tasks { get; } = [];
 
     public bool IsNotLoading => !IsLoading;
+    public bool CanToggleApp => !IsLoading && !IsTogglingApp;
 
     public bool HasApps => _allApps.Count > 0;
     public bool HasTasks => _allTasks.Count > 0;
@@ -428,6 +431,22 @@ public partial class StartupManagerViewModel : ViewModel
             || IsTogglingApp
         )
             return;
+
+        // A TwoWay update may already be queued when refresh disables the row.
+        if (IsLoading)
+        {
+            if (!_suppressToggle.Add(app))
+                return;
+            try
+            {
+                app.IsEnabled = !app.IsEnabled;
+            }
+            finally
+            {
+                _suppressToggle.Remove(app);
+            }
+            return;
+        }
 
         IsTogglingApp = true;
         PendingAppToggle = ToggleAppAsync(app, app.IsEnabled);

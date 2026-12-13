@@ -36,6 +36,46 @@ public class ToolRunPresenterTests
 {
     private const string FailureTitle = "Error";
 
+    [Fact]
+    public Task StartupRefresh_BlocksTogglesUntilTheSnapshotIsPublished() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var dialogs = new FakeContentDialogService();
+            var scan = new TaskCompletionSource<List<StartupApp>>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var vm = new StartupManagerViewModel(
+                new StartupManagerService(NullLogger<StartupManagerService>.Instance),
+                NewPresenter(dialogs, new FakeSnackbarService()),
+                dialogs,
+                NullLogger<StartupManagerViewModel>.Instance
+            )
+            {
+                ScanAppsAsync = () => scan.Task,
+                ScanTasksAsync = () => Task.FromResult(new List<StartupTask>()),
+            };
+            var app = new StartupApp
+            {
+                Name = "Fixture",
+                Location = StartupAppLocation.RegistryHKCURun,
+                PathOrKey = string.Empty,
+            };
+            vm.AddScannedApps([app]);
+            Assert.True(vm.CanToggleApp);
+            var refresh = vm.RefreshCommand.ExecuteAsync(null);
+            Assert.True(vm.IsLoading);
+            Assert.False(vm.CanToggleApp);
+            var pending = vm.PendingAppToggle;
+            app.IsEnabled = true;
+            scan.SetResult([app]);
+            await refresh;
+
+            Assert.Same(pending, vm.PendingAppToggle);
+            Assert.False(app.IsEnabled);
+            Assert.False(vm.IsLoading);
+            Assert.True(vm.CanToggleApp);
+        });
+
     [Theory]
     [InlineData(null, true, true, false, 1, "Success", ChangeKind.Change)]
     [InlineData(null, true, false, false, null, "NothingToDo", ChangeKind.Skip)]
