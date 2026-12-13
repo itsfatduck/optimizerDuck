@@ -224,16 +224,9 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
             List<RegistryItem> items = [];
 
             if (!isWindows11OrGreater)
-            {
-                items.Add(
-                    new(
-                        @"HKCU\Software\Microsoft\Windows\CurrentVersion\Search",
-                        "BingSearchEnabled",
-                        0
-                    )
-                );
-            }
+                items.Add(StartMenuWebSearchRegistry.LegacyPreferenceOff);
 
+            // Device policy is not interchangeable with the HKCU preference or Explorer policy.
             items.AddRange([
                 new(
                     @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search",
@@ -267,7 +260,6 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
                     ),
                 ],
                 RequiresRestart = RestartRequirement.Explorer,
-                SetsGroupPolicy = true,
             };
     }
 

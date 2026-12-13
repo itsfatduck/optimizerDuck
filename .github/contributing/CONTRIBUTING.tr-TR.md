@@ -246,13 +246,13 @@ Bu iki proje klasörünün dışında üst düzey dizin oluşturmayın.
 
 <h3 id="how-discovery-works">Keşif Nasıl Çalışır</h3>
 
-Başlangıçta uygulama `OptimizationRegistry.PreloadOptimizationsAsync()` çağırır. Bu, yansıma işini arka plan iş parçacığında çalıştırır:
+Başlangıçta `OptimizationRegistry.EnsurePreloadedAsync()` arka plan iş parçacığında keşfi başlatır:
 
 1. `ReflectionHelper.FindImplementationsInLoadedAssemblies<IOptimizationCategory>()` her kategori sınıfını bulur.
 2. Her kategori için `IOptimization` uygulayan **iç içe public sınıfları** tarar.
 3. Her optimizasyon örneklenir, `OwnerType` atanır ve `[Optimization]` meta verisi (`Condition` dahil) doğrulanır.
 4. `OptimizationService.UpdateOptimizationStateAsync` diskteki geri alma dosyalarını tarar ve her optimizasyonu Uygulandı/Uygulanmadı olarak işaretler.
-5. Optimize sayfası bağlamadan önce `EnsurePreloadedAsync()` çağırır (önceden yüklendiyse hiçbir şey yapmaz).
+5. Optimize sayfası bağlamadan önce aynı yöntemi çağırır. Keşif sürüyorsa tamamlanmasını bekler.
 
 **Sizin işiniz**: Bir kategorinin içinde iç içe bir sınıf oluşturun, `BaseOptimization`'dan türetin ve `[Optimization]` ile işaretleyin. Hepsi bu — güncellenecek kayıt yok.
 

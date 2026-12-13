@@ -15,12 +15,18 @@ internal static class TestRunner
     /// <param name="logger">The logger the runs report to, or nothing when omitted.</param>
     /// <returns>The run lifecycle the application's graph would inject.</returns>
     internal static OperationRunner New(
-        RevertManager revertManager,
+        RevertManager? revertManager = null,
         ILogger<OperationRunner>? logger = null
     )
     {
         return new OperationRunner(
-            revertManager,
+            revertManager
+                ?? new RevertManager(
+                    NullLogger<RevertManager>.Instance,
+                    TestShell.New(),
+                    new PowerPlanService(NullLogger<PowerPlanService>.Instance),
+                    TimeProvider.System
+                ),
             new SystemInfoService(NullLogger<SystemInfoService>.Instance),
             new StreamService(NullLogger<StreamService>.Instance),
             new ShellService(new ProcessRunner(120_000)),

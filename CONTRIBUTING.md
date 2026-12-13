@@ -246,13 +246,13 @@ Do **not** create top-level directories outside these two project folders.
 
 ### How Discovery Works
 
-At startup the app calls `OptimizationRegistry.PreloadOptimizationsAsync()`. This runs reflection work on a background thread:
+At startup, `OptimizationRegistry.EnsurePreloadedAsync()` starts discovery on a background thread:
 
 1. `ReflectionHelper.FindImplementationsInLoadedAssemblies<IOptimizationCategory>()` finds every category class.
 2. For each category it scans **nested public classes** implementing `IOptimization`.
 3. Each optimization is instantiated, `OwnerType` is assigned, and its `[Optimization]` metadata (including any `Condition`) is validated — malformed or duplicated `Id` GUIDs fail fast here with the offending class named.
 4. `OptimizationService.UpdateOptimizationStateAsync` scans revert files on disk to mark each optimization as Applied or not.
-5. The Optimize page calls `EnsurePreloadedAsync()` before binding (a no-op if preloading already finished).
+5. The Optimize page uses the same call before binding. If discovery is already underway, it waits for that run.
 
 **Your job**: Create a nested class inside a category, extend `BaseOptimization`, decorate with `[Optimization]`. That's it — no registration to update.
 

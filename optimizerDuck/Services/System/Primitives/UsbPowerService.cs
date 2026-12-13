@@ -1,161 +1,154 @@
-﻿using System.Management;
+using System.Management;
 using System.Runtime.Versioning;
 
 namespace optimizerDuck.Services.System.Primitives;
 
-/// <summary>
-///     Per-device USB power management over <c>root\wmi</c>'s <c>MSPower_DeviceEnable</c>, read
-///     and written through the in-process WMI client.
-///     Microsoft does not document this WMI class and documents no API for the per-device "allow
-///     the computer to turn off this device" setting. Every operation fails open: no devices, a
-///     failed query, or a refused write never throws out of this service.
-/// </summary>
+/// <summary>Reads and writes USB root-hub power management through the in-process WMI client.</summary>
 [SupportedOSPlatform("windows")]
 public static class UsbPowerService
 {
     private const string NamespacePath = @"root\wmi";
     private const string RootHubMarker = @"USB\ROOT";
 
-    // SELECT * on purpose: with a partial property select, System.Management returns objects
-    // whose __PATH is empty (EnumerationOptions.EnsureLocatable defaults to false), and
-    // ManagementObject.Put() then fails with "Invalid object". Verified against live root\wmi on
-    // 2026-09-14: the partial select failed the write, the full select succeeded.
+    // A partial select omits __PATH. Get() and Put() require locatable instances.
     internal const string DeviceQuery = "SELECT * FROM MSPower_DeviceEnable";
 
-    /// <summary>One device and the USB power-management state Windows reports for it.</summary>
-    /// <param name="InstanceName">The WMI device instance name (used to match on revert).</param>
-    /// <param name="Enable">Whether Windows may power the device down to save energy.</param>
+    /// <summary>A device's WMI instance name and observed power-management setting.</summary>
     public sealed record UsbPowerState(string InstanceName, bool Enable);
 
-    /// <summary>
-    ///     How many devices a write pass actually changed, and which devices refused the write.
-    ///     The devices that were changed are still restorable, so a refusal never hides them.
-    /// </summary>
-    public sealed record UsbPowerWriteResult(int ChangedCount, IReadOnlyList<string> FailedDevices);
+    /// <summary>The original setting accompanies a device only when its write needs compensation.</summary>
+    public sealed record HubWrite(string InstanceName, bool? Previous, bool Failed);
 
-    /// <summary>
-    ///     Captures the current state of every USB root-hub device, which is what a revert
-    ///     restores. Empty when the class is unavailable, so callers treat it as "nothing to do".
-    /// </summary>
-    public static IReadOnlyList<UsbPowerState> Capture()
+    internal interface IHub
     {
-        return WmiHelper.Query(
-            DeviceQuery,
-            static devices =>
-                (IReadOnlyList<UsbPowerState>)
-                    devices
-                        .Select(ToState)
-                        .Where(static state => state is not null)
-                        .Select(static state => state!)
-                        .ToList(),
-            NamespacePath
-        ) ?? [];
+        string InstanceName { get; }
+        bool? ReadEnabled();
+        void WriteEnabled(bool enabled);
     }
 
-    /// <summary>
-    ///     Turns power saving off for every root-hub device that currently has it on. Null when the
-    ///     query failed, so a caller can record a failed change instead of an empty success.
-    /// </summary>
-    public static UsbPowerWriteResult? Disable()
+    private sealed class WmiHub(ManagementObject device) : IHub
     {
-        return Write(static _ => false);
-    }
+        public string InstanceName { get; } =
+            device["InstanceName"] is string name && !string.IsNullOrWhiteSpace(name)
+                ? name
+                : throw new ManagementException("Missing MSPower_DeviceEnable instance name");
 
-    /// <summary>
-    ///     Restores captured states, writing only the devices whose state differs from the captured
-    ///     one. Null when the query failed.
-    /// </summary>
-    public static UsbPowerWriteResult? Restore(IEnumerable<UsbPowerState> captured)
-    {
-        var wanted = captured.ToDictionary(
-            static state => state.InstanceName,
-            static state => state.Enable,
-            StringComparer.OrdinalIgnoreCase
-        );
-
-        return Write(state =>
-            wanted.TryGetValue(state.InstanceName, out var enable) ? enable : null
-        );
-    }
-
-    /// <summary>
-    ///     The devices a write pass has to touch, given the states Windows reports and the
-    ///     requested target. A null target leaves a device alone, and a device already in the
-    ///     requested state is not written again. Pure, so the choice is testable without WMI.
-    /// </summary>
-    internal static IReadOnlyList<UsbPowerState> SelectChanges(
-        IReadOnlyList<UsbPowerState> current,
-        Func<UsbPowerState, bool?> target
-    )
-    {
-        var selected = new List<UsbPowerState>();
-        foreach (var state in current)
+        public bool? ReadEnabled()
         {
-            var want = target(state);
-            if (want is null || want == state.Enable)
-                continue;
-
-            selected.Add(state with { Enable = want.Value });
+            device.Get();
+            return device["Enable"] as bool?;
         }
 
-        return selected;
+        public void WriteEnabled(bool enabled)
+        {
+            device["Enable"] = enabled;
+            device.Put();
+        }
     }
 
-    private static UsbPowerWriteResult? Write(Func<UsbPowerState, bool?> target)
+    /// <summary>Returns null when WMI cannot establish the state of every enumerated root hub.</summary>
+    public static IReadOnlyList<UsbPowerState>? Capture() => Query(Capture);
+
+    internal static IReadOnlyList<UsbPowerState>? Capture(IReadOnlyList<IHub> hubs)
     {
-        return WmiHelper.Query(
+        var states = new List<UsbPowerState>(hubs.Count);
+        foreach (var hub in hubs)
+        {
+            if (ReadEnabled(hub) is not bool enabled)
+                return null;
+
+            states.Add(new UsbPowerState(hub.InstanceName, enabled));
+        }
+        return states;
+    }
+
+    /// <summary>Disables power saving, optionally retrying a single device from an earlier pass.</summary>
+    public static IReadOnlyList<HubWrite>? Disable(string? instanceName = null) =>
+        Query(hubs => Disable(hubs, instanceName));
+
+    internal static IReadOnlyList<HubWrite> Disable(IReadOnlyList<IHub> hubs, string? instanceName)
+    {
+        if (instanceName is null)
+            return hubs.Select(hub => Write(hub, false)).ToList();
+
+        var hub = hubs.FirstOrDefault(h =>
+            StringComparer.OrdinalIgnoreCase.Equals(h.InstanceName, instanceName)
+        );
+        return [hub is null ? new HubWrite(instanceName, null, true) : Write(hub, false)];
+    }
+
+    /// <summary>Restores every recorded device. A missing device remains failed until it reconnects.</summary>
+    public static IReadOnlyList<HubWrite>? Restore(IReadOnlyList<UsbPowerState> captured) =>
+        Query(hubs => Restore(hubs, captured));
+
+    internal static IReadOnlyList<HubWrite> Restore(
+        IReadOnlyList<IHub> hubs,
+        IReadOnlyList<UsbPowerState> captured
+    )
+    {
+        var byName = hubs.ToDictionary(h => h.InstanceName, StringComparer.OrdinalIgnoreCase);
+        return captured
+            .Select(state =>
+                byName.TryGetValue(state.InstanceName, out var hub)
+                    ? Write(hub, state.Enable)
+                    : new HubWrite(state.InstanceName, null, true)
+            )
+            .ToList();
+    }
+
+    private static T? Query<T>(Func<IReadOnlyList<IHub>, T> operation) =>
+        WmiHelper.Query(
             DeviceQuery,
             devices =>
             {
-                var byName = new Dictionary<string, ManagementObject>(
-                    StringComparer.OrdinalIgnoreCase
-                );
-                var current = new List<UsbPowerState>(devices.Count);
-                foreach (var device in devices)
-                {
-                    var state = ToState(device);
-                    if (state is null)
-                        continue;
-
-                    current.Add(state);
-                    byName[state.InstanceName] = device;
-                }
-
-                var changed = 0;
-                var failed = new List<string>();
-                foreach (var planned in SelectChanges(current, target))
-                {
-                    if (!byName.TryGetValue(planned.InstanceName, out var device))
-                        continue;
-
-                    try
-                    {
-                        device["Enable"] = planned.Enable;
-                        device.Put();
-                        changed++;
-                    }
-                    catch
-                    {
-                        // One device refusing must not throw away the devices that were already
-                        // changed: the caller still has to record their previous state.
-                        failed.Add(planned.InstanceName);
-                    }
-                }
-
-                return new UsbPowerWriteResult(changed, failed);
+                var hubs = devices
+                    .Select(device => new WmiHub(device))
+                    .Where(hub =>
+                        hub.InstanceName.StartsWith(
+                            RootHubMarker,
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                    )
+                    .ToList();
+                return operation(hubs);
             },
             NamespacePath
         );
+
+    private static bool? ReadEnabled(IHub hub)
+    {
+        try
+        {
+            return hub.ReadEnabled();
+        }
+        catch
+        {
+            return null;
+        }
     }
 
-    private static UsbPowerState? ToState(ManagementObject device)
+    private static HubWrite Write(IHub hub, bool target)
     {
-        if (device["InstanceName"] is not string name || string.IsNullOrWhiteSpace(name))
-            return null;
+        var original = ReadEnabled(hub);
+        if (original is null || original == target)
+            return new HubWrite(hub.InstanceName, null, original is null);
 
-        if (!name.Contains(RootHubMarker, StringComparison.OrdinalIgnoreCase))
-            return null;
+        try
+        {
+            hub.WriteEnabled(target);
+        }
+        catch
+        {
+            // The provider can throw after committing. Read the device back in either case.
+        }
 
-        return new UsbPowerState(name, device["Enable"] is true);
+        var observed = ReadEnabled(hub);
+        // A disconnect can hide the result of Put. Retain the known original for reconnect
+        // unless readback proves the device is still in its original state.
+        return new HubWrite(
+            hub.InstanceName,
+            observed == original ? null : original,
+            observed != target
+        );
     }
 }

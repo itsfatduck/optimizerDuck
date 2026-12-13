@@ -190,6 +190,184 @@ public class OptimizationMetadataAndStateTests : IDisposable
     }
 
     [Fact]
+    public async Task ConfigurableState_UsesSurvivingApplyAndRetryBatchesWithoutHistory()
+    {
+        var id = Guid.NewGuid();
+        TrackRevertFile(id);
+        var history = TrackHistoryFile(id);
+        var manager = NewRevertManager();
+        var service = NewOptimizationService(manager);
+        var token = TestContext.Current.CancellationToken;
+        var nativePath = $@"Software\TestOptimizerDuckOptions_{id:N}";
+        var path = $@"HKCU\{nativePath}";
+        var opt = new ConfigurableRegistryProbeStub(path) { Id = id };
+        var progress = new Progress<ProcessingProgress>();
+        var snapshot = PopulatedSnapshot();
+
+        using var key = Registry.CurrentUser.CreateSubKey(nativePath);
+        try
+        {
+            Assert.Equal(
+                OptimizationSuccessResult.Success,
+                (await service.ApplyAsync(opt, progress, Selected("A"), token)).Status
+            );
+            Assert.Equal(
+                OptimizationSuccessResult.Success,
+                (await service.ApplyAsync(opt, progress, Selected("B"), token)).Status
+            );
+            File.Delete(history);
+
+            var reopened = new ConfigurableRegistryProbeStub(path) { Id = id };
+            await OptimizationService.UpdateOptimizationStateAsync(snapshot, reopened);
+            Assert.Equal(OptimizationPresence.Applied, reopened.State.Presence);
+            Assert.Equal("true", reopened.State.LastAppliedOptions!["B"]);
+            Assert.False(reopened.State.LastAppliedOptions.ContainsKey("A"));
+
+            key.SetValue("A", 0);
+            WriteHistorySelection(id, Selected("B"));
+            await OptimizationService.UpdateOptimizationStateAsync(snapshot, reopened);
+            Assert.Equal(OptimizationPresence.Drifted, reopened.State.Presence);
+            key.SetValue("A", 1);
+
+            opt.BlockedValue = "D";
+            var partial = await service.ApplyAsync(opt, progress, Selected("C", "D"), token);
+            Assert.Equal(OptimizationSuccessResult.PartialSuccess, partial.Status);
+            Assert.Equal(1, key.GetValue("C"));
+            Assert.Null(key.GetValue("D"));
+            File.Delete(history);
+            await OptimizationService.UpdateOptimizationStateAsync(snapshot, reopened);
+            Assert.Equal(OptimizationPresence.Drifted, reopened.State.Presence);
+
+            opt.BlockedValue = null;
+            var retry = await OptimizationService.RetryFailedStepsWithResultsAsync(
+                partial.FailedSteps!,
+                false,
+                NullLogger.Instance,
+                manager,
+                id,
+                opt.OptimizationKey
+            );
+            Assert.Empty(retry.FailedSteps);
+            Assert.Equal(1, key.GetValue("D"));
+            await OptimizationService.UpdateOptimizationStateAsync(snapshot, reopened);
+            Assert.Equal(OptimizationPresence.Applied, reopened.State.Presence);
+
+            Assert.True(
+                (
+                    await NewOptimizationService(NewRevertManager())
+                        .RevertAsync(reopened, cancellationToken: token)
+                ).Success
+            );
+            Assert.Empty(key.GetValueNames());
+            Assert.False(await RevertManager.IsAppliedAsync(id));
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(nativePath);
+        }
+    }
+
+    [Fact]
+    public async Task ConfigurableState_LegacyBackupIsUnverifiedAndRemainsUndoable()
+    {
+        var id = Guid.NewGuid();
+        var revertPath = TrackRevertFile(id);
+        TrackHistoryFile(id);
+        var manager = NewRevertManager();
+        var token = TestContext.Current.CancellationToken;
+        var nativePath = $@"Software\TestOptimizerDuckOptions_{id:N}";
+        using var key = Registry.CurrentUser.CreateSubKey(nativePath);
+        try
+        {
+            key.SetValue("A", 1);
+            await WriteDummyRevertAsync(manager, id, "LegacyOptions", token);
+            WriteHistorySelection(id, Selected("A"));
+            var opt = new ConfigurableRegistryProbeStub($@"HKCU\{nativePath}") { Id = id };
+            var snapshot = PopulatedSnapshot();
+            await OptimizationService.UpdateOptimizationStateAsync(snapshot, opt);
+
+            Assert.Equal(OptimizationPresence.Unverified, opt.State.Presence);
+            Assert.True(opt.State.IsUnverified);
+            Assert.True(opt.State.IsUndoSelected);
+            Assert.False(opt.State.IsApplied);
+            Assert.Null(opt.State.LastAppliedOptions);
+
+            key.SetValue("A", 0);
+            await NewOptimizationService(manager).ClearStaleRevertDataAsync(opt, snapshot);
+            Assert.True(File.Exists(revertPath));
+            Assert.True((await manager.RevertAsync(opt, cancellationToken: token)).Success);
+            Assert.False(File.Exists(revertPath));
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(nativePath);
+        }
+    }
+
+    private static IReadOnlyDictionary<string, string> Selected(params string[] names) =>
+        names.ToDictionary(name => name, _ => "true");
+
+    private static void WriteHistorySelection(
+        Guid id,
+        IReadOnlyDictionary<string, string> options
+    ) =>
+        ChangeRecordStore.TryWrite(
+            new ChangeRecord
+            {
+                Id = id,
+                SelectedOptions = options,
+                Outcome = "Success",
+            }
+        );
+
+    private sealed class ConfigurableRegistryProbeStub(string path)
+        : StubOptimization,
+            IConfigurableOptimization
+    {
+        public string? BlockedValue { get; set; }
+
+        public IReadOnlyList<OptimizationOption> GetOptions(
+            SystemInfo snapshot,
+            IReadOnlyDictionary<string, string>? previousSelections = null
+        ) => [];
+
+        public override Task<bool?> IsSystemAtTargetAsync(
+            SystemInfo snapshot,
+            IReadOnlyDictionary<string, string>? appliedOptions = null,
+            CancellationToken cancellationToken = default
+        ) =>
+            Task.FromResult(
+                appliedOptions is null
+                    ? null
+                    : StateProbe.RegistryMatches([
+                        .. appliedOptions.Keys.Select(name => new RegistryItem(path, name, 1)),
+                    ])
+            );
+
+        public override Task<ApplyResult> ApplyAsync(
+            IProgress<ProcessingProgress> progress,
+            OptimizationContext context
+        )
+        {
+            foreach (var name in context.Options.Keys)
+            {
+                var item = new RegistryItem(path, name, 1);
+                if (name == BlockedValue)
+                    context.Changes.Add(
+                        "Registry",
+                        name,
+                        false,
+                        error: "Test denial",
+                        retry: call => Task.FromResult(RegistryService.Write(call, item))
+                    );
+                else
+                    RegistryService.Write(context, item);
+            }
+            return Task.FromResult(context.Changes.ToApplyResult());
+        }
+    }
+
+    [Fact]
     public async Task ClearStaleRevertDataAsync_DeletesRevertFileAndTransitionsToNotApplied()
     {
         var revertManager = NewRevertManager();
@@ -215,6 +393,29 @@ public class OptimizationMetadataAndStateTests : IDisposable
         Assert.False(File.Exists(revertPath));
         Assert.Equal(OptimizationPresence.NotApplied, opt.State.Presence);
         Assert.False(opt.State.HasRevertData);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ClearStaleRevertDataAsync_PreservesNewApplyOrRecoveredTarget(bool append)
+    {
+        var manager = NewRevertManager();
+        var service = NewOptimizationService(manager);
+        var id = Guid.NewGuid();
+        TrackRevertFile(id);
+        var token = TestContext.Current.CancellationToken;
+        await WriteDummyRevertAsync(manager, id, "DriftedStub", token);
+        var expected = await RevertManager.GetRevertDigestAsync(id);
+        if (append)
+            await WriteDummyRevertAsync(manager, id, "DriftedStub", token);
+        var opt = new ProbeStubOptimization(() => !append) { Id = id };
+
+        await service.ClearStaleRevertDataAsync(opt, PopulatedSnapshot(), expected);
+
+        var current = await RevertManager.GetRevertDataAsync(id);
+        Assert.NotNull(current);
+        Assert.Equal(append ? 2 : 1, current.Steps.Length);
     }
 
     [Fact]
@@ -539,9 +740,16 @@ public class OptimizationMetadataAndStateTests : IDisposable
         Assert.True(opt.State.ShowToggle);
     }
 
-    private sealed class CapturingOptionsStubOptimization : StubOptimization
+    private sealed class CapturingOptionsStubOptimization
+        : StubOptimization,
+            IConfigurableOptimization
     {
         public IReadOnlyDictionary<string, string>? LastAppliedOptions { get; private set; }
+
+        public IReadOnlyList<OptimizationOption> GetOptions(
+            SystemInfo snapshot,
+            IReadOnlyDictionary<string, string>? previousSelections = null
+        ) => [];
 
         public override Task<bool?> IsSystemAtTargetAsync(
             SystemInfo snapshot,
@@ -560,9 +768,8 @@ public class OptimizationMetadataAndStateTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateOptimizationStateAsync_OnlyPassesSelectedOptionsWhenRevertDataExists()
+    public async Task UpdateOptimizationStateAsync_IgnoresHistoryOptionsWithoutUndo()
     {
-        var revertManager = NewRevertManager();
         var id = Guid.NewGuid();
         TrackRevertFile(id);
         TrackHistoryFile(id);
@@ -584,18 +791,6 @@ public class OptimizationMetadataAndStateTests : IDisposable
         await OptimizationService.UpdateOptimizationStateAsync(PopulatedSnapshot(), opt);
         Assert.Null(opt.LastAppliedOptions);
         Assert.Equal(OptimizationPresence.NotApplied, opt.State.Presence);
-
-        await WriteDummyRevertAsync(
-            revertManager,
-            id,
-            "OptionsGuardStub",
-            TestContext.Current.CancellationToken
-        );
-
-        await OptimizationService.UpdateOptimizationStateAsync(PopulatedSnapshot(), opt);
-        Assert.NotNull(opt.LastAppliedOptions);
-        Assert.Equal("true", opt.LastAppliedOptions["GroupA"]);
-        Assert.Equal(OptimizationPresence.Applied, opt.State.Presence);
     }
 
     [Fact]
@@ -657,7 +852,7 @@ public class OptimizationMetadataAndStateTests : IDisposable
     public async Task OptimizationRegistry_LegacyRevertsChanged_FiresOnRefreshAndRemove()
     {
         var registry = new OptimizationRegistry(NullLoggerFactory.Instance);
-        await registry.PreloadOptimizationsAsync();
+        await registry.EnsurePreloadedAsync();
 
         var revertManager = NewRevertManager();
         var legacyId = Guid.NewGuid();
@@ -688,7 +883,7 @@ public class OptimizationMetadataAndStateTests : IDisposable
         RunInStaThreadAsync(async () =>
         {
             var registry = new OptimizationRegistry(NullLoggerFactory.Instance);
-            await registry.PreloadOptimizationsAsync();
+            await registry.EnsurePreloadedAsync();
 
             var baseLegacyCount = registry.LegacyRevertItems.Count;
             var vm = new OptimizeViewModel(registry);

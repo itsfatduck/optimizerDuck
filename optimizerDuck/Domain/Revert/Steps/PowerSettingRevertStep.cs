@@ -46,8 +46,6 @@ public class PowerSettingRevertStep : IRevertStep
             logger
         );
         var result = write.Result;
-        if (!result.Ok)
-            throw new StepExecutionException(result.Error ?? Description, result.ErrorDetail);
 
         var ac = context.PowerPlans.GetSettingValue(
             SchemeId,
@@ -61,6 +59,13 @@ public class PowerSettingRevertStep : IRevertStep
             SettingId,
             PowerSource.Dc
         );
+        if (
+            (ac.HasValue && write.PreviousAcValue.HasValue && ac != write.PreviousAcValue)
+            || (dc.HasValue && write.PreviousDcValue.HasValue && dc != write.PreviousDcValue)
+        )
+            context.Changes.AddIrreversible(Type, Description);
+        if (!result.Ok)
+            throw new StepExecutionException(result.Error ?? Description, result.ErrorDetail);
         if (ac is null || dc is null)
             throw new StepExecutionException(
                 $"Power setting verify failed for {SchemeId}/{SubgroupId}/{SettingId}: could not read the values.",

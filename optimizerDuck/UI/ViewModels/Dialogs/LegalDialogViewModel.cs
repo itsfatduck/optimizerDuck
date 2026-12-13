@@ -1,8 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Globalization;
-using System.Windows;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -21,6 +18,11 @@ public partial class LegalDialogViewModel(
     ILogger<LegalDialogViewModel> logger
 ) : ViewModel, IDisposable
 {
+    private readonly SettingEdit _themeEdit = new();
+    private readonly SettingEdit _cultureEdit = new();
+    private bool _ready;
+    private bool _syncing;
+
     [ObservableProperty]
     private ApplicationTheme _currentApplicationTheme = ApplicationTheme.Unknown;
 
@@ -34,6 +36,7 @@ public partial class LegalDialogViewModel(
         SelectedCultureName = appOptionsMonitor.CurrentValue.App.Language;
         CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
         ApplicationThemeManager.Changed += OnThemeChanged;
+        _ready = true;
         return Task.CompletedTask;
     }
 
@@ -42,61 +45,52 @@ public partial class LegalDialogViewModel(
         System.Windows.Media.Color systemAccent
     )
     {
-        if (CurrentApplicationTheme != currentApplicationTheme)
-            CurrentApplicationTheme = currentApplicationTheme;
+        _ = UiThread.InvokeAsync(() =>
+        {
+            if (_ready && !_syncing)
+                Sync(() => CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme());
+        });
     }
 
     public void Dispose()
     {
+        _ready = false;
         ApplicationThemeManager.Changed -= OnThemeChanged;
     }
 
     partial void OnSelectedCultureNameChanged(string value)
     {
-        if (!IsInitialized || string.IsNullOrEmpty(value))
+        if (!_ready || _syncing || string.IsNullOrEmpty(value))
             return;
 
-        var oldValue = appOptionsMonitor.CurrentValue.App.Language;
-        _ = SafeFireAndForgetAsync(
-            async () => await configManager.SetAsync(x => x.App.Language, value),
-            async () =>
-                await Application.Current.Dispatcher.InvokeAsync(() =>
-                    SelectedCultureName = oldValue
-                )
+        Sync(() => AppearancePreview.ApplyCulture(value));
+        _cultureEdit.Save(
+            () => configManager.SetAsync(x => x.App.Language, value),
+            () =>
+                Sync(() =>
+                {
+                    SelectedCultureName = appOptionsMonitor.CurrentValue.App.Language;
+                    AppearancePreview.ApplyCulture(SelectedCultureName);
+                }),
+            ReportSaveFailure
         );
-
-        if (value == Loc.CurrentCulture.Name)
-            return;
-
-        Mouse.OverrideCursor = Cursors.Wait;
-        try
-        {
-            Loc.Instance.ChangeCulture(new CultureInfo(value));
-            logger.LogInformation("Language changed to {Language} from LegalDialog", value);
-        }
-        finally
-        {
-            Mouse.OverrideCursor = null;
-        }
     }
 
-    partial void OnCurrentApplicationThemeChanged(
-        ApplicationTheme oldValue,
-        ApplicationTheme newValue
-    )
+    partial void OnCurrentApplicationThemeChanged(ApplicationTheme value)
     {
-        if (!IsInitialized)
+        if (!_ready || _syncing || value == ApplicationTheme.Unknown)
             return;
-        // Theme first: ApplyAccentFor reads GetAppTheme() cache to pick
-        // AccentFillColorDefault (secondary for Dark, primary for Light).
-        ApplicationThemeManager.Apply(newValue, updateAccent: false);
-        App.ApplyAccentFor(newValue);
-        _ = SafeFireAndForgetAsync(
-            async () => await configManager.SetAsync(x => x.App.Theme, newValue),
-            async () =>
-                await Application.Current.Dispatcher.InvokeAsync(() =>
-                    CurrentApplicationTheme = oldValue
-                )
+
+        Sync(() => AppearancePreview.ApplyTheme(value));
+        _themeEdit.Save(
+            () => configManager.SetAsync(x => x.App.Theme, value),
+            () =>
+                Sync(() =>
+                {
+                    CurrentApplicationTheme = appOptionsMonitor.CurrentValue.App.Theme;
+                    AppearancePreview.ApplyTheme(CurrentApplicationTheme);
+                }),
+            ReportSaveFailure
         );
     }
 
@@ -123,29 +117,19 @@ public partial class LegalDialogViewModel(
         }
     }
 
-    private async Task SafeFireAndForgetAsync(
-        Func<Task> taskFactory,
-        Func<Task>? revertAction = null
-    )
+    private void Sync(Action update)
     {
+        _syncing = true;
         try
         {
-            await taskFactory();
+            update();
         }
-        catch (Exception ex)
+        finally
         {
-            logger.LogError(ex, "Failed to save language");
-            if (revertAction != null)
-            {
-                try
-                {
-                    await revertAction();
-                }
-                catch (Exception revertEx)
-                {
-                    logger.LogError(revertEx, "Failed to revert language");
-                }
-            }
+            _syncing = false;
         }
     }
+
+    private void ReportSaveFailure(Exception ex) =>
+        logger.LogError(ex, "Failed to save appearance");
 }

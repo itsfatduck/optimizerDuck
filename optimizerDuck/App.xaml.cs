@@ -149,7 +149,7 @@ public partial class App : Application
 
     public IHost? AppHost => _host;
     private ILogger<App> _logger = null!;
-    private bool _allowClose;
+    private readonly WindowCloseCoordinator _windowClose = new(OperationLifetime.Shared);
     private IContentDialogService? _contentDialogService = null;
 
     private bool _hasPendingChanges;
@@ -348,6 +348,7 @@ public partial class App : Application
             // ignore logging failures during fatal startup handling
         }
 
+        await OperationLifetime.Shared.StopAsync();
         await Application.Current.Dispatcher.InvokeAsync(() =>
         {
             System.Windows.MessageBox.Show(
@@ -462,7 +463,8 @@ public partial class App : Application
             Log.Logger,
             dispose: false
         );
-        var initialConfigCache = ConfigManager.ValidateConfigAndReturnCache(
+        var initialConfigCache = await ConfigManager.PrepareConfigAsync(
+            Shared.RootDirectory,
             bootstrapLoggerFactory.CreateLogger(typeof(ConfigManager))
         );
 
@@ -490,11 +492,7 @@ public partial class App : Application
         await _host.StartAsync();
 
         var config = _host.Services.GetRequiredService<ConfigManager>();
-        if (initialConfigCache is not null)
-            config.InitializeFromCache(initialConfigCache);
-        else
-            await config.InitializeAsync();
-        await config.EnsureDefaultsAsync();
+        config.InitializeFromCache(initialConfigCache);
 
         var appOptionsMonitor = _host.Services.GetRequiredService<IOptionsMonitor<AppSettings>>();
 
@@ -542,11 +540,18 @@ public partial class App : Application
 
         _logger.LogInformation("Preloading optimizations and customize settings...");
         var customizeRegistry = _host.Services.GetRequiredService<CustomizeRegistry>();
-        await Task.WhenAll(
-                optimizationRegistry.PreloadOptimizationsAsync(),
-                customizeRegistry.PreloadCategoriesAsync()
-            )
-            .ConfigureAwait(false);
+        try
+        {
+            await Task.WhenAll(
+                    optimizationRegistry.EnsurePreloadedAsync(),
+                    customizeRegistry.EnsurePreloadedAsync()
+                )
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Catalog warm-up failed; navigation can retry.");
+        }
 
         RevertManager.RemoveOrphanedTempFiles(_logger);
     }
@@ -583,71 +588,54 @@ public partial class App : Application
     {
         try
         {
-            if (_allowClose)
-            {
-                return;
-            }
-
-            if (!HasPendingChanges)
-            {
-                return;
-            }
-
-            e.Cancel = true;
-
-            _contentDialogService ??= _host!.Services.GetRequiredService<IContentDialogService>();
-
-            var result = await _contentDialogService.ShowSimpleDialogAsync(
-                new SimpleContentDialogCreateOptions
-                {
-                    Title = Loc.Instance["Dialog.PendingChanges.Title"],
-                    Content = Loc.Instance["Dialog.PendingChanges.Content"],
-                    CloseButtonText = Loc.Instance["Dialog.PendingChanges.CloseButton"],
-                    PrimaryButtonText = Loc.Instance["Dialog.PendingChanges.PrimaryButton"],
-                    SecondaryButtonText = Loc.Instance["Dialog.PendingChanges.SecondaryButton"],
-                }
-            );
-
-            switch (result)
-            {
-                case ContentDialogResult.Primary:
-                    _logger.LogInformation("User chose to restart PC.");
-
-                    await _host!
-                        .Services.GetRequiredService<ShellService>()
-                        .QueryCMDAsync("shutdown /r /t 0");
-                    _allowClose = true;
-                    Current.Shutdown();
-                    break;
-
-                case ContentDialogResult.Secondary:
-                    _logger.LogInformation("User chose to restart Explorer.");
-
-                    await _host!
-                        .Services.GetRequiredService<ShellService>()
-                        .QueryCMDAsync("taskkill /f /im explorer.exe && start explorer.exe");
-                    _allowClose = true;
-                    Current.Shutdown();
-                    break;
-
-                case ContentDialogResult.None:
-                    _logger.LogInformation("User chose to exit without applying changes.");
-
-                    _allowClose = true;
-                    Current.Shutdown();
-                    break;
-            }
+            await _windowClose.RequestCloseAsync(e, HandlePendingRestartAsync, Shutdown);
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "Failed to handle window closing event. Allowing close to prevent hanging."
-            );
+            _logger.LogError(ex, "Failed to finish closing the application.");
+        }
+    }
 
-            // Ensure we don't block close on error
-            _allowClose = true;
-            e.Cancel = false;
+    private async Task HandlePendingRestartAsync()
+    {
+        if (!HasPendingChanges)
+            return;
+
+        _contentDialogService ??= _host!.Services.GetRequiredService<IContentDialogService>();
+
+        var result = await _contentDialogService.ShowSimpleDialogAsync(
+            new SimpleContentDialogCreateOptions
+            {
+                Title = Loc.Instance["Dialog.PendingChanges.Title"],
+                Content = Loc.Instance["Dialog.PendingChanges.Content"],
+                CloseButtonText = Loc.Instance["Dialog.PendingChanges.CloseButton"],
+                PrimaryButtonText = Loc.Instance["Dialog.PendingChanges.PrimaryButton"],
+                SecondaryButtonText = Loc.Instance["Dialog.PendingChanges.SecondaryButton"],
+            }
+        );
+
+        switch (result)
+        {
+            case ContentDialogResult.Primary:
+                _logger.LogInformation("User chose to restart PC.");
+
+                await _host!
+                    .Services.GetRequiredService<ShellService>()
+                    .QueryCMDAsync("shutdown /r /t 0");
+                break;
+
+            case ContentDialogResult.Secondary:
+                _logger.LogInformation("User chose to restart Explorer.");
+
+                await _host!
+                    .Services.GetRequiredService<ShellService>()
+                    .QueryCMDAsync("taskkill /f /im explorer.exe && start explorer.exe");
+                break;
+
+            case ContentDialogResult.None:
+                _logger.LogInformation("User chose to exit without applying changes.");
+
+                break;
         }
     }
 }

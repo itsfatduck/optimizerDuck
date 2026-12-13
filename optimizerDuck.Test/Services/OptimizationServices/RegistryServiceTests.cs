@@ -1,12 +1,16 @@
 using System;
+using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Revert.Steps;
+using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Test.TestDoubles;
 using Xunit;
@@ -16,6 +20,21 @@ namespace optimizerDuck.Test.Services.OptimizationServices;
 public class RegistryServiceTests : IDisposable
 {
     private const string BaseTestKey = @"HKCU\Software\TestOptimizerDuck";
+
+    [DllImport(
+        "advapi32.dll",
+        EntryPoint = "RegSetValueExW",
+        CharSet = CharSet.Unicode,
+        ExactSpelling = true
+    )]
+    private static extern int RegSetValueEx(
+        SafeRegistryHandle key,
+        string name,
+        int reserved,
+        RegistryValueKind kind,
+        byte[] data,
+        int size
+    );
 
     [Fact]
     public void Write_WhenHklmDeniesTheWrite_RecordsAccessDeniedWithoutCompensation()
@@ -198,7 +217,7 @@ public class RegistryServiceTests : IDisposable
         var change = Assert.Single(call.Changes.Changes);
         Assert.False(change.Ok);
         var step = Assert.IsType<RegistryRevertStep>(change.Revert);
-        Assert.Equal(RevertAction.NoPreviousValue, step.Action);
+        Assert.Equal(RevertAction.CleanupCreatedKeys, step.Action);
         Assert.NotNull(step.CreatedSubKeys);
         Assert.Contains(step.CreatedSubKeys, path =>
             path.EndsWith(@"TestOptimizerDuck\CreatedByTest\Deeper", StringComparison.Ordinal)
@@ -406,6 +425,168 @@ public class RegistryServiceTests : IDisposable
 
         Assert.False(RegistryService.KeyExists(new RegistryItem(keyPathB)));
         Assert.False(RegistryService.KeyExists(new RegistryItem(keyPathA)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task KeyOnlyUndo_PreservesDefaultAddedByAnotherProcess(bool valueWriteFails)
+    {
+        var path = $@"{BaseTestKey}\Created\Leaf";
+        var call = NewCall();
+        if (valueWriteFails)
+        {
+            var target = new RegistryItem(path, null, "invalid DWORD", RegistryValueKind.DWord);
+            Assert.False(RegistryService.Write(call, target).Ok);
+        }
+        else
+        {
+            Assert.True(RegistryService.CreateSubKey(call, new RegistryItem(path)).Ok);
+        }
+
+        var recorded = Assert.IsType<RegistryRevertStep>(
+            Assert.Single(call.Changes.Changes).Revert
+        );
+        var restored = RegistryRevertStep.FromData(recorded.ToData());
+
+        var start = new ProcessStartInfo(
+            System.IO.Path.Combine(Environment.SystemDirectory, "reg.exe")
+        )
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (
+            var argument in new[] { "add", path, "/ve", "/t", "REG_SZ", "/d", "external", "/f" }
+        )
+            start.ArgumentList.Add(argument);
+
+        using var writer = Process.Start(start)!;
+        var token = TestContext.Current.CancellationToken;
+        try
+        {
+            await writer.WaitForExitAsync(token).WaitAsync(TimeSpan.FromSeconds(5), token);
+        }
+        finally
+        {
+            if (!writer.HasExited)
+                writer.Kill();
+        }
+        Assert.Equal(0, writer.ExitCode);
+
+        var context = TestShell.Context();
+        Assert.True(await restored.ExecuteAsync(context, NullLogger.Instance));
+        Assert.False(context.Changes.HasConfirmedMutation);
+        Assert.Equal("external", RegistryService.Read<string>(new RegistryItem(path, null)));
+    }
+
+    [Fact]
+    public async Task WriteNewDefaultValue_RevertDeletesItAndCleansUpCreatedKey()
+    {
+        var path = $@"{BaseTestKey}\NewDefault";
+        var item = new RegistryItem(path, null, "app value");
+        var write = RegistryService.Write(NewCall(), item);
+        Assert.True(write.Ok, write.Error);
+        Assert.True(StateProbe.RegistryMatches(item));
+
+        var recorded = Assert.IsType<RegistryRevertStep>(write.Revert);
+        var restored = RegistryRevertStep.FromData(recorded.ToData());
+        Assert.True(await restored.ExecuteAsync(TestShell.Context(), NullLogger.Instance));
+
+        Assert.True(StateProbe.RegistryValueAbsent(path, null));
+        Assert.False(RegistryService.KeyExists(new RegistryItem(path)));
+    }
+
+    [Fact]
+    public async Task ProbeWriteAndUndo_DistinguishEqualDataWithDifferentKinds()
+    {
+        var path = $@"{BaseTestKey}\WrongKind";
+        using var key = Registry.CurrentUser.CreateSubKey(path["HKCU\\".Length..]);
+        key.SetValue("V", "1", RegistryValueKind.String);
+        var target = new RegistryItem(path, "V", 1);
+        Assert.False(StateProbe.RegistryMatches(target));
+
+        var write = RegistryService.Write(NewCall(), target);
+        Assert.True(write.Ok, write.Error);
+        Assert.Equal(RegistryValueKind.DWord, key.GetValueKind("V"));
+        Assert.True(StateProbe.RegistryMatches(target));
+
+        var repeat = NewCall();
+        Assert.True(RegistryService.Write(repeat, target).Ok);
+        Assert.Equal(ChangeKind.Skip, Assert.Single(repeat.Changes.Changes).Kind);
+
+        Assert.NotNull(write.Revert);
+        Assert.True(await write.Revert.ExecuteAsync(TestShell.Context(), NullLogger.Instance));
+        Assert.Equal(RegistryValueKind.String, key.GetValueKind("V"));
+        Assert.Equal("1", key.GetValue("V"));
+        Assert.False(StateProbe.RegistryMatches(target));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(8)]
+    public void MalformedDWord_IsNotAbsentAndCannotBeOverwrittenWithoutBackup(int length)
+    {
+        var path = $@"{BaseTestKey}\Malformed";
+        using var key = Registry.CurrentUser.CreateSubKey(path["HKCU\\".Length..]);
+        Assert.Equal(
+            0,
+            RegSetValueEx(key.Handle, "V", 0, RegistryValueKind.DWord, new byte[length], length)
+        );
+        var original = key.GetValue("V");
+        var item = new RegistryItem(path, "V", 0);
+
+        Assert.Null(StateProbe.RegistryMatches(item));
+        Assert.Null(StateProbe.RegistryValueAbsent(path, item.Name));
+        var call = NewCall();
+        Assert.False(RegistryService.Write(call, item).Ok);
+        Assert.False(RegistryService.DeleteValue(call, item).Ok);
+        Assert.False(call.Changes.HasConfirmedMutation);
+        Assert.Equal(RegistryValueKind.DWord, key.GetValueKind("V"));
+        Assert.Equal(original, key.GetValue("V"));
+    }
+
+    [Theory]
+    [InlineData(RegistryValueKind.Binary)]
+    [InlineData(RegistryValueKind.None)]
+    [InlineData(RegistryValueKind.MultiString)]
+    [InlineData(RegistryValueKind.ExpandString)]
+    public async Task RegistryKinds_ProbeSkipAndPersistedUndoPreserveRawData(RegistryValueKind kind)
+    {
+        (object Previous, object Updated) data = kind switch
+        {
+            RegistryValueKind.MultiString => (
+                new[] { "first", "", "last", "" },
+                new[] { "updated" }
+            ),
+            RegistryValueKind.ExpandString => ("%SystemRoot%\\old", "%SystemRoot%\\new"),
+            _ => (Enumerable.Repeat((byte)0xA5, 513).ToArray(), new byte[] { 0x5A, 0 }),
+        };
+        var (previous, updated) = data;
+        var path = $@"{BaseTestKey}\Typed";
+        using var key = Registry.CurrentUser.CreateSubKey(path["HKCU\\".Length..]);
+        key.SetValue("V", previous, kind);
+        var original = new RegistryItem(path, "V", previous, kind);
+        Assert.True(StateProbe.RegistryMatches(original));
+
+        var skip = NewCall();
+        Assert.True(RegistryService.Write(skip, original).Ok);
+        Assert.Equal(ChangeKind.Skip, Assert.Single(skip.Changes.Changes).Kind);
+
+        var target = new RegistryItem(path, "V", updated, kind);
+        var write = RegistryService.Write(NewCall(), target);
+        Assert.True(write.Ok, write.Error);
+        Assert.True(StateProbe.RegistryMatches(target));
+
+        var restored = RegistryRevertStep.FromData(
+            Assert.IsType<RegistryRevertStep>(write.Revert).ToData()
+        );
+        Assert.True(await restored.ExecuteAsync(TestShell.Context(), NullLogger.Instance));
+        Assert.True(StateProbe.RegistryMatches(original));
+        Assert.Equal(
+            previous,
+            key.GetValue("V", null, RegistryValueOptions.DoNotExpandEnvironmentNames)
+        );
     }
 
     [Fact]
@@ -618,13 +799,16 @@ public class RegistryServiceTests : IDisposable
         Assert.Null(step.Revert);
     }
 
-    [Fact]
-    public void DeleteValue_AbsentValue_RecordsNotApplicable()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DeleteValue_AbsentTarget_RecordsNotApplicable(bool parentExists)
     {
         var path = $@"{BaseTestKey}\AbsentValue";
 
-        // The key has to exist, otherwise the delete fails before it can look at the value.
-        Assert.True(RegistryService.Write(NewCall(), new RegistryItem(path, "Keep", 1)).Ok);
+        if (parentExists)
+            Assert.True(RegistryService.Write(NewCall(), new RegistryItem(path, "Keep", 1)).Ok);
+        Assert.True(StateProbe.RegistryValueAbsent(path, "Missing"));
 
         var call = NewCall();
         Assert.True(RegistryService.DeleteValue(call, new RegistryItem(path, "Missing")).Ok);
@@ -632,6 +816,21 @@ public class RegistryServiceTests : IDisposable
         var step = Assert.Single(call.Changes.Changes);
         Assert.Equal(ChangeKind.NotApplicable, step.Kind);
         Assert.Null(step.Revert);
+    }
+
+    [Fact]
+    public async Task UndoNewValue_WhenParentAlreadyRemoved_SucceedsWithoutMutation()
+    {
+        var path = $@"{BaseTestKey}\GoneBeforeUndo";
+        Assert.True(RegistryService.CreateSubKey(NewCall(), new RegistryItem(BaseTestKey)).Ok);
+        var write = RegistryService.Write(NewCall(), new RegistryItem(path, "V", 1));
+        Assert.NotNull(write.Revert);
+        Assert.True(RegistryService.DeleteSubKeyTree(NewCall(), new RegistryItem(path)).Ok);
+
+        var context = TestShell.Context();
+        Assert.True(await write.Revert.ExecuteAsync(context, NullLogger.Instance));
+        Assert.False(context.Changes.HasConfirmedMutation);
+        Assert.False(RegistryService.KeyExists(new RegistryItem(path)));
     }
 
     [Fact]
@@ -814,10 +1013,9 @@ public class RegistryServiceTests : IDisposable
         Assert.True(RegistryService.Write(NewCall(), new RegistryItem(path, "Existing", 1)).Ok);
 
         var call = NewCall();
-        var result = RegistryService.Write(
-            call,
-            new RegistryItem(path, "Existing", "not a number", RegistryValueKind.DWord)
-        );
+        var target = new RegistryItem(path, "Existing", "not a number", RegistryValueKind.DWord);
+        Assert.False(StateProbe.RegistryMatches(target));
+        var result = RegistryService.Write(call, target);
 
         Assert.False(result.Ok);
         var change = Assert.Single(call.Changes.Changes);

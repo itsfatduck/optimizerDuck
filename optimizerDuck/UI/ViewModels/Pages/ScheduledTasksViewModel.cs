@@ -28,6 +28,12 @@ public partial class ScheduledTasksViewModel : ViewModel
     private readonly ToolRunPresenter _presenter;
     private readonly ISnackbarService _snackbarService;
     private readonly HashSet<object> _suppressToggle = [];
+    private Task _inventoryLoad = Task.CompletedTask;
+    private long? _tasksRevision;
+
+    internal Func<Task<List<ScheduledTaskModel>>> ScanTasksAsync { get; init; } =
+        () => Task.Run(() => ScheduledTaskService.GetAllTasks());
+    internal CrossPageEventBus InventoryRevisions { get; init; } = CrossPageEventBus.Shared;
 
     [ObservableProperty]
     private bool _hideMicrosoftTasks = true;
@@ -69,20 +75,16 @@ public partial class ScheduledTasksViewModel : ViewModel
     {
         await base.OnNavigatedToAsync();
 
-        if (CrossPageEventBus.HasPendingRefresh<StartupAppsChanged>())
-            await LoadDataAsync();
-    }
-
-    protected override async Task InitializeOnceAsync()
-    {
-        await LoadDataAsync();
+        if (
+            !_inventoryLoad.IsCompleted
+            || _tasksRevision != InventoryRevisions.ScheduledTasksRevision
+        )
+            await Refresh();
     }
 
     [RelayCommand]
-    private async Task Refresh()
-    {
-        await LoadDataAsync();
-    }
+    private Task Refresh() =>
+        _inventoryLoad.IsCompleted ? _inventoryLoad = LoadDataAsync() : _inventoryLoad;
 
     [RelayCommand]
     private void OpenTaskScheduler()
@@ -111,7 +113,14 @@ public partial class ScheduledTasksViewModel : ViewModel
         );
         var result = await _presenter.RunAsync(request);
 
-        if (!await _presenter.ReportAsync(request, result, FailureTitle))
+        if (
+            !await _presenter.ReportAsync(
+                request,
+                result,
+                FailureTitle,
+                InventoryRevisions.NotifyScheduledTasksChanged
+            )
+        )
         {
             await RefreshTaskState(task);
             return;
@@ -203,7 +212,14 @@ public partial class ScheduledTasksViewModel : ViewModel
         );
         var run = await _presenter.RunAsync(request);
 
-        if (!await _presenter.ReportAsync(request, run, FailureTitle))
+        if (
+            !await _presenter.ReportAsync(
+                request,
+                run,
+                FailureTitle,
+                InventoryRevisions.NotifyScheduledTasksChanged
+            )
+        )
             return;
 
         _allTasks.RemoveAll(t => t.FullPath == task.FullPath);
@@ -303,15 +319,21 @@ public partial class ScheduledTasksViewModel : ViewModel
     private async Task LoadDataAsync()
     {
         IsLoading = true;
-        _allTasks.Clear();
-        Tasks.Clear();
+        _tasksRevision = null;
 
         try
         {
-            var tasks = await Task.Run(() => ScheduledTaskService.GetAllTasks());
-            _allTasks.AddRange(tasks);
-            _logger.LogInformation("Loaded {Count} scheduled tasks", _allTasks.Count);
-            ApplyFilter();
+            do
+            {
+                // Invalidation during enumeration requires a fresh snapshot, not a newer stamp.
+                var revision = InventoryRevisions.ScheduledTasksRevision;
+                var tasks = await ScanTasksAsync();
+                _allTasks.Clear();
+                _allTasks.AddRange(tasks);
+                _logger.LogInformation("Loaded {Count} scheduled tasks", _allTasks.Count);
+                ApplyFilter();
+                _tasksRevision = revision;
+            } while (_tasksRevision != InventoryRevisions.ScheduledTasksRevision);
         }
         catch (Exception ex)
         {
@@ -403,7 +425,6 @@ public partial class ScheduledTasksViewModel : ViewModel
         try
         {
             await ToggleTask(task);
-            CrossPageEventBus.NotifyDataChanged<ScheduledTasksChanged>();
         }
         catch (Exception ex)
         {

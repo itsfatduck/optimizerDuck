@@ -196,9 +196,33 @@ public class OptimizationServiceTests
 
             Assert.Empty(result.FailedSteps);
             Assert.Single(result.RecoveredSteps);
+            Assert.True(result.ModifiedSystem);
             Assert.Equal(3, result.RecoveredSteps[0].Index);
             Assert.NotNull(result.RecoveredSteps[0].Revert);
         });
+    }
+
+    [Fact]
+    public async Task RetryAlreadyAtTarget_RecoversWithoutMarkingAMutation()
+    {
+        var step = new Change
+        {
+            Index = 1,
+            Retry = call =>
+            {
+                call.Changes.AddSkip("Registry", "Already at target");
+                return Task.FromResult(OpResult.Success());
+            },
+        };
+
+        var result = await OptimizationService.RetryFailedStepsWithResultsAsync(
+            [step],
+            false,
+            NullLogger.Instance
+        );
+
+        Assert.Single(result.RecoveredSteps);
+        Assert.False(result.ModifiedSystem);
     }
 
     [Fact]
@@ -497,6 +521,176 @@ public class OptimizationServiceTests
         });
     }
 
+    [Fact]
+    public async Task ApplyAndStaleClear_WaitForRunningRetryAndKeepNewCompensations()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await RunInStaThreadAsync(async () =>
+        {
+            var entered = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var resume = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var applyEntered = false;
+            var optimization = new DriftedOptimization
+            {
+                ApplyImpl = args =>
+                {
+                    applyEntered = true;
+                    args.context.Changes.Add("Test", "Apply", true, new MockRevertStep());
+                    return Task.FromResult(ApplyResult.True());
+                },
+            };
+            var service = CreateService();
+            var manager = new RevertManager(
+                NullLogger<RevertManager>.Instance,
+                TestShell.New(),
+                new PowerPlanService(NullLogger<PowerPlanService>.Instance),
+                TimeProvider.System
+            );
+            var original = new ChangeSet();
+            original.Add("Test", "Original", true, new MockRevertStep());
+            await manager.SaveRevertDataAsync(original, optimization.Id, "Test", token);
+            var expected = await RevertManager.GetRevertDigestAsync(optimization.Id);
+            var failed = new Change
+            {
+                Name = "Test",
+                Description = "Retry",
+                Index = 1,
+                Ok = false,
+                Retry = async call =>
+                {
+                    entered.SetResult();
+                    await resume.Task.WaitAsync(TimeSpan.FromSeconds(5), token);
+                    call.Changes.Add("Test", "Retry", true, new MockRevertStep());
+                    return OpResult.Success();
+                },
+            };
+
+            var retry = OptimizationService.RetryFailedStepsWithResultsAsync(
+                [failed],
+                false,
+                NullLogger.Instance,
+                manager,
+                optimization.Id,
+                "Test"
+            );
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), token);
+            var apply = service.ApplyAsync(optimization, new Progress<ProcessingProgress>(), token);
+            var clear = service.ClearStaleRevertDataAsync(
+                optimization,
+                SystemInfo.Unknown with
+                {
+                    IsUnknown = false,
+                },
+                expected
+            );
+            try
+            {
+                Assert.False(applyEntered);
+                Assert.False(apply.IsCompleted);
+                Assert.False(clear.IsCompleted);
+            }
+            finally
+            {
+                resume.TrySetResult();
+            }
+            Assert.Empty((await retry).FailedSteps);
+            await Task.WhenAll(apply, clear);
+            Assert.True(applyEntered);
+            var data = await RevertManager.GetRevertDataAsync(optimization.Id);
+            Assert.NotNull(data);
+            Assert.Equal([1, 2, 3], data.Steps.Select(step => step!.Index));
+        });
+    }
+
+    [Fact]
+    public async Task ApplyDuringRevert_KeepsTheNewApplyRecord()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await RunInStaThreadAsync(async () =>
+        {
+            var entered = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var resume = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var gate = new BlockingStep(entered, resume, token);
+            var manager = new RevertManager(
+                NullLogger<RevertManager>.Instance,
+                TestShell.New(),
+                new PowerPlanService(NullLogger<PowerPlanService>.Instance),
+                TimeProvider.System
+            )
+            {
+                StepReaders = new Dictionary<
+                    string,
+                    Func<System.Text.Json.Nodes.JsonObject, IRevertStep>
+                >
+                {
+                    [gate.Type] = _ => gate,
+                },
+            };
+            var applyEntered = false;
+            var optimization = new FakeOptimization
+            {
+                ApplyImpl = args =>
+                {
+                    applyEntered = true;
+                    args.context.Changes.Add("Test", "New apply", true, new MockRevertStep());
+                    return Task.FromResult(ApplyResult.True());
+                },
+            };
+            var service = CreateService();
+            var original = new ChangeSet();
+            original.Add("Test", "Old apply", true, gate);
+            await manager.SaveRevertDataAsync(original, optimization.Id, "Test", token);
+
+            var revert = manager.RevertAsync(optimization, cancellationToken: token);
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), token);
+            var apply = service.ApplyAsync(optimization, new Progress<ProcessingProgress>(), token);
+            try
+            {
+                Assert.False(applyEntered);
+                Assert.False(apply.IsCompleted);
+            }
+            finally
+            {
+                resume.TrySetResult();
+            }
+            Assert.True((await revert).Success);
+            await apply;
+            var data = await RevertManager.GetRevertDataAsync(optimization.Id);
+            Assert.NotNull(data);
+            Assert.Equal(new MockRevertStep().Type, Assert.Single(data.Steps)!.Type);
+        });
+    }
+
+    private sealed class BlockingStep(
+        TaskCompletionSource entered,
+        TaskCompletionSource resume,
+        CancellationToken token
+    ) : IRevertStep
+    {
+        public string Type => "Blocking";
+        public string Description => "Blocked revert";
+
+        public System.Text.Json.Nodes.JsonObject ToData() => new();
+
+        public async Task<bool> ExecuteAsync(
+            RevertContext context,
+            Microsoft.Extensions.Logging.ILogger logger
+        )
+        {
+            entered.SetResult();
+            await resume.Task.WaitAsync(TimeSpan.FromSeconds(5), token);
+            return true;
+        }
+    }
+
     private static OptimizationService CreateService()
     {
         var revertManager = new RevertManager(
@@ -546,7 +740,16 @@ public class OptimizationServiceTests
         return tcs.Task;
     }
 
-    private sealed class FakeOptimization : StubOptimization
+    private sealed class DriftedOptimization : FakeOptimization
+    {
+        public override Task<bool?> IsSystemAtTargetAsync(
+            SystemInfo snapshot,
+            IReadOnlyDictionary<string, string>? appliedOptions = null,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult<bool?>(false);
+    }
+
+    private class FakeOptimization : StubOptimization
     {
         public Type? OwnerType { get; set; }
         public string OwnerKey { get; } = "Test";

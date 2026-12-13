@@ -1,64 +1,47 @@
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Services.UI;
 
 namespace optimizerDuck.Test.Services.UI;
 
 public class BloatwareRemovalParsingTests
 {
-    [Fact]
-    public void ParseRemovalOutput_RemovedPackage_ReportsSuccess()
+    [Theory]
+    [InlineData("Removed: Test.Package", ChangeKind.Irreversible, true)]
+    [InlineData("Removed provisioned package: Test.Package", ChangeKind.Irreversible, true)]
+    [InlineData("Already removed: Test.Package", ChangeKind.Skip, true)]
+    [InlineData("No installed package found for Test.Package", ChangeKind.Skip, true)]
+    [InlineData("Provisioned package not found", ChangeKind.Skip, true)]
+    [InlineData("Skipping provisioned package removal (disabled by user)", ChangeKind.Skip, true)]
+    [InlineData("Failed: Test.Package. Error: in use", ChangeKind.Refused, false)]
+    [InlineData(
+        "Failed removing provisioned package: Test.Package. Error: denied",
+        ChangeKind.Refused,
+        false
+    )]
+    public void RecordRemovalOutput_RecordsTheEffect(string line, ChangeKind kind, bool ok)
     {
-        var result = BloatwareService.ParseRemovalOutput(
-            "Removed: Test.Package_1.0.0.0_x64__abc\nRemoved provisioned package: Test.Package\n"
+        var changes = new ChangeSet();
+        Assert.True(
+            BloatwareService.RecordRemovalOutput(
+                changes,
+                "Test",
+                $"Searching provisioned package...\r\n{line}\r\nAppX removal finished.\r\n"
+            )
         );
 
-        Assert.True(result.Succeeded);
-        Assert.Empty(result.Failures);
+        var step = Assert.Single(changes.Changes);
+        Assert.Equal(kind, step.Kind);
+        Assert.Equal(ok, step.Ok);
+        Assert.Equal(line, ok ? step.Description : step.Error);
     }
 
     [Fact]
-    public void ParseRemovalOutput_RefusedPackage_CarriesTheLine()
+    public void RecordRemovalOutput_MissingCompletionPreservesConfirmedRemoval()
     {
-        var result = BloatwareService.ParseRemovalOutput(
-            "Failed: Test.Package_1.0.0.0_x64__abc. Error: the package is in use\n"
+        var changes = new ChangeSet();
+        Assert.False(
+            BloatwareService.RecordRemovalOutput(changes, "Test", "Removed: Test.Package")
         );
-
-        Assert.False(result.Succeeded);
-        Assert.Contains(result.Failures, f => f.Contains("in use"));
-    }
-
-    [Fact]
-    public void ParseRemovalOutput_RefusedProvisionedPackage_IsAFailure()
-    {
-        var result = BloatwareService.ParseRemovalOutput(
-            "Failed removing provisioned package: Test.Package. Error: access denied\n"
-        );
-
-        Assert.False(result.Succeeded);
-        Assert.Single(result.Failures);
-    }
-
-    [Fact]
-    public void ParseRemovalOutput_NothingInstalled_IsNotAFailure()
-    {
-        var result = BloatwareService.ParseRemovalOutput("No installed package found for Test\n");
-
-        Assert.True(result.Succeeded);
-    }
-
-    [Fact]
-    public void ParseRemovalOutput_SkippedProvisionedRemoval_IsNotAFailure()
-    {
-        var result = BloatwareService.ParseRemovalOutput(
-            "Removed: Test.Package_1.0.0.0_x64__abc\nSkipping provisioned package removal (disabled by user)\n"
-        );
-
-        Assert.True(result.Succeeded);
-    }
-
-    [Fact]
-    public void ParseRemovalOutput_EmptyOutput_ReportsNoFailureOnItsOwn()
-    {
-        // The shell exit code decides that case, not the parser.
-        Assert.True(BloatwareService.ParseRemovalOutput(string.Empty).Succeeded);
+        Assert.True(changes.HasConfirmedMutation);
     }
 }

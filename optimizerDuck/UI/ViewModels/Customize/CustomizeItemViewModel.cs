@@ -9,8 +9,10 @@ using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Conditions;
 using optimizerDuck.Domain.Customize.Models;
 using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.Customize;
+using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.System;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -21,9 +23,14 @@ public partial class CustomizeItemViewModel(
     ICustomizeSetting setting,
     ILoggerFactory loggerFactory,
     IRegistryWatcher registryWatcher,
+    OperationRunner runner,
     ISnackbarService? snackbarService = null
 ) : LocalizedObject, IDisposable
 {
+    private static readonly IProgress<ProcessingProgress> Progress =
+        new Progress<ProcessingProgress>();
+    private readonly OperationSubject _subject = ToolSubjects.Customize(setting);
+
     private readonly ILogger<CustomizeItemViewModel> _logger =
         loggerFactory.CreateLogger<CustomizeItemViewModel>();
 
@@ -269,6 +276,8 @@ public partial class CustomizeItemViewModel(
 
     private async Task ApplyCoreAsync(object? valueToApply)
     {
+        using var operation = OperationLifetime.Shared.Enter();
+        var modifiedSystem = false;
         IsLoading = true;
         try
         {
@@ -279,34 +288,67 @@ public partial class CustomizeItemViewModel(
                 setting.FeatureKey
             );
 
-            var applyResult = await setting.ApplyAsync(
-                valueToApply,
-                new OpCall { Logger = _logger }
-            );
-
-            if (!applyResult.Ok)
-            {
-                _logger.LogError(
-                    "Failed to apply {Setting} ({Key}): {Error} {Detail}",
-                    setting.LogName(),
-                    setting.FeatureKey,
-                    applyResult.Error,
-                    applyResult.ErrorDetail
-                );
-
-                if (snackbarService is not null)
+            var request = new OperationRequest(
+                _subject,
+                Name,
+                _logger,
+                RevertPersistence.Disabled,
+                async (_, call) =>
                 {
-                    var errorText = applyResult.Error ?? applyResult.ErrorDetail ?? string.Empty;
-                    await UiThread.InvokeAsync(() =>
-                        snackbarService.Show(
-                            Loc.Instance["Customize.Snackbar.ApplyFailed.Title"],
-                            Loc.Instance["Customize.Snackbar.ApplyFailed.Message", Name, errorText],
-                            ControlAppearance.Danger,
-                            new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
-                            TimeSpan.FromSeconds(5)
-                        )
-                    );
+                    var result = await setting.ApplyAsync(valueToApply, call).ConfigureAwait(false);
+                    if (!result.Ok && !call.Changes.HasFailedSteps)
+                        call.Changes.Add(
+                            _subject.Key,
+                            _subject.LogName,
+                            false,
+                            error: result.Error,
+                            errorDetail: result.ErrorDetail
+                        );
+                    else if (
+                        result.Ok
+                        && !call.Changes.HasFailedSteps
+                        && !call.Changes.HasSuccessfulSteps
+                    )
+                        call.Changes.AddSkip(_subject.Key, _subject.LogName);
+
+                    return call.Changes.ToApplyResult();
                 }
+            );
+            var applyResult = await runner.RunAsync(request, Progress, operation.Token);
+            modifiedSystem = applyResult.ModifiedSystem;
+
+            if (
+                snackbarService is not null
+                && applyResult.Status
+                    is OptimizationSuccessResult.Failed
+                        or OptimizationSuccessResult.PartialSuccess
+            )
+            {
+                var partial = applyResult.Status == OptimizationSuccessResult.PartialSuccess;
+                var errorText = applyResult.FailedSteps.FirstOrDefault() is { } failure
+                    ? failure.Error ?? failure.ErrorDetail ?? applyResult.Message
+                    : applyResult.Message;
+                await UiThread.InvokeAsync(() =>
+                    snackbarService.Show(
+                        partial ? Name : Loc.Instance["Customize.Snackbar.ApplyFailed.Title"],
+                        partial
+                            ? applyResult.Message
+                            : Loc.Instance[
+                                "Customize.Snackbar.ApplyFailed.Message",
+                                Name,
+                                errorText
+                            ],
+                        partial ? ControlAppearance.Caution : ControlAppearance.Danger,
+                        new SymbolIcon
+                        {
+                            Symbol = partial
+                                ? SymbolRegular.Warning24
+                                : SymbolRegular.ErrorCircle24,
+                            Filled = true,
+                        },
+                        TimeSpan.FromSeconds(5)
+                    )
+                );
             }
 
             IsEnabled = await Task.Run(() => setting.GetStateWithRetryAsync());
@@ -319,10 +361,6 @@ public partial class CustomizeItemViewModel(
                 UpdateOptions(options);
                 CurrentValue = current;
             }
-
-            // Flag the reboot prompt only when the value was written.
-            if (applyResult.Ok && Application.Current is App app)
-                app.HasPendingChanges = true;
         }
         catch (Exception ex)
         {
@@ -330,6 +368,8 @@ public partial class CustomizeItemViewModel(
         }
         finally
         {
+            if (modifiedSystem && Application.Current is App app)
+                app.HasPendingChanges = true;
             IsLoading = false;
         }
     }

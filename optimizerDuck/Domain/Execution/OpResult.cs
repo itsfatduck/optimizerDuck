@@ -2,6 +2,13 @@ using optimizerDuck.Domain.Abstractions;
 
 namespace optimizerDuck.Domain.Execution;
 
+/// <summary>Reports whether the operation recorded a system mutation.</summary>
+public interface IMutationResult
+{
+    /// <summary>Gets whether the operation changed the system.</summary>
+    bool ModifiedSystem { get; }
+}
+
 /// <summary>
 ///     The result of a single provider operation. Errors travel in the result, not ambient state.
 /// </summary>

@@ -1,5 +1,4 @@
 using System.IO;
-using System.Reflection;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
@@ -15,9 +14,11 @@ public class OptimizationRegistry(ILoggerFactory loggerFactory)
 {
     private readonly ILogger _logger = loggerFactory.CreateLogger<OptimizationRegistry>();
     private HashSet<Guid> _activeIds = [];
+    private readonly Lock _preloadLock = new();
+    private volatile Task? _preloadTask;
 
-    /// <summary>Gets or sets the optimization categories discovered by preloading.</summary>
-    public IOptimizationCategory[] OptimizationCategories { get; set; } = [];
+    /// <summary>Gets the optimization categories discovered by preloading.</summary>
+    public IOptimizationCategory[] OptimizationCategories { get; private set; } = [];
 
     /// <summary>Gets revert payloads on disk that belong to retired optimization IDs.</summary>
     public IReadOnlyList<LegacyRevertItem> LegacyRevertItems { get; private set; } = [];
@@ -29,10 +30,7 @@ public class OptimizationRegistry(ILoggerFactory loggerFactory)
     ///     Gets a value that indicates whether the optimizations have been fully discovered and
     ///     their applied states loaded.
     /// </summary>
-    public bool IsPreloaded { get; private set; }
-
-    private readonly Lock _preloadLock = new();
-    private Task? _preloadTask;
+    public bool IsPreloaded => _preloadTask?.IsCompletedSuccessfully == true;
 
     /// <summary>
     ///     Ensures categories and applied-state are loaded before the optimize UI binds.
@@ -40,64 +38,37 @@ public class OptimizationRegistry(ILoggerFactory loggerFactory)
     /// </summary>
     public Task EnsurePreloadedAsync()
     {
-        if (IsPreloaded)
-            return Task.CompletedTask;
-
-        Task task;
         lock (_preloadLock)
         {
-            if (IsPreloaded)
-                return Task.CompletedTask;
-            _preloadTask ??= PreloadOptimizationsAsync();
-            task = _preloadTask;
-        }
+            if (
+                _preloadTask is null
+                || _preloadTask.Status is TaskStatus.Faulted or TaskStatus.Canceled
+            )
+                _preloadTask = Task.Run(LoadCatalogAsync);
 
-        return AwaitPreloadAsync(task);
-
-        async Task AwaitPreloadAsync(Task t)
-        {
-            try
-            {
-                await t.ConfigureAwait(false);
-            }
-            finally
-            {
-                if (!IsPreloaded)
-                {
-                    lock (_preloadLock)
-                    {
-                        if (!IsPreloaded && ReferenceEquals(_preloadTask, t))
-                            _preloadTask = null;
-                    }
-                }
-            }
+            return _preloadTask;
         }
     }
 
-    /// <summary>
-    ///     Discovers the optimization categories by reflection and loads the applied state of
-    ///     their optimizations from revert data on disk.
-    /// </summary>
-    public async Task PreloadOptimizationsAsync()
+    private async Task LoadCatalogAsync()
     {
         var seenIds = new HashSet<Guid>();
-        // Run reflection work on background thread to avoid blocking startup
-        var optimizationCategories = await Task.Run(() =>
-                CategoryDiscovery.Discover<IOptimizationCategory, IOptimization>(
-                    nameof(IOptimizationCategory.Optimizations),
-                    t => CategoryDiscovery.NestedItems<IOptimization>(t, (opt, owner) =>
-                        {
-                            if (opt is BaseOptimization bo)
-                            {
-                                bo.OwnerType = owner;
-                                OptimizationValidation.Validate(bo, seenIds);
-                                ConditionValidation.Validate(bo.ConditionType, bo.OptimizationKey);
-                            }
-                        }),
-                    c => (int)c.Order
-                )
-            )
-            .ConfigureAwait(false);
+        var optimizationCategories = CategoryDiscovery.Discover<
+            IOptimizationCategory,
+            IOptimization
+        >(
+            nameof(IOptimizationCategory.Optimizations),
+            t => CategoryDiscovery.NestedItems<IOptimization>(t, (opt, owner) =>
+                {
+                    if (opt is BaseOptimization bo)
+                    {
+                        bo.OwnerType = owner;
+                        OptimizationValidation.Validate(bo, seenIds);
+                        ConditionValidation.Validate(bo.ConditionType, bo.OptimizationKey);
+                    }
+                }),
+            c => (int)c.Order
+        );
 
         _logger.LogInformation(
             "Total {CategoryCount} categories and {OptimizationCount} optimizations found",
@@ -116,7 +87,6 @@ public class OptimizationRegistry(ILoggerFactory loggerFactory)
         await RefreshLegacyRevertsAsync().ConfigureAwait(false);
 
         OptimizationCategories = optimizationCategories;
-        IsPreloaded = true;
     }
 
     /// <summary>Scans the revert directory for files belonging to retired optimization IDs.</summary>

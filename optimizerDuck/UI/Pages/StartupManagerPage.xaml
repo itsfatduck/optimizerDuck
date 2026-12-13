@@ -248,7 +248,9 @@
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                                                         <ui:ToggleSwitch
+                                                            AutomationProperties.Name="{Binding Name}"
                                                             IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                                            IsEnabled="{Binding DataContext.ViewModel.CanToggleApp, RelativeSource={RelativeSource AncestorType=Page}}"
                                                             OffContent="{ext:Loc Common.Toggle.Off}"
                                                             OnContent="{ext:Loc Common.Toggle.On}" />
                                                         <ui:SymbolIcon FontSize="16" Symbol="Open24" />

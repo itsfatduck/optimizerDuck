@@ -140,7 +140,7 @@ public abstract partial class BaseOptimization : LocalizedObject, IOptimization
     public bool IsConfigurable => this is IConfigurableOptimization;
 
     /// <summary>Gets whether a currently applied configurable optimization can be reconfigured.</summary>
-    public bool CanReconfigure => IsConfigurable && State.IsApplied;
+    public bool CanReconfigure => IsConfigurable && State.IsUndoSelected;
 
     /// <summary>Gets whether applying directly should ask for user confirmation first.</summary>
     public bool RequiresConfirmation =>

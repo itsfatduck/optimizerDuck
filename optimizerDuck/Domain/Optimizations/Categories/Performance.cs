@@ -116,16 +116,15 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
             if (snapshot.Memory.TotalKB <= 0)
                 return Task.FromResult<bool?>(null);
 
-            if (
-                !RegistryService.TryReadValue(new RegistryItem(ControlPath, ValueName), out var raw)
-            )
+            var current = RegistryService.ReadValue(new RegistryItem(ControlPath, ValueName));
+            if (current.State == RegistryReadState.Error)
                 return Task.FromResult<bool?>(null);
 
-            if (raw is null)
-                return Task.FromResult<bool?>(false);
-
-            var thresholdKb = Convert.ToInt64(raw);
-            return Task.FromResult<bool?>(thresholdKb >= snapshot.Memory.TotalKB);
+            return Task.FromResult<bool?>(
+                current.Kind == RegistryValueKind.DWord
+                    && current.Value is int thresholdKb
+                    && thresholdKb >= snapshot.Memory.TotalKB
+            );
         }
 
         public override Task<ApplyResult> ApplyAsync(
@@ -478,13 +477,13 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
             CancellationToken cancellationToken = default
         )
         {
-            if (!RegistryService.TryReadValue(RegistryItems[0], out var actual))
+            var item = RegistryItems[0];
+            var current = RegistryService.ReadValue(item);
+            if (current.State == RegistryReadState.Error)
                 return Task.FromResult<bool?>(null);
 
-            if (actual is not null)
-                return Task.FromResult<bool?>(
-                    RegistryValues.Equal(actual, RegistryItems[0].Value, RegistryItems[0].Kind)
-                );
+            if (current.State == RegistryReadState.Present)
+                return Task.FromResult<bool?>(current.Matches(item.Value, item.Kind));
 
             return Task.FromResult<bool?>(
                 snapshot.Security.MemoryIntegrity switch

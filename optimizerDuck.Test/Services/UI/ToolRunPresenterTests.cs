@@ -1,16 +1,23 @@
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Win32;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models;
+using optimizerDuck.Domain.Optimizations.Models.StartupManager;
 using optimizerDuck.Domain.UI;
+using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.History;
 using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Services.UI;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.ViewModels;
+using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 
@@ -28,6 +35,141 @@ namespace optimizerDuck.Test.Services.UI;
 public class ToolRunPresenterTests
 {
     private const string FailureTitle = "Error";
+
+    [Fact]
+    public Task StartupRefresh_BlocksTogglesUntilTheSnapshotIsPublished() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var dialogs = new FakeContentDialogService();
+            var scan = new TaskCompletionSource<List<StartupApp>>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var vm = new StartupManagerViewModel(
+                new StartupManagerService(NullLogger<StartupManagerService>.Instance),
+                NewPresenter(dialogs, new FakeSnackbarService()),
+                dialogs,
+                NullLogger<StartupManagerViewModel>.Instance
+            )
+            {
+                ScanAppsAsync = () => scan.Task,
+                ScanTasksAsync = () => Task.FromResult(new List<StartupTask>()),
+            };
+            var app = new StartupApp
+            {
+                Name = "Fixture",
+                Location = StartupAppLocation.RegistryHKCURun,
+                PathOrKey = string.Empty,
+            };
+            vm.AddScannedApps([app]);
+            Assert.True(vm.CanToggleApp);
+            var refresh = vm.RefreshCommand.ExecuteAsync(null);
+            Assert.True(vm.IsLoading);
+            Assert.False(vm.CanToggleApp);
+            var pending = vm.PendingAppToggle;
+            app.IsEnabled = true;
+            scan.SetResult([app]);
+            await refresh;
+
+            Assert.Same(pending, vm.PendingAppToggle);
+            Assert.False(app.IsEnabled);
+            Assert.False(vm.IsLoading);
+            Assert.True(vm.CanToggleApp);
+        });
+
+    [Theory]
+    [InlineData(null, true, true, false, 1, "Success", ChangeKind.Change)]
+    [InlineData(null, true, false, false, null, "NothingToDo", ChangeKind.Skip)]
+    [InlineData(2, false, false, false, 2, "NothingToDo", ChangeKind.Skip)]
+    [InlineData(4, true, false, false, 4, "Failed", ChangeKind.Refused)]
+    [InlineData(2, true, false, true, 2, "Failed", ChangeKind.Change)]
+    public Task StartupAppToggle_RecordsOutcomeAndRestoresTheToggleOnFailure(
+        int? before,
+        bool isEnabled,
+        bool manifestEnabled,
+        bool denyWrite,
+        int? after,
+        string outcome,
+        ChangeKind kind
+    ) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var id = ToolSubjects.StartupManagerApps.Id;
+            var path = $@"Software\TestOptimizerDuckStartup_{Guid.NewGuid():N}";
+            using var key = Registry.CurrentUser.CreateSubKey(path + @"\FixtureTask");
+            using var identity = WindowsIdentity.GetCurrent();
+            var deny = new RegistryAccessRule(
+                identity.User!,
+                RegistryRights.SetValue,
+                AccessControlType.Deny
+            );
+            var acl = key.GetAccessControl();
+            try
+            {
+                if (before is int state)
+                    key.SetValue("State", state, RegistryValueKind.DWord);
+                if (denyWrite)
+                {
+                    acl.AddAccessRule(deny);
+                    key.SetAccessControl(acl);
+                }
+
+                var dialogs = new FakeContentDialogService();
+                var snackbar = new FakeSnackbarService();
+                var vm = new StartupManagerViewModel(
+                    new StartupManagerService(NullLogger<StartupManagerService>.Instance),
+                    NewPresenter(dialogs, snackbar),
+                    dialogs,
+                    NullLogger<StartupManagerViewModel>.Instance
+                );
+                var app = new StartupApp
+                {
+                    Name = "Fixture startup app",
+                    Location = StartupAppLocation.UwpStartupTask,
+                    PathOrKey = $@"HKEY_CURRENT_USER\{path}",
+                    OriginalValueNameOrFileName = "FixtureTask",
+                    ManifestEnabled = manifestEnabled,
+                    IsEnabled = isEnabled,
+                };
+
+                vm.AddScannedApps([app]);
+                app.IsEnabled = !isEnabled;
+                await vm.PendingAppToggle;
+
+                var record = Assert.IsType<ChangeRecord>(ChangeRecordStore.TryRead(id));
+                Assert.Equal(outcome, record.Outcome);
+                Assert.Equal(kind, Assert.Single(record.Steps).Kind);
+                Assert.Equal(after, key.GetValue("State"));
+                Assert.False(await RevertManager.IsAppliedAsync(id));
+                Assert.Empty(dialogs.ShownTitles);
+                if (outcome == "Failed")
+                {
+                    Assert.Equal(isEnabled, app.IsEnabled);
+                    var notice = Assert.Single(snackbar.Shown);
+                    Assert.Equal(app.Name, notice.Title);
+                    Assert.Equal(
+                        kind == ChangeKind.Refused
+                            ? Loc.Instance["Optimizer.Details.Step.Refused"]
+                            : Loc.Instance["Optimization.Apply.Error.Failed", app.Name],
+                        notice.Message
+                    );
+                }
+                else
+                {
+                    Assert.Equal(!isEnabled, app.IsEnabled);
+                    Assert.Empty(snackbar.Shown);
+                }
+            }
+            finally
+            {
+                if (denyWrite)
+                {
+                    acl.RemoveAccessRuleSpecific(deny);
+                    key.SetAccessControl(acl);
+                }
+                Registry.CurrentUser.DeleteSubKeyTree(path);
+                Cleanup(id);
+            }
+        });
 
     [Fact]
     public async Task RunAsync_ReportsTheRunEvenWhenNoBoxCanBeBuilt()
@@ -63,8 +205,10 @@ public class ToolRunPresenterTests
         });
     }
 
-    [Fact]
-    public async Task RetryAsync_UsesTheRunsOwnSubjectAndTheRecordTakesTheRetry()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RetryAsync_RecordsTheOutcomeAndSignalsOnlyAMutation(bool changesState)
     {
         await RunInStaThreadAsync(async () =>
         {
@@ -80,7 +224,10 @@ public class ToolRunPresenterTests
                     error: "access denied",
                     retry: retryCall =>
                     {
-                        retryCall.Changes.Add("Scheduled Task", "disabled a task", true);
+                        if (changesState)
+                            retryCall.Changes.Add("Scheduled Task", "disabled a task", true);
+                        else
+                            retryCall.Changes.AddSkip("Scheduled Task", "already disabled");
                         return Task.FromResult(OpResult.Success());
                     }
                 );
@@ -93,7 +240,11 @@ public class ToolRunPresenterTests
                 Assert.Equal(OptimizationSuccessResult.Failed, result.Status);
                 Assert.Single(result.FailedSteps);
 
-                var retry = await presenter.RetryAsync(request, result.FailedSteps);
+                var notifications = 0;
+                var retry = await presenter.RetryAsync(request, result.FailedSteps, () =>
+                    notifications++
+                );
+                Assert.Equal(changesState ? 1 : 0, notifications);
 
                 var recovered = Assert.Single(retry.RecoveredSteps);
                 Assert.Empty(retry.FailedSteps);
@@ -102,7 +253,7 @@ public class ToolRunPresenterTests
                 // The retry landed in its run's record, and persisted no revert data.
                 var record = ChangeRecordStore.TryRead(subject.Id);
                 Assert.NotNull(record);
-                Assert.Equal(1, record!.ChangedCount);
+                Assert.Equal(changesState ? 1 : 0, record!.ChangedCount);
                 Assert.Equal(0, record.FailedCount);
                 Assert.False(File.Exists(RevertPath(subject.Id)));
             }
@@ -132,7 +283,9 @@ public class ToolRunPresenterTests
                 Assert.Equal(OptimizationSuccessResult.Failed, result.Status);
                 Assert.Empty(result.FailedSteps);
 
-                var reported = await presenter.ReportAsync(request, result, FailureTitle);
+                var reported = await presenter.ReportAsync(request, result, FailureTitle, () =>
+                    throw new InvalidOperationException("Failure reported a mutation.")
+                );
 
                 Assert.False(reported);
                 var shown = Assert.Single(snackbar.Shown);
@@ -163,7 +316,9 @@ public class ToolRunPresenterTests
                 var result = await presenter.RunAsync(request);
                 Assert.Equal(OptimizationSuccessResult.NothingToDo, result.Status);
 
-                var reported = await presenter.ReportAsync(request, result, FailureTitle);
+                var reported = await presenter.ReportAsync(request, result, FailureTitle, () =>
+                    throw new InvalidOperationException("A no-op reported a mutation.")
+                );
 
                 Assert.True(reported);
                 Assert.Empty(snackbar.Shown);
@@ -232,7 +387,7 @@ public class ToolRunPresenterTests
     /// </summary>
     private static Task RunInStaThreadAsync(Func<Task> action)
     {
-        var tcs = new TaskCompletionSource();
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var thread = new Thread(() =>
         {
@@ -241,17 +396,17 @@ public class ToolRunPresenterTests
                 new DispatcherSynchronizationContext(dispatcher)
             );
             var frame = new DispatcherFrame();
+            Exception? failure = null;
 
             dispatcher.InvokeAsync(async () =>
             {
                 try
                 {
                     await action();
-                    tcs.SetResult();
                 }
                 catch (Exception ex)
                 {
-                    tcs.SetException(ex);
+                    failure = ex;
                 }
                 finally
                 {
@@ -260,6 +415,11 @@ public class ToolRunPresenterTests
             });
 
             Dispatcher.PushFrame(frame);
+            dispatcher.InvokeShutdown();
+            if (failure is null)
+                tcs.SetResult();
+            else
+                tcs.SetException(failure);
         });
 
         thread.SetApartmentState(ApartmentState.STA);

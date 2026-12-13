@@ -5,6 +5,7 @@ using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Customize.Models;
 using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.System;
+using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui.Controls;
 
@@ -45,7 +46,8 @@ public sealed class CustomizeCategoryViewModelTests
             new FakeCategory(),
             NullLoggerFactory.Instance,
             new FakeRegistryWatcher(),
-            new SystemInfoService(NullLogger<SystemInfoService>.Instance)
+            new SystemInfoService(NullLogger<SystemInfoService>.Instance),
+            TestRunner.New()
         );
 
         var notified = new List<string>();

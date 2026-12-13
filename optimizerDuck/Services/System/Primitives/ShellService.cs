@@ -207,19 +207,46 @@ public sealed class ShellService
         CancellationToken ct = default
     )
     {
-        // -EncodedCommand avoids quoting/escaping issues
-        var (result, _) = await BuildShellResultAsync(
-                "powershell.exe",
-                ShellMapping.PowerShellArguments,
-                ShellMapping.EncodePowerShellCommand(command),
+        var (result, _) = await ExecutePowerShellAsync(
+                command,
                 nameof(QueryPowerShellAsync),
-                policy ?? ShellPolicy.Default,
                 logger,
+                policy ?? ShellPolicy.Default,
                 ct
             )
             .ConfigureAwait(false);
         return result;
     }
+
+    // For providers that record finer-grained effects from stdout, even when the process stops early.
+    internal Task<(ShellResult Result, bool Cancelled)> RunPowerShellWithResultAsync(
+        string command,
+        OpCall call
+    ) =>
+        ExecutePowerShellAsync(
+            command,
+            "PowerShell",
+            call.Logger,
+            ShellPolicy.Default,
+            call.CancellationToken
+        );
+
+    private Task<(ShellResult Result, bool Cancelled)> ExecutePowerShellAsync(
+        string command,
+        string serviceName,
+        ILogger? logger,
+        ShellPolicy policy,
+        CancellationToken ct
+    ) =>
+        BuildShellResultAsync(
+            "powershell.exe",
+            ShellMapping.PowerShellArguments,
+            ShellMapping.EncodePowerShellCommand(command),
+            serviceName,
+            policy,
+            logger,
+            ct
+        );
 
     /// <summary>
     ///     Runs a command in the Command Prompt (cmd.exe) asynchronously.

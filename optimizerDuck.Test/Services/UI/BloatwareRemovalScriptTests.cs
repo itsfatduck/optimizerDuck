@@ -1,3 +1,4 @@
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Services.UI;
 using optimizerDuck.Test.TestDoubles;
 
@@ -37,7 +38,7 @@ public class BloatwareRemovalScriptTests
     {
         var (result, stdout) = await RunAsync(bundleRemovesMain: true);
 
-        Assert.True(result.Succeeded, stdout);
+        Assert.Empty(result.FailedSteps);
         Assert.Contains($"Removed: {Bundle}", stdout);
         Assert.Contains($"Already removed: {Main}", stdout);
     }
@@ -47,9 +48,9 @@ public class BloatwareRemovalScriptTests
     {
         var (result, _) = await RunAsync(bundleRemovesMain: false);
 
-        var failure = Assert.Single(result.Failures);
-        Assert.Contains(Main, failure);
-        Assert.Contains("removal refused", failure);
+        var failure = Assert.Single(result.FailedSteps);
+        Assert.Contains(Main, failure.Error);
+        Assert.Contains("removal refused", failure.Error);
     }
 
     [Fact]
@@ -57,11 +58,49 @@ public class BloatwareRemovalScriptTests
     {
         var (result, _) = await RunAsync(bundleRemovesMain: true, lookupFails: true);
 
-        var failure = Assert.Single(result.Failures);
-        Assert.Contains("removal refused", failure);
+        var failure = Assert.Single(result.FailedSteps);
+        Assert.Contains("removal refused", failure.Error);
     }
 
-    private static async Task<(BloatwareService.AppXRemovalResult Result, string Stdout)> RunAsync(
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BuildRemovalScript_UsesProvisionedOptionWithoutExecutingIdentity(
+        bool removeProvisioned
+    )
+    {
+        const string unusual = "Test’Package";
+        const string stub = """
+            function Get-AppxPackage { param($PackageTypeFilter) }
+            function Get-AppxProvisionedPackage {
+                param([switch] $Online)
+                [pscustomobject] @{ DisplayName = 'Test' + [char]0x2019 + 'Package'; PackageName = 'FixtureProvisioned' }
+            }
+            function Remove-AppxProvisionedPackage {
+                [CmdletBinding()] param([switch] $Online, $PackageName)
+                if (-not $Online -or $PackageName -ne 'FixtureProvisioned') { throw 'Wrong scope' }
+            }
+            """;
+        var script =
+            stub + "\n" + BloatwareService.BuildRemovalScript(Main, unusual, removeProvisioned);
+        var shell = await TestShell
+            .New()
+            .QueryPowerShellAsync(script, ct: TestContext.Current.CancellationToken);
+        var changes = new ChangeSet();
+        Assert.Equal(0, shell.ExitCode);
+        Assert.True(BloatwareService.RecordRemovalOutput(changes, unusual, shell.Stdout));
+        Assert.Empty(changes.FailedSteps);
+        Assert.Equal(removeProvisioned, changes.HasConfirmedMutation);
+        if (removeProvisioned)
+            Assert.Contains("Removed provisioned package: FixtureProvisioned", shell.Stdout);
+        else
+            Assert.Contains(
+                "Skipping provisioned package removal (disabled by user)",
+                shell.Stdout
+            );
+    }
+
+    private static async Task<(ChangeSet Result, string Stdout)> RunAsync(
         bool bundleRemovesMain,
         bool lookupFails = false
     )
@@ -76,6 +115,8 @@ public class BloatwareRemovalScriptTests
             .QueryPowerShellAsync(script, ct: TestContext.Current.CancellationToken);
 
         Assert.Equal(0, shell.ExitCode);
-        return (BloatwareService.ParseRemovalOutput(shell.Stdout), shell.Stdout);
+        var changes = new ChangeSet();
+        Assert.True(BloatwareService.RecordRemovalOutput(changes, "Test.Package", shell.Stdout));
+        return (changes, shell.Stdout);
     }
 }

@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -7,10 +9,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Customize.Models;
+using optimizerDuck.Domain.Exceptions;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Services;
+using optimizerDuck.Domain.Revert.Steps;
 using optimizerDuck.Services.Configuration;
+using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Test.TestDoubles;
 using Xunit;
 
 namespace optimizerDuck.Test.Domain.Customize;
@@ -766,6 +772,88 @@ public class BaseCustomizeSettingTests : IDisposable
             [Option("OptionA", RegPath, RegName, 1), Option("OptionB", RegPath, RegName, 2)];
 
         protected override CustomizeRefreshScope RefreshScope => CustomizeRefreshScope.Settings;
+    }
+
+    private sealed class TestDefaultDropdown(string path) : BaseCustomizeSetting
+    {
+        public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
+
+        protected override IReadOnlyList<SettingOption> GetOptions() =>
+            [Option("Default", path, "V", 1, matchMissingAsDefault: true)];
+    }
+
+    [Fact]
+    public async Task Dropdown_DeniedReadDoesNotMatchMissingDefault()
+    {
+        var nativePath = $@"Software\TestOptimizerDuckDropdown_{Guid.NewGuid():N}";
+        var path = $@"HKCU\{nativePath}";
+        var setting = new TestDefaultDropdown(path) { OwnerType = typeof(TestDefaultDropdown) };
+        using var key = Registry.CurrentUser.CreateSubKey(nativePath);
+        using var identity = WindowsIdentity.GetCurrent();
+        var acl = key.GetAccessControl();
+        var denyRead = new RegistryAccessRule(
+            identity.User!,
+            RegistryRights.QueryValues,
+            InheritanceFlags.None,
+            PropagationFlags.None,
+            AccessControlType.Deny
+        );
+        try
+        {
+            Assert.Equal(1, setting.CurrentValue);
+            key.SetValue("V", 1, RegistryValueKind.DWord);
+            acl.AddAccessRule(denyRead);
+            key.SetAccessControl(acl);
+
+            var target = new RegistryItem(path, "V", 1);
+            Assert.Null(StateProbe.RegistryMatches(target));
+            Assert.Null(StateProbe.RegistryValueAbsent(path, "V"));
+            var options = setting.Options!;
+            Assert.Equal(2, options.Count);
+            Assert.Equal(Loc.Instance["Common.Unknown"], options[1].DisplayName);
+            Assert.Same(options[1].Value, setting.CurrentValue);
+
+            var call = NewCall();
+            Assert.False(RegistryService.Write(call, target).Ok);
+            Assert.False(RegistryService.DeleteValue(call, target).Ok);
+            var undo = new RegistryRevertStep
+            {
+                Action = RevertAction.NoPreviousValue,
+                Path = path,
+                Name = "V",
+            };
+            await Assert.ThrowsAsync<StepExecutionException>(() =>
+                undo.ExecuteAsync(TestShell.Context(), NullLogger.Instance)
+            );
+            Assert.False(call.Changes.HasConfirmedMutation);
+            Assert.Equal(1, key.GetValue("V"));
+        }
+        finally
+        {
+            acl.RemoveAccessRuleSpecific(denyRead);
+            key.SetAccessControl(acl);
+            Registry.CurrentUser.DeleteSubKeyTree(nativePath);
+        }
+    }
+
+    [Fact]
+    public void Customize_DWordDropdownAndToggleRejectStringLookalike()
+    {
+        var setting = new TestDefaultDropdown(TestKeyPath)
+        {
+            OwnerType = typeof(TestDefaultDropdown),
+        };
+        var toggle = new RegistryToggle { Path = TestKeyPath, Name = "V" };
+        Assert.True(RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "V", "1")).Ok);
+
+        var options = setting.Options!;
+        Assert.Equal(2, options.Count);
+        Assert.Equal(
+            Loc.Instance[BaseCustomizeSetting.CustomOptionTranslationKey],
+            options[1].DisplayName
+        );
+        Assert.Same(options[1].Value, setting.CurrentValue);
+        Assert.False(toggle.GetState());
     }
 
     [Fact]

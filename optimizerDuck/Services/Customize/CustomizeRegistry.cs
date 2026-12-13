@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Reflection;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Common.Helpers;
@@ -13,6 +12,8 @@ namespace optimizerDuck.Services.Customize;
 public class CustomizeRegistry
 {
     private readonly ILogger<CustomizeRegistry> _logger;
+    private readonly Lock _preloadLock = new();
+    private volatile Task? _preloadTask;
 
     public CustomizeRegistry(ILogger<CustomizeRegistry> logger)
     {
@@ -26,10 +27,7 @@ public class CustomizeRegistry
     ///     Gets a value that indicates whether the customize categories have been fully
     ///     discovered.
     /// </summary>
-    public bool IsPreloaded { get; private set; }
-
-    private readonly Lock _preloadLock = new();
-    private Task? _preloadTask;
+    public bool IsPreloaded => _preloadTask?.IsCompletedSuccessfully == true;
 
     /// <summary>
     ///     Ensures categories have been discovered before the customize UI binds.
@@ -37,73 +35,42 @@ public class CustomizeRegistry
     /// </summary>
     public Task EnsurePreloadedAsync()
     {
-        if (IsPreloaded)
-            return Task.CompletedTask;
-
-        Task task;
         lock (_preloadLock)
         {
-            if (IsPreloaded)
-                return Task.CompletedTask;
-            _preloadTask ??= PreloadCategoriesAsync();
-            task = _preloadTask;
-        }
+            if (
+                _preloadTask is null
+                || _preloadTask.Status is TaskStatus.Faulted or TaskStatus.Canceled
+            )
+                _preloadTask = Task.Run(LoadCatalog);
 
-        return AwaitPreloadAsync(task);
-
-        async Task AwaitPreloadAsync(Task t)
-        {
-            try
-            {
-                await t.ConfigureAwait(false);
-            }
-            finally
-            {
-                if (!IsPreloaded)
-                {
-                    lock (_preloadLock)
-                    {
-                        if (!IsPreloaded && ReferenceEquals(_preloadTask, t))
-                            _preloadTask = null;
-                    }
-                }
-            }
+            return _preloadTask;
         }
     }
 
-    /// <summary>Discovers the customize categories and their settings by reflection.</summary>
-    public async Task PreloadCategoriesAsync()
+    private void LoadCatalog()
     {
-        // Run reflection work on background thread to avoid blocking startup
-        var categories = await Task.Run(() =>
-            {
-                _logger.LogInformation("Discovering customize setting categories...");
+        _logger.LogInformation("Discovering customize setting categories...");
 
-                var result = CategoryDiscovery.Discover<ICustomizeCategory, ICustomizeSetting>(
-                    nameof(ICustomizeCategory.Features),
-                    t => CategoryDiscovery.NestedItems<ICustomizeSetting>(t, (opt, owner) =>
-                        {
-                            if (opt is BaseCustomizeSetting bo)
-                            {
-                                bo.OwnerType = owner;
-                                ConditionValidation.Validate(bo.ConditionType, bo.FeatureKey);
-                            }
-                        }),
-                    c => (int)c.Order
-                );
+        var categories = CategoryDiscovery.Discover<ICustomizeCategory, ICustomizeSetting>(
+            nameof(ICustomizeCategory.Features),
+            t => CategoryDiscovery.NestedItems<ICustomizeSetting>(t, (opt, owner) =>
+                {
+                    if (opt is BaseCustomizeSetting bo)
+                    {
+                        bo.OwnerType = owner;
+                        ConditionValidation.Validate(bo.ConditionType, bo.FeatureKey);
+                    }
+                }),
+            c => (int)c.Order
+        );
 
-                _logger.LogInformation(
-                    "Registered {CategoryCount} customize categories with {SettingCount} total settings",
-                    result.Length,
-                    result.Sum(c => c.Features.Count)
-                );
-
-                return result;
-            })
-            .ConfigureAwait(false);
+        _logger.LogInformation(
+            "Registered {CategoryCount} customize categories with {SettingCount} total settings",
+            categories.Length,
+            categories.Sum(c => c.Features.Count)
+        );
 
         Categories = categories;
-        IsPreloaded = true;
     }
 
     /// <summary>Builds a navigation item for each registered category.</summary>
@@ -113,7 +80,7 @@ public class CustomizeRegistry
         if (Categories.Length == 0 && !IsPreloaded)
             _logger.LogWarning(
                 "GetNavigationItems() called before categories were preloaded, returning empty. "
-                    + "Ensure EnsurePreloadedAsync() was awaited during startup."
+                    + "Await EnsurePreloadedAsync() before requesting navigation items."
             );
 
         return Categories

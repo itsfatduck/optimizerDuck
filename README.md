@@ -119,7 +119,7 @@ It also includes built-in management tools, for reviewing startup entries and sc
 
 ### System Optimizations
 
-62 tweaks across 7 categories, each with a clear description and risk rating so you know exactly what each change does before applying it. In v2.30.0, Optimize shows live Windows status, trade-offs, and options on supported cards.
+62 tweaks across 7 categories, each with a clear description and risk rating so you know exactly what each change does before applying it. Optimize shows live Windows status, trade-offs, and options on supported cards.
 
 | Category                 | What it covers                                                                                                                                       |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -239,7 +239,7 @@ When a backup is available, turn off an applied optimization or review the avail
 
 ### Does this work on Windows 10 and Windows 11?
 
-v2.30.0 provides **x64 and ARM64** executables for **Windows 10 and Windows 11**. Feature availability depends on the Windows build, hardware, and installed components.
+optimizerDuck provides **x64 and ARM64** executables for **Windows 10 and Windows 11**. Feature availability depends on the Windows build, hardware, and installed components.
 
 ### Do I need administrator rights?
 

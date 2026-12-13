@@ -30,6 +30,7 @@ public partial class OptimizationCategoryViewModel
         IOptimization optimization,
         Func<IProgress<ProcessingProgress>, Task<T>> action
     )
+        where T : IMutationResult
     {
         var viewModel = new ProcessingViewModel();
         var dialog = new ContentDialog
@@ -43,7 +44,7 @@ public partial class OptimizationCategoryViewModel
 
         try
         {
-            return await action(viewModel.ProgressReporter);
+            return await RestartPrompt.RunAsync(() => action(viewModel.ProgressReporter));
         }
         finally
         {
@@ -190,30 +191,17 @@ public partial class OptimizationCategoryViewModel
             if (operation == OptimizationOperation.Revert)
             {
                 var retryResult = await RunWithProcessingDialogAsync(optimization, progress =>
-                    OptimizationService.RetryFailedStepsWithResultsAsync(
+                    OptimizationService.RetryRevertStepsAsync(
+                        optimization,
                         remainingFailedSteps,
-                        true,
                         _logger,
-                        revertManager: null,
-                        optimizationId: null,
-                        optimizationKey: null,
-                        progress: progress
+                        progress
                     )
                 );
-
-                foreach (var recoveredStep in retryResult.RecoveredSteps)
-                {
-                    await _revertManager.RemoveRevertStepAtIndexAsync(
-                        optimization.Id,
-                        optimization.OptimizationKey,
-                        recoveredStep.Index
-                    );
-                }
 
                 remainingFailedSteps = retryResult.FailedSteps.OrderBy(s => s.Index).ToList();
                 if (remainingFailedSteps.Count == 0)
                 {
-                    _revertManager.RemoveRevertData(optimization.Id, optimization.OptimizationKey);
                     await OptimizationService.UpdateOptimizationStateAsync(
                         _systemInfoService.Snapshot,
                         optimization

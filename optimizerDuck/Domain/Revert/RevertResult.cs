@@ -1,4 +1,4 @@
-﻿using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Execution;
 
 namespace optimizerDuck.Domain.Revert;
 
@@ -6,8 +6,11 @@ namespace optimizerDuck.Domain.Revert;
 ///     Represents the result of a revert operation, including success status,
 ///     a human-readable message, and details about any steps that failed.
 /// </summary>
-public class RevertResult
+public class RevertResult : IMutationResult
 {
+    /// <inheritdoc />
+    public bool ModifiedSystem { get; init; }
+
     /// <summary>
     ///     Gets or sets a value that indicates whether the revert was fully successful.
     /// </summary>
@@ -36,3 +39,7 @@ public class RevertResult
     /// </summary>
     public bool CleanupFailed { get; set; }
 }
+
+/// <summary>Cancellation arrived after a restore step had already changed the system.</summary>
+internal sealed class RevertCancelledAfterMutationException(CancellationToken token)
+    : OperationCanceledException(token);

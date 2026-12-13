@@ -213,7 +213,7 @@ public class Gaming : LocalizedObject, ICustomizeCategory
                 new RegistryItem(Path, "MouseThreshold2", isOn ? "10" : "0")
             );
 
-            if (NeedsPostAction)
+            if (NeedsPostAction && call.Changes.HasConfirmedMutation)
                 await ExecutePostActionAsync();
 
             return result;

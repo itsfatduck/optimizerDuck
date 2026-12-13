@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using optimizerDuck.Domain.Optimizations.Models.Services;
+using optimizerDuck.Services.System.Primitives;
 
 namespace optimizerDuck.Domain.Customize.Models;
 
@@ -22,14 +23,14 @@ public record RegistryBinding(
     ///     When <see cref="MatchValues"/> is declared, any value in the list matches.
     ///     Otherwise, the actual value must equal <see cref="Value"/>.
     /// </summary>
-    public bool Matches(object? actual)
+    internal bool Matches(RegistryValueRead actual)
     {
-        if (MatchValues is { Count: > 0 })
-        {
-            return MatchValues.Any(v => BaseCustomizeSetting.ValuesEqual(actual, v));
-        }
+        bool MatchesValue(object? expected) =>
+            expected is null
+                ? actual.State == RegistryReadState.Missing
+                : actual.Matches(expected, ValueKind);
 
-        return BaseCustomizeSetting.ValuesEqual(actual, Value);
+        return MatchValues is { Count: > 0 } ? MatchValues.Any(MatchesValue) : MatchesValue(Value);
     }
 
     public RegistryItem ToRegistryItem() => new(Path, Name, Value, ValueKind);

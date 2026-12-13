@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows.Media.Imaging;
@@ -8,7 +9,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Configuration;
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Bloatware;
+using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Serialization;
 using optimizerDuck.Services.System.Primitives;
 using AppXPackage = optimizerDuck.Domain.Optimizations.Models.Bloatware.AppXPackage;
@@ -42,33 +45,21 @@ public partial class BloatwareService(
     {
         try
         {
-            var safePattern = string.Join("|", Shared.SafeApps.Select(Regex.Escape));
-            var cautionPattern = string.Join("|", Shared.CautionApps.Select(Regex.Escape));
-
             var result = await shellService
                 .QueryPowerShellAsync(
-                    $$"""
-                    $safeRegex = '{{safePattern}}'
-                    $cautionRegex = '{{cautionPattern}}'
-
+                    """
                     Get-AppxPackage |
                     Where-Object {
                         $_.NonRemovable -eq $false -and
                         $_.IsFramework -eq $false
                     } |
                     ForEach-Object {
-                        $risk = "Unknown"
-
-                        if ($_.Name -match $safeRegex) { $risk = "Safe" }
-                        elseif ($_.Name -match $cautionRegex) { $risk = "Caution" }
-
                         [PSCustomObject]@{
                             Name            = $_.Name
                             PackageFullName = $_.PackageFullName
                             Publisher       = $_.Publisher
                             Version         = $_.Version.ToString()
                             InstallLocation = if ($_.InstallLocation) { $_.InstallLocation } else { "" }
-                            Risk            = $risk
                         }
                     } | ConvertTo-Json -Depth 2
                     """
@@ -144,42 +135,42 @@ public partial class BloatwareService(
         }
     }
 
-    /// <summary>
-    ///     Outcome of one package removal, derived from what the removal script reported.
-    /// </summary>
-    /// <param name="Failures">
-    ///     One entry per refusal, empty when Windows removed the package or reported that nothing
-    ///     was installed.
-    /// </param>
-    public sealed record AppXRemovalResult(IReadOnlyList<string> Failures)
-    {
-        /// <summary>Whether Windows reported nothing as refused.</summary>
-        public bool Succeeded => Failures.Count == 0;
-    }
+    private const string RemovalFinished = "AppX removal finished.";
 
-    /// <summary>
-    ///     Reads the per package lines the removal script prints. Pure, so the mapping from the
-    ///     script's output to a result is testable without running PowerShell. The markers are
-    ///     printed by the script itself rather than by Windows, so a localized PowerShell cannot
-    ///     change them; a script edit has to move with this parser.
-    /// </summary>
-    internal static AppXRemovalResult ParseRemovalOutput(string stdout)
+    // Only markers emitted by the script certify a mutation or an already absent package.
+    internal static bool RecordRemovalOutput(ChangeSet changes, string name, string stdout)
     {
-        var failures = new List<string>();
-        foreach (var line in stdout.Split('\n'))
+        var finished = false;
+        foreach (var raw in stdout.AsSpan().EnumerateLines())
         {
-            var trimmed = line.Trim();
+            var line = raw.Trim();
             if (
-                trimmed.StartsWith("Failed:", StringComparison.Ordinal)
-                || trimmed.StartsWith(
-                    "Failed removing provisioned package:",
-                    StringComparison.Ordinal
-                )
+                line.StartsWith("Removed:", StringComparison.Ordinal)
+                || line.StartsWith("Removed provisioned package:", StringComparison.Ordinal)
             )
-                failures.Add(trimmed);
+                changes.AddIrreversible(name, line.ToString());
+            else if (
+                line.StartsWith("Failed:", StringComparison.Ordinal)
+                || line.StartsWith("Failed removing provisioned package:", StringComparison.Ordinal)
+            )
+                changes.Add(
+                    name,
+                    "Remove AppX package",
+                    false,
+                    error: line.ToString(),
+                    kind: ChangeKind.Refused
+                );
+            else if (
+                line.StartsWith("Already removed:", StringComparison.Ordinal)
+                || line.StartsWith("No installed package found for ", StringComparison.Ordinal)
+                || line.SequenceEqual("Provisioned package not found")
+                || line.SequenceEqual("Skipping provisioned package removal (disabled by user)")
+            )
+                changes.AddSkip(name, line.ToString());
+            else if (line.SequenceEqual(RemovalFinished))
+                finished = true;
         }
-
-        return new AppXRemovalResult(failures);
+        return finished;
     }
 
     /// <summary>
@@ -192,12 +183,30 @@ public partial class BloatwareService(
         if (json.IsEmpty)
             return [];
 
+        List<AppXPackage> packages;
         if (json.StartsWith('['))
-            return JsonSerializer.Deserialize(json, AppJsonContext.Default.ListAppXPackage) ?? [];
+            packages = JsonSerializer.Deserialize(json, AppJsonContext.Default.ListAppXPackage)
+                ?? [];
+        else
+        {
+            var single = JsonSerializer.Deserialize(json, AppJsonContext.Default.AppXPackage);
+            packages = single is null ? [] : [single];
+        }
 
-        var single = JsonSerializer.Deserialize(json, AppJsonContext.Default.AppXPackage);
-        return single is null ? [] : [single];
+        foreach (var package in packages)
+            package.SetRisk(ClassifyRisk(package.Name, Shared.SafeApps, Shared.CautionApps));
+
+        return packages;
     }
+
+    internal static AppRisk ClassifyRisk(
+        string name,
+        IReadOnlySet<string> safe,
+        IReadOnlySet<string> caution
+    ) =>
+        caution.Contains(name) ? AppRisk.Caution
+        : safe.Contains(name) ? AppRisk.Safe
+        : AppRisk.Unknown;
 
     // Validates an AppX package name/identifier to prevent PowerShell injection.
     // AppX names follow: Publisher.PackageName (alphanumeric, dots, dashes)
@@ -229,106 +238,68 @@ public partial class BloatwareService(
         return nameValid && fullNameValid;
     }
 
-    /// <summary>
-    ///     Escapes a string value for safe embedding in a PowerShell single-quoted string literal.
-    ///     Single quotes in PowerShell do not evaluate variables or subexpressions.
-    /// </summary>
-    private static string EscapeForPowerShellLiteral(string value)
-    {
-        return value.Replace("'", "''");
-    }
+    internal bool RemoveProvisioned => appOptionsMonitor.CurrentValue.Bloatware.RemoveProvisioned;
 
-    /// <summary>
-    ///     Removes an AppX package from the system.
-    /// </summary>
-    public async Task<AppXRemovalResult> RemoveAppXPackage(AppXPackage appXPackage)
-    {
-        try
-        {
-            if (string.IsNullOrWhiteSpace(appXPackage.PackageFullName))
-            {
-                logger.LogWarning(
-                    "Skip removing app because PackageFullName is empty: {Name}",
-                    appXPackage.Name
-                );
-                return new AppXRemovalResult([]);
-            }
-
-            var safeName = EscapeForPowerShellLiteral(appXPackage.Name ?? string.Empty);
-            var safePackageFullName = EscapeForPowerShellLiteral(appXPackage.PackageFullName);
-            if (!AppXNameValidationRegex.IsMatch(appXPackage.Name ?? string.Empty))
-                logger.LogWarning(
-                    "AppX package name contains unusual characters: {Name}",
-                    appXPackage.Name
-                );
-
-            if (!AppXPackageFullNameValidationRegex.IsMatch(appXPackage.PackageFullName))
-                logger.LogWarning(
-                    "AppX PackageFullName has unexpected format: {PackageFullName}",
-                    appXPackage.PackageFullName
-                );
-
-            logger.LogInformation(
-                "Removing AppX package {Name} ({Package})",
-                appXPackage.Name,
-                appXPackage.PackageFullName
-            );
-
-            var script = BuildRemovalScript(
-                safePackageFullName,
-                safeName,
-                appOptionsMonitor.CurrentValue.Bloatware.RemoveProvisioned
-            );
-
-            var result = await shellService
-                .QueryPowerShellAsync(script, logger)
-                .ConfigureAwait(false);
-
-            if (!string.IsNullOrWhiteSpace(result.Stderr))
-                logger.LogWarning("Remove AppX stderr: {Error}", result.Stderr);
-
-            var outcome = ParseRemovalOutput(result.Stdout);
-
-            // A shell that exited non zero without printing a per package line never reported a
-            // removal, so the captured error text stands in for it.
-            if (outcome.Succeeded && result.ExitCode != 0)
-                outcome = new AppXRemovalResult([result.Stderr]);
-
-            if (outcome.Succeeded)
-            {
-                logger.LogInformation("Remove AppX finished for {Name}", appXPackage.Name);
-            }
-            else
-            {
-                foreach (var failure in outcome.Failures)
-                    logger.LogError("[APPX][FAIL] {Name}: {Failure}", appXPackage.Name, failure);
-            }
-
-            return outcome;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed removing AppX package {Name}", appXPackage.Name);
-            return new AppXRemovalResult([ex.Message]);
-        }
-    }
-
-    /// <summary>
-    ///     Builds the script that removes a package. Both identifiers must already be escaped with
-    ///     <see cref="EscapeForPowerShellLiteral" />.
-    /// </summary>
-    internal static string BuildRemovalScript(
-        string safePackageFullName,
-        string safeName,
+    internal async Task RemoveAppXPackageAsync(
+        OpCall call,
+        AppXPackage package,
         bool removeProvisioned
     )
     {
+        var name = string.IsNullOrWhiteSpace(package.Name) ? package.PackageFullName : package.Name;
+        if (string.IsNullOrWhiteSpace(package.PackageFullName))
+        {
+            call.Changes.AddSkip(name, "No package identity was available.");
+            return;
+        }
+
+        var script = BuildRemovalScript(package.PackageFullName, package.Name, removeProvisioned);
+        var (result, cancelled) = await ExecuteRemovalAsync(script, call).ConfigureAwait(false);
+        var finished = RecordRemovalOutput(call.Changes, name, result.Stdout);
+        if (!cancelled && finished && result.ExitCode == 0)
+            return;
+
+        var error =
+            cancelled ? "AppX removal was interrupted."
+            : result.ExitCode != 0 ? "The AppX removal process failed."
+            : "The AppX removal process did not report completion.";
+        call.Changes.Add(
+            name,
+            "Remove AppX package",
+            false,
+            error: string.IsNullOrWhiteSpace(result.Stderr)
+                ? error
+                : $"{error} {result.Stderr.Trim()}",
+            nativeErrorCode: result.ExitCode == 0 || cancelled ? null : result.ExitCode
+        );
+        if (cancelled)
+            call.CancellationToken.ThrowIfCancellationRequested();
+    }
+
+    internal virtual Task<(ShellResult Result, bool Cancelled)> ExecuteRemovalAsync(
+        string script,
+        OpCall call
+    ) => shellService.RunPowerShellWithResultAsync(script, call);
+
+    /// <summary>
+    ///     Builds the removal script, treating package identifiers as data even after unusual
+    ///     identifiers have been explicitly approved.
+    /// </summary>
+    internal static string BuildRemovalScript(
+        string packageFullName,
+        string name,
+        bool removeProvisioned
+    )
+    {
+        var fullNameData = Convert.ToBase64String(Encoding.UTF8.GetBytes(packageFullName));
+        var nameData = Convert.ToBase64String(Encoding.UTF8.GetBytes(name));
         var script = $$"""
-            $pkgFull = '{{safePackageFullName}}'
-            $name = '{{safeName}}'
+            $ErrorActionPreference = 'Stop'
+            $pkgFull = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{fullNameData}}'))
+            $name = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{nameData}}'))
 
             $installed = Get-AppxPackage -PackageTypeFilter Main,Bundle,Resource |
-                         Where-Object { $_.PackageFullName -eq $pkgFull -or $_.Name -eq $name }
+                         Where-Object { $_.PackageFullName -eq $pkgFull -or ($name -and $_.Name -eq $name) }
 
             if (-not $installed) {
                 Write-Output "No installed package found for $name"
@@ -361,7 +332,7 @@ public partial class BloatwareService(
                 Write-Output "Searching provisioned package..."
 
                 $prov = Get-AppxProvisionedPackage -Online |
-                        Where-Object { $_.DisplayName -eq $name }
+                        Where-Object { $name -and $_.DisplayName -eq $name }
 
                 if (-not $prov) {
                     Write-Output "Provisioned package not found"
@@ -384,7 +355,7 @@ public partial class BloatwareService(
                 Write-Output "Skipping provisioned package removal (disabled by user)"
                 """;
 
-        return script;
+        return script + $"\nWrite-Output '{RemovalFinished}'";
     }
 
     private static BitmapSource? ResolveLogo(string installLocation)

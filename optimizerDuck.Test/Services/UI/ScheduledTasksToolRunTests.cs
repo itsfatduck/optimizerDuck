@@ -5,12 +5,14 @@ using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models;
 using optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
+using optimizerDuck.Domain.Optimizations.Models.StartupManager;
 using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.History;
 using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Services.UI;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.ViewModels;
 using optimizerDuck.UI.ViewModels.Pages;
@@ -135,6 +137,7 @@ public class ScheduledTasksToolRunTests
             var revertManager = NewRevertManager();
             var runner = TestRunner.New(revertManager, logger);
             var dialogs = new ContentDialogService();
+            var revisions = new CrossPageEventBus();
             var viewModel = new ScheduledTasksViewModel(
                 new ToolRunPresenter(
                     runner,
@@ -145,7 +148,10 @@ public class ScheduledTasksToolRunTests
                 dialogs,
                 snackbar,
                 viewModelLogger
-            );
+            )
+            {
+                InventoryRevisions = revisions,
+            };
 
             try
             {
@@ -174,6 +180,7 @@ public class ScheduledTasksToolRunTests
                         + $"runLog={string.Join(" | ", logger.Messages)}"
                 );
                 Assert.Single(logger.Started);
+                Assert.Equal(1L, revisions.ScheduledTasksRevision);
                 // The switch shows what Windows has, not what the dropped flip asked for.
                 Assert.False(task.IsEnabled);
             }
@@ -184,6 +191,88 @@ public class ScheduledTasksToolRunTests
             }
         });
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task InventoryScan_RepeatsAReadInvalidatedWhileInFlight(bool manualRefresh) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var revisions = new CrossPageEventBus();
+            var dialogs = new ContentDialogService();
+            var snackbar = new FakeSnackbarService();
+            var presenter = new ToolRunPresenter(
+                TestRunner.New(),
+                dialogs,
+                snackbar,
+                NullLogger<ToolRunPresenter>.Instance
+            );
+            TaskCompletionSource? releaseRead = null;
+            var taskExists = true;
+
+            async Task<List<T>> ReadAsync<T>(T row)
+            {
+                List<T> snapshot = taskExists ? [row] : [];
+                if (releaseRead is { } pendingRead)
+                    await pendingRead.Task;
+                return snapshot;
+            }
+
+            var scheduled = new ScheduledTasksViewModel(
+                presenter,
+                dialogs,
+                snackbar,
+                NullLogger<ScheduledTasksViewModel>.Instance
+            )
+            {
+                InventoryRevisions = revisions,
+                ScanTasksAsync = () =>
+                    ReadAsync(
+                        new ScheduledTaskModel
+                        {
+                            Name = "Fixture",
+                            Path = "\\",
+                            FullPath = "\\Fixture",
+                        }
+                    ),
+            };
+            var startup = new StartupManagerViewModel(
+                new StartupManagerService(NullLogger<StartupManagerService>.Instance),
+                presenter,
+                dialogs,
+                NullLogger<StartupManagerViewModel>.Instance
+            )
+            {
+                InventoryRevisions = revisions,
+                ScanAppsAsync = () => Task.FromResult(new List<StartupApp>()),
+                ScanTasksAsync = () =>
+                    ReadAsync(new StartupTask { TaskName = "Fixture", TaskPath = "\\" }),
+            };
+
+            if (manualRefresh)
+            {
+                await scheduled.OnNavigatedToAsync();
+                await startup.OnNavigatedToAsync();
+            }
+
+            releaseRead = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var loading = manualRefresh
+                ? Task.WhenAll(
+                    scheduled.RefreshCommand.ExecuteAsync(null),
+                    startup.RefreshCommand.ExecuteAsync(null)
+                )
+                : Task.WhenAll(scheduled.OnNavigatedToAsync(), startup.OnNavigatedToAsync());
+            taskExists = false;
+            revisions.NotifyScheduledTasksChanged();
+            releaseRead.SetResult();
+
+            await loading;
+
+            Assert.Empty(scheduled.Tasks);
+            Assert.Empty(startup.Tasks);
+        });
 
     private static Task<OptimizationResult> RunAsync(
         OperationRunner runner,
@@ -259,7 +348,7 @@ public class ScheduledTasksToolRunTests
     /// </summary>
     private static Task RunInStaThreadAsync(Func<Task> action)
     {
-        var tcs = new TaskCompletionSource();
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var thread = new Thread(() =>
         {
@@ -268,17 +357,17 @@ public class ScheduledTasksToolRunTests
                 new DispatcherSynchronizationContext(dispatcher)
             );
             var frame = new DispatcherFrame();
+            Exception? failure = null;
 
             dispatcher.InvokeAsync(async () =>
             {
                 try
                 {
                     await action();
-                    tcs.SetResult();
                 }
                 catch (Exception ex)
                 {
-                    tcs.SetException(ex);
+                    failure = ex;
                 }
                 finally
                 {
@@ -287,6 +376,11 @@ public class ScheduledTasksToolRunTests
             });
 
             Dispatcher.PushFrame(frame);
+            dispatcher.InvokeShutdown();
+            if (failure is null)
+                tcs.SetResult();
+            else
+                tcs.SetException(failure);
         });
 
         thread.SetApartmentState(ApartmentState.STA);

@@ -1,6 +1,6 @@
-using System.Collections.Concurrent;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
@@ -14,6 +14,7 @@ using optimizerDuck.Domain.Serialization;
 using optimizerDuck.Domain.UI;
 using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
+using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 
@@ -31,29 +32,15 @@ public class RevertManager(
 )
 {
     private const int SchemaVersion = 1;
-    private const int FileLockTimeoutSeconds = 30;
 
     private static readonly Lazy<Dictionary<string, Func<JsonObject, IRevertStep>>> _stepRegistry =
         new(BuildStepRegistry);
 
-    /// <summary>
-    ///     Per item file locks. Visible to the test assembly so a stuck lock can be simulated.
-    /// </summary>
-    internal static readonly ConcurrentDictionary<Guid, SemaphoreSlim> FileLocks = new();
-
-    private readonly TimeSpan _fileLockTimeout = TimeSpan.FromSeconds(FileLockTimeoutSeconds);
-
-    /// <summary>Test seam: the same manager with a shorter file lock timeout.</summary>
-    internal RevertManager(
-        ILogger<RevertManager> logger,
-        ShellService shell,
-        PowerPlanService powerPlans,
-        TimeProvider time,
-        TimeSpan fileLockTimeout
-    )
-        : this(logger, shell, powerPlans, time)
+    // Tests can restore simulated devices through the same persisted steps as a real run.
+    internal IReadOnlyDictionary<string, Func<JsonObject, IRevertStep>>? StepReaders
     {
-        _fileLockTimeout = fileLockTimeout;
+        private get;
+        init;
     }
 
     /// <summary>
@@ -61,72 +48,23 @@ public class RevertManager(
     ///     compensation is appended as a new entry with a fresh index; entries are never deduped or
     ///     reused, and reverting an extra entry is harmless because revert runs last in, first out.
     /// </summary>
-    public async Task SaveRevertDataAsync(
+    public Task SaveRevertDataAsync(
         ChangeSet changes,
         Guid id,
         string name,
         CancellationToken cancellationToken = default
-    )
-    {
-        // Compensation is persisted whenever it exists, whether the step reported success or a
-        // partial failure: a step that was refused after it had already changed something still
-        // needs its previous state recorded.
-        var incoming = changes.Changes.Where(c => c.Revert != null).OrderBy(c => c.Index).ToList();
-
-        if (incoming.Count == 0)
-            return;
-
-        var filePath = GetFilePath(id);
-        var lockObj = await AcquireFileLockAsync(id).ConfigureAwait(false);
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var data = await LoadForWriteAsync(filePath).ConfigureAwait(false)
-                ?? new RevertData
-                {
-                    SchemaVersion = SchemaVersion,
-                    OptimizationId = id,
-                    OptimizationName = name,
-                    AppliedAt = _time.GetLocalNow().DateTime,
-                    Steps = Array.Empty<RevertStepData?>(),
-                };
-
-            data.OptimizationName = name;
-
-            var nextIndex =
-                data.Steps.Where(s => s != null).Select(s => s!.Index).DefaultIfEmpty(0).Max() + 1;
-            var merged = data.Steps.Where(s => s != null).Cast<RevertStepData>().ToList();
-
-            foreach (var change in incoming)
-            {
-                var step = new RevertStepData
-                {
-                    Index = nextIndex++,
-                    Type = change.Revert!.Type,
-                    Data = change.Revert.ToData(),
-                };
-                merged.Add(step);
-            }
-
-            var maxIndex = merged.Count > 0 ? merged.Max(s => s.Index) : 0;
-            var steps = new RevertStepData?[maxIndex];
-            foreach (var step in merged)
-                steps[step.Index - 1] = step;
-            data.Steps = steps;
-
-            data.SchemaVersion = SchemaVersion;
-            // CancellationToken.None: a cancelled write would leave a half-written file;
-            // cancellation is honoured by the guard above instead.
-            await WriteJsonAtomicAsync(filePath, data, CancellationToken.None)
-                .ConfigureAwait(false);
-
-            _logger.LogInformation("Saved {Total} revert steps to {Path}", merged.Count, filePath);
-        }
-        finally
-        {
-            lockObj.Release();
-        }
-    }
+    ) =>
+        AppendStepsAsync(
+            id,
+            name,
+            changes
+                .Changes.OrderBy(c => c.Index)
+                .Where(c => c.Revert != null)
+                .Select(c => c.Revert!)
+                .ToList(),
+            changes.OptionBatch,
+            cancellationToken
+        );
 
     /// <summary>Reverts the optimization using its persisted revert steps.</summary>
     public async Task<RevertResult> RevertAsync(
@@ -135,10 +73,29 @@ public class RevertManager(
         CancellationToken cancellationToken = default
     )
     {
-        var steps = await LoadStepsAsync(optimization.Id).ConfigureAwait(false);
+        using var operation = OperationLifetime.Shared.Enter(cancellationToken);
+        return await RevertSubjectLock
+            .RunAsync(
+                optimization.Id,
+                () => RevertCoreAsync(optimization, progress, operation.Token),
+                operation.Token
+            )
+            .ConfigureAwait(false);
+    }
+
+    private async Task<RevertResult> RevertCoreAsync(
+        IOptimization optimization,
+        IProgress<ProcessingProgress>? progress,
+        CancellationToken cancellationToken
+    )
+    {
+        var id = optimization.Id;
+        var path = GetFilePath(id);
+        var data = await LoadAsync(path, _logger).ConfigureAwait(false);
+        var steps = data?.Steps.OfType<RevertStepData>().OrderByDescending(s => s.Index).ToList()
+            ?? [];
         if (steps.Count == 0)
         {
-            var path = GetFilePath(optimization.Id);
             var unreadable = File.Exists(path) ? path : FindParkedFile(path);
             if (unreadable is not null)
                 return new RevertResult
@@ -159,14 +116,28 @@ public class RevertManager(
         }
 
         var failedSteps = new List<Change>();
+        var failedEntryIds = new HashSet<Guid>();
+        var allStepsFailed = true;
         var cleanupFailed = false;
-        var sortedSteps = steps.OrderByDescending(s => s.Index).ToList();
-        var total = sortedSteps.Count;
+        var total = steps.Count;
+        var context = new RevertContext
+        {
+            Shell = _shell,
+            PowerPlans = _powerPlans,
+            Logger = _logger,
+        };
 
         for (var i = 0; i < total; i++)
         {
-            var (idx, step) = sortedSteps[i];
-            cancellationToken.ThrowIfCancellationRequested();
+            var entry = steps[i];
+            var step = DeserializeStep(entry.Type, entry.Data)
+                ?? new CorruptedStep(entry.Type, entry.Data);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                if (context.Changes.HasConfirmedMutation)
+                    throw new RevertCancelledAfterMutationException(cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
             var remaining = total - i;
             progress?.Report(
                 new ProcessingProgress
@@ -184,12 +155,6 @@ public class RevertManager(
 
             try
             {
-                var context = new RevertContext
-                {
-                    Shell = _shell,
-                    PowerPlans = _powerPlans,
-                    Logger = _logger,
-                };
                 if (!await step.ExecuteAsync(context, _logger).ConfigureAwait(false))
                     throw new Exception(Loc.Instance["Revert.Error.StepFailed"]);
             }
@@ -203,77 +168,92 @@ public class RevertManager(
                 );
 
                 var stepEx = ex as StepExecutionException;
+                // Legacy files have no entry identity. Persist one before exposing a delayed retry.
+                if (entry.EntryId is null)
+                {
+                    entry.EntryId = Guid.NewGuid();
+                    try
+                    {
+                        await PersistProgressAsync(id, data!).ConfigureAwait(false);
+                    }
+                    catch (Exception writeError)
+                    {
+                        entry.EntryId = null;
+                        cleanupFailed = true;
+                        _logger.LogError(
+                            writeError,
+                            "Could not identify failed revert step for {Id}",
+                            id
+                        );
+                    }
+                }
+                if (entry.EntryId is Guid failedId)
+                    failedEntryIds.Add(failedId);
                 failedSteps.Add(
                     new Change
                     {
-                        Index = idx,
+                        Index = entry.Index,
                         Name = step.Type,
                         Description = step.Description,
                         Ok = false,
                         Error = stepEx?.Message ?? ex.Message,
                         ErrorDetail = stepEx?.ErrorDetail,
-                        Retry = async _ => new OpResult(
-                            await step.ExecuteAsync(
-                                    new RevertContext
-                                    {
-                                        Shell = _shell,
-                                        PowerPlans = _powerPlans,
-                                        Logger = _logger,
-                                    },
-                                    _logger
+                        Retry = entry.EntryId is Guid identity
+                            ? call =>
+                                RevertSubjectLock.RunAsync(
+                                    id,
+                                    () =>
+                                        RetryStepAsync(
+                                            id,
+                                            identity,
+                                            failedEntryIds,
+                                            step,
+                                            context with
+                                            {
+                                                Changes = call.Changes,
+                                            },
+                                            call.CancellationToken
+                                        ),
+                                    call.CancellationToken
                                 )
-                                .ConfigureAwait(false)
-                        ),
+                            : null,
                     }
                 );
+                continue;
             }
-        }
 
-        if (failedSteps.Count == 0)
-        {
-            RemoveRevertData(optimization.Id, optimization.OptimizationKey);
-        }
-        else if (failedSteps.Count < total)
-        {
-            // Partial revert: prune every succeeded step with a single
-            // load-modify-write so concurrent readers never observe a
-            // half-pruned file.
-            var failedIndexes = failedSteps.Select(s => s.Index).ToHashSet();
-            var succeededIndexes = sortedSteps
-                .Select(s => s.Index)
-                .Where(idx => !failedIndexes.Contains(idx))
-                .ToList();
-            // CancellationToken.None: the prune must run to completion, otherwise the
-            // file would list steps that already reverted successfully.
+            allStepsFailed = false;
             try
             {
-                await RemoveRevertStepsAtIndexesAsync(
-                        optimization.Id,
-                        optimization.OptimizationKey,
-                        succeededIndexes,
-                        CancellationToken.None
-                    )
-                    .ConfigureAwait(false);
+                await PruneEntryAsync(id, data!, entry).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                // The steps themselves reverted, so the caller still gets a result. Only the
-                // cleanup of the data they came from failed, and a leftover file is retried.
-                _logger.LogError(
-                    ex,
-                    "Revert data for {Name} could not be cleaned up",
-                    optimization.OptimizationKey
-                );
+                _logger.LogError(ex, "Could not checkpoint revert progress for {Id}", id);
                 cleanupFailed = true;
+                // Retrying individual steps cannot finish the interrupted journal pass.
+                failedSteps.Add(
+                    new Change
+                    {
+                        Index = entry.Index,
+                        Name = optimization.Name,
+                        Description = optimization.OptimizationKey,
+                        Error = Loc.Instance["Optimization.Revert.Error.Failed", optimization.Name],
+                        ErrorDetail = ex.Message,
+                        Ok = false,
+                    }
+                );
+                break;
             }
         }
 
         return new RevertResult
         {
-            Success = failedSteps.Count == 0,
-            AllStepsFailed = failedSteps.Count == total,
+            ModifiedSystem = context.Changes.HasConfirmedMutation,
+            Success = failedSteps.Count == 0 && !cleanupFailed,
+            AllStepsFailed = allStepsFailed,
             Message =
-                failedSteps.Count == total
+                allStepsFailed || cleanupFailed
                     ? Loc.Instance["Optimization.Revert.Error.Failed", optimization.Name]
                 : failedSteps.Count > 0
                     ? Loc.Instance[
@@ -295,121 +275,121 @@ public class RevertManager(
     ///     newest backup is undone first and the original backup still
     ///     restores the true original state.
     /// </summary>
-    public async Task AppendRevertStepAsync(
+    public Task AppendRevertStepAsync(
         Guid id,
         string name,
         IRevertStep step,
         CancellationToken cancellationToken = default
-    )
-    {
-        var filePath = GetFilePath(id);
-        var lockObj = await AcquireFileLockAsync(id).ConfigureAwait(false);
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var data = await LoadForWriteAsync(filePath).ConfigureAwait(false)
-                ?? new RevertData
-                {
-                    SchemaVersion = SchemaVersion,
-                    OptimizationId = id,
-                    OptimizationName = name,
-                    AppliedAt = _time.GetLocalNow().DateTime,
-                    Steps = Array.Empty<RevertStepData?>(),
-                };
+    ) => AppendRevertStepAsync(id, name, step, null, cancellationToken);
 
-            data.OptimizationName = name;
-            var nextIndex =
-                data.Steps.Where(s => s != null).Select(s => s!.Index).DefaultIfEmpty(0).Max() + 1;
-            var merged = data.Steps.Where(s => s != null).Cast<RevertStepData>().ToList();
-            merged.Add(
-                new RevertStepData
-                {
-                    Index = nextIndex,
-                    Type = step.Type,
-                    Data = step.ToData(),
-                }
-            );
-
-            var maxIndex = merged.Max(s => s.Index);
-            var steps = new RevertStepData?[maxIndex];
-            foreach (var entry in merged)
-                steps[entry.Index - 1] = entry;
-            data.Steps = steps;
-
-            data.SchemaVersion = SchemaVersion;
-            await WriteJsonAtomicAsync(filePath, data, cancellationToken).ConfigureAwait(false);
-
-            _logger.LogInformation(
-                "Appended revert step at index {Index} for {Id} (total: {Total} steps)",
-                nextIndex,
-                id,
-                merged.Count
-            );
-        }
-        finally
-        {
-            lockObj.Release();
-        }
-    }
-
-    public async Task RemoveRevertStepAtIndexAsync(Guid id, string? name, int stepIndex)
-    {
-        if (stepIndex <= 0)
-            return;
-        await RemoveRevertStepsAtIndexesAsync(id, name, [stepIndex]).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    ///     Prunes several steps with a single load-modify-write so a crash
-    ///     can never leave a half-pruned file behind.
-    /// </summary>
-    public async Task RemoveRevertStepsAtIndexesAsync(
+    internal Task AppendRevertStepAsync(
         Guid id,
-        string? name,
-        IReadOnlyCollection<int> stepIndexes,
-        CancellationToken cancellationToken = default
+        string name,
+        IRevertStep step,
+        AppliedOptionBatch? optionBatch,
+        CancellationToken cancellationToken
+    ) => AppendStepsAsync(id, name, [step], optionBatch, cancellationToken);
+
+    private Task AppendStepsAsync(
+        Guid id,
+        string name,
+        IReadOnlyList<IRevertStep> incoming,
+        AppliedOptionBatch? optionBatch,
+        CancellationToken cancellationToken
     )
     {
-        var targets = stepIndexes.Where(i => i > 0).ToHashSet();
-        if (targets.Count == 0)
-            return;
+        if (incoming.Count == 0)
+            return Task.CompletedTask;
 
-        var filePath = GetFilePath(id);
-        var lockObj = await AcquireFileLockAsync(id).ConfigureAwait(false);
+        return RevertSubjectLock.RunAsync(
+            id,
+            async () =>
+            {
+                var path = GetFilePath(id);
+                var data = await LoadForWriteAsync(path).ConfigureAwait(false)
+                    ?? new RevertData
+                    {
+                        OptimizationId = id,
+                        AppliedAt = _time.GetLocalNow().DateTime,
+                    };
+                data.OptimizationName = name;
+                var merged = data.Steps.ToList();
+                var index = Math.Max(
+                    merged.Count,
+                    merged.OfType<RevertStepData>().Select(s => s.Index).DefaultIfEmpty().Max()
+                );
+                foreach (var step in incoming)
+                    merged.Add(
+                        new RevertStepData
+                        {
+                            Index = checked(++index),
+                            EntryId = Guid.NewGuid(),
+                            OptionBatch = optionBatch,
+                            Type = step.Type,
+                            Data = step.ToData(),
+                        }
+                    );
+                data.Steps = merged.ToArray();
+                await WriteJsonAtomicAsync(path, data, CancellationToken.None)
+                    .ConfigureAwait(false);
+            },
+            cancellationToken
+        );
+    }
+
+    private async Task<OpResult> RetryStepAsync(
+        Guid id,
+        Guid identity,
+        IReadOnlySet<Guid> failedEntryIds,
+        IRevertStep step,
+        RevertContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var data = await LoadAsync(GetFilePath(id), _logger).ConfigureAwait(false);
+        var entry = data
+            ?.Steps.OfType<RevertStepData>()
+            .SingleOrDefault(s => s.EntryId == identity);
+        // As in the original reverse pass, continue past other failures from that pass.
+        // A later apply creates new identities and must still be undone first.
+        if (
+            entry == null
+            || data!
+                .Steps.OfType<RevertStepData>()
+                .Any(s =>
+                    s.Index > entry.Index
+                    && (s.EntryId is not Guid other || !failedEntryIds.Contains(other))
+                )
+        )
+            return OpResult.Fail(Loc.Instance["Revert.Error.StepFailed"]);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!await step.ExecuteAsync(context, _logger).ConfigureAwait(false))
+            return OpResult.Fail(Loc.Instance["Revert.Error.StepFailed"]);
+        await PruneEntryAsync(id, data!, entry).ConfigureAwait(false);
+        return OpResult.Success();
+    }
+
+    private static async Task PruneEntryAsync(Guid id, RevertData data, RevertStepData entry)
+    {
+        var slot = Array.IndexOf(data.Steps, entry);
+        data.Steps[slot] = null;
         try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var data = await LoadAsync(filePath, _logger).ConfigureAwait(false);
-            if (data == null || data.Steps.Length == 0)
-                return;
-
-            foreach (var index in targets)
-            {
-                if (index <= data.Steps.Length)
-                    data.Steps[index - 1] = null;
-            }
-
-            if (data.Steps.All(s => s == null))
-            {
-                Remove(id, name);
-                return;
-            }
-
-            data.SchemaVersion = SchemaVersion;
-            await WriteJsonAtomicAsync(filePath, data, cancellationToken).ConfigureAwait(false);
-
-            var remainingSteps = data.Steps.Count(s => s != null);
-            _logger.LogInformation(
-                "Removed {Count} revert steps for {Id} (remaining: {Remaining} steps)",
-                targets.Count,
-                id,
-                remainingSteps
-            );
+            await PersistProgressAsync(id, data).ConfigureAwait(false);
         }
-        finally
+        catch
         {
-            lockObj.Release();
+            data.Steps[slot] = entry;
+            throw;
         }
+    }
+
+    private static async Task PersistProgressAsync(Guid id, RevertData data)
+    {
+        if (data.Steps.All(s => s == null))
+            File.Delete(GetFilePath(id));
+        else
+            await WriteJsonAtomicAsync(GetFilePath(id), data).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -457,26 +437,87 @@ public class RevertManager(
         return await LoadAsync(GetFilePath(id)).ConfigureAwait(false);
     }
 
-    public static void ClearAllRevertData(ILogger logger)
+    public static async Task ClearAllRevertDataAsync(ILogger logger)
     {
-        if (Directory.Exists(Shared.RevertDirectory))
+        using var operation = OperationLifetime.Shared.Enter();
+        var snapshots = new List<(Guid Id, string Path, byte[] Digest)>();
+        foreach (var id in SnapshotAppliedIds())
         {
-            foreach (var f in Directory.GetFiles(Shared.RevertDirectory))
+            var path = GetFilePath(id);
+            var parked = Directory.GetFiles(
+                Shared.RevertDirectory,
+                Path.GetFileName(path) + ".unreadable-*"
+            );
+            foreach (var file in parked.Prepend(path))
             {
-                try
-                {
-                    File.Delete(f);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Failed to delete {File}", f);
-                }
+                if (await GetDigestAsync(file).ConfigureAwait(false) is { } digest)
+                    snapshots.Add((id, file, digest));
             }
         }
 
-        // NOTE: file locks are intentionally left alone. Disposing a
-        // SemaphoreSlim while another thread holds or waits on it throws
-        // ObjectDisposedException; the entries are cheap and safely reused.
+        foreach (var (id, path, digest) in snapshots)
+            await RevertSubjectLock
+                .RunAsync(
+                    id,
+                    async () =>
+                    {
+                        var current = await GetDigestAsync(path).ConfigureAwait(false);
+                        if (current == null)
+                            return;
+                        if (current.AsSpan().SequenceEqual(digest))
+                            File.Delete(path);
+                        else
+                            logger.LogWarning(
+                                "Retained revert file changed during clear: {Path}",
+                                path
+                            );
+                    },
+                    operation.Token
+                )
+                .ConfigureAwait(false);
+    }
+
+    internal static Task<byte[]?> GetRevertDigestAsync(Guid id) => GetDigestAsync(GetFilePath(id));
+
+    internal async Task<bool> RemoveIfUnchangedAsync(Guid id, byte[]? expected)
+    {
+        using var operation = OperationLifetime.Shared.Enter();
+        return await RevertSubjectLock
+            .RunAsync(
+                id,
+                async () =>
+                {
+                    var current = await GetRevertDigestAsync(id).ConfigureAwait(false);
+                    if (current is null)
+                        return true;
+                    if (expected is null || !current.AsSpan().SequenceEqual(expected))
+                        return false;
+                    await RemoveRevertDataAsync(id).ConfigureAwait(false);
+                    return true;
+                },
+                operation.Token
+            )
+            .ConfigureAwait(false);
+    }
+
+    private static async Task<byte[]?> GetDigestAsync(string path)
+    {
+        try
+        {
+            await using var stream = new FileStream(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read | FileShare.Delete,
+                4096,
+                useAsync: true
+            );
+            return await SHA256.HashDataAsync(stream).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -486,7 +527,7 @@ public class RevertManager(
     /// </summary>
     private async Task<RevertData?> LoadForWriteAsync(string filePath)
     {
-        var loaded = await LoadAsync(filePath, _logger).ConfigureAwait(false);
+        var loaded = await ReadFileAsync(filePath, _logger).ConfigureAwait(false);
         if (loaded is not null || !File.Exists(filePath))
             return loaded;
 
@@ -538,9 +579,19 @@ public class RevertManager(
 
     private static async Task<RevertData?> LoadAsync(string path, ILogger? logger = null)
     {
-        if (!File.Exists(path))
+        try
+        {
+            return await ReadFileAsync(path, logger).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogCorruptRevertFile(logger, path, ex);
             return null;
+        }
+    }
 
+    private static async Task<RevertData?> ReadFileAsync(string path, ILogger? logger)
+    {
         try
         {
             // Validate the file is within the expected revert directory
@@ -571,7 +622,7 @@ public class RevertManager(
                         resolvedPath,
                         FileMode.Open,
                         FileAccess.Read,
-                        FileShare.Read,
+                        FileShare.Read | FileShare.Delete,
                         4096,
                         useAsync: true
                     );
@@ -608,7 +659,28 @@ public class RevertManager(
                         return null;
                     }
 
+                    var indexes = new HashSet<int>();
+                    var identities = new HashSet<Guid>();
+                    foreach (var entry in data.Steps.OfType<RevertStepData>())
+                    {
+                        if (
+                            string.IsNullOrEmpty(entry.Type)
+                            || entry.Data == null
+                            || entry.Index <= 0
+                            || !indexes.Add(entry.Index)
+                            || (
+                                entry.EntryId is Guid identity
+                                && (identity == Guid.Empty || !identities.Add(identity))
+                            )
+                        )
+                            throw new JsonException("Ambiguous revert step identity");
+                    }
                     return data;
+                }
+                catch (Exception ex)
+                    when (ex is FileNotFoundException or DirectoryNotFoundException)
+                {
+                    return null;
                 }
                 catch (IOException) when (i < 2)
                 {
@@ -618,11 +690,6 @@ public class RevertManager(
             return null;
         }
         catch (JsonException ex)
-        {
-            LogCorruptRevertFile(logger, path, ex);
-            return null;
-        }
-        catch (Exception ex)
         {
             LogCorruptRevertFile(logger, path, ex);
             return null;
@@ -648,12 +715,22 @@ public class RevertManager(
         }
     }
 
-    public void RemoveRevertData(Guid id, string? name = null)
-    {
-        Remove(id, name);
-        // Lock entry intentionally kept: disposing a SemaphoreSlim that a
-        // concurrent operation holds or waits on throws. Entries are reused.
-    }
+    public void RemoveRevertData(Guid id, string? name = null) =>
+        RemoveRevertDataAsync(id, name).GetAwaiter().GetResult();
+
+    public Task RemoveRevertDataAsync(Guid id, string? name = null) =>
+        RevertSubjectLock.RunAsync(
+            id,
+            () =>
+            {
+                var path = GetFilePath(id);
+                if (Directory.Exists(Shared.RevertDirectory))
+                    File.Delete(path);
+                _logger.LogInformation("Removed revert data for {Name}", name ?? id.ToString());
+                return Task.CompletedTask;
+            },
+            CancellationToken.None
+        );
 
     private static async Task WriteJsonAtomicAsync(
         string path,
@@ -664,26 +741,31 @@ public class RevertManager(
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
         var tempPath = path + ".tmp";
-        await using (
-            var stream = new FileStream(
-                tempPath,
-                FileMode.Create,
-                FileAccess.Write,
-                FileShare.None,
-                4096,
-                FileOptions.WriteThrough | FileOptions.Asynchronous
-            )
-        )
-        {
-            await JsonSerializer
-                .SerializeAsync(stream, data, AppJsonContext.Default.RevertData, cancellationToken)
-                .ConfigureAwait(false);
-            await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-            stream.Flush(flushToDisk: true);
-        }
-
         try
         {
+            await using (
+                var stream = new FileStream(
+                    tempPath,
+                    FileMode.Create,
+                    FileAccess.Write,
+                    FileShare.None,
+                    4096,
+                    FileOptions.WriteThrough | FileOptions.Asynchronous
+                )
+            )
+            {
+                await JsonSerializer
+                    .SerializeAsync(
+                        stream,
+                        data,
+                        AppJsonContext.Default.RevertData,
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false);
+                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                stream.Flush(flushToDisk: true);
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
             if (File.Exists(path))
                 File.Replace(tempPath, path, destinationBackupFileName: null);
@@ -719,102 +801,30 @@ public class RevertManager(
         {
             try
             {
-                File.Delete(tmp);
+                if (
+                    !Guid.TryParseExact(Path.GetFileName(tmp).Split('.')[0], "D", out var id)
+                    || !Path.GetFileName(tmp)
+                        .Equals($"{id}.json.tmp", StringComparison.OrdinalIgnoreCase)
+                )
+                    continue;
+                RevertSubjectLock
+                    .RunAsync(
+                        id,
+                        () =>
+                        {
+                            File.Delete(tmp);
+                            return Task.CompletedTask;
+                        },
+                        CancellationToken.None
+                    )
+                    .GetAwaiter()
+                    .GetResult();
                 logger?.LogInformation("Removed orphaned revert temp file {Path}", tmp);
             }
             catch (Exception ex)
             {
                 logger?.LogWarning(ex, "Failed to remove orphaned temp file {Path}", tmp);
             }
-        }
-    }
-
-    private async Task<SemaphoreSlim> AcquireFileLockAsync(Guid id)
-    {
-        var lockObj = FileLocks.GetOrAdd(id, _ => new SemaphoreSlim(1, 1));
-        if (!await lockObj.WaitAsync(_fileLockTimeout).ConfigureAwait(false))
-            throw new TimeoutException(
-                string.Format("Timed out waiting for revert file lock ({0}).", id)
-            );
-
-        return lockObj;
-    }
-
-    private async Task<List<(int Index, IRevertStep Step)>> LoadStepsAsync(Guid id)
-    {
-        var data = await LoadAsync(GetFilePath(id), _logger).ConfigureAwait(false);
-        if (data == null || data.Steps.Length == 0)
-            return [];
-
-        var seenIndexes = new HashSet<int>();
-        var result = new List<(int, IRevertStep)>();
-
-        foreach (var stepData in data.Steps.Where(s => s != null))
-        {
-            if (stepData!.Index <= 0)
-            {
-                _logger.LogWarning(
-                    "Skipping step with invalid index {Index} in revert data for {Id}",
-                    stepData.Index,
-                    id
-                );
-                continue;
-            }
-
-            if (!seenIndexes.Add(stepData.Index))
-            {
-                _logger.LogWarning(
-                    "Skipping step with duplicate index {Index} in revert data for {Id}",
-                    stepData.Index,
-                    id
-                );
-                continue;
-            }
-
-            var step = DeserializeStep(stepData.Type, stepData.Data);
-            if (step != null)
-            {
-                result.Add((stepData.Index, step));
-            }
-            else
-            {
-                // Never silently drop: an unknown type becomes a step that
-                // fails loudly at revert time, preserving the index layout
-                // and telling the user exactly which data is unloadable.
-                _logger.LogWarning(
-                    "Unknown revert step type '{Type}' for optimization {Id}",
-                    stepData.Type,
-                    id
-                );
-                result.Add((stepData.Index, new CorruptedStep(stepData.Type, stepData.Data)));
-            }
-        }
-
-        return result.OrderBy(x => x.Item1).ToList();
-    }
-
-    private void Remove(Guid id, string? name = null)
-    {
-        try
-        {
-            var path = GetFilePath(id);
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-                _logger.LogInformation(
-                    "Removed revert data for {Name}: {Path}",
-                    name ?? id.ToString(),
-                    path
-                );
-            }
-
-            var tempPath = path + ".tmp";
-            if (File.Exists(tempPath))
-                File.Delete(tempPath);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to remove revert data for {Id}", id);
         }
     }
 
@@ -858,7 +868,7 @@ public class RevertManager(
     {
         if (data is not JsonObject obj)
             return null;
-        if (!_stepRegistry.Value.TryGetValue(type, out var factory))
+        if (!(StepReaders ?? _stepRegistry.Value).TryGetValue(type, out var factory))
         {
             _logger.LogWarning("Unknown revert step type: {Type}", type);
             return null;

@@ -105,7 +105,7 @@ public partial class DashboardViewModel : ViewModel
 
     protected override async Task InitializeOnceAsync()
     {
-        await LoadSystemInfoAsync();
+        await LoadSystemInfoAsync(refresh: false);
         _systemInfoService.LogSummary();
         ApplicationThemeManager.Changed += OnThemeChanged;
         _ = CheckForUpdatesInBackgroundAsync();
@@ -141,15 +141,7 @@ public partial class DashboardViewModel : ViewModel
         if (IsLoading)
             return;
 
-        if (SystemInfo != null && SystemInfo.Cpu != CpuInfo.Unknown)
-        {
-            RuntimeMemory = _systemInfoService.GetLiveMemory();
-            RuntimeStorage = _systemInfoService.GetLiveStorage();
-        }
-        else
-        {
-            await LoadSystemInfoAsync();
-        }
+        ApplySnapshot(_systemInfoService.Snapshot);
 
         _updateTimer.Start();
     }
@@ -308,18 +300,22 @@ public partial class DashboardViewModel : ViewModel
 
     #region Helpers
 
-    private async Task LoadSystemInfoAsync()
+    private async Task LoadSystemInfoAsync(bool refresh = true)
     {
+        if (IsLoading)
+            return;
+
         IsLoading = true;
         HasSystemInfoLoadFailed = false;
 
         try
         {
-            var snapshot = await _systemInfoService.RefreshAsync();
-            SystemInfo = snapshot;
-            RuntimeMemory = snapshot.Memory;
-            RuntimeStorage = snapshot.Storage;
-            ApplyDisplayTexts(snapshot);
+            if (refresh)
+                await _systemInfoService.RefreshAsync();
+            else
+                await _systemInfoService.EnsureSnapshotAsync();
+
+            ApplySnapshot(_systemInfoService.Snapshot);
         }
         catch (Exception ex)
         {
@@ -340,19 +336,24 @@ public partial class DashboardViewModel : ViewModel
     }
 
     /// <summary>
-    ///     Runs on the two second tick, on the UI thread and through the cheap cached service
-    ///     paths, so a slow scan can never overlap ticks.
+    ///     Runs every two seconds, picking up recovered sections without waiting on WMI.
     /// </summary>
     private async void OnUpdateTick(object? sender, EventArgs e)
     {
-        if (_ticking)
+        if (_ticking || IsLoading)
             return;
         _ticking = true;
         try
         {
             var (memory, storage) = await Task.Run(() =>
-                (_systemInfoService.GetLiveMemory(), _systemInfoService.GetLiveStorage())
-            );
+            {
+                _systemInfoService.RefreshIncomplete();
+                return (_systemInfoService.GetLiveMemory(), _systemInfoService.GetLiveStorage());
+            });
+            if (IsLoading)
+                return;
+
+            ApplySnapshot(_systemInfoService.Snapshot);
             RuntimeMemory = memory;
             RuntimeStorage = storage;
             UptimeText =
@@ -368,6 +369,17 @@ public partial class DashboardViewModel : ViewModel
         {
             _ticking = false;
         }
+    }
+
+    private void ApplySnapshot(SystemInfo snapshot)
+    {
+        if (ReferenceEquals(SystemInfo, snapshot))
+            return;
+
+        SystemInfo = snapshot;
+        RuntimeMemory = snapshot.Memory;
+        RuntimeStorage = snapshot.Storage;
+        ApplyDisplayTexts(snapshot);
     }
 
     private void ApplyDisplayTexts(SystemInfo snapshot)

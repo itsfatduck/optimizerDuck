@@ -1,3 +1,4 @@
+using System.IO;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models;
@@ -40,6 +41,56 @@ public class OperationRunner(
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(progress);
 
+        bool entered = false;
+        try
+        {
+            using var operation = OperationLifetime.Shared.Enter(cancellationToken);
+            cancellationToken = operation.Token;
+            return await RevertSubjectLock
+                .RunAsync(
+                    request.Subject.Id,
+                    () =>
+                    {
+                        entered = true;
+                        return RunAndRecordAsync(request, progress, cancellationToken);
+                    },
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException ex)
+            when (cancellationToken.IsCancellationRequested
+                || ex.CancellationToken.IsCancellationRequested
+            )
+        {
+            return new OptimizationResult
+            {
+                Status = OptimizationSuccessResult.Failed,
+                Message = Loc.Instance["Common.OperationCancelled"],
+                Exception = ex,
+            };
+        }
+        catch (Exception ex) when (!entered && ex is IOException or UnauthorizedAccessException)
+        {
+            var changes = new ChangeSet();
+            RecordRunFailure(changes, request, ex);
+            _logger.LogError(ex, "Failed to lock subject {Id} for apply", request.Subject.Id);
+            return new OptimizationResult
+            {
+                Status = OptimizationSuccessResult.Failed,
+                Message = Loc.Instance["Optimization.Apply.Error.Failed", request.DisplayName],
+                Exception = ex,
+                FailedSteps = [.. changes.FailedSteps],
+            };
+        }
+    }
+
+    private async Task<OptimizationResult> RunAndRecordAsync(
+        OperationRequest request,
+        IProgress<ProcessingProgress> progress,
+        CancellationToken cancellationToken
+    )
+    {
         var changes = new ChangeSet();
         var result = await RunCoreAsync(request, changes, progress, cancellationToken)
             .ConfigureAwait(false);
@@ -56,7 +107,10 @@ public class OperationRunner(
             _logger
         );
 
-        return result;
+        return result with
+        {
+            ModifiedSystem = changes.HasConfirmedMutation,
+        };
     }
 
     private async Task<OptimizationResult> RunCoreAsync(
@@ -85,6 +139,7 @@ public class OperationRunner(
         Exception? exception = null;
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var applyResult = await request
                 .Work(
                     progress,
@@ -104,15 +159,7 @@ public class OperationRunner(
         catch (OperationCanceledException ocex)
         {
             _logger.LogInformation("Operation {Name} was cancelled", request.Subject.LogName);
-            return new OptimizationResult
-            {
-                Status = changes.ModifiedSystem
-                    ? OptimizationSuccessResult.PartialSuccess
-                    : OptimizationSuccessResult.Failed,
-                Message = Loc.Instance["Common.OperationCancelled"],
-                Exception = ocex,
-                FailedSteps = changes.FailedSteps.OrderBy(s => s.Index).ToList(),
-            };
+            exception = ocex;
         }
         catch (Exception ex)
         {
@@ -120,7 +167,23 @@ public class OperationRunner(
             RecordRunFailure(changes, request, ex);
         }
 
-        if (exception == null && providerError == null)
+        ReportUncompensatedChanges(changes, request);
+
+        if (changes.OptionBatch is null && request.SelectedOptions is { Count: > 0 } selections)
+            changes.OptionBatch = new(
+                Guid.NewGuid(),
+                new Dictionary<string, string>(selections, StringComparer.Ordinal)
+            );
+
+        // Persist before the result, so a persistence failure lands as a failed step.
+        await TrySaveRevertDataAsync(changes, request).ConfigureAwait(false);
+
+        var failedSteps = changes
+            .FailedSteps.OrderBy(s => s.Index)
+            .Select(s => changes.OptionBatch is { } batch ? s with { OptionBatch = batch } : s)
+            .ToList();
+
+        if (exception == null && providerError == null && failedSteps.Count == 0)
         {
             progress.Report(
                 new ProcessingProgress
@@ -133,16 +196,6 @@ public class OperationRunner(
             );
         }
 
-        ReportUncompensatedChanges(changes, request);
-
-        // Persist before the result, so a persistence failure lands as a failed step.
-        await TrySaveRevertDataAsync(changes, request).ConfigureAwait(false);
-
-        var failedSteps = changes.FailedSteps.OrderBy(s => s.Index).ToList();
-
-        // Whether any step succeeded; the all-failed branch below asks this, not the outcome.
-        var changedSomething = changes.HasSuccessfulSteps || changes.DidApplyAnything;
-
         if (exception != null)
         {
             return new OptimizationResult
@@ -150,7 +203,10 @@ public class OperationRunner(
                 Status = changes.ModifiedSystem
                     ? OptimizationSuccessResult.PartialSuccess
                     : OptimizationSuccessResult.Failed,
-                Message = Loc.Instance["Optimization.Apply.Error.Failed", request.DisplayName],
+                Message =
+                    exception is OperationCanceledException
+                        ? Loc.Instance["Common.OperationCancelled"]
+                        : Loc.Instance["Optimization.Apply.Error.Failed", request.DisplayName],
                 Exception = exception,
                 FailedSteps = failedSteps,
             };
@@ -185,7 +241,7 @@ public class OperationRunner(
 
         // Every step failed and none carries compensation, so nothing changed: a total failure. A
         // failed step that recorded what it changed falls through to partial success below.
-        if (changes.Changes.Count > 0 && !changedSomething)
+        if (failedSteps.Count > 0 && !changes.ModifiedSystem)
         {
             return new OptimizationResult
             {

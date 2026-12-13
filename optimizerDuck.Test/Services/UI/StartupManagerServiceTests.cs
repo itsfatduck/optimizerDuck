@@ -1,5 +1,8 @@
+using System.Buffers.Binary;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Win32;
 using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Optimizations.Models.StartupManager;
 using optimizerDuck.Services.UI;
 
@@ -18,10 +21,125 @@ public class StartupManagerServiceTests
             PathOrKey = "NoBackslashHere",
         };
 
-        var result = await service.ToggleStartupApp(app, true);
+        var call = new OpCall { Logger = NullLogger.Instance };
+        var result = await service.ToggleStartupApp(call, app, true);
 
         Assert.False(result.Ok);
         Assert.NotNull(result.Error);
+        Assert.False(Assert.Single(call.Changes.Changes).Ok);
+    }
+
+    [Theory]
+    [InlineData(StartupAppLocation.RegistryHKCURun, true, "Run")]
+    [InlineData(StartupAppLocation.RegistryHKLMRun, false, "Run")]
+    [InlineData(StartupAppLocation.RegistryHKCURunOnce, true, "RunOnce")]
+    [InlineData(StartupAppLocation.RegistryHKLMRunOnce, false, "RunOnce")]
+    [InlineData(StartupAppLocation.RegistryHKLMRun32, false, "Run32")]
+    [InlineData(StartupAppLocation.RegistryHKLMRunOnce32, false, "RunOnce32")]
+    [InlineData(StartupAppLocation.UserStartupFolder, true, "StartupFolder")]
+    [InlineData(StartupAppLocation.CommonStartupFolder, false, "StartupFolder")]
+    public void AppStateTarget_RetainsHiveAndApprovalSubkey(
+        StartupAppLocation location,
+        bool userHive,
+        string subkey
+    )
+    {
+        var hive = userHive ? "HKEY_CURRENT_USER" : "HKEY_LOCAL_MACHINE";
+        var app = new StartupApp
+        {
+            Name = "Fixture",
+            Location = location,
+            PathOrKey = $@"{hive}\Software\Microsoft\Windows\CurrentVersion\Run",
+            OriginalValueNameOrFileName = "Entry",
+        };
+        var target = StartupManagerService.GetAppStateTarget(app);
+        Assert.Equal(
+            new RegistryItem(
+                $@"{hive}\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\{subkey}",
+                "Entry",
+                null,
+                RegistryValueKind.Binary
+            ),
+            target
+        );
+    }
+
+    [Theory]
+    [InlineData(0x02, true)]
+    [InlineData(0x06, true)]
+    [InlineData(0x03, false)]
+    [InlineData(0x07, false)]
+    public void ApprovedState_EquivalentFlagKeepsOriginalBytes_ChangeWritesOnce(
+        int flag,
+        bool enabled
+    )
+    {
+        var path = $@"Software\TestOptimizerDuckStartup_{Guid.NewGuid():N}";
+        using var key = Registry.CurrentUser.CreateSubKey(path);
+        try
+        {
+            var data = new byte[12];
+            data[0] = (byte)flag;
+            data[4] = 0x12;
+            key.SetValue("Entry", data, RegistryValueKind.Binary);
+            var target = new RegistryItem($@"HKCU\{path}", "Entry", null, RegistryValueKind.Binary);
+
+            var skip = new OpCall { Logger = NullLogger.Instance };
+            Assert.True(
+                StartupManagerService.SetAppState(skip, target, "Fixture", enabled, true).Ok
+            );
+            Assert.Equal(ChangeKind.Skip, Assert.Single(skip.Changes.Changes).Kind);
+            Assert.Equal(data, Assert.IsType<byte[]>(key.GetValue("Entry")));
+
+            var write = new OpCall { Logger = NullLogger.Instance };
+            Assert.True(
+                StartupManagerService.SetAppState(write, target, "Fixture", !enabled, true).Ok
+            );
+            Assert.True(write.Changes.HasConfirmedMutation);
+            var updated = Assert.IsType<byte[]>(key.GetValue("Entry"));
+            Assert.Equal(12, updated.Length);
+            Assert.Equal(enabled ? 0x03 : 0x02, updated[0]);
+            Assert.True(BinaryPrimitives.ReadInt64LittleEndian(updated.AsSpan(4)) > 0);
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ApprovedState_MissingFlagUsesTheLocationDefault(bool defaultEnabled)
+    {
+        var path = $@"Software\TestOptimizerDuckStartup_{Guid.NewGuid():N}";
+        using var key = Registry.CurrentUser.CreateSubKey(path);
+        try
+        {
+            var target = new RegistryItem($@"HKCU\{path}", "Entry", null, RegistryValueKind.Binary);
+            var call = new OpCall { Logger = NullLogger.Instance };
+            Assert.True(
+                StartupManagerService
+                    .SetAppState(call, target, "Fixture", defaultEnabled, defaultEnabled)
+                    .Ok
+            );
+            Assert.Equal(ChangeKind.Skip, Assert.Single(call.Changes.Changes).Kind);
+            Assert.Null(key.GetValue("Entry"));
+
+            key.SetValue("Entry", "unrecognized", RegistryValueKind.String);
+            var invalid = new OpCall { Logger = NullLogger.Instance };
+            Assert.False(
+                StartupManagerService
+                    .SetAppState(invalid, target, "Fixture", defaultEnabled, defaultEnabled)
+                    .Ok
+            );
+            Assert.False(invalid.Changes.HasConfirmedMutation);
+            Assert.Equal("unrecognized", key.GetValue("Entry"));
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(path);
+        }
     }
 
     [Fact]

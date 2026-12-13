@@ -45,10 +45,13 @@ public partial class OptimizationState : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDrifted))]
+    [NotifyPropertyChangedFor(nameof(IsUnverified))]
+    [NotifyPropertyChangedFor(nameof(IsUndoSelected))]
     [NotifyPropertyChangedFor(nameof(ShowToggle))]
     private OptimizationPresence presence = OptimizationPresence.NotApplied;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsUndoSelected))]
     private bool isApplied;
 
     /// <summary>
@@ -58,13 +61,21 @@ public partial class OptimizationState : ObservableObject
     private bool isAlreadyOptimal;
 
     /// <summary>
-    ///     Gets or sets whether a revert file currently exists on disk (true for both Applied and Drifted).
+    ///     Gets or sets whether an undo backup currently exists on disk.
     /// </summary>
     [ObservableProperty]
     private bool hasRevertData;
 
     /// <summary>Gets whether revert data exists on disk while Windows has drifted from the target.</summary>
     public bool IsDrifted => Presence == OptimizationPresence.Drifted;
+
+    /// <summary>Gets whether an undo backup exists but its target could not be verified.</summary>
+    public bool IsUnverified => Presence == OptimizationPresence.Unverified;
+
+    /// <summary>Gets whether switching off the toggle will undo an existing run.</summary>
+    public bool IsUndoSelected => IsApplied || IsUnverified;
+
+    internal IReadOnlyDictionary<string, string>? LastAppliedOptions { get; set; }
 
     /// <summary>Gets whether the card should render the apply/revert toggle switch.</summary>
     public bool ShowToggle => Presence != OptimizationPresence.AlreadyOptimal;
@@ -80,8 +91,8 @@ public partial class OptimizationState : ObservableObject
         IsAlreadyOptimal = true;
     }
 
-    /// <summary>Re-raises change notification for <see cref="IsApplied"/> after a cancelled toggle.</summary>
-    public void NotifyToggleVisualReset() => OnPropertyChanged(nameof(IsApplied));
+    /// <summary>Re-raises the undo-toggle binding after a cancelled toggle.</summary>
+    public void NotifyToggleVisualReset() => OnPropertyChanged(nameof(IsUndoSelected));
 
     /// <summary>The relative time text, for example "5 minutes ago".</summary>
     [ObservableProperty]

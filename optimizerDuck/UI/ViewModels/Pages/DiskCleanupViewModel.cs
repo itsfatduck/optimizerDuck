@@ -3,7 +3,9 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using optimizerDuck.Resources.Languages;
+using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Optimizations.Models;
+using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.UI;
 using optimizerDuck.UI.Dialogs;
@@ -16,6 +18,7 @@ namespace optimizerDuck.UI.ViewModels.Pages;
 
 public partial class DiskCleanupViewModel(
     DiskCleanupService diskCleanupService,
+    ToolRunPresenter presenter,
     ISnackbarService snackbarService,
     IContentDialogService contentDialogService,
     ILogger<DiskCleanupViewModel> logger
@@ -101,46 +104,25 @@ public partial class DiskCleanupViewModel(
         await base.OnNavigatedToAsync();
 
         ApplySort();
-        DeselectEmptyItems();
+        DeselectEmptyItems(CleanupItems);
         UpdateProperties();
 
         if (!IsAllScanned && !IsScanning)
             _ = ScanAsync();
     }
 
-    private void DeselectEmptyItems()
+    private static void DeselectEmptyItems(IEnumerable<CleanupItem> items)
     {
-        foreach (var item in CleanupItems)
+        foreach (var item in items)
             if (item.SizeBytes == 0)
                 item.IsSelected = false;
     }
 
     [RelayCommand]
-    private async Task ScanAsync()
-    {
-        if (IsScanning || IsCleaning)
-            return;
-
-        IsScanning = true;
-        try
-        {
-            await diskCleanupService.ScanAllAsync(CleanupItems.ToArray());
-            DeselectEmptyItems();
-            ApplySort();
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to scan cleanup items");
-        }
-        finally
-        {
-            IsScanning = false;
-            UpdateProperties();
-        }
-    }
+    private Task ScanAsync() => IsScanning || IsCleaning ? Task.CompletedTask : RescanItemsAsync();
 
     [RelayCommand]
-    private async Task CleanItemAsync(CleanupItem? item)
+    private async Task CleanItemAsync(CleanupItem? item, CancellationToken cancellationToken)
     {
         if (item is null || item.SizeBytes <= 0 || IsCleaning || IsScanning)
             return;
@@ -148,129 +130,152 @@ public partial class DiskCleanupViewModel(
         IsCleaning = true;
         try
         {
-            var sw = Stopwatch.StartNew();
-
-            var freedBytes = await diskCleanupService.CleanAsync(item);
-            sw.Stop();
-
-            snackbarService.Show(
-                Loc.Instance["DiskCleanup.Complete.Title"],
-                Loc.Instance[
-                    "DiskCleanup.Complete.Message",
-                    CleanupItem.FormatBytes(freedBytes),
-                    $"{sw.Elapsed.TotalSeconds:0.0}s"
-                ],
-                ControlAppearance.Success,
-                new SymbolIcon { Symbol = SymbolRegular.CheckmarkCircle24, Filled = true },
-                TimeSpan.FromSeconds(5)
-            );
-
-            item.IsSelected = false;
-
-            logger.LogInformation(
-                "Disk cleanup completed, freed {Size} in {Duration}",
-                CleanupItem.FormatBytes(freedBytes),
-                sw.Elapsed
-            );
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to clean item {ItemId}", item.Id);
-            snackbarService.Show(
-                Loc.Instance["DiskCleanup.Error.Title"],
-                Loc.Instance["DiskCleanup.Error.Message"],
-                ControlAppearance.Danger,
-                new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
-                TimeSpan.FromSeconds(5)
-            );
+            await RunCleanupAsync([item], cancellationToken);
         }
         finally
         {
             IsCleaning = false;
-            await ScanAsync();
         }
     }
 
     [RelayCommand]
-    private async Task CleanSelectedAsync()
+    private async Task CleanSelectedAsync(CancellationToken cancellationToken)
     {
         if (!CanClean)
             return;
 
-        var selectedItems = CleanupItems.Where(i => i.IsSelected && i.SizeBytes > 0).ToList();
-        if (selectedItems.Count == 0)
-            return;
-
-        var summaryText = Loc.Instance[
-            "DiskCleanup.Dialog.Confirmation.Summary",
-            TotalSelectedSizeFormatted,
-            SelectedCount,
-            TotalSelectedFileCount
-        ];
-
-        var dialogViewModel = new DiskCleanupConfirmationDialogViewModel(
-            selectedItems,
-            summaryText
-        );
-        var dialog = new ContentDialog
-        {
-            Title = Loc.Instance["DiskCleanup.Dialog.Confirmation.Title", SelectedCount],
-            Content = new DiskCleanupConfirmationDialog { DataContext = dialogViewModel },
-            PrimaryButtonText = Loc.Instance[
-                "DiskCleanup.Button.CleanSelected",
-                TotalSelectedSizeFormatted
-            ],
-            CloseButtonText = Loc.Instance["Common.Cancel"],
-        };
-
-        var result = await contentDialogService.ShowAsync(dialog, CancellationToken.None);
-        if (result != ContentDialogResult.Primary)
-            return;
-
+        var selected = CleanupItems.Where(item => item.IsSelected && item.SizeBytes > 0).ToArray();
         IsCleaning = true;
         try
         {
-            var sw = Stopwatch.StartNew();
-            var freedBytes = await diskCleanupService.CleanSelectedAsync(CleanupItems);
-            sw.Stop();
-
-            foreach (var item in CleanupItems)
-                item.IsSelected = false;
-
-            snackbarService.Show(
-                Loc.Instance["DiskCleanup.Complete.Title"],
-                Loc.Instance[
-                    "DiskCleanup.Complete.Message",
-                    CleanupItem.FormatBytes(freedBytes),
-                    $"{sw.Elapsed.TotalSeconds:0.0}s"
-                ],
-                ControlAppearance.Success,
-                new SymbolIcon { Symbol = SymbolRegular.CheckmarkCircle24, Filled = true },
-                TimeSpan.FromSeconds(5)
-            );
-
-            logger.LogInformation(
-                "Disk cleanup completed, freed {Size} in {Duration}",
-                CleanupItem.FormatBytes(freedBytes),
-                sw.Elapsed
-            );
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to clean selected items");
-            snackbarService.Show(
-                Loc.Instance["DiskCleanup.Error.Title"],
-                Loc.Instance["DiskCleanup.Error.Message"],
-                ControlAppearance.Danger,
-                new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
-                TimeSpan.FromSeconds(5)
-            );
+            if (await ConfirmCleanupAsync(selected, cancellationToken))
+                await RunCleanupAsync(selected, cancellationToken);
         }
         finally
         {
             IsCleaning = false;
-            await ScanAsync();
         }
+    }
+
+    private async Task<bool> ConfirmCleanupAsync(
+        CleanupItem[] selected,
+        CancellationToken cancellationToken
+    )
+    {
+        var formattedSize = CleanupItem.FormatBytes(selected.Sum(item => item.SizeBytes));
+        var summary = Loc.Instance[
+            "DiskCleanup.Dialog.Confirmation.Summary",
+            formattedSize,
+            selected.Length,
+            selected.Sum(item => item.FileCount)
+        ];
+        var dialog = new ContentDialog
+        {
+            Title = Loc.Instance["DiskCleanup.Dialog.Confirmation.Title", selected.Length],
+            Content = new DiskCleanupConfirmationDialog
+            {
+                DataContext = new DiskCleanupConfirmationDialogViewModel(selected, summary),
+            },
+            PrimaryButtonText = Loc.Instance["DiskCleanup.Button.CleanSelected", formattedSize],
+            CloseButtonText = Loc.Instance["Common.Cancel"],
+        };
+        return await contentDialogService.ShowAsync(dialog, cancellationToken)
+            == ContentDialogResult.Primary;
+    }
+
+    private async Task RunCleanupAsync(CleanupItem[] items, CancellationToken cancellationToken)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        var completed = new List<CleanupItem>(items.Length);
+        long freedBytes = 0;
+        var request = new OperationRequest(
+            ToolSubjects.DiskCleanup,
+            Loc.Instance["DiskCleanup.Header.Title"],
+            logger,
+            RevertPersistence.Disabled,
+            async (_, context) =>
+            {
+                foreach (var item in items)
+                {
+                    context.CancellationToken.ThrowIfCancellationRequested();
+                    var cleanup = await diskCleanupService
+                        .CleanAsync(context, item)
+                        .ConfigureAwait(false);
+                    freedBytes += cleanup.FreedBytes;
+                    if (cleanup.Succeeded)
+                        completed.Add(item);
+                }
+
+                context.CancellationToken.ThrowIfCancellationRequested();
+                return context.Changes.ToApplyResult();
+            }
+        );
+
+        foreach (var item in items)
+            item.IsCleaning = true;
+        try
+        {
+            var result = await presenter.RunWithoutDialogAsync(request, cancellationToken);
+            foreach (var item in completed)
+                item.IsSelected = false;
+
+            ReportCleanup(result, freedBytes, stopwatch.Elapsed);
+        }
+        finally
+        {
+            foreach (var item in items)
+                item.IsCleaning = false;
+            await RescanItemsAsync(items);
+        }
+    }
+
+    private void ReportCleanup(OptimizationResult result, long freedBytes, TimeSpan elapsed)
+    {
+        var (title, message, appearance, icon) = result.Status switch
+        {
+            OptimizationSuccessResult.Success => (
+                Loc.Instance["DiskCleanup.Complete.Title"],
+                FreedSpaceMessage(),
+                ControlAppearance.Success,
+                SymbolRegular.CheckmarkCircle24
+            ),
+            OptimizationSuccessResult.NothingToDo => (
+                Loc.Instance["Optimization.Apply.Snackbar.NothingToDo.Title"],
+                string.Empty,
+                ControlAppearance.Secondary,
+                SymbolRegular.Info24
+            ),
+            OptimizationSuccessResult.PartialSuccess => (
+                Loc.Instance["DiskCleanup.Error.Title"],
+                freedBytes > 0 ? $"{ErrorMessage()}\n{FreedSpaceMessage()}" : ErrorMessage(),
+                ControlAppearance.Caution,
+                SymbolRegular.Warning24
+            ),
+            _ => (
+                Loc.Instance["DiskCleanup.Error.Title"],
+                ErrorMessage(),
+                ControlAppearance.Danger,
+                SymbolRegular.ErrorCircle24
+            ),
+        };
+        snackbarService.Show(
+            title,
+            message,
+            appearance,
+            new SymbolIcon { Symbol = icon, Filled = true },
+            TimeSpan.FromSeconds(5)
+        );
+
+        string FreedSpaceMessage() =>
+            Loc.Instance[
+                "DiskCleanup.Complete.Message",
+                CleanupItem.FormatBytes(freedBytes),
+                $"{elapsed.TotalSeconds:0.0}s"
+            ];
+        string ErrorMessage() =>
+            result.Exception is OperationCanceledException
+                ? result.Message
+                : Loc.Instance["DiskCleanup.Error.Message"];
     }
 
     [RelayCommand]
@@ -337,6 +342,27 @@ public partial class DiskCleanupViewModel(
                 new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
                 TimeSpan.FromSeconds(3)
             );
+        }
+    }
+
+    private async Task RescanItemsAsync(params CleanupItem[] cleanupTargets)
+    {
+        IsScanning = true;
+        try
+        {
+            await diskCleanupService.ScanAllAsync(CleanupItems.ToArray());
+            // Cleanup results decide selection for targets. A failed probe can also report zero bytes.
+            DeselectEmptyItems(CleanupItems.Except(cleanupTargets));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to refresh cleanup items");
+        }
+        finally
+        {
+            IsScanning = false;
+            UpdateProperties();
+            ApplySort();
         }
     }
 

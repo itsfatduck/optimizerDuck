@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -178,6 +178,7 @@ public class RevertManagerTests
             );
 
             Assert.False(result.Success);
+            Assert.False(result.ModifiedSystem);
             Assert.True(File.Exists(path));
             var failedStep = Assert.Single(result.FailedSteps);
             Assert.Equal(2, failedStep.Index);
@@ -313,7 +314,6 @@ public class RevertManagerTests
             Assert.NotNull(failedStep.Retry);
             Assert.True((await failedStep.Retry!(new OpCall { Logger = NullLogger.Instance })).Ok);
 
-            await manager.RemoveRevertStepAtIndexAsync(id, "TestOptimization", failedStep.Index);
             Assert.False(File.Exists(path));
         }
         finally
@@ -629,7 +629,7 @@ public class RevertCancellationAndConcurrencyTests
     }
 
     [Fact]
-    public async Task RevertAsync_CancelledAfterTheFirstStep_KeepsEveryEntry()
+    public async Task RevertAsync_CancelledAfterTheFirstStep_KeepsOnlyTheUnfinishedEntry()
     {
         var id = Guid.NewGuid();
         var path = Path.Combine(Shared.RevertDirectory, id + ".json");
@@ -640,7 +640,20 @@ public class RevertCancellationAndConcurrencyTests
         {
             var changes = new ChangeSet();
             changes.Add("Registry", "wrote the first value", true, new MockRevertStep());
-            changes.Add("Registry", "wrote the second value", true, new MockRevertStep());
+            var key = $@"Software\TestOptimizerDuck{id:N}";
+            using (var fixture = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(key))
+                fixture.SetValue("Value", 1);
+            changes.Add(
+                "Registry",
+                "wrote the second value",
+                true,
+                new RegistryRevertStep
+                {
+                    Action = RevertAction.NoPreviousValue,
+                    Path = $@"HKCU\{key}",
+                    Name = "Value",
+                }
+            );
             await NewManager()
                 .SaveRevertDataAsync(changes, id, "CancellationTest", cancellationToken);
 
@@ -651,13 +664,13 @@ public class RevertCancellationAndConcurrencyTests
             // cancellation would land: the first step has run, the second has not.
             var progress = new CancellingProgress(cancellation);
 
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            await Assert.ThrowsAsync<RevertCancelledAfterMutationException>(() =>
                 NewManager().RevertAsync(new MockOptimization(id), progress, cancellation.Token)
             );
 
             var kept = await RevertManager.GetRevertDataAsync(id);
             Assert.NotNull(kept);
-            Assert.Equal(2, kept!.Steps.Count(s => s != null));
+            Assert.Equal(1, Assert.Single(kept!.Steps, s => s != null)!.Index);
 
             // Running it again from a live token finishes the job and removes the file.
             var result = await NewManager()
@@ -668,6 +681,10 @@ public class RevertCancellationAndConcurrencyTests
         }
         finally
         {
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(
+                $@"Software\TestOptimizerDuck{id:N}",
+                false
+            );
             Cleanup(id);
         }
     }
@@ -954,19 +971,11 @@ public class RevertIntegrityTests
             },
         };
 
-        // Hold the file lock so the append cannot take it: the retry ran, but its compensation
-        // never reached the file, which must not be reported as a clean recovery.
-        var gate = RevertManager.FileLocks.GetOrAdd(id, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(TestContext.Current.CancellationToken);
+        var path = Path.Combine(Shared.RevertDirectory, id + ".json");
+        Directory.CreateDirectory(path);
         try
         {
-            var manager = new RevertManager(
-                NullLogger<RevertManager>.Instance,
-                TestShell.New(),
-                new PowerPlanService(NullLogger<PowerPlanService>.Instance),
-                TimeProvider.System,
-                TimeSpan.FromMilliseconds(1)
-            );
+            var manager = NewManager();
 
             var result = await OptimizationService.RetryFailedStepsWithResultsAsync(
                 [failed],
@@ -980,12 +989,12 @@ public class RevertIntegrityTests
             Assert.Empty(result.RecoveredSteps);
             var stillFailed = Assert.Single(result.FailedSteps);
             Assert.False(stillFailed.Ok);
-            Assert.Contains("lock", stillFailed.Error ?? string.Empty);
+            Assert.False(string.IsNullOrEmpty(stillFailed.Error));
             Assert.False(File.Exists(Path.Combine(Shared.RevertDirectory, id + ".json")));
         }
         finally
         {
-            gate.Release();
+            Directory.Delete(path);
             Cleanup(id);
         }
     }
@@ -1092,17 +1101,13 @@ public class RevertIntegrityTests
     }
 
     [Fact]
-    public async Task RevertAsync_CleanupCannotTakeTheLock_ReturnsAResultWithAWarning()
+    public async Task RevertAsync_BackupCannotBeUpdated_ReturnsAResultWithAWarning()
     {
         var id = Guid.NewGuid();
         var path = Path.Combine(Shared.RevertDirectory, id + ".json");
         var cancellationToken = TestContext.Current.CancellationToken;
         Directory.CreateDirectory(Shared.RevertDirectory);
 
-        // Hold the file lock so the prune after the revert cannot take it. One step succeeds and
-        // one fails, which is the case that reaches the prune instead of deleting the file.
-        var gate = RevertManager.FileLocks.GetOrAdd(id, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(cancellationToken);
         try
         {
             await File.WriteAllTextAsync(
@@ -1143,13 +1148,8 @@ public class RevertIntegrityTests
                 cancellationToken
             );
 
-            var manager = new RevertManager(
-                NullLogger<RevertManager>.Instance,
-                TestShell.New(),
-                new PowerPlanService(NullLogger<PowerPlanService>.Instance),
-                TimeProvider.System,
-                TimeSpan.FromMilliseconds(150)
-            );
+            using var reader = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var manager = NewManager();
 
             var result = await manager.RevertAsync(
                 new MockOptimization(id),
@@ -1162,7 +1162,6 @@ public class RevertIntegrityTests
         }
         finally
         {
-            gate.Release();
             Cleanup(id);
         }
     }

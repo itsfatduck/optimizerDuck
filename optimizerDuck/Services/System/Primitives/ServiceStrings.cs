@@ -72,6 +72,10 @@ public static class ServiceStrings
     public const string HibernationDescriptionDisable = "Disable hibernation and Fast Startup";
     public const string HibernationErrorChangeFailed =
         "Failed to change the hibernation file state: {0}";
+    internal const string HibernationErrorReadFailed =
+        "Windows could not report whether the hibernation file exists. No change was attempted.";
+    internal const string HibernationErrorVerifyFailed =
+        "Windows did not confirm the requested hibernation file state.";
 
     public const string UsbPowerName = "USB power";
     public const string UsbPowerDescriptionDisable = "Disable USB power saving for {0} device(s)";
