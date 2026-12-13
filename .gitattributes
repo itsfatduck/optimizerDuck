@@ -1,2 +1,5 @@
 * text=auto eol=lf
 Translations.Designer.cs linguist-generated=true
+upstream/wpfui/** linguist-vendored
+# Keep the line endings of this upstream blob intact.
+upstream/wpfui/src/Wpf.Ui/Controls/EffectThicknessDecorator.cs -text
