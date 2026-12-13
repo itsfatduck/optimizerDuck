@@ -315,15 +315,8 @@ internal static class PowerReader
 
 internal static class CpuProvider
 {
-    private static readonly Lazy<CpuInfo> _cached = new(Load, LazyThreadSafetyMode.PublicationOnly);
-
     /// <summary>Registry (fast) + one targeted WMI row for caches/virtualization.</summary>
     public static CpuInfo Get()
-    {
-        return _cached.Value;
-    }
-
-    private static CpuInfo Load()
     {
         try
         {
@@ -424,14 +417,18 @@ internal static class MemoryProvider
         LazyThreadSafetyMode.PublicationOnly
     );
 
-    /// <summary>Live usage via GlobalMemoryStatusEx + cached module details.</summary>
-    public static MemoryInfo Get()
+    /// <summary>Samples memory usage and loads module details when needed.</summary>
+    public static MemoryInfo Get() => Get(loadModules: true);
+
+    internal static MemoryInfo GetFast() => Get(loadModules: false);
+
+    private static MemoryInfo Get(bool loadModules)
     {
         try
         {
             // Totals first: empty/failed module enumeration never zeroes live totals.
             var status = NativeMemory.GetMemoryStatus();
-            var modules = _cachedModules.Value;
+            var modules = loadModules || _cachedModules.IsValueCreated ? _cachedModules.Value : [];
             if (status is not { } s || s.ullTotalPhys == 0)
                 return FallbackFromModules(modules);
 
@@ -1543,17 +1540,7 @@ internal static class GpuProvider
 
 internal static class WindowsProvider
 {
-    private static readonly Lazy<WindowsInfo> _cached = new(
-        Load,
-        LazyThreadSafetyMode.PublicationOnly
-    );
-
     public static WindowsInfo Get()
-    {
-        return _cached.Value;
-    }
-
-    private static WindowsInfo Load()
     {
         try
         {
@@ -1691,17 +1678,7 @@ internal static class WindowsProvider
 
 internal static class FirmwareProvider
 {
-    private static readonly Lazy<FirmwareInfo> _cached = new(
-        Load,
-        LazyThreadSafetyMode.PublicationOnly
-    );
-
     public static FirmwareInfo Get()
-    {
-        return _cached.Value;
-    }
-
-    private static FirmwareInfo Load()
     {
         try
         {
@@ -1958,26 +1935,56 @@ public sealed class SystemInfoService : IDisposable
 {
     private static readonly TimeSpan ScanTimeout = TimeSpan.FromSeconds(20);
 
+    internal static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(10);
+
     private readonly ILogger<SystemInfoService> _logger;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
-
-    // Static sections: resolved once, reused by every later refresh.
-    private CpuInfo? _cachedCpu;
-    private WindowsInfo? _cachedWindows;
-    private FirmwareInfo? _cachedFirmware;
-    private IReadOnlyList<GpuInfo>? _cachedGpus;
+    private readonly TimeProvider _clock;
+    private readonly Func<PowerInfo> _readPower;
+    private readonly Section<CpuInfo> _cpu;
+    private readonly Section<WindowsInfo> _windows;
+    private readonly Section<FirmwareInfo> _firmware;
+    private readonly Section<IReadOnlyList<GpuInfo>> _gpus;
+    private readonly Section<MemoryInfo> _memory;
+    private readonly Section<StorageInfo> _storage;
+    private readonly Section<SecurityInfo> _security;
+    private SystemInfo _snapshot = SystemInfo.Unknown;
 
     public SystemInfoService(ILogger<SystemInfoService> logger, PowerPlanService? powerPlans = null)
+        : this(logger, new ScanSources(), TimeProvider.System)
     {
-        _logger = logger;
-        WmiHelper.ConfigureFailureLogger(
-            (message, ex) => _logger.LogDebug(ex, "WMI: {Message}", message)
-        );
         if (powerPlans is not null)
             PowerReader.Configure(powerPlans);
     }
 
-    public SystemInfo Snapshot { get; private set; } = SystemInfo.Unknown;
+    internal SystemInfoService(
+        ILogger<SystemInfoService> logger,
+        ScanSources sources,
+        TimeProvider clock
+    )
+    {
+        _logger = logger;
+        _clock = clock;
+        _readPower = sources.Power;
+        _cpu = new(sources.Cpu, CpuInfo.Unknown, value => value != CpuInfo.Unknown);
+        _windows = new(sources.Windows, WindowsInfo.Unknown, value =>
+            value.BuildNumber is not null
+        );
+        _firmware = new(sources.Firmware, FirmwareInfo.Unknown, value =>
+            value != FirmwareInfo.Unknown
+        );
+        _gpus = new(sources.Gpus, [], value => value.Count > 0);
+        _memory = new(sources.Memory, MemoryInfo.Unknown, value => value.TotalBytes > 0);
+        _storage = new(sources.Storage, StorageInfo.Unknown, value => value.Volumes.Count > 0);
+        _security = new(sources.Security, SecurityInfo.Unknown, value =>
+            value != SecurityInfo.Unknown
+        );
+        WmiHelper.ConfigureFailureLogger(
+            (message, ex) => _logger.LogDebug(ex, "WMI: {Message}", message)
+        );
+    }
+
+    public SystemInfo Snapshot => Volatile.Read(ref _snapshot);
 
     /// <summary>
     /// Raised after a refresh completes. Fires on the thread that finished the
@@ -1988,28 +1995,72 @@ public sealed class SystemInfoService : IDisposable
     /// <summary>
     /// Returns the current snapshot, refreshing first when nothing loaded yet.
     /// </summary>
-    public async Task<SystemInfo> EnsureSnapshotAsync(CancellationToken ct = default)
+    public Task<SystemInfo> EnsureSnapshotAsync(CancellationToken ct = default)
     {
-        if (!Snapshot.IsUnknown)
-            return Snapshot;
-        return await RefreshAsync(ct).ConfigureAwait(false);
+        if (ct.IsCancellationRequested)
+            return Task.FromCanceled<SystemInfo>(ct);
+        var snapshot = Snapshot;
+        return snapshot.IsUnknown
+            ? RefreshCoreAsync(onlyIfEmpty: true, ct)
+            : Task.FromResult(snapshot);
     }
 
-    public async Task<SystemInfo> RefreshAsync(CancellationToken ct = default)
+    public Task<SystemInfo> RefreshAsync(CancellationToken ct = default) =>
+        RefreshCoreAsync(onlyIfEmpty: false, ct);
+
+    private async Task<SystemInfo> RefreshCoreAsync(bool onlyIfEmpty, CancellationToken ct)
     {
         await _semaphore.WaitAsync(ct).ConfigureAwait(false);
+        SystemInfo snapshot;
         try
         {
-            Snapshot = await ScanAsync(ct).ConfigureAwait(false);
+            if (onlyIfEmpty && !Snapshot.IsUnknown)
+                return Snapshot;
+
+            snapshot = await ScanAsync(ct).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            Volatile.Write(ref _snapshot, snapshot);
         }
         finally
         {
             _semaphore.Release();
         }
 
-        // After release so handlers may safely call back into RefreshAsync.
-        // Multicast-safe: one failing handler never skips the rest.
-        var snapshot = Snapshot;
+        NotifySnapshotRefreshed(snapshot);
+        return snapshot;
+    }
+
+    // The Dashboard tick harvests finished probes and schedules due retries without waiting for WMI.
+    internal void RefreshIncomplete()
+    {
+        if (!_semaphore.Wait(0))
+            return;
+
+        SystemInfo? snapshot = null;
+        try
+        {
+            if (Snapshot.IsUnknown)
+                return;
+
+            if (Harvest())
+            {
+                snapshot = BuildSnapshot(Snapshot.Power);
+                Volatile.Write(ref _snapshot, snapshot);
+            }
+            ScheduleScans();
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
+
+        if (snapshot is not null)
+            NotifySnapshotRefreshed(snapshot);
+    }
+
+    private void NotifySnapshotRefreshed(SystemInfo snapshot)
+    {
+        // Call handlers outside the scan lock; a failing subscriber must not hide other updates.
         foreach (EventHandler<SystemInfo> handler in SnapshotRefreshed?.GetInvocationList() ?? [])
         {
             try
@@ -2021,8 +2072,6 @@ public sealed class SystemInfoService : IDisposable
                 _logger.LogError(ex, "Snapshot refresh notification handler failed");
             }
         }
-
-        return snapshot;
     }
 
     /// <summary>
@@ -2031,7 +2080,7 @@ public sealed class SystemInfoService : IDisposable
     /// </summary>
     public MemoryInfo GetLiveMemory()
     {
-        return MemoryProvider.Get();
+        return MemoryProvider.GetFast();
     }
 
     /// <summary>
@@ -2045,76 +2094,142 @@ public sealed class SystemInfoService : IDisposable
 
     private async Task<SystemInfo> ScanAsync(CancellationToken ct)
     {
-        var firstRun = _cachedCpu is null;
-
-        // Cheap synchronous sections: no Task.Run needed, none of them block.
-        var power = PowerProvider.Get();
-        var runtime = RuntimeProvider.Get();
-        var security = SecurityProvider.Get();
-
-        Task<CpuInfo>? cpuTask = null;
-        Task<WindowsInfo>? windowsTask = null;
-        Task<FirmwareInfo>? firmwareTask = null;
-        Task<IReadOnlyList<GpuInfo>>? gpusTask = null;
-
-        if (firstRun)
-        {
-            cpuTask = Task.Run(CpuProvider.Get, ct);
-            windowsTask = Task.Run(WindowsProvider.Get, ct);
-            firmwareTask = Task.Run(FirmwareProvider.Get, ct);
-            gpusTask = Task.Run(GpuProvider.GetAll, ct);
-        }
-
-        var memoryTask = Task.Run(MemoryProvider.Get, ct);
-        var storageTask = Task.Run(DiskProvider.GetFull, ct);
-
-        var pending = new List<Task>(capacity: 6);
-        if (cpuTask is not null)
-            pending.AddRange([cpuTask, windowsTask!, firmwareTask!, gpusTask!]);
-        pending.AddRange([memoryTask, storageTask]);
+        var pending = new List<Task>(capacity: 7);
+        ScheduleScans(pending);
+        var power = _readPower();
 
         try
         {
-            // Bounds a hung WMI call: on timeout the scan completes with the
-            // sections that did finish instead of hanging the Dashboard.
-            await Task.WhenAll(pending).WaitAsync(ScanTimeout, ct).ConfigureAwait(false);
+            await Task.WhenAll(pending).WaitAsync(ScanTimeout, _clock, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (TimeoutException)
         {
             _logger.LogWarning("System info scan timed out; using partial results");
         }
 
-        // User cancellation still aborts: never silently return partial data for it.
         ct.ThrowIfCancellationRequested();
+        Harvest();
+        _memory.ClearWhilePending();
+        _storage.ClearWhilePending();
+        _security.ClearWhilePending();
+        return BuildSnapshot(power);
+    }
 
-        if (firstRun)
+    // Keep at most one probe per section alive across caller cancellation or a deadline.
+    private void ScheduleScans(List<Task>? pending = null)
+    {
+        var full = pending is not null;
+        Schedule(_cpu, nameof(SystemInfo.Cpu));
+        Schedule(_windows, nameof(SystemInfo.Windows));
+        Schedule(_firmware, nameof(SystemInfo.Firmware));
+        Schedule(_gpus, nameof(SystemInfo.Gpus));
+        Schedule(_memory, nameof(SystemInfo.Memory), full);
+        Schedule(_storage, nameof(SystemInfo.Storage), full);
+        Schedule(_security, nameof(SystemInfo.Security), full);
+
+        void Schedule<T>(Section<T> section, string name, bool refresh = false)
+            where T : class
         {
-            _cachedCpu = Take(cpuTask!, CpuInfo.Unknown);
-            _cachedWindows = Take(windowsTask!, WindowsInfo.Unknown);
-            _cachedFirmware = Take(firmwareTask!, FirmwareInfo.Unknown);
-            _cachedGpus = Take(gpusTask!, (IReadOnlyList<GpuInfo>)[]);
+            section.Schedule(_clock, _logger, name, refresh);
+            if (section.Pending is { } task)
+                pending?.Add(task);
         }
+    }
 
-        var gpus = _cachedGpus ?? [];
-        return new SystemInfo
+    private bool Harvest() =>
+        _cpu.Harvest(_clock)
+        | _windows.Harvest(_clock)
+        | _firmware.Harvest(_clock)
+        | _gpus.Harvest(_clock)
+        | _memory.Harvest(_clock)
+        | _storage.Harvest(_clock)
+        | _security.Harvest(_clock);
+
+    private SystemInfo BuildSnapshot(PowerInfo power) =>
+        new()
         {
-            Windows = _cachedWindows ?? WindowsInfo.Unknown,
-            Cpu = _cachedCpu ?? CpuInfo.Unknown,
-            Memory = Take(memoryTask, MemoryInfo.Unknown),
-            Gpus = gpus,
-            PrimaryGpu = GpuProvider.GetPrimary(gpus),
-            Firmware = _cachedFirmware ?? FirmwareInfo.Unknown,
-            Security = security,
+            Windows = _windows.Value,
+            Cpu = _cpu.Value,
+            Memory = _memory.Value,
+            Gpus = _gpus.Value,
+            PrimaryGpu = GpuProvider.GetPrimary(_gpus.Value),
+            Firmware = _firmware.Value,
+            Security = _security.Value,
             Power = power,
-            Storage = Take(storageTask, StorageInfo.Unknown),
-            Runtime = runtime,
+            Storage = _storage.Value,
+            Runtime = RuntimeProvider.Get(),
         };
 
-        static T Take<T>(Task<T> task, T fallback)
+    internal sealed record ScanSources
+    {
+        internal Func<Task<CpuInfo>> Cpu { get; init; } = () => Task.Run(CpuProvider.Get);
+        internal Func<Task<WindowsInfo>> Windows { get; init; } =
+            () => Task.Run(WindowsProvider.Get);
+        internal Func<Task<FirmwareInfo>> Firmware { get; init; } =
+            () => Task.Run(FirmwareProvider.Get);
+        internal Func<Task<IReadOnlyList<GpuInfo>>> Gpus { get; init; } =
+            () => Task.Run(GpuProvider.GetAll);
+        internal Func<Task<MemoryInfo>> Memory { get; init; } = () => Task.Run(MemoryProvider.Get);
+        internal Func<Task<StorageInfo>> Storage { get; init; } =
+            () => Task.Run(DiskProvider.GetFull);
+        internal Func<Task<SecurityInfo>> Security { get; init; } =
+            () => Task.Run(SecurityProvider.Get);
+        internal Func<PowerInfo> Power { get; init; } = PowerProvider.Get;
+    }
+
+    private sealed class Section<T>(Func<Task<T>> read, T unknown, Func<T, bool> isKnown)
+        where T : class
+    {
+        private long? _failedAt;
+        private T? _value;
+        internal Task<T>? Pending { get; private set; }
+        internal T Value => _value ?? unknown;
+
+        internal void Schedule(TimeProvider clock, ILogger logger, string name, bool refresh)
         {
-            // Only already-finished results: never block on a timed-out WMI call.
-            // Providers never throw, so non-success means cancelled/abandoned.
-            return task.IsCompletedSuccessfully ? task.Result : fallback;
+            if (Pending is not null)
+                return;
+
+            if (
+                refresh
+                || (
+                    !isKnown(Value)
+                    && (_failedAt is not { } ts || clock.GetElapsedTime(ts) >= RetryInterval)
+                )
+            )
+                Pending = ReadAsync(logger, name);
+        }
+
+        internal bool Harvest(TimeProvider clock)
+        {
+            if (Pending is not { IsCompletedSuccessfully: true } completed)
+                return false;
+
+            Pending = null;
+            var next = completed.GetAwaiter().GetResult();
+            _failedAt = isKnown(next) ? null : clock.GetTimestamp();
+            var changed = !EqualityComparer<T>.Default.Equals(Value, next);
+            _value = next;
+            return changed;
+        }
+
+        internal void ClearWhilePending()
+        {
+            if (Pending is not null)
+                _value = null;
+        }
+
+        private async Task<T> ReadAsync(ILogger logger, string name)
+        {
+            try
+            {
+                return await read().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "System info section {Section} could not be read", name);
+                return unknown;
+            }
         }
     }
 
