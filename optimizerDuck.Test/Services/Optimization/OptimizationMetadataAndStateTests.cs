@@ -657,7 +657,7 @@ public class OptimizationMetadataAndStateTests : IDisposable
     public async Task OptimizationRegistry_LegacyRevertsChanged_FiresOnRefreshAndRemove()
     {
         var registry = new OptimizationRegistry(NullLoggerFactory.Instance);
-        await registry.PreloadOptimizationsAsync();
+        await registry.EnsurePreloadedAsync();
 
         var revertManager = NewRevertManager();
         var legacyId = Guid.NewGuid();
@@ -688,7 +688,7 @@ public class OptimizationMetadataAndStateTests : IDisposable
         RunInStaThreadAsync(async () =>
         {
             var registry = new OptimizationRegistry(NullLoggerFactory.Instance);
-            await registry.PreloadOptimizationsAsync();
+            await registry.EnsurePreloadedAsync();
 
             var baseLegacyCount = registry.LegacyRevertItems.Count;
             var vm = new OptimizeViewModel(registry);

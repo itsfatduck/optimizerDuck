@@ -542,11 +542,18 @@ public partial class App : Application
 
         _logger.LogInformation("Preloading optimizations and customize settings...");
         var customizeRegistry = _host.Services.GetRequiredService<CustomizeRegistry>();
-        await Task.WhenAll(
-                optimizationRegistry.PreloadOptimizationsAsync(),
-                customizeRegistry.PreloadCategoriesAsync()
-            )
-            .ConfigureAwait(false);
+        try
+        {
+            await Task.WhenAll(
+                    optimizationRegistry.EnsurePreloadedAsync(),
+                    customizeRegistry.EnsurePreloadedAsync()
+                )
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Catalog warm-up failed; navigation can retry.");
+        }
 
         RevertManager.RemoveOrphanedTempFiles(_logger);
     }
