@@ -167,7 +167,21 @@ public partial class SettingsViewModel(
         );
         if (result == ContentDialogResult.Primary)
         {
-            RevertManager.ClearAllRevertData(logger);
+            try
+            {
+                await RevertManager.ClearAllRevertDataAsync(logger);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to clear revert data");
+                snackbarService.Show(
+                    Loc.Instance["Settings.Advanced.ClearRevertDatas.Title"],
+                    ex.Message,
+                    ControlAppearance.Danger,
+                    new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
+                    TimeSpan.FromSeconds(5)
+                );
+            }
             await optimizationRegistry.RefreshLegacyRevertsAsync();
             await OptimizationService.UpdateOptimizationStateAsync(
                 systemInfoService.Snapshot,

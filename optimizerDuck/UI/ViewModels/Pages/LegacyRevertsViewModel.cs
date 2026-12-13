@@ -86,16 +86,13 @@ public partial class LegacyRevertsViewModel(
         _ = contentDialogService.ShowAsync(dialog, CancellationToken.None);
         try
         {
-            var result = await revertManager.RevertAsync(
-                item.AsOptimization(),
-                progressVm.ProgressReporter
+            var result = await RestartPrompt.RunAsync(() =>
+                revertManager.RevertAsync(item.AsOptimization(), progressVm.ProgressReporter)
             );
 
             if (result.Success)
             {
                 optimizationRegistry.RemoveLegacyRevertItem(item.Id);
-                if (Application.Current is App app)
-                    app.HasPendingChanges = true;
 
                 ShowSnackbar(
                     Loc.Instance["Optimization.Revert.Snackbar.Success.Title"],
@@ -140,28 +137,42 @@ public partial class LegacyRevertsViewModel(
         if (item is null || IsBusy)
             return;
 
-        var dialog = new ContentDialog
+        try
         {
-            Title = item.DisplayName,
-            Content = new TextBlock
+            var expected = await RevertManager.GetRevertDigestAsync(item.Id);
+            var dialog = new ContentDialog
             {
-                FontTypography = FontTypography.Body,
-                Text = Loc.Instance["Optimizer.Legacy.ClearRecord.Confirm"],
-                TextWrapping = TextWrapping.Wrap,
-            },
-            PrimaryButtonText = Loc.Instance["Optimizer.Legacy.ClearRecord"],
-            PrimaryButtonAppearance = ControlAppearance.Danger,
-            CloseButtonText = Loc.Instance["Button.Cancel"],
-            DefaultButton = ContentDialogButton.Close,
-            MaxWidth = 480,
-        };
+                Title = item.DisplayName,
+                Content = new TextBlock
+                {
+                    FontTypography = FontTypography.Body,
+                    Text = Loc.Instance["Optimizer.Legacy.ClearRecord.Confirm"],
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                PrimaryButtonText = Loc.Instance["Optimizer.Legacy.ClearRecord"],
+                PrimaryButtonAppearance = ControlAppearance.Danger,
+                CloseButtonText = Loc.Instance["Button.Cancel"],
+                DefaultButton = ContentDialogButton.Close,
+                MaxWidth = 480,
+            };
 
-        var result = await contentDialogService.ShowAsync(dialog, CancellationToken.None);
-        if (result != ContentDialogResult.Primary)
-            return;
+            var result = await contentDialogService.ShowAsync(dialog, CancellationToken.None);
+            if (result != ContentDialogResult.Primary)
+                return;
 
-        revertManager.RemoveRevertData(item.Id, item.OptimizationKey);
-        optimizationRegistry.RemoveLegacyRevertItem(item.Id);
+            await revertManager.RemoveIfUnchangedAsync(item.Id, expected);
+            await optimizationRegistry.RefreshLegacyRevertsAsync();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to clear legacy revert data for {Id}", item.Id);
+            ShowSnackbar(
+                Loc.Instance["Optimizer.Legacy.ClearRecord"],
+                ex.Message,
+                ControlAppearance.Danger,
+                SymbolRegular.ErrorCircle24
+            );
+        }
     }
 
     [RelayCommand]

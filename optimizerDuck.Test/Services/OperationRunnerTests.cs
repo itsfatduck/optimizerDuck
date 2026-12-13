@@ -332,6 +332,11 @@ public class OperationRunnerTests
     ///     Pins the outcome each recorded shape is reported as, for both revert modes.
     /// </summary>
     [Theory]
+    [InlineData(RecordedShape.CancelBeforeWrite, OptimizationSuccessResult.Failed)]
+    [InlineData(RecordedShape.CancelAfterTwoWrites, OptimizationSuccessResult.PartialSuccess)]
+    [InlineData(RecordedShape.SkipAndFailure, OptimizationSuccessResult.Failed)]
+    [InlineData(RecordedShape.Refused, OptimizationSuccessResult.NothingToDo)]
+    [InlineData(RecordedShape.NotApplicable, OptimizationSuccessResult.NothingToDo)]
     [InlineData(RecordedShape.SkipOnly, OptimizationSuccessResult.NothingToDo)]
     [InlineData(RecordedShape.Change, OptimizationSuccessResult.Success)]
     [InlineData(RecordedShape.Irreversible, OptimizationSuccessResult.Success)]
@@ -374,6 +379,41 @@ public class OperationRunnerTests
                 );
 
                 Assert.Equal(expected, result.Status);
+                Assert.Equal(
+                    expected
+                        is OptimizationSuccessResult.Success
+                            or OptimizationSuccessResult.PartialSuccess,
+                    result.ModifiedSystem
+                );
+                var expectedEntries =
+                    persistence == RevertPersistence.Disabled
+                        ? 0
+                        : shape switch
+                        {
+                            RecordedShape.CancelAfterTwoWrites => 2,
+                            RecordedShape.Change
+                            or RecordedShape.ChangeThenThrows
+                            or RecordedShape.ChangeAndIrreversible
+                            or RecordedShape.ChangeAndFailed
+                            or RecordedShape.CompensatedFailureThenProviderError => 1,
+                            _ => 0,
+                        };
+                var data = await RevertManager.GetRevertDataAsync(subject.Id);
+                if (expectedEntries == 0)
+                    Assert.False(File.Exists(RevertPath(subject.Id)));
+                else
+                {
+                    Assert.NotNull(data);
+                    Assert.Equal(
+                        Enumerable.Range(1, expectedEntries),
+                        data.Steps.Select(step => step!.Index)
+                    );
+                    if (shape == RecordedShape.CancelAfterTwoWrites)
+                        Assert.Equal(
+                            new[] { "exit 0", "exit 1" },
+                            data.Steps.Select(step => step!.Data["Command"]!.ToString())
+                        );
+                }
             }
             finally
             {
@@ -447,6 +487,70 @@ public class OperationRunnerTests
     private static OperationSubject NewSubject() =>
         new(Guid.NewGuid(), "RunnerTestSubject", "Runner test subject");
 
+    [Fact]
+    public async Task FailedRetry_AppendsEachRecordedWriteOnceInOrder()
+    {
+        var subject = NewSubject();
+        var manager = NewRevertManager();
+        var original = new ChangeSet();
+        original.Add("First", "initial write", true, TestCompensation());
+        var failure = original.Add(
+            "Retry",
+            "initial failure",
+            false,
+            error: "original error",
+            retry: call =>
+            {
+                var partial = new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 2" };
+                call.Changes.Add(
+                    "Second",
+                    "retry write",
+                    true,
+                    new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 1" }
+                );
+                call.Changes.Add(
+                    "Third",
+                    "failed after write",
+                    false,
+                    partial,
+                    "verification failed"
+                );
+                return Task.FromResult(new OpResult(false, partial, "verification failed"));
+            }
+        );
+        try
+        {
+            await manager.SaveRevertDataAsync(
+                original,
+                subject.Id,
+                subject.Key,
+                TestContext.Current.CancellationToken
+            );
+            var retry = await OptimizationService.RetryFailedStepsWithResultsAsync(
+                [failure],
+                false,
+                NullLogger.Instance,
+                manager,
+                subject.Id,
+                subject.Key
+            );
+            Assert.True(retry.ModifiedSystem);
+            var pending = Assert.Single(retry.FailedSteps);
+            Assert.Equal(2, pending.Attempt);
+            Assert.Equal("verification failed", pending.Error);
+            var backup = await RevertManager.GetRevertDataAsync(subject.Id);
+            Assert.NotNull(backup);
+            Assert.Equal(
+                new[] { "exit 0", "exit 1", "exit 2" },
+                backup.Steps.Select(s => s!.Data["Command"]!.ToString())
+            );
+        }
+        finally
+        {
+            Cleanup(subject.Id);
+        }
+    }
+
     /// <summary>A subject owned by this suite, so no two suites share a record file.</summary>
     private static OperationSubject NewToolSubject() =>
         new(Guid.NewGuid(), "RunnerTestTool", "Runner test tool");
@@ -480,6 +584,25 @@ public class OperationRunnerTests
     {
         switch (shape)
         {
+            case RecordedShape.NotApplicable:
+                changes.AddNotApplicable("Test", "absent");
+                break;
+            case RecordedShape.Refused:
+                changes.AddRefused("Test", "refused");
+                break;
+            case RecordedShape.SkipAndFailure:
+                changes.AddSkip("Test", "already set");
+                changes.Add("Test", "failed write", false);
+                break;
+            case RecordedShape.CancelAfterTwoWrites:
+                changes.Add("First", "completed write", true, TestCompensation());
+                changes.Add(
+                    "Second",
+                    "partial write",
+                    false,
+                    new ShellRevertStep { ShellType = ShellType.CMD, Command = "exit 1" }
+                );
+                break;
             case RecordedShape.SkipOnly:
             case RecordedShape.SkipThenProviderError:
             case RecordedShape.SkipThenThrows:
@@ -526,6 +649,8 @@ public class OperationRunnerTests
             or RecordedShape.CompensatedFailureThenProviderError => Task.FromResult(
                 ApplyResult.False(ProviderErrorText)
             ),
+            RecordedShape.CancelBeforeWrite or RecordedShape.CancelAfterTwoWrites =>
+                throw new OperationCanceledException(),
             RecordedShape.SkipThenThrows or RecordedShape.ChangeThenThrows =>
                 throw new InvalidOperationException(ThrownText),
             _ => Task.FromResult(changes.ToApplyResult()),
@@ -539,6 +664,11 @@ public class OperationRunnerTests
     /// <summary>The recorded shapes a run can end with, which decide its reported outcome.</summary>
     public enum RecordedShape
     {
+        CancelBeforeWrite,
+        CancelAfterTwoWrites,
+        SkipAndFailure,
+        NotApplicable,
+        Refused,
         SkipOnly,
         Change,
         Irreversible,

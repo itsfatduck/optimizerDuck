@@ -17,4 +17,7 @@ public enum OptimizationPresence
 
     /// <summary>Revert data exists on disk, but Windows no longer matches the applied target.</summary>
     Drifted,
+
+    /// <summary>Revert data exists, but the active target could not be verified.</summary>
+    Unverified,
 }

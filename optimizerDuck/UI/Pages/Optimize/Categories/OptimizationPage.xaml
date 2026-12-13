@@ -428,6 +428,15 @@
                                                     Text="{ext:Loc Optimizer.UI.State.Drifted}"
                                                     ToolTip="{ext:Loc Optimizer.UI.State.Drifted.Tooltip}"
                                                     Visibility="{Binding State.IsDrifted, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                                <controls:StateBadge
+                                                    Margin="0,0,6,4"
+                                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                                                    Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
+                                                    Icon="Warning24"
+                                                    IconBrush="{DynamicResource SystemFillColorCautionBrush}"
+                                                    Text="{ext:Loc Common.Unknown}"
+                                                    Visibility="{Binding State.IsUnverified, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                             </WrapPanel>
 
                                             <controls:StateBadge
@@ -453,7 +462,7 @@
                                                 Command="{Binding DataContext.ViewModel.ToggleOptimizationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                 CommandParameter="{Binding}"
                                                 Cursor="Hand"
-                                                IsChecked="{Binding State.IsApplied, Mode=OneWay}"
+                                                IsChecked="{Binding State.IsUndoSelected, Mode=OneWay}"
                                                 IsEnabled="{Binding DataContext.ViewModel.IsProcessing, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource InverseBooleanConverter}}"
                                                 Visibility="{Binding State.ShowToggle, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                             <ui:Button

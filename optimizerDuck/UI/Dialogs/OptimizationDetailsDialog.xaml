@@ -155,6 +155,18 @@
                         </StackPanel>
                     </Border>
 
+                    <Border
+                        Margin="0,0,6,6"
+                        Padding="6,2"
+                        Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                        CornerRadius="{StaticResource CornerRadiusSmall}"
+                        Visibility="{Binding Optimization.State.IsUnverified, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ui:TextBlock
+                            FontTypography="Caption"
+                            Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                            Text="{ext:Loc Common.Unknown}" />
+                    </Border>
+
                     <!--  Restart requirement chip  -->
                     <Border
                         Margin="0,0,6,6"

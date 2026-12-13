@@ -62,6 +62,7 @@ public class OptimizationService(
     /// </returns>
     public async Task<RestorePointResult> CreateRestorePointAsync()
     {
+        using var operation = OperationLifetime.Shared.Enter();
         var dialogViewModel = new ProcessingViewModel();
         var dialog = new ContentDialog
         {
@@ -91,6 +92,8 @@ public class OptimizationService(
                 }
             );
 
+            if (operation.Token.IsCancellationRequested)
+                return RestorePointResult.Failed;
             var first = await Task.Run(() =>
                 _systemRestoreService.CreateRestorePoint(Shared.RestorePointName)
             );
@@ -123,6 +126,8 @@ public class OptimizationService(
             );
 
             var systemDrive = Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
+            if (operation.Token.IsCancellationRequested)
+                return RestorePointResult.Failed;
             var enable = await Task.Run(() => _systemRestoreService.EnableProtection(systemDrive));
             if (!enable.Succeeded)
             {
@@ -142,6 +147,8 @@ public class OptimizationService(
                 }
             );
 
+            if (operation.Token.IsCancellationRequested)
+                return RestorePointResult.Failed;
             var retry = await Task.Run(() =>
                 _systemRestoreService.CreateRestorePoint(Shared.RestorePointName)
             );
@@ -222,12 +229,52 @@ public class OptimizationService(
     ///     Removes stale revert data when an optimization has drifted externally and the user
     ///     chooses to clear the stale record instead of reverting remaining steps.
     /// </summary>
-    public Task ClearStaleRevertDataAsync(IOptimization optimization, SystemInfo snapshot)
+    public async Task ClearStaleRevertDataAsync(IOptimization optimization, SystemInfo snapshot)
     {
         ArgumentNullException.ThrowIfNull(optimization);
 
-        revertManager.RemoveRevertData(optimization.Id, optimization.OptimizationKey);
-        return UpdateOptimizationStateAsync(snapshot, optimization);
+        var expected = await RevertManager
+            .GetRevertDigestAsync(optimization.Id)
+            .ConfigureAwait(false);
+        await ClearStaleRevertDataAsync(optimization, snapshot, expected).ConfigureAwait(false);
+    }
+
+    internal async Task ClearStaleRevertDataAsync(
+        IOptimization optimization,
+        SystemInfo snapshot,
+        byte[]? expected
+    )
+    {
+        using var operation = OperationLifetime.Shared.Enter();
+        await RevertSubjectLock
+            .RunAsync(
+                optimization.Id,
+                async () =>
+                {
+                    if (
+                        expected is not null
+                        && await ProbeEffectiveTargetAsync(
+                                optimization,
+                                snapshot,
+                                await RevertManager
+                                    .GetRevertDataAsync(optimization.Id)
+                                    .ConfigureAwait(false),
+                                hasRevert: true,
+                                operation.Token
+                            )
+                            .ConfigureAwait(false) == false
+                    )
+                    {
+                        await revertManager
+                            .RemoveIfUnchangedAsync(optimization.Id, expected)
+                            .ConfigureAwait(false);
+                    }
+                    await UpdateOptimizationStateAsync(snapshot, optimization)
+                        .ConfigureAwait(false);
+                },
+                operation.Token
+            )
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -244,6 +291,22 @@ public class OptimizationService(
         IOptimization optimization,
         IProgress<ProcessingProgress>? progress = null,
         CancellationToken cancellationToken = default
+    )
+    {
+        using var operation = OperationLifetime.Shared.Enter(cancellationToken);
+        return await RevertSubjectLock
+            .RunAsync(
+                optimization.Id,
+                () => RevertAndRecordAsync(optimization, progress, operation.Token),
+                operation.Token
+            )
+            .ConfigureAwait(false);
+    }
+
+    private async Task<RevertResult> RevertAndRecordAsync(
+        IOptimization optimization,
+        IProgress<ProcessingProgress>? progress,
+        CancellationToken cancellationToken
     )
     {
         _logger.LogInformation(
@@ -299,6 +362,111 @@ public class OptimizationService(
         ChangeRecordStore.TryWrite(record.Reverted(DateTime.Now), logger);
     }
 
+    internal static async Task<RetryFailedStepsResult> RetryRevertStepsAsync(
+        IOptimization optimization,
+        IReadOnlyList<Change> failedSteps,
+        ILogger logger,
+        IProgress<ProcessingProgress> progress
+    )
+    {
+        using var operation = OperationLifetime.Shared.Enter();
+        return await RevertSubjectLock
+            .RunAsync(
+                optimization.Id,
+                async () =>
+                {
+                    var result = await RetryAndRecordAsync(
+                            failedSteps,
+                            true,
+                            logger,
+                            null,
+                            null,
+                            null,
+                            progress,
+                            operation.Token
+                        )
+                        .ConfigureAwait(false);
+                    if (
+                        result.RecoveredSteps.Count > 0
+                        && result.FailedSteps.Count == 0
+                        && !await RevertManager
+                            .IsAppliedAsync(optimization.Id)
+                            .ConfigureAwait(false)
+                    )
+                        MarkRecordReverted(optimization, logger);
+                    return result;
+                },
+                operation.Token
+            )
+            .ConfigureAwait(false);
+    }
+
+    private static async Task<bool?> ProbeTargetAsync(
+        IOptimization optimization,
+        SystemInfo snapshot,
+        IReadOnlyDictionary<string, string>? options,
+        CancellationToken cancellationToken
+    )
+    {
+        if (snapshot.IsUnknown)
+            return null;
+        try
+        {
+            return await optimization
+                .IsSystemAtTargetAsync(snapshot, options, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static async Task<bool?> ProbeEffectiveTargetAsync(
+        IOptimization optimization,
+        SystemInfo snapshot,
+        RevertData? revertData,
+        bool hasRevert,
+        CancellationToken cancellationToken
+    )
+    {
+        if (optimization is not IConfigurableOptimization || !hasRevert)
+            return await ProbeTargetAsync(optimization, snapshot, null, cancellationToken)
+                .ConfigureAwait(false);
+
+        if (snapshot.IsUnknown || revertData?.Steps is not { Length: > 0 } steps)
+            return null;
+
+        // Reapply does not undo older requests. Each batch with surviving undo entries
+        // contributes its requested target, including a partially applied batch.
+        var batches = new Dictionary<Guid, IReadOnlyDictionary<string, string>>();
+        foreach (var step in steps)
+        {
+            if (step is null)
+                continue;
+            if (step.OptionBatch is not { Options.Count: > 0 } batch || batch.Id == Guid.Empty)
+                return null; // A v1 entry without options is still undoable, not verifiable.
+            batches.TryAdd(batch.Id, batch.Options);
+        }
+
+        bool? matches = batches.Count > 0 ? true : null;
+        foreach (var options in batches.Values)
+        {
+            var batchMatches = await ProbeTargetAsync(
+                    optimization,
+                    snapshot,
+                    options,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+            if (batchMatches == false)
+                return false;
+            if (batchMatches is null)
+                matches = null;
+        }
+        return matches;
+    }
+
     /// <summary>
     ///     Updates the applied state of the specified optimizations using revert files on disk
     ///     combined with live system state probes when a snapshot is available.
@@ -334,27 +502,23 @@ public class OptimizationService(
                         : await RevertManager.IsAppliedAsync(opt.Id).ConfigureAwait(false);
                     var record = ChangeRecordStore.TryRead(opt.Id);
 
-                    bool? matchesSystem = null;
-                    if (!snapshot.IsUnknown)
-                    {
-                        try
-                        {
-                            matchesSystem = await opt.IsSystemAtTargetAsync(
-                                    snapshot,
-                                    hasRevert ? record?.SelectedOptions : null,
-                                    ct
-                                )
-                                .ConfigureAwait(false);
-                        }
-                        catch
-                        {
-                            matchesSystem = null;
-                        }
-                    }
+                    var revertData = hasRevert
+                        ? await RevertManager.GetRevertDataAsync(opt.Id).ConfigureAwait(false)
+                        : null;
+                    var matchesSystem = await ProbeEffectiveTargetAsync(
+                            opt,
+                            snapshot,
+                            revertData,
+                            hasRevert,
+                            ct
+                        )
+                        .ConfigureAwait(false);
 
                     var presence = (hasRevert, matchesSystem) switch
                     {
                         (true, false) => OptimizationPresence.Drifted,
+                        (true, null) when opt is IConfigurableOptimization =>
+                            OptimizationPresence.Unverified,
                         (true, _) => OptimizationPresence.Applied,
                         (false, true) => OptimizationPresence.AlreadyOptimal,
                         (false, null)
@@ -362,12 +526,6 @@ public class OptimizationService(
                             OptimizationPresence.AlreadyOptimal,
                         _ => OptimizationPresence.NotApplied,
                     };
-
-                    var appliedAt = hasRevert
-                        ? (
-                            await RevertManager.GetRevertDataAsync(opt.Id).ConfigureAwait(false)
-                        )?.AppliedAt
-                        : null;
 
                     var summary = record is null
                         ? string.Empty
@@ -381,9 +539,13 @@ public class OptimizationService(
 
                     opt.State.HasRevertData = hasRevert;
                     opt.State.Presence = presence;
+                    opt.State.LastAppliedOptions =
+                        opt is IConfigurableOptimization
+                            ? revertData?.Steps.MaxBy(s => s?.Index ?? 0)?.OptionBatch?.Options
+                            : null;
                     opt.State.IsApplied = presence == OptimizationPresence.Applied;
                     opt.State.IsAlreadyOptimal = presence == OptimizationPresence.AlreadyOptimal;
-                    opt.State.AppliedAt = appliedAt;
+                    opt.State.AppliedAt = revertData?.AppliedAt;
                     opt.State.AppliedSummary = summary;
                 }
             )
@@ -481,11 +643,42 @@ public class OptimizationService(
         IProgress<ProcessingProgress>? progress = null
     )
     {
+        using var operation = OperationLifetime.Shared.Enter();
+        Task<RetryFailedStepsResult> Retry() =>
+            RetryAndRecordAsync(
+                failedSteps,
+                reverseOrder,
+                logger,
+                revertManager,
+                optimizationId,
+                optimizationKey,
+                progress,
+                operation.Token
+            );
+        return await (
+            optimizationId is Guid id
+                ? RevertSubjectLock.RunAsync(id, Retry, operation.Token)
+                : Retry()
+        ).ConfigureAwait(false);
+    }
+
+    private static async Task<RetryFailedStepsResult> RetryAndRecordAsync(
+        IReadOnlyList<Change> failedSteps,
+        bool reverseOrder,
+        ILogger logger,
+        RevertManager? revertManager,
+        Guid? optimizationId,
+        string? optimizationKey,
+        IProgress<ProcessingProgress>? progress,
+        CancellationToken cancellationToken
+    )
+    {
         if (failedSteps.Count == 0)
             return new RetryFailedStepsResult([], []);
 
         var remainingFailedSteps = new List<Change>();
         var recoveredSteps = new List<Change>();
+        var modifiedSystem = false;
         var orderedSteps = reverseOrder
             ? failedSteps.OrderByDescending(s => s.Index)
             : failedSteps.OrderBy(s => s.Index);
@@ -517,116 +710,116 @@ public class OptimizationService(
                 }
             );
 
-            if (step.Retry == null)
+            if (step.Retry == null || cancellationToken.IsCancellationRequested)
             {
                 remainingFailedSteps.Add(step);
                 continue;
             }
 
-            var success = false;
-            Exception? error = null;
+            var attempt = step with { Ok = false, Attempt = step.Attempt + 1 };
+            var retryChanges = new ChangeSet { OptionBatch = step.OptionBatch };
+            OpResult? outcome = null;
             try
             {
-                // Fresh call: retry is user-initiated, the original token may be dead. Whatever
-                // the retry records is appended to the revert data below, in the order it ran.
-                var retryChanges = new ChangeSet();
-                var retryCall = new OpCall { Changes = retryChanges, Logger = logger };
-                var retryOutcome = await step.Retry(retryCall).ConfigureAwait(false);
-                success = retryOutcome.Ok;
-
-                if (success)
+                // The original cancellation token may have expired before the user retried.
+                var retryCall = new OpCall
                 {
-                    var capturedSteps = retryChanges.SuccessfulSteps;
-                    var capturedStep = capturedSteps.LastOrDefault();
-                    var capturedRevert = capturedStep?.Revert ?? retryOutcome.Revert;
-                    var recoveredStep = new Change
+                    Changes = retryChanges,
+                    Logger = logger,
+                    CancellationToken = cancellationToken,
+                };
+                outcome = await step.Retry(retryCall).ConfigureAwait(false);
+                if (!outcome.Ok)
+                {
+                    var failed = retryChanges.FailedSteps.LastOrDefault();
+                    attempt = attempt with
+                    {
+                        Error = outcome.Error ?? failed?.Error ?? step.Error,
+                        ErrorDetail = outcome.ErrorDetail
+                            ?? failed?.ErrorDetail
+                            ?? step.ErrorDetail,
+                    };
+                }
+                if (outcome.Ok)
+                {
+                    var captured = retryChanges.SuccessfulSteps.LastOrDefault();
+                    attempt = new Change
                     {
                         Index = step.Index,
-                        Name = capturedStep?.Name ?? step.Name,
-                        Description = capturedStep?.Description ?? step.Description,
-                        Kind = capturedStep?.Kind ?? step.Kind,
+                        Name = captured?.Name ?? step.Name,
+                        Description = captured?.Description ?? step.Description,
+                        Kind = captured?.Kind ?? step.Kind,
                         Ok = true,
-                        Revert = capturedRevert,
-                        Detail = capturedStep?.Detail,
-                        NativeErrorCode = capturedStep?.NativeErrorCode,
-                        RecordedAt = capturedStep?.RecordedAt ?? step.RecordedAt,
-                        ElapsedMs = capturedStep?.ElapsedMs ?? step.ElapsedMs,
-                        // The step has now run twice, and the record says so.
-                        Attempt = step.Attempt + 1,
+                        Revert = captured?.Revert ?? outcome.Revert,
+                        Detail = captured?.Detail,
+                        NativeErrorCode = captured?.NativeErrorCode,
+                        RecordedAt = captured?.RecordedAt ?? step.RecordedAt,
+                        ElapsedMs = captured?.ElapsedMs ?? step.ElapsedMs,
+                        OptionBatch = step.OptionBatch,
+                        Attempt = attempt.Attempt,
                     };
-
-                    // A retry can recover more than one step, and each one carries the backup
-                    // that makes it undoable, so all of them are persisted in the order they ran.
-                    // Appending keeps the last in first out revert correct.
-                    Exception? persistError = null;
-                    if (revertManager != null && optimizationId.HasValue)
-                    {
-                        var compensations = capturedSteps
-                            .Where(c => c.Revert != null)
-                            .Select(c => c.Revert!)
-                            .ToList();
-                        if (compensations.Count == 0 && recoveredStep.Revert != null)
-                            compensations.Add(recoveredStep.Revert);
-
-                        foreach (var compensation in compensations)
-                        {
-                            try
-                            {
-                                await revertManager
-                                    .AppendRevertStepAsync(
-                                        optimizationId.Value,
-                                        optimizationKey ?? string.Empty,
-                                        compensation
-                                    )
-                                    .ConfigureAwait(false);
-                            }
-                            catch (Exception ex)
-                            {
-                                persistError = ex;
-                                logger.LogError(
-                                    ex,
-                                    "Failed to auto-persist recovered revert step for {Index}",
-                                    step.Index
-                                );
-                            }
-                        }
-                    }
-
-                    // The step ran, but the machine cannot be undone for it: reporting it as
-                    // recovered would claim coverage that is not on disk, so it comes back as a
-                    // failed step naming why its compensation could not be written.
-                    if (persistError is null)
-                        recoveredSteps.Add(recoveredStep);
-                    else
-                        remainingFailedSteps.Add(
-                            recoveredStep with
-                            {
-                                Ok = false,
-                                Error = persistError.Message,
-                                ErrorDetail = persistError.ToString(),
-                            }
-                        );
                 }
             }
             catch (Exception ex)
             {
-                error = ex;
+                attempt = attempt with { Error = ex.Message };
                 logger.LogError(ex, "Retry step {Name} failed", step.Name);
             }
 
-            if (!success)
-                remainingFailedSteps.Add(
-                    error != null
-                        ? step with
-                        {
-                            Error = error.Message,
-                            Attempt = step.Attempt + 1,
-                        }
-                        : step with
-                        {
-                            Attempt = step.Attempt + 1,
-                        }
-                );
+            modifiedSystem |=
+                retryChanges.HasConfirmedMutation
+                || (retryChanges.Changes.Count == 0 && outcome?.Revert is not null);
+
+            // A failed or throwing retry can still have written part of the batch.
+            var recorded = retryChanges.Changes.LastOrDefault(change => change.Revert is not null);
+            if (!attempt.Ok && (recorded?.Revert ?? outcome?.Revert) is { } compensation)
+                attempt = attempt with { Revert = compensation };
+
+            if (revertManager is not null && optimizationId is Guid id)
+            {
+                try
+                {
+                    if (recorded is not null)
+                        await revertManager
+                            .SaveRevertDataAsync(
+                                retryChanges,
+                                id,
+                                optimizationKey ?? string.Empty,
+                                CancellationToken.None
+                            )
+                            .ConfigureAwait(false);
+                    else if (outcome?.Revert is { } returned)
+                        await revertManager
+                            .AppendRevertStepAsync(
+                                id,
+                                optimizationKey ?? string.Empty,
+                                returned,
+                                step.OptionBatch,
+                                CancellationToken.None
+                            )
+                            .ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(
+                        ex,
+                        "Failed to persist retry compensation for {Index}",
+                        step.Index
+                    );
+                    attempt = attempt with
+                    {
+                        Ok = false,
+                        Error = ex.Message,
+                        ErrorDetail = ex.ToString(),
+                        Retry = null,
+                    };
+                }
+            }
+
+            if (attempt.Ok)
+                recoveredSteps.Add(attempt);
+            else
+                remainingFailedSteps.Add(attempt);
         }
 
         // Best effort, like the record itself: what the retry reached is written back, and a record
@@ -634,7 +827,10 @@ public class OptimizationService(
         if (optimizationId.HasValue)
             TryRecordRetry(optimizationId.Value, recoveredSteps, remainingFailedSteps, logger);
 
-        return new RetryFailedStepsResult(remainingFailedSteps, recoveredSteps);
+        return new RetryFailedStepsResult(remainingFailedSteps, recoveredSteps)
+        {
+            ModifiedSystem = modifiedSystem,
+        };
     }
 
     /// <summary>
@@ -669,11 +865,14 @@ public class OptimizationService(
     /// <param name="logger">The logger for deletion errors.</param>
     public static void ClearDownloads(ILogger logger)
     {
-        if (!Directory.Exists(Shared.DownloadsDirectory))
+        using var operation = OperationLifetime.Shared.TryEnter();
+        if (operation is null || !Directory.Exists(Shared.DownloadsDirectory))
             return;
         foreach (var f in Directory.GetFiles(Shared.DownloadsDirectory))
             try
             {
+                if (operation.Token.IsCancellationRequested)
+                    return;
                 File.Delete(f);
             }
             catch (Exception ex)
@@ -703,4 +902,9 @@ public enum RestorePointResult
 /// </summary>
 /// <param name="FailedSteps">The steps that remain failed after retry.</param>
 /// <param name="RecoveredSteps">The steps that succeeded on retry.</param>
-public sealed record RetryFailedStepsResult(List<Change> FailedSteps, List<Change> RecoveredSteps);
+public sealed record RetryFailedStepsResult(List<Change> FailedSteps, List<Change> RecoveredSteps)
+    : IMutationResult
+{
+    /// <inheritdoc />
+    public bool ModifiedSystem { get; init; }
+}

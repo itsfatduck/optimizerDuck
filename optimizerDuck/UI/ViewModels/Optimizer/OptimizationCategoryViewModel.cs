@@ -1,6 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Windows;
+using System.IO;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -159,16 +159,16 @@ public partial class OptimizationCategoryViewModel : ViewModel
         IsProcessing = true;
         try
         {
-            var isReverting = optimization.State.Presence == OptimizationPresence.Applied;
+            var isReverting = optimization.State.IsUndoSelected;
             IReadOnlyDictionary<string, string>? selectedOptions = null;
 
             if (!isReverting)
             {
                 if (optimization is IConfigurableOptimization configurable)
                 {
-                    var previousSelections = ChangeRecordStore
-                        .TryRead(optimization.Id, _logger)
-                        ?.SelectedOptions;
+                    var previousSelections = optimization.State.HasRevertData
+                        ? optimization.State.LastAppliedOptions
+                        : ChangeRecordStore.TryRead(optimization.Id, _logger)?.SelectedOptions;
                     var optionsResult = await ShowOptionsDialogAsync(
                         optimization,
                         configurable,
@@ -244,16 +244,14 @@ public partial class OptimizationCategoryViewModel : ViewModel
     {
         if (
             optimization is not IConfigurableOptimization configurable
-            || !optimization.State.IsApplied
+            || !optimization.State.IsUndoSelected
         )
             return;
 
         IsProcessing = true;
         try
         {
-            var previousSelections = ChangeRecordStore
-                .TryRead(optimization.Id, _logger)
-                ?.SelectedOptions;
+            var previousSelections = optimization.State.LastAppliedOptions;
             var optionsResult = await ShowOptionsDialogAsync(
                 optimization,
                 configurable,
@@ -272,9 +270,6 @@ public partial class OptimizationCategoryViewModel : ViewModel
             var revertResult = await RunWithProcessingDialogAsync(optimization, p =>
                 _optimizationService.RevertAsync(optimization, p)
             );
-
-            if (Application.Current is App app)
-                app.HasPendingChanges = true;
 
             var retryOutcome = await HandleRetryableFailuresAsync(
                 optimization,
@@ -419,9 +414,6 @@ public partial class OptimizationCategoryViewModel : ViewModel
             return;
         }
 
-        if (Application.Current is App app)
-            app.HasPendingChanges = true;
-
         var retryOutcome = await HandleRetryableFailuresAsync(
             optimization,
             applyResult.FailedSteps,
@@ -461,9 +453,6 @@ public partial class OptimizationCategoryViewModel : ViewModel
         var revertResult = await RunWithProcessingDialogAsync(optimization, p =>
             _optimizationService.RevertAsync(optimization, p)
         );
-
-        if (Application.Current is App app)
-            app.HasPendingChanges = true;
 
         var retryOutcome = await HandleRetryableFailuresAsync(
             optimization,
@@ -540,46 +529,64 @@ public partial class OptimizationCategoryViewModel : ViewModel
     [RelayCommand]
     private async Task ShowDetailsAsync(IOptimization optimization)
     {
-        var dialogViewModel = new OptimizationDetailsViewModel(
-            optimization,
-            _systemInfoService.Snapshot,
-            _snackbarService,
-            _logger
-        );
-        var dialogContent = new OptimizationDetailsDialog { DataContext = dialogViewModel };
-        var dialog = new ContentDialog
-        {
-            Title = BuildDialogTitle(optimization),
-            Content = dialogContent,
-            CloseButtonText = Loc.Instance["Button.Ok"],
-        };
-
-        void OnCloseRequested() => dialog.Hide();
-        dialogViewModel.CloseRequested += OnCloseRequested;
         try
         {
-            await _contentDialogService.ShowAsync(dialog, CancellationToken.None);
-        }
-        finally
-        {
-            dialogViewModel.CloseRequested -= OnCloseRequested;
-        }
+            var driftedRevert = optimization.State.IsDrifted
+                ? await RevertManager.GetRevertDigestAsync(optimization.Id)
+                : null;
+            var dialogViewModel = new OptimizationDetailsViewModel(
+                optimization,
+                _systemInfoService.Snapshot,
+                _snackbarService,
+                _logger
+            );
+            var dialogContent = new OptimizationDetailsDialog { DataContext = dialogViewModel };
+            var dialog = new ContentDialog
+            {
+                Title = BuildDialogTitle(optimization),
+                Content = dialogContent,
+                CloseButtonText = Loc.Instance["Button.Ok"],
+            };
 
-        switch (dialogViewModel.PendingAction)
+            void OnCloseRequested() => dialog.Hide();
+            dialogViewModel.CloseRequested += OnCloseRequested;
+            try
+            {
+                await _contentDialogService.ShowAsync(dialog, CancellationToken.None);
+            }
+            finally
+            {
+                dialogViewModel.CloseRequested -= OnCloseRequested;
+            }
+
+            switch (dialogViewModel.PendingAction)
+            {
+                case DetailsDialogAction.Reconfigure:
+                    await ReconfigureOptimizationAsync(optimization);
+                    break;
+                case DetailsDialogAction.RevertRemaining:
+                    await RevertRemainingAfterDriftAsync(optimization);
+                    break;
+                case DetailsDialogAction.ClearStaleRevert:
+                    await _optimizationService.ClearStaleRevertDataAsync(
+                        optimization,
+                        _systemInfoService.Snapshot,
+                        driftedRevert
+                    );
+                    ApplyFilter();
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            case DetailsDialogAction.Reconfigure:
-                await ReconfigureOptimizationAsync(optimization);
-                break;
-            case DetailsDialogAction.RevertRemaining:
-                await RevertRemainingAfterDriftAsync(optimization);
-                break;
-            case DetailsDialogAction.ClearStaleRevert:
-                await _optimizationService.ClearStaleRevertDataAsync(
-                    optimization,
-                    _systemInfoService.Snapshot
-                );
-                ApplyFilter();
-                break;
+            _logger.LogError(ex, "Failed to access revert data for {Id}", optimization.Id);
+            _snackbarService.Show(
+                Loc.Instance["OptimizationDetailsDialog.ClearStale"],
+                ex.Message,
+                ControlAppearance.Danger,
+                new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
+                TimeSpan.FromSeconds(5)
+            );
         }
     }
 
@@ -611,7 +618,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
 
             await UiThread.InvokeAsync(() =>
             {
-                EvaluateConditions(snapshot);
+                EvaluateConditions(_systemInfoService.Snapshot);
                 ApplyFilter();
             });
         }
@@ -625,17 +632,16 @@ public partial class OptimizationCategoryViewModel : ViewModel
     ///     Re-evaluates every condition and re-applies the filter when the system snapshot is
     ///     refreshed.
     /// </summary>
-    private void OnSnapshotRefreshed(object? sender, SystemInfo snapshot) =>
-        ReEvaluateConditions(snapshot);
+    private void OnSnapshotRefreshed(object? sender, SystemInfo snapshot) => ReEvaluateConditions();
 
     private void OnCultureChanged(object? sender, PropertyChangedEventArgs e) =>
-        ReEvaluateConditions(_systemInfoService.Snapshot);
+        ReEvaluateConditions();
 
-    private void ReEvaluateConditions(SystemInfo snapshot)
+    private void ReEvaluateConditions()
     {
         _ = UiThread.InvokeAsync(() =>
         {
-            EvaluateConditions(snapshot);
+            EvaluateConditions(_systemInfoService.Snapshot);
             ApplyFilter();
         });
     }
@@ -666,7 +672,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
                 await OptimizationService.UpdateOptimizationStateAsync(snapshot, _allOptimizations);
                 await UiThread.InvokeAsync(() =>
                 {
-                    EvaluateConditions(snapshot);
+                    EvaluateConditions(_systemInfoService.Snapshot);
                     ApplyFilter();
                 });
             }

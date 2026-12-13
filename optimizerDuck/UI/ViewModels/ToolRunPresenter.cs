@@ -22,6 +22,34 @@ public class ToolRunPresenter(
     ILogger<ToolRunPresenter> logger
 )
 {
+    private static readonly IProgress<ProcessingProgress> NoProgress =
+        new Progress<ProcessingProgress>();
+
+    internal Task<OptimizationResult> RunWithoutDialogAsync(
+        OperationRequest request,
+        CancellationToken cancellationToken = default
+    ) => runner.RunAsync(request, NoProgress, cancellationToken);
+
+    internal async Task<bool> RunInlineAsync(OperationRequest request)
+    {
+        var result = await RunWithoutDialogAsync(request);
+        if (
+            result.Status
+            is not (OptimizationSuccessResult.Failed or OptimizationSuccessResult.PartialSuccess)
+        )
+            return true;
+
+        var message =
+            result.Status == OptimizationSuccessResult.Failed
+            && result.Exception is not OperationCanceledException
+                ? result.FailedSteps.FirstOrDefault()?.Kind == ChangeKind.Refused
+                    ? Loc.Instance["Optimizer.Details.Step.Refused"]
+                    : Loc.Instance["Optimization.Apply.Error.Failed", request.DisplayName]
+                : result.Message;
+        ShowFailure(request.DisplayName, message);
+        return false;
+    }
+
     /// <summary>
     ///     Runs the request while a progress dialog is shown. A dialog that cannot be built does
     ///     not stop the run.
@@ -64,6 +92,7 @@ public class ToolRunPresenter(
     /// <param name="request">The run that produced the outcome.</param>
     /// <param name="result">The outcome of the run.</param>
     /// <param name="failureTitle">The heading a failure is shown under.</param>
+    /// <param name="onModified">Called for each attempt that confirmed a mutation.</param>
     /// <returns>
     ///     <see langword="true" /> if the action ended up as the user asked; otherwise,
     ///     <see langword="false" />.
@@ -71,14 +100,18 @@ public class ToolRunPresenter(
     public async Task<bool> ReportAsync(
         OperationRequest request,
         OptimizationResult result,
-        string failureTitle
+        string failureTitle,
+        Action? onModified = null
     )
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(result);
 
+        if (result.ModifiedSystem)
+            onModified?.Invoke();
+
         if (result.FailedSteps.Count > 0)
-            return await OfferRetryAsync(request, result.FailedSteps);
+            return await OfferRetryAsync(request, result.FailedSteps, onModified);
 
         if (result.Status == OptimizationSuccessResult.Failed)
         {
@@ -92,10 +125,12 @@ public class ToolRunPresenter(
     /// <summary>Shows the failed steps and retries them while the user asks for it.</summary>
     /// <param name="request">The run whose steps failed.</param>
     /// <param name="failedSteps">The steps that failed.</param>
+    /// <param name="onModified">Called for each retry that confirmed a mutation.</param>
     /// <returns>Whether everything the run attempted ended up done.</returns>
     private async Task<bool> OfferRetryAsync(
         OperationRequest request,
-        IReadOnlyList<Change> failedSteps
+        IReadOnlyList<Change> failedSteps,
+        Action? onModified
     )
     {
         var remaining = failedSteps.OrderBy(step => step.Index).ToList();
@@ -122,7 +157,7 @@ public class ToolRunPresenter(
             if (!canRetry || answer != ContentDialogResult.Primary)
                 return false;
 
-            var retry = await RetryAsync(request, remaining);
+            var retry = await RetryAsync(request, remaining, onModified);
 
             remaining = retry.FailedSteps.OrderBy(step => step.Index).ToList();
         }
@@ -136,16 +171,18 @@ public class ToolRunPresenter(
     /// </summary>
     /// <param name="request">The run whose steps failed.</param>
     /// <param name="failedSteps">The steps to retry.</param>
+    /// <param name="onModified">Called if the retry confirmed a mutation.</param>
     /// <returns>What the retry recovered and what still failed.</returns>
-    internal Task<RetryFailedStepsResult> RetryAsync(
+    internal async Task<RetryFailedStepsResult> RetryAsync(
         OperationRequest request,
-        IReadOnlyList<Change> failedSteps
+        IReadOnlyList<Change> failedSteps,
+        Action? onModified = null
     )
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(failedSteps);
 
-        return OptimizationService.RetryFailedStepsWithResultsAsync(
+        var result = await OptimizationService.RetryFailedStepsWithResultsAsync(
             failedSteps,
             reverseOrder: false,
             logger,
@@ -153,6 +190,9 @@ public class ToolRunPresenter(
             optimizationId: request.Subject.Id,
             optimizationKey: request.Subject.Key
         );
+        if (result.ModifiedSystem)
+            onModified?.Invoke();
+        return result;
     }
 
     /// <summary>

@@ -37,9 +37,9 @@ public class ScheduledTaskRevertStep : IRevertStep
             : Loc.Instance["Revert.ScheduledTask.Description.Disable", FullPath];
 
     /// <inheritdoc />
-    public Task<bool> ExecuteAsync(RevertContext _, ILogger logger)
+    public Task<bool> ExecuteAsync(RevertContext context, ILogger logger)
     {
-        var opCall = new OpCall { Logger = logger };
+        var opCall = new OpCall { Logger = logger, Changes = context.Changes };
         var result = OriginalEnabled
             ? ScheduledTaskService.EnableTask(opCall, FullPath)
             : ScheduledTaskService.DisableTask(opCall, FullPath);
