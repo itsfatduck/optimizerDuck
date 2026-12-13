@@ -90,24 +90,22 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
             CancellationToken cancellationToken = default
         ) =>
             Task.FromResult(
-                ProbeMode(
-                    snapshot,
-                    appliedOptions,
-                    HibernationService.IsHibernationFilePresent(),
-                    () => StateProbe.RegistryMatches(FastStartupItem)
+                ProbeMode(appliedOptions, HibernationService.IsHibernationFilePresent(), () =>
+                    StateProbe.RegistryMatches(FastStartupItem)
                 )
             );
 
         internal static bool? ProbeMode(
-            SystemInfo snapshot,
             IReadOnlyDictionary<string, string>? appliedOptions,
             bool? hiberPresent,
             Func<bool?> fastStartupDisabled
         )
         {
-            var mode = appliedOptions is null
-                ? DefaultModeFor(snapshot)
-                : appliedOptions.GetString(OptionKeyMode);
+            // Without a saved choice, AlreadyOptimal hides the picker for both modes.
+            if (appliedOptions is null)
+                return !hiberPresent;
+
+            var mode = appliedOptions.GetString(OptionKeyMode);
             if (mode == ModeFastStartupOnly)
             {
                 if (hiberPresent is false)

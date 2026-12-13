@@ -29,33 +29,45 @@ public class PowerManagementTests
     }
 
     [Theory]
-    [InlineData(DeviceKind.Laptop, null, true, true, true)]
-    [InlineData(DeviceKind.Desktop, null, true, true, false)]
-    [InlineData(DeviceKind.Laptop, "DisableAll", false, false, true)]
-    [InlineData(DeviceKind.Desktop, "FastStartupOnly", true, false, false)]
-    [InlineData(DeviceKind.Desktop, "FastStartupOnly", false, false, true)]
-    [InlineData(DeviceKind.Desktop, "FastStartupOnly", null, false, null)]
-    [InlineData(DeviceKind.Desktop, "", false, true, null)]
-    public void ProbeHibernation_MatchesSavedModeOrDeviceDefault(
-        DeviceKind device,
+    [InlineData(DeviceKind.Laptop, "FastStartupOnly")]
+    [InlineData(DeviceKind.Desktop, "DisableAll")]
+    public void HibernationPicker_DefaultsToDevicePreference(DeviceKind device, string expected)
+    {
+        var snapshot = SystemInfo.Unknown with
+        {
+            Windows = new WindowsInfo { DeviceKind = device },
+        };
+        var optimization = new PowerManagement.DisableHibernateAndFastStartup
+        {
+            OwnerType = typeof(PowerManagement),
+        };
+        var mode = Assert.Single(optimization.GetOptions(snapshot));
+        Assert.Equal(expected, mode.DefaultValue);
+    }
+
+    [Theory]
+    [InlineData(null, true, true, false)]
+    [InlineData(null, false, false, true)]
+    [InlineData(null, null, true, null)]
+    [InlineData("FastStartupOnly", true, true, true)]
+    [InlineData("DisableAll", false, false, true)]
+    [InlineData("DisableAll", true, true, false)]
+    [InlineData("FastStartupOnly", true, false, false)]
+    [InlineData("FastStartupOnly", false, false, true)]
+    [InlineData("FastStartupOnly", null, false, null)]
+    [InlineData("", false, true, null)]
+    public void ProbeHibernation_RequiresAllModesWhenNoSelectionWasSaved(
         string? mode,
         bool? hiberPresent,
         bool? fastStartupDisabled,
         bool? expected
     )
     {
-        var snapshot = SystemInfo.Unknown with
-        {
-            Windows = new WindowsInfo { DeviceKind = device },
-        };
         var selections = mode is null ? null : new Dictionary<string, string> { ["Mode"] = mode };
         Assert.Equal(
             expected,
-            PowerManagement.DisableHibernateAndFastStartup.ProbeMode(
-                snapshot,
-                selections,
-                hiberPresent,
-                () => fastStartupDisabled
+            PowerManagement.DisableHibernateAndFastStartup.ProbeMode(selections, hiberPresent, () =>
+                fastStartupDisabled
             )
         );
     }
