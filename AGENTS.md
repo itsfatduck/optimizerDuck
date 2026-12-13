@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**optimizerDuck** is an elevated Windows WPF app for performance, privacy, and customization. Keep `optimizerDuck.slnx` limited to the app and its tests.
+**optimizerDuck** is an elevated Windows WPF app for performance, privacy, and customization. Keep `optimizerDuck.slnx` limited to the app, its tests, and the three local WPF UI projects under [upstream/wpfui](upstream/wpfui/UPSTREAM.md).
 
 ## Architecture & Data Flow
 
@@ -62,7 +62,7 @@ For resource changes, run `python .agents/skills/resx-translation/helpers/resx_a
 ## Runtime/Tooling Preferences
 
 - Use Windows, .NET 10 SDK, and NuGet via `dotnet restore`; no Node or Bun needed for app work. `global.json` selects the test runner, not an SDK version. Python is only needed for optional localization helpers.
-- Keep app TFM `net10.0-windows` without a Windows SDK suffix to avoid shipping the large CsWinRT projection. Keep `<CETCompat>false</CETCompat>` for Windows 10 startup compatibility. Both projects enforce code style and treat warnings as errors.
+- Keep app TFM `net10.0-windows` without a Windows SDK suffix to avoid shipping the large CsWinRT projection. Keep `<CETCompat>false</CETCompat>` for Windows 10 startup compatibility. The app and test projects enforce code style and treat warnings as errors.
 - Prefix commands with `rtk` when available. In Windows PowerShell 5.1, use `; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }` instead of `&&` between dependent commands.
 
 ## Testing & QA
