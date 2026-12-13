@@ -1,4 +1,10 @@
 <Solution>
+    <Folder Name="/Upstream/" />
+    <Folder Name="/Upstream/WPF UI/">
+        <Project Path="upstream/wpfui/src/Wpf.Ui/Wpf.Ui.csproj" />
+        <Project Path="upstream/wpfui/src/Wpf.Ui.Abstractions/Wpf.Ui.Abstractions.csproj" />
+        <Project Path="upstream/wpfui/src/Wpf.Ui.DependencyInjection/Wpf.Ui.DependencyInjection.csproj" />
+    </Folder>
     <Project Path="optimizerDuck.Test/optimizerDuck.Test.csproj" />
     <Project Path="optimizerDuck/optimizerDuck.csproj" />
 </Solution>

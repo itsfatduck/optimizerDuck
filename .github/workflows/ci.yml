@@ -24,6 +24,10 @@ jobs:
           cache-dependency-path: |
             optimizerDuck/optimizerDuck.csproj
             optimizerDuck.Test/optimizerDuck.Test.csproj
+            upstream/wpfui/Directory.Build.props
+            upstream/wpfui/Directory.Build.targets
+            upstream/wpfui/Directory.Packages.props
+            upstream/wpfui/src/*/*.csproj
 
       - name: Restore
         run: dotnet restore optimizerDuck.slnx

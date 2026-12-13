@@ -58,9 +58,22 @@
         <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
         <PackageReference Include="System.Management" Version="11.0.0" />
         <PackageReference Include="TaskScheduler" Version="2.12.2" />
-        <PackageReference Include="WPF-UI" Version="4.3.0" />
-        <PackageReference Include="WPF-UI.DependencyInjection" Version="4.3.0" />
     </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\upstream\wpfui\src\Wpf.Ui\Wpf.Ui.csproj" />
+        <ProjectReference Include="..\upstream\wpfui\src\Wpf.Ui.DependencyInjection\Wpf.Ui.DependencyInjection.csproj" />
+    </ItemGroup>
+
+    <!-- Keep WPF UI symbols and XML docs for development without shipping them alongside the app. -->
+    <Target Name="ExcludeWpfUiDevelopmentFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+        <ItemGroup>
+            <ResolvedFileToPublish
+                Remove="@(ResolvedFileToPublish)"
+                Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedFileToPublish.RelativePath)', '^Wpf\.Ui(\..+)?\.(pdb|xml)$'))"
+            />
+        </ItemGroup>
+    </Target>
 
     <ItemGroup>
         <InternalsVisibleTo Include="optimizerDuck.Test" />
@@ -76,6 +89,11 @@
     <ItemGroup>
         <EmbeddedResource Include="Resources\Embedded\Icons\blank.ico" />
         <EmbeddedResource Include="Resources\Embedded\PowerPlans\optimizerDuck.pow" />
+        <EmbeddedResource Include="..\upstream\wpfui\LICENSE.md" LogicalName="Wpf.Ui.LICENSE.md" />
+        <EmbeddedResource
+            Include="..\upstream\wpfui\ThirdPartyNotices.txt"
+            LogicalName="Wpf.Ui.ThirdPartyNotices.txt"
+        />
     </ItemGroup>
 
     <ItemGroup>
