@@ -25,7 +25,7 @@ internal class NavigationViewBreadcrumbItem : DependencyObject
         Content = item.Content;
     }
 
-    public object Content
+    public object? Content
     {
         get => GetValue(ContentProperty);
         set => SetValue(ContentProperty, value);

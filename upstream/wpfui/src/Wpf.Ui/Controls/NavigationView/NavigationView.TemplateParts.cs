@@ -93,9 +93,40 @@ public partial class NavigationView
     /// </summary>
     protected System.Windows.Controls.Button? AutoSuggestBoxSymbolButton { get; set; }
 
+    private System.Windows.Threading.DispatcherOperation? _focusRequest;
+    private bool _eventsAttached;
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        if (e.Property == TemplateProperty && e.OldValue is System.Windows.Controls.ControlTemplate)
+        {
+            DetachTemplateEvents();
+
+            // The pane loses its base Width before its animation clock stops during template teardown.
+            if (GetTemplateChild("PaneGrid") is FrameworkElement { HasAnimatedProperties: true } pane)
+            {
+                pane.Width = pane.ActualWidth;
+            }
+        }
+
+        base.OnPropertyChanged(e);
+    }
+
     /// <inheritdoc />
     public override void OnApplyTemplate()
     {
+        DetachTemplateEvents();
+
+        // Frame.Navigate queues the swap. Content can still be the previous page.
+        object? content = _pendingContent ?? NavigationViewContentPresenter?.Content;
+        if (NavigationViewContentPresenter is not null)
+        {
+            MenuItemsItemsControl.ClearValue(System.Windows.Controls.ItemsControl.ItemsSourceProperty);
+            FooterMenuItemsItemsControl.ClearValue(System.Windows.Controls.ItemsControl.ItemsSourceProperty);
+            _ = NavigationViewContentPresenter.Navigate(null);
+        }
+
         base.OnApplyTemplate();
 
         NavigationViewContentPresenter = GetTemplateChild<NavigationViewContentPresenter>(
@@ -117,37 +148,93 @@ public partial class NavigationView
             FooterMenuItems
         );
 
-        if (NavigationViewContentPresenter is not null)
+        AutoSuggestBoxSymbolButton =
+            GetTemplateChild(TemplateElementAutoSuggestBoxSymbolButton) as System.Windows.Controls.Button;
+        BackButton = GetTemplateChild(TemplateElementBackButton) as System.Windows.Controls.Button;
+        ToggleButton = GetTemplateChild(TemplateElementToggleButton) as System.Windows.Controls.Button;
+        if (IsLoaded)
         {
-            NavigationViewContentPresenter.Navigated -= OnNavigationViewContentPresenterNavigated;
-            NavigationViewContentPresenter.Navigated += OnNavigationViewContentPresenterNavigated;
+            AttachTemplateEvents();
         }
 
-        if (
-            GetTemplateChild(TemplateElementAutoSuggestBoxSymbolButton)
-            is System.Windows.Controls.Button autoSuggestBoxSymbolButton
-        )
+        if (content is not null)
         {
-            AutoSuggestBoxSymbolButton = autoSuggestBoxSymbolButton;
+            _pendingContent = content;
+            _ = NavigationViewContentPresenter.Navigate(content);
+        }
+    }
 
-            AutoSuggestBoxSymbolButton.Click -= AutoSuggestBoxSymbolButtonOnClick;
-            AutoSuggestBoxSymbolButton.Click += AutoSuggestBoxSymbolButtonOnClick;
+    private void AttachTemplateEvents()
+    {
+        if (_eventsAttached || Template is null || NavigationViewContentPresenter is null)
+        {
+            return;
         }
 
-        if (GetTemplateChild(TemplateElementBackButton) is System.Windows.Controls.Button backButton)
+        _eventsAttached = true;
+        if (AutoSuggestBox is { } box)
         {
-            BackButton = backButton;
+            box.SuggestionChosen += AutoSuggestBoxOnSuggestionChosen;
+            box.QuerySubmitted += AutoSuggestBoxOnQuerySubmitted;
+        }
 
-            BackButton.Click -= OnBackButtonClick;
+        if (BreadcrumbBar is { } bar)
+        {
+            bar.ItemClicked += BreadcrumbBarOnItemClicked;
+        }
+
+        NavigationViewContentPresenter.Navigated += OnNavigationViewContentPresenterNavigated;
+        if (BackButton is not null)
+        {
             BackButton.Click += OnBackButtonClick;
         }
 
-        if (GetTemplateChild(TemplateElementToggleButton) is System.Windows.Controls.Button toggleButton)
+        if (ToggleButton is not null)
         {
-            ToggleButton = toggleButton;
-
-            ToggleButton.Click -= OnToggleButtonClick;
             ToggleButton.Click += OnToggleButtonClick;
+        }
+
+        if (AutoSuggestBoxSymbolButton is not null)
+        {
+            AutoSuggestBoxSymbolButton.Click += AutoSuggestBoxSymbolButtonOnClick;
+        }
+    }
+
+    private void DetachTemplateEvents()
+    {
+        _ = _focusRequest?.Abort();
+        _focusRequest = null;
+        if (!_eventsAttached)
+        {
+            return;
+        }
+
+        _eventsAttached = false;
+        if (AutoSuggestBox is { } box)
+        {
+            box.SuggestionChosen -= AutoSuggestBoxOnSuggestionChosen;
+            box.QuerySubmitted -= AutoSuggestBoxOnQuerySubmitted;
+        }
+
+        if (BreadcrumbBar is { } bar)
+        {
+            bar.ItemClicked -= BreadcrumbBarOnItemClicked;
+        }
+
+        NavigationViewContentPresenter.Navigated -= OnNavigationViewContentPresenterNavigated;
+        if (BackButton is not null)
+        {
+            BackButton.Click -= OnBackButtonClick;
+        }
+
+        if (ToggleButton is not null)
+        {
+            ToggleButton.Click -= OnToggleButtonClick;
+        }
+
+        if (AutoSuggestBoxSymbolButton is not null)
+        {
+            AutoSuggestBoxSymbolButton.Click -= AutoSuggestBoxSymbolButtonOnClick;
         }
     }
 

@@ -95,7 +95,7 @@ public class NavigationViewItem
         nameof(TargetPageTag),
         typeof(string),
         typeof(NavigationViewItem),
-        new PropertyMetadata(string.Empty)
+        new PropertyMetadata(string.Empty, OnTargetChanged)
     );
 
     /// <summary>Identifies the <see cref="TargetPageType"/> dependency property.</summary>
@@ -103,7 +103,7 @@ public class NavigationViewItem
         nameof(TargetPageType),
         typeof(Type),
         typeof(NavigationViewItem),
-        new PropertyMetadata(null)
+        new PropertyMetadata(null, OnTargetChanged)
     );
 
     /// <summary>Identifies the <see cref="InfoBadge"/> dependency property.</summary>
@@ -226,11 +226,30 @@ public class NavigationViewItem
 
     protected Grid? ChevronGrid { get; set; }
 
+    // An item can belong to a view before it is loaded, or while its parent is collapsed.
+    internal WeakReference<NavigationView>? MenuOwner { get; set; }
+
+    private NavigationView? _navigationView;
+
     static NavigationViewItem()
     {
         DefaultStyleKeyProperty.OverrideMetadata(
             typeof(NavigationViewItem),
             new FrameworkPropertyMetadata(typeof(NavigationViewItem))
+        );
+        NavigationView.NavigationParentProperty.OverrideMetadata(
+            typeof(NavigationViewItem),
+            new FrameworkPropertyMetadata(
+                null,
+                FrameworkPropertyMetadataOptions.Inherits,
+                static (d, e) =>
+                {
+                    if (d is NavigationViewItem { IsLoaded: true } item)
+                    {
+                        item.SetNavigationView(e.NewValue as NavigationView);
+                    }
+                }
+            )
         );
     }
 
@@ -238,12 +257,8 @@ public class NavigationViewItem
     {
         Id = Guid.NewGuid().ToString("n");
 
-        Unloaded += static (sender, _) =>
-        {
-            ((NavigationViewItem)sender).NavigationViewItemParent = null;
-        };
-
-        Loaded += (_, _) => InitializeNavigationViewEvents();
+        Loaded += (_, _) => SetNavigationView(NavigationView.GetNavigationParent(this));
+        Unloaded += (_, _) => SetNavigationView(null);
 
         // Initialize the `Items` collection
         var menuItems = new ObservableCollection<object>();
@@ -339,10 +354,7 @@ public class NavigationViewItem
     {
         base.OnApplyTemplate();
 
-        if (GetTemplateChild(TemplateElementChevronGrid) is Grid chevronGrid)
-        {
-            ChevronGrid = chevronGrid;
-        }
+        ChevronGrid = GetTemplateChild(TemplateElementChevronGrid) as Grid;
     }
 
     /// <inheritdoc />
@@ -447,43 +459,75 @@ public class NavigationViewItem
     private void OnMenuItems_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         SetValue(HasMenuItemsPropertyKey, MenuItems.Count > 0);
-
-        foreach (INavigationViewItem item in MenuItems.OfType<INavigationViewItem>())
+        if (e.OldItems is not null)
         {
-            item.NavigationViewItemParent = this;
+            foreach (INavigationViewItem item in e.OldItems.OfType<INavigationViewItem>())
+            {
+                if (item.NavigationViewItemParent == this && !MenuItems.Contains(item))
+                {
+                    item.NavigationViewItemParent = null;
+                }
+            }
+        }
+
+        if (e.NewItems is not null)
+        {
+            foreach (INavigationViewItem item in e.NewItems.OfType<INavigationViewItem>())
+            {
+                item.NavigationViewItemParent = this;
+            }
+        }
+
+        RefreshMenuOwner();
+    }
+
+    private static void OnMenuItemsSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var item = (NavigationViewItem)d;
+        NavigationView.ChangeItemsSource(item.MenuItems, e, item.OnMenuSourceChanged);
+    }
+
+    private void OnMenuSourceChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+        NavigationView.SynchronizeItems(MenuItems, MenuItemsSource, e);
+
+    private static void OnTargetChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((NavigationViewItem)d).RefreshMenuOwner();
+
+    private void RefreshMenuOwner()
+    {
+        if (MenuOwner is not null && MenuOwner.TryGetTarget(out NavigationView? owner))
+        {
+            owner.RefreshMenuItems();
         }
     }
 
-    private static void OnMenuItemsSourceChanged(DependencyObject? d, DependencyPropertyChangedEventArgs e)
+    private void SetNavigationView(NavigationView? navigationView)
     {
-        if (d is not NavigationViewItem navigationViewItem)
+        if (_navigationView == navigationView)
         {
             return;
         }
 
-        navigationViewItem.MenuItems.Clear();
-
-        if (e.NewValue is IEnumerable newItemsSource and not string)
+        if (_navigationView is not null)
         {
-            foreach (var item in newItemsSource)
-            {
-                _ = navigationViewItem.MenuItems.Add(item);
-            }
+            _navigationView.PaneOpened -= OnPaneChanged;
+            _navigationView.PaneClosed -= OnPaneChanged;
         }
-        else if (e.NewValue != null)
+
+        _navigationView = navigationView;
+        if (navigationView is not null)
         {
-            _ = navigationViewItem.MenuItems.Add(e.NewValue);
+            navigationView.PaneOpened += OnPaneChanged;
+            navigationView.PaneClosed += OnPaneChanged;
+            SetCurrentValue(IsPaneOpenProperty, navigationView.IsPaneOpen);
         }
     }
 
-    private void InitializeNavigationViewEvents()
+    private void OnPaneChanged(NavigationView sender, RoutedEventArgs args)
     {
-        if (NavigationView.GetNavigationParent(this) is { } navigationView)
+        if (args.OriginalSource == _navigationView)
         {
-            SetCurrentValue(IsPaneOpenProperty, navigationView.IsPaneOpen);
-
-            navigationView.PaneOpened += (_, _) => SetCurrentValue(IsPaneOpenProperty, true);
-            navigationView.PaneClosed += (_, _) => SetCurrentValue(IsPaneOpenProperty, false);
+            SetCurrentValue(IsPaneOpenProperty, args.RoutedEvent == NavigationView.PaneOpenedEvent);
         }
     }
 }

@@ -39,6 +39,7 @@ public partial class NavigationView : System.Windows.Controls.Control, INavigati
     /// </summary>
     public NavigationView()
     {
+        _menuOwner = new WeakReference<NavigationView>(this);
         NavigationParent = this;
 
         Loaded += OnLoaded;
@@ -65,6 +66,7 @@ public partial class NavigationView : System.Windows.Controls.Control, INavigati
 
     protected Dictionary<FrameworkElement, INavigationViewItem> PageToNavigationItemDictionary { get; } = [];
 
+    private readonly WeakReference<NavigationView> _menuOwner;
     private readonly ObservableCollection<string> _autoSuggestBoxItems = [];
     private readonly ObservableCollection<NavigationViewBreadcrumbItem> _breadcrumbBarItems = [];
 
@@ -104,59 +106,22 @@ public partial class NavigationView : System.Windows.Controls.Control, INavigati
         InvalidateVisual();
         UpdateLayout();
 
-        UpdateAutoSuggestBoxSuggestions();
-
-        AddItemsToDictionaries();
+        RefreshMenuItems();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        // TODO: Refresh
-        UpdateVisualState((NavigationView)sender);
+        AttachTemplateEvents();
+
+        UpdateVisualState(this);
     }
 
     /// <summary>
-    /// This virtual method is called when this element is detached form a loaded tree.
+    /// Detaches external event handlers without losing the menu, journal or current page.
     /// </summary>
     protected virtual void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        Loaded -= OnLoaded;
-        Unloaded -= OnUnloaded;
-        SizeChanged -= OnSizeChanged;
-
-        NavigationStack.CollectionChanged -= NavigationStackOnCollectionChanged;
-
-        PageIdOrTargetTagNavigationViewsDictionary.Clear();
-        PageTypeNavigationViewsDictionary.Clear();
-        PageToNavigationItemDictionary.Clear();
-
-        ClearJournal();
-
-        if (AutoSuggestBox is not null)
-        {
-            AutoSuggestBox.SuggestionChosen -= AutoSuggestBoxOnSuggestionChosen;
-            AutoSuggestBox.QuerySubmitted -= AutoSuggestBoxOnQuerySubmitted;
-        }
-
-        if (Header is BreadcrumbBar breadcrumbBar)
-        {
-            breadcrumbBar.ItemClicked -= BreadcrumbBarOnItemClicked;
-        }
-
-        if (ToggleButton is not null)
-        {
-            ToggleButton.Click -= OnToggleButtonClick;
-        }
-
-        if (BackButton is not null)
-        {
-            BackButton.Click -= OnToggleButtonClick;
-        }
-
-        if (AutoSuggestBoxSymbolButton is not null)
-        {
-            AutoSuggestBoxSymbolButton.Click -= AutoSuggestBoxSymbolButtonOnClick;
-        }
+        DetachTemplateEvents();
     }
 
     protected override void OnMouseDown(MouseButtonEventArgs e)
@@ -202,11 +167,21 @@ public partial class NavigationView : System.Windows.Controls.Control, INavigati
     {
         SetCurrentValue(IsPaneOpenProperty, !IsPaneOpen);
 
-        // Should not call .Focus() immediately.
-        _ = Dispatcher.BeginInvoke(
-            () => AutoSuggestBox?.Focus(),
-            System.Windows.Threading.DispatcherPriority.Input
-        );
+        _ = _focusRequest?.Abort();
+        if (AutoSuggestBox is { } box)
+        {
+            _focusRequest = Dispatcher.InvokeAsync(
+                () =>
+                {
+                    _focusRequest = null;
+                    if (IsLoaded && AutoSuggestBox == box && IsPaneOpen)
+                    {
+                        _ = box.Focus();
+                    }
+                },
+                System.Windows.Threading.DispatcherPriority.Input
+            );
+        }
     }
 
     /// <summary>
@@ -340,46 +315,59 @@ public partial class NavigationView : System.Windows.Controls.Control, INavigati
         _ = NavigateToMenuItemFromAutoSuggestBox(FooterMenuItems, element);
     }
 
+    internal void RefreshMenuItems()
+    {
+        // Only menu routes are rebuilt. Direct Navigate(Type) routes also have an ID and can
+        // reappear as the type fallback if the last matching menu entry is removed.
+        HashSet<INavigationViewItem> removed = [];
+        foreach ((string key, INavigationViewItem item) in PageIdOrTargetTagNavigationViewsDictionary)
+        {
+            if (item.IsMenuElement)
+            {
+                _ = removed.Add(item);
+                _ = PageIdOrTargetTagNavigationViewsDictionary.Remove(key);
+            }
+        }
+
+        PageTypeNavigationViewsDictionary.Clear();
+        AddItemsToDictionaries();
+        foreach (INavigationViewItem item in PageIdOrTargetTagNavigationViewsDictionary.Values)
+        {
+            _ = removed.Remove(item);
+            if (!item.IsMenuElement && item.TargetPageType is { } type)
+            {
+                _ = PageTypeNavigationViewsDictionary.TryAdd(type, item);
+            }
+        }
+
+        if (removed.Count > 0)
+        {
+            RemoveMenuItems(removed);
+        }
+
+        UpdateAutoSuggestBoxSuggestions();
+    }
+
     protected virtual void AddItemsToDictionaries(IEnumerable list)
     {
-        foreach (NavigationViewItem singleNavigationViewItem in list.OfType<NavigationViewItem>())
+        foreach (NavigationViewItem item in list.OfType<NavigationViewItem>())
         {
-            if (!PageIdOrTargetTagNavigationViewsDictionary.ContainsKey(singleNavigationViewItem.Id))
+            PageIdOrTargetTagNavigationViewsDictionary[item.Id] = item;
+            if (!string.IsNullOrEmpty(item.TargetPageTag))
             {
-                PageIdOrTargetTagNavigationViewsDictionary.Add(
-                    singleNavigationViewItem.Id,
-                    singleNavigationViewItem
-                );
+                _ = PageIdOrTargetTagNavigationViewsDictionary.TryAdd(item.TargetPageTag, item);
             }
 
-            if (
-                !PageIdOrTargetTagNavigationViewsDictionary.ContainsKey(
-                    singleNavigationViewItem.TargetPageTag
-                )
-            )
+            if (item.TargetPageType is { } type)
             {
-                PageIdOrTargetTagNavigationViewsDictionary.Add(
-                    singleNavigationViewItem.TargetPageTag,
-                    singleNavigationViewItem
-                );
+                _ = PageTypeNavigationViewsDictionary.TryAdd(type, item);
             }
 
-            if (
-                singleNavigationViewItem.TargetPageType != null
-                && !PageTypeNavigationViewsDictionary.ContainsKey(singleNavigationViewItem.TargetPageType)
-            )
+            item.IsMenuElement = true;
+            item.MenuOwner = _menuOwner;
+            if (item.HasMenuItems)
             {
-                PageTypeNavigationViewsDictionary.Add(
-                    singleNavigationViewItem.TargetPageType,
-                    singleNavigationViewItem
-                );
-            }
-
-            singleNavigationViewItem.IsMenuElement = true;
-
-            if (singleNavigationViewItem.HasMenuItems)
-            {
-                AddItemsToDictionaries(singleNavigationViewItem.MenuItems);
+                AddItemsToDictionaries(item.MenuItems);
             }
         }
     }
@@ -477,7 +465,11 @@ public partial class NavigationView : System.Windows.Controls.Control, INavigati
         DeactivateMenuItems(MenuItems);
         DeactivateMenuItems(FooterMenuItems);
 
-        INavigationViewItem currentItem = PageIdOrTargetTagNavigationViewsDictionary[Journal[^1]];
+        if (!PageIdOrTargetTagNavigationViewsDictionary.TryGetValue(Journal[^1], out INavigationViewItem? currentItem))
+        {
+            return;
+        }
+
         if (currentItem.NavigationViewItemParent is null)
         {
             currentItem.Activate(this);
@@ -531,7 +523,7 @@ public partial class NavigationView : System.Windows.Controls.Control, INavigati
 
     private void UpdateBreadcrumbContents()
     {
-        foreach (var breadcrumbItem in _breadcrumbBarItems)
+        foreach (NavigationViewBreadcrumbItem breadcrumbItem in _breadcrumbBarItems)
         {
             breadcrumbItem.UpdateFromSource();
         }

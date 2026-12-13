@@ -480,145 +480,120 @@ public partial class NavigationView
         set => SetValue(FrameMarginProperty, value);
     }
 
-    private void OnMenuItemsSource_CollectionChanged(
-        object? sender,
-        IList collection,
-        NotifyCollectionChangedEventArgs e
-    )
-    {
-        if (ReferenceEquals(sender, collection))
-        {
-            return;
-        }
-
-        switch (e.Action)
-        {
-            case NotifyCollectionChangedAction.Add:
-                if (e.NewItems is not null)
-                {
-                    foreach (var item in e.NewItems)
-                    {
-                        _ = collection.Add(item);
-                    }
-                }
-
-                break;
-
-            case NotifyCollectionChangedAction.Remove:
-                if (e.OldItems is not null && e.NewItems is not null)
-                {
-                    foreach (var item in e.OldItems)
-                    {
-                        if (!e.NewItems.Contains(item))
-                        {
-                            collection.Remove(item);
-                        }
-                    }
-                }
-
-                break;
-
-            case NotifyCollectionChangedAction.Move:
-                var moveItem = MenuItems[e.OldStartingIndex];
-                collection.RemoveAt(e.OldStartingIndex);
-                collection.Insert(e.NewStartingIndex, moveItem);
-                break;
-
-            case NotifyCollectionChangedAction.Replace:
-                collection.RemoveAt(e.OldStartingIndex);
-                if (e.NewItems is not null)
-                {
-                    collection.Insert(e.OldStartingIndex, e.NewItems[0]);
-                }
-
-                break;
-
-            case NotifyCollectionChangedAction.Reset:
-                collection.Clear();
-                break;
-        }
-    }
-
     private void OnMenuItems_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        UpdateAutoSuggestBoxSuggestions();
-        if (e.NewItems is null)
+        if (e.NewItems is not null && e.Action != NotifyCollectionChangedAction.Move)
         {
-            return;
+            UpdateMenuItemsTemplate(e.NewItems);
         }
 
-        UpdateMenuItemsTemplate(e.NewItems);
-        AddItemsToDictionaries(e.NewItems);
+        RefreshMenuItems();
     }
 
-    private static void OnMenuItemsSourceChanged(DependencyObject? d, DependencyPropertyChangedEventArgs e)
+    private static void OnMenuItemsSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not NavigationView navigationView)
-        {
-            return;
-        }
-
-        navigationView.MenuItems.Clear();
-
-        if (e.NewValue is IEnumerable newItemsSource and not string)
-        {
-            foreach (var item in newItemsSource)
-            {
-                _ = navigationView.MenuItems.Add(item);
-            }
-        }
-        else if (e.NewValue != null)
-        {
-            _ = navigationView.MenuItems.Add(e.NewValue);
-        }
-
-        if (e.NewValue is INotifyCollectionChanged oc)
-        {
-            oc.CollectionChanged += (s, e) =>
-                navigationView.OnMenuItemsSource_CollectionChanged(oc, navigationView.MenuItems, e);
-        }
+        var view = (NavigationView)d;
+        ChangeItemsSource(view.MenuItems, e, view.OnMenuSourceChanged);
     }
 
-    private void OnFooterMenuItems_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    private static void OnFooterMenuItemsSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        UpdateAutoSuggestBoxSuggestions();
-        if (e.NewItems is null)
-        {
-            return;
-        }
-
-        UpdateMenuItemsTemplate(e.NewItems);
-        AddItemsToDictionaries(e.NewItems);
+        var view = (NavigationView)d;
+        ChangeItemsSource(view.FooterMenuItems, e, view.OnFooterSourceChanged);
     }
 
-    private static void OnFooterMenuItemsSourceChanged(
-        DependencyObject? d,
-        DependencyPropertyChangedEventArgs e
+    private void OnMenuSourceChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+        SynchronizeItems(MenuItems, MenuItemsSource, e);
+
+    private void OnFooterSourceChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+        SynchronizeItems(FooterMenuItems, FooterMenuItemsSource, e);
+
+    internal static void ChangeItemsSource(
+        IList items,
+        DependencyPropertyChangedEventArgs e,
+        EventHandler<NotifyCollectionChangedEventArgs> handler
     )
     {
-        if (d is not NavigationView navigationView)
+        if (e.OldValue is INotifyCollectionChanged previous)
+        {
+            CollectionChangedEventManager.RemoveHandler(previous, handler);
+        }
+
+        if (e.NewValue is INotifyCollectionChanged current && !ReferenceEquals(items, current))
+        {
+            CollectionChangedEventManager.AddHandler(current, handler);
+        }
+
+        SynchronizeItems(items, e.NewValue);
+    }
+
+    internal static void SynchronizeItems(
+        IList items,
+        object? source,
+        NotifyCollectionChangedEventArgs? change = null
+    )
+    {
+        if (ReferenceEquals(items, source))
         {
             return;
         }
 
-        navigationView.FooterMenuItems.Clear();
-
-        if (e.NewValue is IEnumerable newItemsSource and not string)
+        // Use a single notification for normal edits, especially Move, which preserves selection.
+        switch (change?.Action)
         {
-            foreach (var item in newItemsSource)
+            case NotifyCollectionChangedAction.Add when change.NewStartingIndex >= 0 && change.NewItems is not null:
+                int index = change.NewStartingIndex;
+                foreach (object? item in change.NewItems)
+                {
+                    items.Insert(index++, item);
+                }
+
+                return;
+            case NotifyCollectionChangedAction.Remove when change.OldStartingIndex >= 0 && change.OldItems is not null:
+                for (int i = 0; i < change.OldItems.Count; i++)
+                {
+                    items.RemoveAt(change.OldStartingIndex);
+                }
+
+                return;
+            case NotifyCollectionChangedAction.Replace
+                when change.NewStartingIndex >= 0 && change.NewItems is { Count: 1 } && change.OldItems is { Count: 1 }:
+                items[change.NewStartingIndex] = change.NewItems[0];
+                return;
+            case NotifyCollectionChangedAction.Move when change.NewItems is { Count: 1 }:
+                ((ObservableCollection<object>)items).Move(change.OldStartingIndex, change.NewStartingIndex);
+                return;
+        }
+
+        // A reset or a replacement source may still contain the selected instance.
+        IEnumerable values = source switch
+        {
+            null => Array.Empty<object>(),
+            IEnumerable sequence and not string => sequence,
+            _ => new[] { source },
+        };
+        int position = 0;
+        foreach (object? value in values)
+        {
+            if (position >= items.Count || !ReferenceEquals(items[position], value))
             {
-                _ = navigationView.FooterMenuItems.Add(item);
+                int existing = items.IndexOf(value);
+                if (existing > position)
+                {
+                    ((ObservableCollection<object>)items).Move(existing, position);
+                }
+                else
+                {
+                    items.Insert(position, value);
+                }
             }
-        }
-        else if (e.NewValue != null)
-        {
-            _ = navigationView.FooterMenuItems.Add(e.NewValue);
+
+            position++;
         }
 
-        if (e.NewValue is INotifyCollectionChanged oc)
+        while (items.Count > position)
         {
-            oc.CollectionChanged += (s, e) =>
-                navigationView.OnMenuItemsSource_CollectionChanged(oc, navigationView.FooterMenuItems, e);
+            items.RemoveAt(items.Count - 1);
         }
     }
 
@@ -714,11 +689,14 @@ public partial class NavigationView
             return;
         }
 
-        if (e.NewValue is null && e.OldValue is AutoSuggestBox oldValue)
+        if (e.OldValue is AutoSuggestBox oldValue)
         {
             oldValue.SuggestionChosen -= navigationView.AutoSuggestBoxOnSuggestionChosen;
             oldValue.QuerySubmitted -= navigationView.AutoSuggestBoxOnQuerySubmitted;
-            return;
+            if (oldValue.OriginalItemsSource == navigationView._autoSuggestBoxItems)
+            {
+                oldValue.ClearValue(AutoSuggestBox.OriginalItemsSourceProperty);
+            }
         }
 
         if (e.NewValue is not AutoSuggestBox autoSuggestBox)
@@ -727,8 +705,12 @@ public partial class NavigationView
         }
 
         autoSuggestBox.OriginalItemsSource = navigationView._autoSuggestBoxItems;
-        autoSuggestBox.SuggestionChosen += navigationView.AutoSuggestBoxOnSuggestionChosen;
-        autoSuggestBox.QuerySubmitted += navigationView.AutoSuggestBoxOnQuerySubmitted;
+        navigationView.UpdateAutoSuggestBoxSuggestions();
+        if (navigationView._eventsAttached)
+        {
+            autoSuggestBox.SuggestionChosen += navigationView.AutoSuggestBoxOnSuggestionChosen;
+            autoSuggestBox.QuerySubmitted += navigationView.AutoSuggestBoxOnQuerySubmitted;
+        }
 
         if (
             navigationView.TitleBar?.Margin == TitleBarPaneOpenMarginDefault
@@ -746,11 +728,12 @@ public partial class NavigationView
             return;
         }
 
-        if (e.NewValue is null && e.OldValue is BreadcrumbBar oldValue)
+        if (e.OldValue is BreadcrumbBar oldValue)
         {
             oldValue.ItemClicked -= navigationView.BreadcrumbBarOnItemClicked;
+            if (oldValue.ItemsSource == navigationView._breadcrumbBarItems)
             {
-                return;
+                oldValue.ClearValue(ItemsControl.ItemsSourceProperty);
             }
         }
 
@@ -761,7 +744,10 @@ public partial class NavigationView
 
         breadcrumbBar.ItemsSource = navigationView._breadcrumbBarItems;
         breadcrumbBar.ItemTemplate ??=
-            UiApplication.Current.TryFindResource("NavigationViewItemDataTemplate") as DataTemplate;
-        breadcrumbBar.ItemClicked += navigationView.BreadcrumbBarOnItemClicked;
+            navigationView.TryFindResource("NavigationViewItemDataTemplate") as DataTemplate;
+        if (navigationView._eventsAttached)
+        {
+            breadcrumbBar.ItemClicked += navigationView.BreadcrumbBarOnItemClicked;
+        }
     }
 }

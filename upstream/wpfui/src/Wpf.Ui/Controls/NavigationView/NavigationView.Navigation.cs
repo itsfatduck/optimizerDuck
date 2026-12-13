@@ -33,6 +33,8 @@ public partial class NavigationView
     private INavigationViewPageProvider? _pageService;
 
     private int _currentIndexInJournal;
+    private int _navigationVersion;
+    private object? _pendingContent;
 
     /// <inheritdoc />
     public bool CanGoBack => Journal.Count > 1 && _currentIndexInJournal >= 0;
@@ -102,9 +104,7 @@ public partial class NavigationView
 
         if (_serviceProvider != null)
         {
-            UpdateContent(_serviceProvider.GetService(pageTypeToEmbed));
-
-            return true;
+            return UpdateContent(_serviceProvider.GetService(pageTypeToEmbed));
         }
 
         if (_pageService == null)
@@ -112,17 +112,13 @@ public partial class NavigationView
             return false;
         }
 
-        UpdateContent(_pageService.GetPage(pageTypeToEmbed));
-
-        return true;
+        return UpdateContent(_pageService.GetPage(pageTypeToEmbed));
     }
 
     /// <inheritdoc />
     public virtual bool ReplaceContent(UIElement pageInstanceToEmbed, object? dataContext = null)
     {
-        UpdateContent(pageInstanceToEmbed, dataContext);
-
-        return true;
+        return UpdateContent(pageInstanceToEmbed, dataContext);
     }
 
     /// <inheritdoc />
@@ -153,10 +149,14 @@ public partial class NavigationView
             return false;
         }
 
-        var itemId = Journal[^2];
-
+        string itemId = Journal[^2];
+        int version = _navigationVersion;
         OnBackRequested();
-        return NavigateInternal(PageIdOrTargetTagNavigationViewsDictionary[itemId], null, false, true);
+        return version == _navigationVersion
+            && Journal.Count >= 2
+            && Journal[^2] == itemId
+            && PageIdOrTargetTagNavigationViewsDictionary.TryGetValue(itemId, out INavigationViewItem? item)
+            && NavigateInternal(item, null, false, true);
     }
 
     /// <inheritdoc />
@@ -166,6 +166,77 @@ public partial class NavigationView
 
         Journal.Clear();
         _complexNavigationStackHistory.Clear();
+    }
+
+    private void RemoveMenuItems(HashSet<INavigationViewItem> removed)
+    {
+        foreach (INavigationViewItem item in removed)
+        {
+            item.IsMenuElement = false;
+            if (item is NavigationViewItem menuItem)
+            {
+                menuItem.MenuOwner = null;
+                if (menuItem.NavigationViewItemParent is { } parent && !parent.MenuItems.Contains(item))
+                {
+                    menuItem.NavigationViewItemParent = null;
+                }
+            }
+
+            if (item.IsActive)
+            {
+                item.Deactivate(this);
+            }
+        }
+
+        for (int i = NavigationStack.Count - 1; i >= 0; i--)
+        {
+            if (removed.Contains(NavigationStack[i]))
+            {
+                NavigationStack.RemoveAt(i);
+            }
+        }
+
+        // A removed route can occur several times, or be an ancestor of a saved breadcrumb.
+        foreach ((INavigationViewItem key, List<INavigationViewItem?[]> entries) in _complexNavigationStackHistory)
+        {
+            for (int i = entries.Count - 1; i >= 0; i--)
+            {
+                INavigationViewItem?[] entry = entries[i];
+                if (removed.Contains(key) || entry.Any(item => item is not null && removed.Contains(item)))
+                {
+                    entries.RemoveAt(i);
+                    System.Buffers.ArrayPool<INavigationViewItem?>.Shared.Return(entry, clearArray: true);
+                }
+            }
+
+            if (entries.Count == 0)
+            {
+                _ = _complexNavigationStackHistory.Remove(key);
+            }
+        }
+
+        for (int i = Journal.Count - 1; i >= 0; i--)
+        {
+            if (
+                !PageIdOrTargetTagNavigationViewsDictionary.ContainsKey(Journal[i])
+                || (i + 1 < Journal.Count && Journal[i] == Journal[i + 1])
+            )
+            {
+                Journal.RemoveAt(i);
+            }
+        }
+
+        _currentIndexInJournal = Journal.Count;
+        SetCurrentValue(IsBackEnabledProperty, CanGoBack);
+        if (PageToNavigationItemDictionary.Values.Any(removed.Contains))
+        {
+            ReleasePage();
+        }
+
+        if (SelectedItem is not null && removed.Contains(SelectedItem))
+        {
+            ClearSelectedItem();
+        }
     }
 
     private bool TryToNavigateWithoutINavigationViewItem(
@@ -181,7 +252,7 @@ public partial class NavigationView
             return false;
         }
 
-        PageTypeNavigationViewsDictionary.Add(pageType, navigationViewItem);
+        _ = PageTypeNavigationViewsDictionary.TryAdd(pageType, navigationViewItem);
         PageIdOrTargetTagNavigationViewsDictionary.Add(navigationViewItem.Id, navigationViewItem);
 
         return true;
@@ -199,9 +270,17 @@ public partial class NavigationView
             return false;
         }
 
-        var pageInstance = GetNavigationItemInstance(viewItem);
+        int version = _navigationVersion;
+        bool wasMenuItem = viewItem.IsMenuElement;
+        object pageInstance = GetNavigationItemInstance(viewItem);
 
-        if (OnNavigating(pageInstance))
+        // A Navigating handler can cancel, redirect or remove the requested menu item.
+        if (
+            OnNavigating(pageInstance)
+            || version != _navigationVersion
+            || (wasMenuItem && !viewItem.IsMenuElement)
+            || !UpdateContent(pageInstance, dataContext, viewItem)
+        )
         {
             System.Diagnostics.Debug.WriteLineIf(EnableDebugMessages, "Navigation canceled");
 
@@ -213,20 +292,12 @@ public partial class NavigationView
             $"DEBUG | {viewItem.Id} - {(string.IsNullOrEmpty(viewItem.TargetPageTag) ? "NO_TAG" : viewItem.TargetPageTag)} - {viewItem.TargetPageType} | NAVIGATED"
         );
 
+        version = _navigationVersion;
         OnNavigated(pageInstance);
-
-        // Set up the association before setting DataContext
-        if (pageInstance is FrameworkElement frameworkElement)
+        if (version != _navigationVersion || (wasMenuItem && !viewItem.IsMenuElement))
         {
-            // Set NavigationParent to allow HeaderContent property changes to find this NavigationView
-            frameworkElement.SetValue(NavigationParentProperty, this);
+            return false;
         }
-
-        // Set DataContext first so bindings can resolve
-        UpdateContent(pageInstance, dataContext);
-
-        // Apply properties after DataContext is set
-        ApplyAttachedProperties(viewItem, pageInstance);
 
         AddToNavigationStack(viewItem, addToNavigationStack, isBackwardsNavigated);
         AddToJournal(viewItem, isBackwardsNavigated);
@@ -250,8 +321,11 @@ public partial class NavigationView
             _currentIndexInJournal -= 2;
         }
 
-        Journal.Add(viewItem.Id);
-        _currentIndexInJournal++;
+        if (Journal.Count == 0 || Journal[^1] != viewItem.Id)
+        {
+            Journal.Add(viewItem.Id);
+            _currentIndexInJournal++;
+        }
 
         SetCurrentValue(IsBackEnabledProperty, CanGoBack);
 
@@ -335,39 +409,84 @@ public partial class NavigationView
             ?? throw new InvalidOperationException("Failed to create instance of the page");
     }
 
-    private void ApplyAttachedProperties(INavigationViewItem viewItem, object pageInstance)
+    private void ReleasePage()
     {
-        if (pageInstance is FrameworkElement frameworkElement)
+        // This map routes HeaderContent changes. Page reuse belongs to the page provider or cache.
+        foreach ((FrameworkElement page, INavigationViewItem item) in PageToNavigationItemDictionary)
         {
-            // Store the association between page and navigation item
-            PageToNavigationItemDictionary[frameworkElement] = viewItem;
-
-            // Apply HeaderContent if already available
-            if (GetHeaderContent(frameworkElement) is { } headerContent)
+            if (page.ReadLocalValue(NavigationParentProperty) == this)
             {
-                viewItem.Content = headerContent;
-                UpdateBreadcrumbContents();
+                page.ClearValue(NavigationParentProperty);
+            }
+
+            if (GetHeaderContent(page) is not null)
+            {
+                UpdateHeader(item, null);
             }
         }
+
+        PageToNavigationItemDictionary.Clear();
     }
 
     internal void NotifyHeaderContentChanged(FrameworkElement page, object? headerContent)
     {
-        if (PageToNavigationItemDictionary.TryGetValue(page, out INavigationViewItem? navItem))
+        if (PageToNavigationItemDictionary.TryGetValue(page, out INavigationViewItem? item))
         {
-            navItem.Content = headerContent;
-            UpdateBreadcrumbContents();
+            UpdateHeader(item, headerContent);
         }
     }
 
-    private void UpdateContent(object? content, object? dataContext = null)
+    private void UpdateHeader(INavigationViewItem item, object? header)
     {
-        if (dataContext is not null && content is FrameworkElement frameworkViewContent)
+        if (item is System.Windows.Controls.ContentControl control)
         {
-            frameworkViewContent.DataContext = dataContext;
+            if (header is null)
+            {
+                control.InvalidateProperty(System.Windows.Controls.ContentControl.ContentProperty);
+            }
+            else
+            {
+                control.SetCurrentValue(System.Windows.Controls.ContentControl.ContentProperty, header);
+            }
+        }
+        else if (header is not null)
+        {
+            item.Content = header;
         }
 
-        _ = NavigationViewContentPresenter.Navigate(content);
+        UpdateBreadcrumbContents();
+    }
+
+    private bool UpdateContent(object? content, object? dataContext = null, INavigationViewItem? item = null)
+    {
+        int version = _navigationVersion;
+        if (!NavigationViewContentPresenter.Navigate(content) || version != _navigationVersion)
+        {
+            return false;
+        }
+
+        _navigationVersion++;
+        _pendingContent = content;
+        ReleasePage();
+        if (content is FrameworkElement page)
+        {
+            if (dataContext is not null)
+            {
+                page.DataContext = dataContext;
+            }
+
+            if (item is not null)
+            {
+                page.SetValue(NavigationParentProperty, this);
+                PageToNavigationItemDictionary[page] = item;
+                if (GetHeaderContent(page) is { } header)
+                {
+                    UpdateHeader(item, header);
+                }
+            }
+        }
+
+        return true;
     }
 
     private void OnNavigationViewContentPresenterNavigated(
@@ -375,15 +494,20 @@ public partial class NavigationView
         System.Windows.Navigation.NavigationEventArgs e
     )
     {
-        if (sender is not System.Windows.Controls.Frame frame)
+        if (sender != NavigationViewContentPresenter || e.Navigator != sender)
         {
             return;
         }
 
-        _ = frame.RemoveBackEntry();
+        if (ReferenceEquals(e.Content, _pendingContent))
+        {
+            _pendingContent = null;
+        }
 
-        /*var replaced = 1;
-        ((NavigationViewContentPresenter)sender).JournalOwnership =*/
+        if (NavigationViewContentPresenter.JournalOwnership == System.Windows.Navigation.JournalOwnership.OwnsJournal)
+        {
+            _ = NavigationViewContentPresenter.RemoveBackEntry();
+        }
     }
 
     private void AddToNavigationStack(
