@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 
@@ -7,8 +8,11 @@ namespace optimizerDuck.Domain.Abstractions;
 /// <summary>
 /// Per-revert execution context carrying every capability a revert step needs.
 /// </summary>
-public sealed class RevertContext
+public sealed record RevertContext
 {
+    /// <summary>Changes observed during this revert attempt.</summary>
+    internal ChangeSet Changes { get; init; } = new();
+
     /// <summary>Gets the shell execution service used to run shell-based compensation commands.</summary>
     public required ShellService Shell { get; init; }
 

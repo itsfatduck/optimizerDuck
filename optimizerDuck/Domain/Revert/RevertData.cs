@@ -1,4 +1,5 @@
 ﻿using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace optimizerDuck.Domain.Revert;
 
@@ -7,6 +8,14 @@ namespace optimizerDuck.Domain.Revert;
 /// </summary>
 public class RevertStepData
 {
+    /// <summary>Identifies the original entry when a retry runs after the index has been reused.</summary>
+    public Guid? EntryId { get; set; }
+
+    // Store the same selection on each entry in a batch so partial pruning cannot orphan it.
+    [JsonInclude]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    internal AppliedOptionBatch? OptionBatch { get; set; }
+
     /// <summary>
     ///     Gets or sets the explicit 1-based index of this step in the execution sequence.
     /// </summary>
@@ -24,6 +33,8 @@ public class RevertStepData
     /// </summary>
     public JsonObject Data { get; set; } = new();
 }
+
+internal sealed record AppliedOptionBatch(Guid Id, IReadOnlyDictionary<string, string> Options);
 
 /// <summary>
 ///     Represents the persisted revert data for an optimization.

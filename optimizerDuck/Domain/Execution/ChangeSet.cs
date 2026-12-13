@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Optimizations.Models;
+using optimizerDuck.Domain.Revert;
 using optimizerDuck.Services.Configuration;
 
 namespace optimizerDuck.Domain.Execution;
@@ -17,6 +18,8 @@ public sealed class ChangeSet
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private int _sequence;
     private long _lastRecordedMs;
+
+    internal AppliedOptionBatch? OptionBatch { get; set; }
 
     /// <summary>When the run that collects these changes started.</summary>
     public DateTime StartedAt { get; } = DateTime.Now;
@@ -106,6 +109,16 @@ public sealed class ChangeSet
         }
     }
 
+    /// <summary>Whether a recorded step changed the machine, excluding precautionary undo data.</summary>
+    public bool HasConfirmedMutation
+    {
+        get
+        {
+            lock (_gate)
+                return _changes.Any(c => c.MutationConfirmed);
+        }
+    }
+
     /// <summary>
     ///     Gets the successful changes that carry no compensation. Only a provider can supply that
     ///     data, so one of these is a provider defect and undo does not cover what it wrote.
@@ -169,11 +182,16 @@ public sealed class ChangeSet
         Func<OpCall, Task<OpResult>>? retry = null,
         ChangeKind kind = ChangeKind.Change,
         ChangeDetail? detail = null,
-        int? nativeErrorCode = null
+        int? nativeErrorCode = null,
+        bool? mutationConfirmed = null
     )
     {
         var change = new Change
         {
+            MutationConfirmed = mutationConfirmed
+                ?? (
+                    (kind is ChangeKind.Change or ChangeKind.Irreversible) && (ok || revert != null)
+                ),
             Name = name,
             Description = description,
             Ok = ok,
@@ -238,6 +256,11 @@ public sealed class ChangeSet
 /// </summary>
 public sealed record Change
 {
+    /// <summary>Whether this attempt confirmed a mutation independently of its undo coverage.</summary>
+    internal bool MutationConfirmed { get; init; }
+
+    internal AppliedOptionBatch? OptionBatch { get; init; }
+
     /// <summary>Gets the name of the operation that recorded the step.</summary>
     public string Name { get; init; } = string.Empty;
 

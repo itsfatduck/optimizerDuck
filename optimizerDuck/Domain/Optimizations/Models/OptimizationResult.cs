@@ -6,8 +6,11 @@ namespace optimizerDuck.Domain.Optimizations.Models;
 /// <summary>
 ///     Represents the outcome of executing an optimization.
 /// </summary>
-public record OptimizationResult
+public record OptimizationResult : IMutationResult
 {
+    /// <inheritdoc />
+    public bool ModifiedSystem { get; init; }
+
     /// <summary>Gets the overall outcome status of the optimization.</summary>
     public OptimizationSuccessResult Status { get; init; }
 
