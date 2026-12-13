@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Drawing;
@@ -11,6 +12,7 @@ using System.Xml.Linq;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Optimizations.Models.StartupManager;
 using optimizerDuck.Services.System.Primitives;
 using StartupApp = optimizerDuck.Domain.Optimizations.Models.StartupManager.StartupApp;
@@ -23,6 +25,9 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
     private static readonly ConcurrentDictionary<string, BitmapSource?> IconCache = new(
         StringComparer.OrdinalIgnoreCase
     );
+
+    private const string ApprovedRoot =
+        @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved";
 
     /// <summary>
     ///     Retrieves all startup applications from registry Run/RunOnce keys (including the 32-bit
@@ -147,10 +152,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
             // 32-bit Run entries keep their approved flags in the dedicated Run32/RunOnce32
             // subkeys (default view), and Windows 11 treats them as disabled until an explicit
             // enable flag exists, unlike 64-bit entries, where a missing flag means enabled.
-            var is32Bit =
-                location
-                is StartupAppLocation.RegistryHKLMRun32
-                    or StartupAppLocation.RegistryHKLMRunOnce32;
+            var is32Bit = Uses32BitRunView(location);
             var approvedSubKeyPath = GetApprovedSubKeyPath(location);
 
             using var approvedKey = (is32Bit ? Registry.LocalMachine : rootKey).OpenSubKey(
@@ -181,17 +183,26 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
         }
     }
 
+    private static bool Uses32BitRunView(StartupAppLocation location) =>
+        location
+            is StartupAppLocation.RegistryHKLMRun32
+                or StartupAppLocation.RegistryHKLMRunOnce32;
+
     private static string GetApprovedSubKeyPath(StartupAppLocation location) =>
-        location switch
-        {
-            StartupAppLocation.RegistryHKLMRun32 =>
-                @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32",
-            StartupAppLocation.RegistryHKLMRunOnce32 =>
-                @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\RunOnce32",
-            StartupAppLocation.RegistryHKCURunOnce or StartupAppLocation.RegistryHKLMRunOnce =>
-                @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\RunOnce",
-            _ => @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run",
-        };
+        ApprovedRoot
+        + @"\"
+        + (
+            location switch
+            {
+                StartupAppLocation.RegistryHKLMRun32 => "Run32",
+                StartupAppLocation.RegistryHKLMRunOnce32 => "RunOnce32",
+                StartupAppLocation.RegistryHKCURunOnce or StartupAppLocation.RegistryHKLMRunOnce =>
+                    "RunOnce",
+                StartupAppLocation.UserStartupFolder or StartupAppLocation.CommonStartupFolder =>
+                    "StartupFolder",
+                _ => "Run",
+            }
+        );
 
     /// <summary>
     ///     Checks the StartupApproved registry to determine if an item is enabled.
@@ -210,9 +221,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
 
         try
         {
-            if (approvedKey.GetValue(valueName) is byte[] { Length: >= 4 } data)
-                // Disabled flags: 03, 07; Enabled flags: 02, 06
-                return data[0] != 0x03 && data[0] != 0x07;
+            return ReadApprovedFlag(approvedKey.GetValue(valueName)) ?? defaultEnabled;
         }
         catch
         {
@@ -221,6 +230,9 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
 
         return defaultEnabled;
     }
+
+    private static bool? ReadApprovedFlag(object? value) =>
+        value is byte[] { Length: >= 4 } data ? data[0] is not (0x03 or 0x07) : null;
 
     private void ScanDirectory(string dirPath, StartupAppLocation location, List<StartupApp> apps)
     {
@@ -234,9 +246,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                     ? Registry.LocalMachine
                     : Registry.CurrentUser;
 
-            const string approvedSubKeyPath =
-                @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
-            using var approvedKey = rootKey.OpenSubKey(approvedSubKeyPath);
+            using var approvedKey = rootKey.OpenSubKey(GetApprovedSubKeyPath(location));
 
             foreach (var file in Directory.GetFiles(dirPath))
             {
@@ -409,6 +419,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                                         PathOrKey =
                                             $@"{Registry.CurrentUser.Name}\{SystemAppDataRoot}\{familyName}",
                                         OriginalValueNameOrFileName = taskId,
+                                        ManifestEnabled = manifestEnabled,
                                         IsEnabled = isEnabled,
                                         Publisher = publisher,
                                         FilePath =
@@ -738,158 +749,163 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
     }
 
     /// <summary>
-    ///     Enables or disables a startup application by writing the StartupApproved registry flag.
+    ///     Enables or disables a startup application through the registry provider.
     /// </summary>
+    /// <param name="call">The operation that records the result.</param>
     /// <param name="app">The startup app to toggle.</param>
     /// <param name="enable">
     ///     <see langword="true"/> to enable, <see langword="false"/> to disable.
     /// </param>
     /// <returns>The toggle outcome.</returns>
-    public Task<OpResult> ToggleStartupApp(StartupApp app, bool enable)
-    {
-        return Task.Run(() =>
-        {
-            try
+    public Task<OpResult> ToggleStartupApp(OpCall call, StartupApp app, bool enable) =>
+        Task.Run(
+            () =>
             {
-                var result =
-                    app.Location
-                        is StartupAppLocation.RegistryHKCURun
-                            or StartupAppLocation.RegistryHKLMRun
-                            or StartupAppLocation.RegistryHKCURunOnce
-                            or StartupAppLocation.RegistryHKLMRunOnce
-                            or StartupAppLocation.RegistryHKLMRun32
-                            or StartupAppLocation.RegistryHKLMRunOnce32
-                        ? ToggleRegistryStartupApp(app, enable)
-                    : app.Location == StartupAppLocation.UwpStartupTask
-                        ? ToggleUwpStartupApp(app, enable)
-                    : ToggleFolderStartupApp(app, enable);
-
-                if (result.Ok)
-                    logger.LogInformation(
-                        "Toggled startup app {Name} to {Enable}",
-                        app.Name,
-                        enable
+                var target = GetAppStateTarget(app);
+                if (target is null)
+                {
+                    var error = ServiceStrings.Format(
+                        ServiceStrings.StartupAppErrorUnsupportedLocation,
+                        app.Name
                     );
-                else
-                    logger.LogError(
-                        "Failed to toggle startup app {Name}: {Error}",
-                        app.Name,
-                        result.Error
-                    );
+                    return RecordAppFailure(call, app.Name, enable, error);
+                }
 
-                return result;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Failed to toggle startup app {Name}", app.Name);
-                return OpResult.Fail(ex.Message, ex.ToString());
-            }
-        });
-    }
+                var packaged = app.Location == StartupAppLocation.UwpStartupTask;
+                var defaultEnabled = packaged
+                    ? app.ManifestEnabled
+                    : !Uses32BitRunView(app.Location);
+                return SetAppState(call, target.Value, app.Name, enable, defaultEnabled);
+            },
+            call.CancellationToken
+        );
 
-    private static OpResult ToggleRegistryStartupApp(StartupApp app, bool enable)
+    internal static RegistryItem? GetAppStateTarget(StartupApp app)
     {
-        var firstSlash = app.PathOrKey.IndexOf('\\');
-        if (firstSlash < 0)
-            return OpResult.Fail(
-                ServiceStrings.Format(ServiceStrings.StartupAppErrorUnsupportedLocation, app.Name)
-            );
-
-        var rootKeyStr = app.PathOrKey[..firstSlash];
-        var hive = rootKeyStr switch
+        const string currentUser = "HKEY_CURRENT_USER";
+        const string localMachine = "HKEY_LOCAL_MACHINE";
+        var root = app.Location switch
         {
-            "HKEY_CURRENT_USER" => (RegistryHive?)RegistryHive.CurrentUser,
-            "HKEY_LOCAL_MACHINE" => RegistryHive.LocalMachine,
+            StartupAppLocation.UwpStartupTask => currentUser,
+            StartupAppLocation.UserStartupFolder => currentUser,
+            StartupAppLocation.CommonStartupFolder => localMachine,
+            StartupAppLocation.RegistryHKCURun or StartupAppLocation.RegistryHKCURunOnce =>
+                currentUser,
+            StartupAppLocation.RegistryHKLMRun
+            or StartupAppLocation.RegistryHKLMRunOnce
+            or StartupAppLocation.RegistryHKLMRun32
+            or StartupAppLocation.RegistryHKLMRunOnce32 => localMachine,
             _ => null,
         };
-        if (hive == null)
-            return OpResult.Fail(
-                ServiceStrings.Format(ServiceStrings.StartupAppErrorUnsupportedLocation, app.Name)
-            );
+        if (root is null)
+            return null;
 
-        // 32-bit entries use the dedicated Run32/RunOnce32 subkeys
-        var approvedSubKeyPath = GetApprovedSubKeyPath(app.Location);
+        var valueName = app.OriginalValueNameOrFileName;
+        if (
+            app.Location
+                is not (
+                    StartupAppLocation.UserStartupFolder
+                    or StartupAppLocation.CommonStartupFolder
+                )
+            && !app.PathOrKey.StartsWith(root + @"\", StringComparison.OrdinalIgnoreCase)
+        )
+            return null;
 
-        using var rootKey = RegistryKey.OpenBaseKey(hive.Value, RegistryView.Default);
-        WriteApprovedFlag(
-            rootKey,
-            approvedSubKeyPath,
-            app.OriginalValueNameOrFileName,
-            BuildApprovedData(enable)
+        if (app.Location == StartupAppLocation.UwpStartupTask)
+            return string.IsNullOrWhiteSpace(valueName)
+                ? null
+                : new RegistryItem(
+                    $@"{app.PathOrKey}\{valueName}",
+                    "State",
+                    null,
+                    RegistryValueKind.DWord
+                );
+
+        return new RegistryItem(
+            $@"{root}\{GetApprovedSubKeyPath(app.Location)}",
+            valueName,
+            null,
+            RegistryValueKind.Binary
         );
-        return OpResult.Success();
     }
 
-    /// <summary>
-    ///     Builds the 12-byte StartupApproved value Task Manager writes: first 4 bytes = status
-    ///     flag (02 enabled / 03 disabled), trailing 8 bytes = FILETIME of the change (shown as
-    ///     the disable date in Task Manager).
-    /// </summary>
+    internal static OpResult SetAppState(
+        OpCall call,
+        RegistryItem target,
+        string name,
+        bool enable,
+        bool defaultEnabled
+    )
+    {
+        var current = RegistryService.ReadValue(target, call.Logger);
+        var packaged = target.Kind == RegistryValueKind.DWord;
+        bool? enabled = current.State switch
+        {
+            RegistryReadState.Missing => defaultEnabled,
+            RegistryReadState.Present when current.Kind == target.Kind && !packaged =>
+                ReadApprovedFlag(current.Value),
+            RegistryReadState.Present
+                when current.Kind == target.Kind
+                    && current.Value is int state
+                    && state is >= 0 and <= 4 => state is 2 or 4,
+            _ => null,
+        };
+        if (enabled == enable)
+        {
+            call.Changes.AddSkip(name, DescribeAppToggle(enable));
+            return OpResult.Success();
+        }
+
+        if (enabled is null)
+            return RecordAppFailure(
+                call,
+                name,
+                enable,
+                $"Could not read the startup state for '{name}'."
+            );
+
+        if (packaged && current.Value is 3 or 4)
+            return RecordAppFailure(
+                call,
+                name,
+                enable,
+                $"Startup state is controlled by Windows policy for '{name}'.",
+                ChangeKind.Refused
+            );
+
+        call.CancellationToken.ThrowIfCancellationRequested();
+        return RegistryService.Write(
+            call,
+            new RegistryItem(
+                target.Path,
+                target.Name,
+                packaged ? (object)(enable ? 2 : 1) : BuildApprovedData(enable),
+                target.Kind
+            )
+        );
+    }
+
     private static byte[] BuildApprovedData(bool enable)
     {
         var data = new byte[12];
         data[0] = enable ? (byte)0x02 : (byte)0x03;
-        BitConverter.GetBytes(DateTime.UtcNow.ToFileTime()).CopyTo(data, 4);
+        BinaryPrimitives.WriteInt64LittleEndian(data.AsSpan(4), DateTime.UtcNow.ToFileTime());
         return data;
     }
 
-    private static void WriteApprovedFlag(
-        RegistryKey rootKey,
-        string subKeyPath,
-        string valueName,
-        byte[] data
+    private static string DescribeAppToggle(bool enable) =>
+        enable ? "Enable startup app" : "Disable startup app";
+
+    private static OpResult RecordAppFailure(
+        OpCall call,
+        string name,
+        bool enable,
+        string error,
+        ChangeKind kind = ChangeKind.Change
     )
     {
-        using var approvedKey = rootKey.OpenSubKey(subKeyPath, true)
-            ?? rootKey.CreateSubKey(subKeyPath, true);
-        approvedKey.SetValue(valueName, data, RegistryValueKind.Binary);
-    }
-
-    private static OpResult ToggleUwpStartupApp(StartupApp app, bool enable)
-    {
-        // Packaged-app startup state: 2 = Enabled, 1 = DisabledByUser
-        var firstSlash = app.PathOrKey.IndexOf('\\');
-        if (firstSlash < 0)
-            return OpResult.Fail(
-                ServiceStrings.Format(ServiceStrings.StartupAppErrorUnsupportedLocation, app.Name)
-            );
-
-        var subKeyPath = app.PathOrKey[(firstSlash + 1)..];
-        using var taskKey = Registry.CurrentUser.CreateSubKey(
-            $@"{subKeyPath}\{app.OriginalValueNameOrFileName}",
-            true
-        );
-        if (taskKey == null)
-            return OpResult.Fail(
-                ServiceStrings.Format(ServiceStrings.StartupAppErrorUnsupportedLocation, app.Name)
-            );
-
-        taskKey.SetValue("State", enable ? 2 : 1, RegistryValueKind.DWord);
-        return OpResult.Success();
-    }
-
-    private static OpResult ToggleFolderStartupApp(StartupApp app, bool enable)
-    {
-        var rootKey =
-            app.Location == StartupAppLocation.CommonStartupFolder
-                ? Registry.LocalMachine
-                : Registry.CurrentUser;
-
-        const string approvedSubKeyPath =
-            @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
-        using var approvedKey = rootKey.OpenSubKey(approvedSubKeyPath, true)
-            ?? rootKey.CreateSubKey(approvedSubKeyPath, true);
-        if (approvedKey == null)
-            return OpResult.Fail(
-                ServiceStrings.Format(ServiceStrings.StartupAppErrorUnsupportedLocation, app.Name)
-            );
-
-        approvedKey.SetValue(
-            app.OriginalValueNameOrFileName,
-            BuildApprovedData(enable),
-            RegistryValueKind.Binary
-        );
-        return OpResult.Success();
+        call.Changes.Add(name, DescribeAppToggle(enable), false, error: error, kind: kind);
+        return OpResult.Fail(error);
     }
 
     /// <summary>

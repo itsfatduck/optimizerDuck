@@ -60,6 +60,8 @@ public partial class StartupApp : LocalizedObject
 
     public required string PathOrKey { get; init; }
 
+    internal bool ManifestEnabled { get; init; }
+
     public string? FilePath
     {
         get => _filePath;

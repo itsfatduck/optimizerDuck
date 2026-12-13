@@ -5,6 +5,7 @@ using optimizerDuck.Domain.Configuration;
 using optimizerDuck.Domain.Optimizations.Models.Bloatware;
 using optimizerDuck.Services.UI;
 using optimizerDuck.Test.TestDoubles;
+using optimizerDuck.UI.ViewModels;
 using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -25,8 +26,21 @@ public class BloatwareViewModelTests
             IsSelected = isSelected,
         };
 
-    private static BloatwareViewModel NewViewModel(StubBloatwareService service) =>
-        new(service, new StubContentDialogService(), NullLogger<BloatwareViewModel>.Instance);
+    private static BloatwareViewModel NewViewModel(StubBloatwareService service)
+    {
+        var dialogs = new StubContentDialogService();
+        return new(
+            service,
+            new ToolRunPresenter(
+                TestRunner.New(),
+                dialogs,
+                new SnackbarService(),
+                NullLogger<ToolRunPresenter>.Instance
+            ),
+            dialogs,
+            NullLogger<BloatwareViewModel>.Instance
+        );
+    }
 
     [Fact]
     public async Task ApplyFilter_ResetsAndRestoresSelectedCountAndCanExecute()
@@ -82,6 +96,25 @@ public class BloatwareViewModelTests
 
         Assert.Equal(0, vm.SelectedCount);
         Assert.False(vm.HasSelectedItems);
+    }
+
+    [Fact]
+    public async Task SelectAllSafe_LeavesPackagesWithOnlyAPartialNameMatchUnselected()
+    {
+        const string json = """
+            [{"Name":"Microsoft.BingNews","PackageFullName":"","Publisher":"","Version":"","InstallLocation":""},
+             {"Name":"Contoso.Microsoft.BingNews","PackageFullName":"","Publisher":"","Version":"","InstallLocation":""},
+             {"Name":"Microsoft.WindowsCalculator","PackageFullName":"","Publisher":"","Version":"","InstallLocation":""}]
+            """;
+        var vm = NewViewModel(new StubBloatwareService(BloatwareService.ParsePackages(json)));
+        await vm.RefreshCommand.ExecuteAsync(null);
+
+        vm.SelectAllSafeCommand.Execute(null);
+
+        Assert.Equal(
+            "Microsoft.BingNews",
+            Assert.Single(vm.AppxPackages, package => package.IsSelected).Name
+        );
     }
 
     private sealed class StubBloatwareService(List<AppXPackage> packages)

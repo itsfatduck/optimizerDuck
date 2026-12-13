@@ -5,9 +5,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Common.Helpers;
+using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Optimizations.Models;
 using optimizerDuck.Domain.Optimizations.Models.Bloatware;
 using optimizerDuck.Domain.UI;
-using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.UI;
@@ -27,7 +28,10 @@ public partial class BloatwareViewModel : ViewModel
     private readonly BloatwareService _bloatwareService;
     private readonly IContentDialogService _contentDialogService;
     private readonly ILogger<BloatwareViewModel> _logger;
+    private readonly ToolRunPresenter _presenter;
     private bool _suppressSelectionUpdates;
+
+    internal CrossPageEventBus InventoryRevisions { get; init; } = CrossPageEventBus.Shared;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -39,15 +43,18 @@ public partial class BloatwareViewModel : ViewModel
     private int _selectedSortByIndex; // 0=Name, 1=Publisher, 2=Risk
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RemoveSelectedCommand))]
     private bool isLoading;
 
     public BloatwareViewModel(
         BloatwareService bloatwareService,
+        ToolRunPresenter presenter,
         IContentDialogService contentDialogService,
         ILogger<BloatwareViewModel> logger
     )
     {
         _bloatwareService = bloatwareService;
+        _presenter = presenter;
         _contentDialogService = contentDialogService;
         _logger = logger;
 
@@ -114,29 +121,7 @@ public partial class BloatwareViewModel : ViewModel
         ApplyFilter();
     }
 
-    /// <inheritdoc />
-    public override async Task OnNavigatedToAsync()
-    {
-        await base.OnNavigatedToAsync();
-
-        if (CrossPageEventBus.HasPendingRefresh<BloatwareChanged>())
-            await Refresh();
-    }
-
-    protected override async Task InitializeOnceAsync()
-    {
-        IsLoading = true;
-        try
-        {
-            var appxPackages = await _bloatwareService.GetAppXPackagesAsync();
-            _allPackages.AddRange(appxPackages);
-            ApplyFilter();
-        }
-        finally
-        {
-            IsLoading = false;
-        }
-    }
+    protected override Task InitializeOnceAsync() => Refresh();
 
     private void ApplyFilter()
     {
@@ -230,14 +215,18 @@ public partial class BloatwareViewModel : ViewModel
     #region Commands
 
     [RelayCommand(CanExecute = nameof(CanRemoveSelected))]
-    private async Task RemoveSelected()
+    private async Task RemoveSelectedAsync(CancellationToken cancellationToken)
     {
         var toRemove = AppxPackages.Where(x => x.IsSelected).ToList();
+        if (toRemove.Count == 0 || IsLoading)
+            return;
+
+        var removeProvisioned = _bloatwareService.RemoveProvisioned;
         var confirmationViewModel = new BloatwareConfirmationDialogViewModel(toRemove);
 
         var askForConfirmationDialog = new ContentDialog
         {
-            Title = Loc.Instance["BloatwareDialog.Confirmation.Title", SelectedCount],
+            Title = Loc.Instance["BloatwareDialog.Confirmation.Title", toRemove.Count],
             Content = new BloatwareConfirmationDialog { DataContext = confirmationViewModel },
             PrimaryButtonText = Loc.Instance["Button.Ok"],
             CloseButtonText = Loc.Instance["Button.Cancel"],
@@ -245,7 +234,7 @@ public partial class BloatwareViewModel : ViewModel
 
         var result = await _contentDialogService.ShowAsync(
             askForConfirmationDialog,
-            CancellationToken.None
+            cancellationToken
         );
         if (result != ContentDialogResult.Primary)
             return;
@@ -264,15 +253,14 @@ public partial class BloatwareViewModel : ViewModel
 
             var warningResult = await _contentDialogService.ShowAsync(
                 warningDialog,
-                CancellationToken.None
+                cancellationToken
             );
             if (warningResult != ContentDialogResult.Primary)
                 return;
         }
 
         var viewModel = new BloatwareRemovingDialogViewModel();
-        if (toRemove.Count > 0)
-            viewModel.SetCurrentPackage(toRemove[0], 0, toRemove.Count);
+        viewModel.SetCurrentPackage(toRemove[0], 0, toRemove.Count);
 
         var dialog = new ContentDialog
         {
@@ -281,59 +269,102 @@ public partial class BloatwareViewModel : ViewModel
             IsFooterVisible = false,
         };
 
-        var failed = new List<string>();
+        var request = new OperationRequest(
+            ToolSubjects.AppX,
+            dialog.Title.ToString()!,
+            _logger,
+            RevertPersistence.Disabled,
+            async (_, context) =>
+            {
+                for (var i = 0; i < toRemove.Count; i++)
+                {
+                    context.CancellationToken.ThrowIfCancellationRequested();
+                    var item = toRemove[i];
+                    var index = i;
+                    await dialog.Dispatcher.InvokeAsync(() =>
+                        viewModel.SetCurrentPackage(item, index, toRemove.Count)
+                    );
+                    await _bloatwareService.RemoveAppXPackageAsync(
+                        context,
+                        item,
+                        removeProvisioned
+                    );
+                    await dialog.Dispatcher.InvokeAsync(() =>
+                        viewModel.MarkPackageCompleted(index + 1, toRemove.Count)
+                    );
+                }
 
+                context.CancellationToken.ThrowIfCancellationRequested();
+                return context.Changes.ToApplyResult();
+            }
+        );
+
+        var showProgress = ShowProgressAsync(dialog);
+        OptimizationResult removal;
         try
         {
-            _logger.LogInformation(
-                "===== START removing {Count} AppX Packages =====",
-                toRemove.Count
-            );
-            _ = _contentDialogService.ShowAsync(dialog, CancellationToken.None);
-
-            for (var i = 0; i < toRemove.Count; i++)
-            {
-                var item = toRemove[i];
-                viewModel.SetCurrentPackage(item, i, toRemove.Count);
-
-                var removal = await _bloatwareService.RemoveAppXPackage(item);
-                if (!removal.Succeeded)
-                    failed.Add(item.Name ?? item.PackageFullName ?? string.Empty);
-
-                viewModel.MarkPackageCompleted(i + 1, toRemove.Count);
-            }
+            removal = await RunRemovalAsync(request, cancellationToken);
         }
         finally
         {
-            _logger.LogInformation(
-                "===== END removing {Count} AppX Packages =====",
-                toRemove.Count
-            );
-            dialog.Hide();
-            await Refresh();
-            CrossPageEventBus.NotifyDataChanged<BloatwareChanged>();
+            if (!showProgress.IsCompleted)
+                dialog.Hide();
+            await showProgress;
         }
 
-        // The refreshed list is what shows a package is still installed; this names it, because a
-        // package that came back looks like a quirk of Windows otherwise.
-        if (failed.Count > 0)
+        await Refresh();
+
+        if (
+            removal.Status
+            is OptimizationSuccessResult.Failed
+                or OptimizationSuccessResult.PartialSuccess
+        )
+        {
+            var failed = removal
+                .FailedSteps.Select(step => step.Name)
+                .Distinct(StringComparer.Ordinal);
+            var message =
+                removal.Exception is not null || removal.FailedSteps.Count == 0
+                    ? removal.Message
+                    : Loc.Instance["Bloatware.Remove.Failed.Message", string.Join(", ", failed)];
             await _contentDialogService.ShowSimpleDialogAsync(
                 new SimpleContentDialogCreateOptions
                 {
                     Title = Loc.Instance["Bloatware.Remove.Failed.Title"],
-                    Content = Loc.Instance[
-                        "Bloatware.Remove.Failed.Message",
-                        string.Join(", ", failed)
-                    ],
+                    Content = message,
                     CloseButtonText = Loc.Instance["Button.Ok"],
                 },
                 CancellationToken.None
             );
+        }
+    }
+
+    internal async Task<OptimizationResult> RunRemovalAsync(
+        OperationRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await _presenter.RunWithoutDialogAsync(request, cancellationToken);
+        if (result.ModifiedSystem)
+            InventoryRevisions.NotifyAppXRemoved();
+        return result;
+    }
+
+    private async Task ShowProgressAsync(ContentDialog dialog)
+    {
+        try
+        {
+            await _contentDialogService.ShowAsync(dialog, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Could not display the AppX removal progress dialog");
+        }
     }
 
     private bool CanRemoveSelected()
     {
-        return HasSelectedItems;
+        return !IsLoading && HasSelectedItems;
     }
 
     [RelayCommand]

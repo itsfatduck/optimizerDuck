@@ -44,7 +44,16 @@ public partial class AppXPackage : LocalizedObject
 
     public required string InstallLocation { get; init; }
 
-    public AppRisk Risk { get; init; }
+    private AppRisk _risk = AppRisk.Unknown;
+
+    [JsonIgnore]
+    public AppRisk Risk
+    {
+        get => _risk;
+        init => _risk = value;
+    }
+
+    internal void SetRisk(AppRisk risk) => _risk = risk;
 
     [JsonIgnore]
     public RiskVisual RiskVisual =>
