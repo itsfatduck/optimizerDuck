@@ -3,11 +3,19 @@
 // Copyright (C) Leszek Pomianowski and WPF UI Contributors.
 // All Rights Reserved.
 
+using System.Runtime.ExceptionServices;
+using Presentation = (System.Threading.CancellationTokenSource Source, Wpf.Ui.Controls.Snackbar? Visible);
+
 // ReSharper disable once CheckNamespace
 namespace Wpf.Ui.Controls;
 
 public class SnackbarPresenter : System.Windows.Controls.ContentPresenter
 {
+    private static readonly TimeSpan HideDuration = TimeSpan.FromMilliseconds(300);
+    private Presentation? _operation;
+    private CancellationTokenSource? _providedSource;
+    private bool _unloaded;
+
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "WpfAnalyzers.DependencyProperty",
         "WPF0012:CLR property type should match registered type",
@@ -19,142 +27,172 @@ public class SnackbarPresenter : System.Windows.Controls.ContentPresenter
         protected set => SetValue(ContentProperty, value);
     }
 
+    static SnackbarPresenter()
+    {
+        // ContentPresenter invalidates Content during layout. Keep the active display in
+        // effect across invalidations without overwriting a binding on the base property.
+        ContentProperty.OverrideMetadata(
+            typeof(SnackbarPresenter),
+            new FrameworkPropertyMetadata(
+                null,
+                null,
+                static (d, value) => ((SnackbarPresenter)d)._operation?.Visible ?? value
+            )
+        );
+    }
+
     public SnackbarPresenter()
     {
-        Unloaded += static (sender, _) =>
-        {
-            var self = (SnackbarPresenter)sender;
-            self.OnUnloaded();
-        };
+        Loaded += (_, _) => _unloaded = false;
+        Unloaded += (_, _) => OnUnloaded();
     }
 
     protected Queue<Snackbar> Queue { get; } = new();
 
-    protected CancellationTokenSource CancellationTokenSource { get; set; } = new();
+    protected CancellationTokenSource CancellationTokenSource
+    {
+        get => _providedSource ?? (_operation ??= (new CancellationTokenSource(), null)).Source;
+        set
+        {
+            if (_operation?.Source != value && _providedSource != value)
+            {
+                ResetCancellationTokenSource();
+                _providedSource = value;
+            }
+        }
+    }
 
     protected virtual void OnUnloaded()
     {
-        if (CancellationTokenSource.IsCancellationRequested)
-        {
-            return;
-        }
-
-        ImmediatelyHideCurrent();
+        _unloaded = true;
+        Queue.Clear();
         ResetCancellationTokenSource();
-    }
-
-    private void ImmediatelyHideCurrent()
-    {
-        if (Content is null)
-        {
-            return;
-        }
-
-        CancellationTokenSource.Cancel();
-        ImmediatelyHidSnackbar(Content);
-    }
-
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "WpfAnalyzers.DependencyProperty",
-        "WPF0041:Set mutable dependency properties using SetCurrentValue",
-        Justification = "SetCurrentValue(ContentProperty, ...) will not work"
-    )]
-    private void ImmediatelyHidSnackbar(Snackbar snackbar)
-    {
-        snackbar.SetCurrentValue(Snackbar.IsShownProperty, false);
-        Content = null;
     }
 
     protected void ResetCancellationTokenSource()
     {
-        CancellationTokenSource.Dispose();
-        CancellationTokenSource = new CancellationTokenSource();
+        _providedSource = null;
+        Presentation? current = _operation;
+        _operation = null;
+        ClearContent();
+        if (current is { Visible: not null } active)
+        {
+            active.Source.Cancel();
+        }
+        else
+        {
+            current?.Source.Dispose();
+        }
     }
 
     public virtual void AddToQue(Snackbar snackbar)
     {
-        Queue.Enqueue(snackbar);
-
-        if (Content is null)
-        {
-            _ = ShowQueuedSnackbarsAsync(); // TODO: Fix detached process
-        }
-    }
-
-    public virtual async Task ImmediatelyDisplay(Snackbar snackbar)
-    {
-        await HideCurrent();
-        await ShowSnackbar(snackbar);
-
-        await ShowQueuedSnackbarsAsync();
-    }
-
-    public virtual async Task HideCurrent()
-    {
-        if (Content is null)
+        if (_unloaded)
         {
             return;
         }
 
-        CancellationTokenSource.Cancel();
-        await HidSnackbar(Content);
-        ResetCancellationTokenSource();
+        Queue.Enqueue(snackbar);
+        ShowNext();
     }
 
-    private async Task ShowQueuedSnackbarsAsync()
+    public virtual Task ImmediatelyDisplay(Snackbar snackbar) => PresentAsync(snackbar);
+
+    public virtual Task HideCurrent() => Content is null ? Task.CompletedTask : PresentAsync(null);
+
+    internal async Task ObserveAsync(Task operation)
     {
-        while (Queue.Count > 0 && !CancellationTokenSource.IsCancellationRequested)
-        {
-            Snackbar snackbar = Queue.Dequeue();
-
-            await ShowSnackbar(snackbar);
-        }
-    }
-
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "WpfAnalyzers.DependencyProperty",
-        "WPF0041:Set mutable dependency properties using SetCurrentValue",
-        Justification = "SetCurrentValue(ContentProperty, ...) will not work"
-    )]
-    private async Task ShowSnackbar(Snackbar snackbar)
-    {
-        Content = snackbar;
-
-        snackbar.SetCurrentValue(Snackbar.IsShownProperty, true);
-
         try
         {
-            await Task.Delay(snackbar.Timeout, CancellationTokenSource.Token);
+            await operation;
         }
-        catch
+        catch (Exception ex)
+        {
+            // The synchronous Show/Hide API reports failures through WPF's normal UI exception path.
+            _ = Dispatcher.BeginInvoke(new Action(ExceptionDispatchInfo.Capture(ex).Throw));
+        }
+    }
+
+    private void ShowNext()
+    {
+        if (!_unloaded && _operation?.Visible is null && Queue.TryDequeue(out Snackbar? next))
+        {
+            _ = ObserveAsync(PresentAsync(next));
+        }
+    }
+
+    private async Task PresentAsync(Snackbar? next)
+    {
+        if (_unloaded)
         {
             return;
         }
 
-        await HidSnackbar(snackbar);
+        // Subclasses retain ownership of an injected source. A display owns only its linked token.
+        Presentation? previous = _operation;
+        using CancellationTokenSource operation = _providedSource is not null
+            ? CancellationTokenSource.CreateLinkedTokenSource(_providedSource.Token)
+            : previous is { Visible: null } pending
+                ? pending.Source
+                : new CancellationTokenSource();
+        CancellationToken token = operation.Token;
+        _providedSource = null;
+        Snackbar? current = Content;
+        _operation = (operation, current ?? next);
+        try
+        {
+            if (previous is { Visible: not null } active)
+            {
+                active.Source.Cancel();
+            }
+
+            token.ThrowIfCancellationRequested();
+            if (current is not null)
+            {
+                await HideAsync(current, token);
+            }
+
+            token.ThrowIfCancellationRequested();
+            if (next is null)
+            {
+                return;
+            }
+
+            _operation = (operation, next);
+            CoerceValue(ContentProperty);
+            token.ThrowIfCancellationRequested();
+            next.SetCurrentValue(Snackbar.IsShownProperty, true);
+            await Task.Delay(next.Timeout, token);
+            token.ThrowIfCancellationRequested();
+            await HideAsync(next, token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // A newer request or an unload owns the presenter now.
+        }
+        finally
+        {
+            if (_operation?.Source == operation)
+            {
+                _operation = null;
+                ClearContent();
+                ShowNext();
+            }
+        }
     }
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "WpfAnalyzers.DependencyProperty",
-        "WPF0041:Set mutable dependency properties using SetCurrentValue",
-        Justification = "SetCurrentValue(ContentProperty, ...) will not work"
-    )]
-    private async Task HidSnackbar(Snackbar snackbar)
+    private static Task HideAsync(Snackbar snackbar, CancellationToken token)
     {
         snackbar.SetCurrentValue(Snackbar.IsShownProperty, false);
-
-        await Task.Delay(300);
-
-        Content = null;
+        return Task.Delay(HideDuration, token);
     }
 
-    ~SnackbarPresenter()
+    private void ClearContent()
     {
-        if (!CancellationTokenSource.IsCancellationRequested)
+        if (Content is { } current)
         {
-            CancellationTokenSource.Cancel();
+            current.SetCurrentValue(Snackbar.IsShownProperty, false);
+            CoerceValue(ContentProperty);
         }
-
-        CancellationTokenSource.Dispose();
     }
 }

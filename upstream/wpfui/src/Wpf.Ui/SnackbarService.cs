@@ -22,7 +22,11 @@ public class SnackbarService : ISnackbarService
     /// <inheritdoc />
     public void SetSnackbarPresenter(SnackbarPresenter contentPresenter)
     {
-        _presenter = contentPresenter;
+        if (_presenter != contentPresenter)
+        {
+            _snackbar = null;
+            _presenter = contentPresenter;
+        }
     }
 
     /// <inheritdoc />

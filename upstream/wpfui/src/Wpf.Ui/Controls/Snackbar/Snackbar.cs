@@ -265,7 +265,7 @@ public class Snackbar : ContentControl, IAppearanceControl, IIconControl
     {
         if (immediately)
         {
-            _ = Presenter.ImmediatelyDisplay(this);
+            _ = Presenter.ObserveAsync(Presenter.ImmediatelyDisplay(this));
         }
         else
         {
@@ -301,7 +301,10 @@ public class Snackbar : ContentControl, IAppearanceControl, IIconControl
     /// </summary>
     protected virtual void Hide()
     {
-        _ = Presenter.HideCurrent();
+        if (Presenter.Content == this)
+        {
+            _ = Presenter.ObserveAsync(Presenter.HideCurrent());
+        }
     }
 
     /// <summary>
