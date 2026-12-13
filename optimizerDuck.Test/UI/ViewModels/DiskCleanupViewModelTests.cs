@@ -1,8 +1,14 @@
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Microsoft.Extensions.Logging.Abstractions;
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Cleanup;
+using optimizerDuck.Services.History;
+using optimizerDuck.Services.Revert;
+using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Services.UI;
+using optimizerDuck.Test.TestDoubles;
+using optimizerDuck.UI.ViewModels;
 using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -13,14 +19,25 @@ public class DiskCleanupViewModelTests
 {
     private static DiskCleanupViewModel NewViewModel(
         StubSnackbarService? snackbar = null,
-        StubContentDialogService? dialog = null
-    ) =>
-        new(
-            new DiskCleanupService(NullLogger<DiskCleanupService>.Instance),
-            snackbar ?? new StubSnackbarService(),
-            dialog ?? new StubContentDialogService(),
+        StubContentDialogService? dialog = null,
+        DiskCleanupService? service = null
+    )
+    {
+        var notifications = snackbar ?? new StubSnackbarService();
+        var dialogs = dialog ?? new StubContentDialogService();
+        return new(
+            service ?? new DiskCleanupService(NullLogger<DiskCleanupService>.Instance),
+            new ToolRunPresenter(
+                TestRunner.New(),
+                dialogs,
+                notifications,
+                NullLogger<ToolRunPresenter>.Instance
+            ),
+            notifications,
+            dialogs,
             NullLogger<DiskCleanupViewModel>.Instance
         );
+    }
 
     [Fact]
     public async Task CleanItemCommand_IgnoresNullZeroSizeAndBusyStates()
@@ -157,13 +174,20 @@ public class DiskCleanupViewModelTests
                 Assert.False(item.IsSelected);
                 Assert.False(vm.IsCleaning);
                 Assert.False(vm.IsScanning);
-                Assert.Single(snackbar.Shown);
+                Assert.Equal(ControlAppearance.Success, Assert.Single(snackbar.Shown).Appearance);
+                var record = Assert.IsType<ChangeRecord>(
+                    ChangeRecordStore.TryRead(ToolSubjects.DiskCleanup.Id)
+                );
+                Assert.Equal("Success", record.Outcome);
+                Assert.Equal(ChangeKind.Irreversible, Assert.Single(record.Steps).Kind);
+                Assert.False(await RevertManager.IsAppliedAsync(ToolSubjects.DiskCleanup.Id));
                 Assert.Equal([true, false], cleaningStates);
                 Assert.Equal([true, false], scanningStates);
             });
         }
         finally
         {
+            File.Delete(ChangeRecordStore.PathFor(ToolSubjects.DiskCleanup.Id));
             if (Directory.Exists(tempRoot))
             {
                 try
@@ -174,6 +198,89 @@ public class DiskCleanupViewModelTests
             }
         }
     }
+
+    private const int AccessDenied = unchecked((int)0x80070005);
+
+    [Theory]
+    [InlineData(null, null, false, "Failed", ControlAppearance.Danger, 0)]
+    [InlineData(0, 0, false, "NothingToDo", ControlAppearance.Secondary, 0)]
+    [InlineData(2, 2, false, "Failed", ControlAppearance.Danger, 1)]
+    [InlineData(2, 1, false, "PartialSuccess", ControlAppearance.Caution, 1)]
+    [InlineData(2, 1, true, "PartialSuccess", ControlAppearance.Caution, 1)]
+    [InlineData(2, 0, true, "Success", ControlAppearance.Success, 1)]
+    public Task CleanItemCommand_PresentsRecycleBinOutcomeAndPersistsNativeFailure(
+        int? before,
+        int? after,
+        bool emptySucceeded,
+        string outcome,
+        ControlAppearance appearance,
+        int expectedEmptyCalls
+    ) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var id = ToolSubjects.DiskCleanup.Id;
+            var emptyCalls = 0;
+            RecycleBinService.RecycleBinTotals? Totals(int? count) =>
+                count is { } n ? new RecycleBinService.RecycleBinTotals(n * 600L, n) : null;
+
+            var service = new DiskCleanupService(
+                NullLogger<DiskCleanupService>.Instance,
+                Path.GetTempPath(),
+                () =>
+                    emptyCalls == 0
+                        ? (Totals(before), before is null ? AccessDenied : 0)
+                        : (Totals(after), 0),
+                () =>
+                {
+                    emptyCalls++;
+                    return (emptySucceeded, emptySucceeded ? 0 : AccessDenied);
+                }
+            );
+            var snackbar = new StubSnackbarService();
+            var vm = NewViewModel(snackbar: snackbar, service: service);
+            var item = DiskCleanupService.GetCleanupItems().Single(item => item.Id == "RecycleBin");
+            item.IsSelected = true;
+            item.IsScanned = true;
+            item.SizeBytes = 9_999;
+            vm.CleanupItems.Add(item);
+
+            try
+            {
+                await vm.CleanItemCommand.ExecuteAsync(item);
+
+                var notice = Assert.Single(snackbar.Shown);
+                Assert.Equal(appearance, notice.Appearance);
+                var record = Assert.IsType<ChangeRecord>(ChangeRecordStore.TryRead(id));
+                Assert.Equal(outcome, record.Outcome);
+                Assert.Equal(expectedEmptyCalls, emptyCalls);
+                Assert.Equal(after.GetValueOrDefault() * 600L, item.SizeBytes);
+                Assert.False(await RevertManager.IsAppliedAsync(id));
+                Assert.Equal(outcome is "Failed" or "PartialSuccess", item.IsSelected);
+
+                if (outcome == "NothingToDo")
+                    Assert.Equal(ChangeKind.Skip, Assert.Single(record.Steps).Kind);
+                if (before is null || (!emptySucceeded && expectedEmptyCalls > 0))
+                    Assert.Contains(record.Steps, step =>
+                        !step.Ok
+                        && step.Kind == ChangeKind.Refused
+                        && step.NativeErrorCode == AccessDenied
+                    );
+                if (outcome is "PartialSuccess" or "Success")
+                {
+                    Assert.Contains(record.Steps, step =>
+                        step.Ok && step.Kind == ChangeKind.Irreversible
+                    );
+                    Assert.Contains(
+                        CleanupItem.FormatBytes((before!.Value - after!.Value) * 600L),
+                        notice.Message
+                    );
+                }
+            }
+            finally
+            {
+                File.Delete(ChangeRecordStore.PathFor(id));
+            }
+        });
 
     private static Task RunInStaThreadAsync(Func<Task> action)
     {
@@ -213,7 +320,8 @@ public class DiskCleanupViewModelTests
 
     private sealed class StubSnackbarService : ISnackbarService
     {
-        public List<(string Title, string Message)> Shown { get; } = [];
+        public List<(string Title, string Message, ControlAppearance Appearance)> Shown { get; } =
+        [];
         public TimeSpan DefaultTimeOut { get; set; } = TimeSpan.FromSeconds(3);
 
         public SnackbarPresenter? GetSnackbarPresenter() => null;
@@ -226,7 +334,7 @@ public class DiskCleanupViewModelTests
             ControlAppearance appearance,
             IconElement? icon,
             TimeSpan timeout
-        ) => Shown.Add((title, message));
+        ) => Shown.Add((title, message, appearance));
     }
 
     private sealed class StubContentDialogService : IContentDialogService

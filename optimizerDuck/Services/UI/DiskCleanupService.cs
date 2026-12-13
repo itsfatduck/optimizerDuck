@@ -1,20 +1,36 @@
 using System.IO;
 using Microsoft.Extensions.Logging;
-using optimizerDuck.Resources.Languages;
-using optimizerDuck.Services.Configuration;
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Services.System.Primitives;
 using Wpf.Ui.Controls;
 using CleanupItem = optimizerDuck.Domain.Optimizations.Models.Cleanup.CleanupItem;
 
 namespace optimizerDuck.Services.UI;
 
-public class DiskCleanupService(ILogger<DiskCleanupService> logger)
+public class DiskCleanupService
 {
     private const string RecycleBinItemId = "RecycleBin";
 
-    private static readonly string DotNetTempPath =
-        Path.GetFullPath(Path.Combine(Path.GetTempPath(), ".net"))
-            .TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+    private readonly ILogger<DiskCleanupService> logger;
+    private readonly string tempDirectory;
+    private readonly Func<(RecycleBinService.RecycleBinTotals? Totals, int ErrorCode)> queryBin;
+    private readonly Func<(bool Succeeded, int ErrorCode)> emptyBin;
+
+    public DiskCleanupService(ILogger<DiskCleanupService> logger)
+        : this(logger, Path.GetTempPath()) { }
+
+    internal DiskCleanupService(
+        ILogger<DiskCleanupService> logger,
+        string tempDirectory,
+        Func<(RecycleBinService.RecycleBinTotals? Totals, int ErrorCode)>? queryBin = null,
+        Func<(bool Succeeded, int ErrorCode)>? emptyBin = null
+    )
+    {
+        this.logger = logger;
+        this.tempDirectory = tempDirectory;
+        this.queryBin = queryBin ?? (() => RecycleBinService.QueryWithStatus());
+        this.emptyBin = emptyBin ?? (() => RecycleBinService.Empty());
+    }
 
     /// <summary>
     ///     Gets the available cleanup items.
@@ -110,14 +126,16 @@ public class DiskCleanupService(ILogger<DiskCleanupService> logger)
         {
             if (item.Id == RecycleBinItemId)
             {
-                var totals = RecycleBinService.Query();
-                item.SizeBytes = totals.SizeBytes;
-                item.FileCount = totals.ItemCount;
+                var (totals, _) = await Task.Run(queryBin);
+                item.SizeBytes = totals?.SizeBytes ?? 0;
+                item.FileCount = totals?.ItemCount ?? 0;
             }
             else if (!item.IsCommand)
             {
                 // Command items have no path to walk; their size stays unknown until they run.
-                var metrics = await Task.Run(() => CalculateDirectoryMetrics(item.Path, item.Id));
+                var metrics = await Task.Run(() =>
+                    DiskCleanupTree.Process(item.Path, item.Id, tempDirectory, delete: false)
+                );
                 item.SizeBytes = metrics.Size;
                 item.FileCount = metrics.Count;
             }
@@ -143,241 +161,149 @@ public class DiskCleanupService(ILogger<DiskCleanupService> logger)
     /// <param name="items">The items to scan.</param>
     public async Task ScanAllAsync(IEnumerable<CleanupItem> items)
     {
-        await Parallel
-            .ForEachAsync(
-                items,
-                new ParallelOptions
-                {
-                    MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 6),
-                },
-                async (item, _) =>
-                {
-                    await ScanAsync(item);
-                }
-            )
-            .ConfigureAwait(false);
-    }
+        using var slots = new SemaphoreSlim(Math.Clamp(Environment.ProcessorCount, 2, 6));
+        await Task.WhenAll(items.Select(ScanItemAsync));
 
-    /// <summary>
-    ///     Cleans a single cleanup item.
-    /// </summary>
-    /// <param name="item">The item to clean.</param>
-    /// <returns>The number of bytes freed.</returns>
-    public async Task<long> CleanAsync(CleanupItem item)
-    {
-        item.IsCleaning = true;
-        long freedBytes = 0;
-
-        try
+        async Task ScanItemAsync(CleanupItem item)
         {
-            if (item.Id == RecycleBinItemId)
-            {
-                var sizeBefore = item.SizeBytes;
-                var (succeeded, errorCode) = RecycleBinService.Empty();
-                if (succeeded)
-                {
-                    freedBytes = sizeBefore;
-                    logger.LogInformation(
-                        "Emptied {ItemId} via shell, freed ~{Size}",
-                        item.Id,
-                        CleanupItem.FormatBytes(freedBytes)
-                    );
-                }
-                else
-                {
-                    // Never report freed space for an empty that failed; the HRESULT is the only
-                    // thing that distinguishes "emptied" from "did nothing".
-                    logger.LogError(
-                        "Emptying {ItemId} failed with HRESULT 0x{Code:X8}",
-                        item.Id,
-                        errorCode
-                    );
-                }
-            }
-            else
-            {
-                freedBytes = await Task.Run(() => DeleteFilesInDirectory(item.Path, item.Id));
-                item.SizeBytes = Math.Max(0, item.SizeBytes - freedBytes);
-                logger.LogInformation(
-                    "Cleaned {ItemId}, freed {Size}",
-                    item.Id,
-                    CleanupItem.FormatBytes(freedBytes)
-                );
-            }
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to clean {ItemId}", item.Id);
-        }
-        finally
-        {
-            item.IsCleaning = false;
-        }
-
-        return freedBytes;
-    }
-
-    /// <summary>
-    ///     Cleans all selected items.
-    /// </summary>
-    /// <param name="items">The items to clean.</param>
-    /// <returns>The total number of bytes freed.</returns>
-    public async Task<long> CleanSelectedAsync(IEnumerable<CleanupItem> items)
-    {
-        long totalFreed = 0;
-        foreach (var item in items.Where(i => i is { IsSelected: true, SizeBytes: > 0 }))
-            totalFreed += await CleanAsync(item);
-        return totalFreed;
-    }
-
-    private (long Size, long Count) CalculateDirectoryMetrics(string path, string itemId)
-    {
-        if (!Directory.Exists(path))
-            return (0, 0);
-
-        long size = 0;
-        long count = 0;
-
-        try
-        {
-            var searchPattern = itemId == "Thumbnails" ? "thumbcache_*" : "*";
-            var isRecursive = itemId != "Thumbnails";
-            var options = new EnumerationOptions
-            {
-                IgnoreInaccessible = true,
-                RecurseSubdirectories = isRecursive,
-                ReturnSpecialDirectories = false,
-            };
-
-            var dirInfo = new DirectoryInfo(path);
-
-            // Pre-check: only filter .net path if the .net temp directory is a descendant of the
-            // scan root
-            var needsDotNetFilter =
-                isRecursive
-                && DotNetTempPath.StartsWith(
-                    path.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
-                    StringComparison.OrdinalIgnoreCase
-                );
-
-            foreach (var fileInfo in dirInfo.EnumerateFiles(searchPattern, options))
-                try
-                {
-                    if (needsDotNetFilter)
-                    {
-                        var fullDirPath = fileInfo.DirectoryName ?? string.Empty;
-                        fullDirPath =
-                            fullDirPath.TrimEnd(Path.DirectorySeparatorChar)
-                            + Path.DirectorySeparatorChar;
-
-                        if (
-                            fullDirPath.StartsWith(
-                                DotNetTempPath,
-                                StringComparison.OrdinalIgnoreCase
-                            )
-                        )
-                            continue;
-                    }
-
-                    // .Length is already cached from EnumerateFiles under the hood
-                    // (WIN32_FIND_DATA)
-                    size += fileInfo.Length;
-                    count++;
-                }
-                catch
-                {
-                    // Ignore inaccessible single files
-                }
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Error calculating metrics for {ItemId} at {Path}", itemId, path);
-        }
-
-        return (size, count);
-    }
-
-    private long DeleteFilesInDirectory(string path, string itemId)
-    {
-        if (!Directory.Exists(path))
-            return 0;
-
-        long freed = 0;
-        var searchPattern = itemId == "Thumbnails" ? "thumbcache_*" : "*";
-        var isRecursive = itemId != "Thumbnails";
-        var options = new EnumerationOptions
-        {
-            IgnoreInaccessible = true,
-            RecurseSubdirectories = isRecursive,
-            ReturnSpecialDirectories = false,
-        };
-
-        var dirInfo = new DirectoryInfo(path);
-
-        // Pre-check: only filter .net path if the .net temp directory is a descendant of the
-        // scan root
-        var needsDotNetFilter =
-            isRecursive
-            && DotNetTempPath.StartsWith(
-                path.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
-                StringComparison.OrdinalIgnoreCase
-            );
-
-        foreach (var fileInfo in dirInfo.EnumerateFiles(searchPattern, options))
+            await slots.WaitAsync();
             try
             {
-                if (needsDotNetFilter)
-                {
-                    var fullDirPath = fileInfo.DirectoryName ?? string.Empty;
-                    fullDirPath =
-                        fullDirPath.TrimEnd(Path.DirectorySeparatorChar)
-                        + Path.DirectorySeparatorChar;
-
-                    if (fullDirPath.StartsWith(DotNetTempPath, StringComparison.OrdinalIgnoreCase))
-                        continue;
-                }
-
-                var length = fileInfo.Length;
-                fileInfo.Delete();
-                freed += length;
+                await ScanAsync(item);
             }
-            catch
+            finally
             {
-                // skip locked/inaccessible files
+                slots.Release();
             }
+        }
+    }
 
-        if (options.RecurseSubdirectories)
+    internal Task<(long FreedBytes, bool Succeeded)> CleanAsync(OpCall call, CleanupItem item) =>
+        Task.Run(
+            () => item.Id == RecycleBinItemId ? CleanRecycleBin(call) : CleanDirectory(call, item),
+            call.CancellationToken
+        );
+
+    private (long FreedBytes, bool Succeeded) CleanDirectory(OpCall call, CleanupItem item)
+    {
+        DiskCleanupTree.Metrics result;
+        try
         {
-            var dirOptions = new EnumerationOptions
-            {
-                IgnoreInaccessible = true,
-                RecurseSubdirectories = true,
-                ReturnSpecialDirectories = false,
-            };
-
-            // Order by descending length to process deepest children first
-            var dirs = dirInfo
-                .EnumerateDirectories("*", dirOptions)
-                .OrderByDescending(d => d.FullName.Length)
-                .ToList();
-
-            foreach (var dir in dirs)
-                try
-                {
-                    var fullDir =
-                        dir.FullName.TrimEnd(Path.DirectorySeparatorChar)
-                        + Path.DirectorySeparatorChar;
-                    if (fullDir.StartsWith(DotNetTempPath, StringComparison.OrdinalIgnoreCase))
-                        continue;
-
-                    dir.Delete(false); // Only delete if empty
-                }
-                catch
-                {
-                    // directory may not be empty if files were locked, or access denied
-                }
+            result = DiskCleanupTree.Process(
+                item.Path,
+                item.Id,
+                tempDirectory,
+                delete: true,
+                call.CancellationToken
+            );
+        }
+        catch (Exception ex)
+            when (ex is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            RecordFailure(call, item.Id, ex.Message, ex.HResult);
+            return (0, false);
         }
 
-        return freed;
+        if (result.Count > 0 || result.RemovedDirectories > 0)
+            call.Changes.AddIrreversible(
+                item.Id,
+                $"Removed {result.Count} file(s) and {result.RemovedDirectories} empty folder(s); {result.Size} bytes."
+            );
+
+        if (result.Failures > 0)
+            RecordFailure(
+                call,
+                item.Id,
+                $"{result.Failures} file or folder operation(s) failed.",
+                result.FirstError
+            );
+        else if (
+            result.Count == 0
+            && result.RemovedDirectories == 0
+            && !call.CancellationToken.IsCancellationRequested
+        )
+            call.Changes.AddSkip(item.Id, "No eligible files or folders remained.");
+
+        return (
+            result.Size,
+            result.Failures == 0 && !call.CancellationToken.IsCancellationRequested
+        );
+    }
+
+    private (long FreedBytes, bool Succeeded) CleanRecycleBin(OpCall call)
+    {
+        var (before, queryError) = queryBin();
+        if (before is null)
+        {
+            RecordFailure(call, RecycleBinItemId, "Could not query the Recycle Bin.", queryError);
+            return (0, false);
+        }
+        if (before.ItemCount == 0)
+        {
+            call.Changes.AddSkip(RecycleBinItemId, "The Recycle Bin was already empty.");
+            return (0, true);
+        }
+
+        call.CancellationToken.ThrowIfCancellationRequested();
+        var (succeeded, emptyError) = emptyBin();
+        var (after, verificationError) = queryBin();
+        long freedBytes = 0;
+
+        if (after is not null && after.ItemCount < before.ItemCount)
+        {
+            freedBytes = Math.Max(0, before.SizeBytes - after.SizeBytes);
+            call.Changes.AddIrreversible(
+                RecycleBinItemId,
+                $"Recycle Bin count decreased by {before.ItemCount - after.ItemCount}; estimated {freedBytes} bytes removed."
+            );
+        }
+        else if (succeeded && after is null)
+            call.Changes.AddIrreversible(
+                RecycleBinItemId,
+                "Windows reported emptying the Recycle Bin."
+            );
+
+        if (!succeeded)
+            RecordFailure(
+                call,
+                RecycleBinItemId,
+                "Windows could not empty the Recycle Bin.",
+                emptyError
+            );
+        else if (after is null)
+            RecordFailure(
+                call,
+                RecycleBinItemId,
+                "Could not verify that the Recycle Bin was empty.",
+                verificationError
+            );
+        else if (after.ItemCount > 0)
+            RecordFailure(
+                call,
+                RecycleBinItemId,
+                "The Recycle Bin was not empty after cleanup.",
+                null
+            );
+
+        return (freedBytes, succeeded && after is { ItemCount: 0 });
+    }
+
+    private static void RecordFailure(OpCall call, string id, string error, int? code)
+    {
+        const int accessDeniedHresult = unchecked((int)0x80070005);
+        call.Logger.LogWarning(
+            "Cleanup of {ItemId} did not finish: {Error} ({NativeCode:X8})",
+            id,
+            error,
+            code
+        );
+        call.Changes.Add(
+            id,
+            "Remove cleanup content",
+            false,
+            error: error,
+            kind: code is 5 or accessDeniedHresult ? ChangeKind.Refused : ChangeKind.Change,
+            nativeErrorCode: code
+        );
     }
 }

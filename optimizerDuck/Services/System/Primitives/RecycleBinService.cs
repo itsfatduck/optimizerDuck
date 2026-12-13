@@ -31,13 +31,14 @@ public static partial class RecycleBinService
     ///     Returns zeros when the shell refuses the path, so callers can render without a failure
     ///     branch.
     /// </summary>
-    public static RecycleBinTotals Query(string rootPath = "")
+    public static RecycleBinTotals Query(string rootPath = "") =>
+        QueryWithStatus(rootPath).Totals ?? new RecycleBinTotals(0, 0);
+
+    internal static (RecycleBinTotals? Totals, int ErrorCode) QueryWithStatus(string rootPath = "")
     {
         var info = new SHQUERYRBINFO { cbSize = (uint)Marshal.SizeOf<SHQUERYRBINFO>() };
-        if (SHQueryRecycleBin(rootPath, ref info) != S_OK)
-            return new RecycleBinTotals(0, 0);
-
-        return new RecycleBinTotals(info.i64Size, info.i64NumItems);
+        var hr = SHQueryRecycleBin(rootPath, ref info);
+        return (hr == S_OK ? new RecycleBinTotals(info.i64Size, info.i64NumItems) : null, hr);
     }
 
     /// <summary>
