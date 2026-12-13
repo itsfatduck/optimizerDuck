@@ -246,13 +246,13 @@ optimizerDuck.slnx                          # ソリューションファイル�
 
 <h3 id="how-discovery-works">検出の仕組み</h3>
 
-起動時にアプリは `OptimizationRegistry.PreloadOptimizationsAsync()` を呼び出し、リフレクション処理をバックグラウンドスレッドで実行します：
+起動時は `OptimizationRegistry.EnsurePreloadedAsync()` でバックグラウンドスレッド上の検出を開始します：
 
 1. `ReflectionHelper.FindImplementationsInLoadedAssemblies<IOptimizationCategory>()` がすべてのカテゴリクラスを検出します。
 2. 各カテゴリについて、`IOptimization` を実装する**ネストされた public クラス**をスキャンします。
 3. 各最適化をインスタンス化し、`OwnerType` を割り当て、`[Optimization]` メタデータ（`Condition` を含む）を検証します。
 4. `OptimizationService.UpdateOptimizationStateAsync` がディスク上のリバートファイルをスキャンし、各最適化を適用済み/未適用としてマークします。
-5. Optimize ページはバインド前に `EnsurePreloadedAsync()` を呼び出します（プリロード済みなら何もしません）。
+5. Optimize ページもバインド前に同じメソッドを呼び出します。検出中なら、その処理の完了を待ちます。
 
 **あなたの作業**：カテゴリ内にネストされたクラスを作成し、`BaseOptimization` を継承し、`[Optimization]` を付与する。以上です — 登録の更新は不要です。
 
