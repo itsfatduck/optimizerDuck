@@ -5,9 +5,11 @@
 
 /* Based on Windows UI Library */
 
+using System.Runtime.ExceptionServices;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Navigation;
+using System.Windows.Threading;
 using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Animations;
 
@@ -101,42 +103,36 @@ public class NavigationViewContentPresenter : Frame
         }
     }
 
+    private INavigationAware? _activeView;
+    private INavigationAware? _activeModel;
+
     public NavigationViewContentPresenter()
     {
-        Navigating += static (sender, eventArgs) =>
+        Loaded += (_, _) => SetActiveContent(Content);
+        Unloaded += (_, _) => SetActiveContent(null);
+        Navigating += (_, args) =>
         {
-            if (eventArgs.Content is null)
+            if (args.Navigator == this && args.Content is not null)
+            {
+                OnNavigating(args);
+            }
+        };
+
+        Navigated += (_, args) =>
+        {
+            if (args.Navigator != this)
             {
                 return;
             }
 
-            var self = (NavigationViewContentPresenter)sender;
-            self.OnNavigating(eventArgs);
-        };
-
-        Navigated += static (sender, eventArgs) =>
-        {
-            var self = (NavigationViewContentPresenter)sender;
-
-            if (eventArgs.Content is null)
+            if (IsLoaded)
             {
-                return;
+                SetActiveContent(args.Content);
             }
 
-            self.OnNavigated(eventArgs);
-        };
-    }
-
-    protected override void OnInitialized(EventArgs e)
-    {
-        base.OnInitialized(e);
-
-        // REVIEW: I didn't understand something, but why is it necessary?
-        Unloaded += static (sender, _) =>
-        {
-            if (sender is NavigationViewContentPresenter navigator)
+            if (args.Content is not null)
             {
-                NotifyContentAboutNavigatingFrom(navigator.Content);
+                OnNavigated(args);
             }
         };
     }
@@ -165,14 +161,7 @@ public class NavigationViewContentPresenter : Frame
 
     protected virtual void OnNavigating(System.Windows.Navigation.NavigatingCancelEventArgs eventArgs)
     {
-        NotifyContentAboutNavigatingTo(eventArgs.Content);
-
-        if (eventArgs.Navigator is not NavigationViewContentPresenter navigator)
-        {
-            return;
-        }
-
-        NotifyContentAboutNavigatingFrom(navigator.Content);
+        // Another handler can still cancel this request. Notify the page only on Navigated.
     }
 
     protected virtual void OnNavigated(NavigationEventArgs eventArgs)
@@ -200,50 +189,65 @@ public class NavigationViewContentPresenter : Frame
         _ = TransitionAnimationProvider.ApplyTransition(content, Transition, TransitionDuration);
     }
 
-    private static void NotifyContentAboutNavigatingTo(object content)
+    private void SetActiveContent(object? content)
     {
-        NotifyContentAboutNavigating(content, navigationAware => navigationAware.OnNavigatedToAsync());
-    }
-
-    private static void NotifyContentAboutNavigatingFrom(object content)
-    {
-        NotifyContentAboutNavigating(content, navigationAware => navigationAware.OnNavigatedFromAsync());
-    }
-
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "ReSharper",
-        "SuspiciousTypeConversion.Global",
-        Justification = "The library user might make a class inherit from both FrameworkElement and INavigationAware at the same time."
-    )]
-    private static void NotifyContentAboutNavigating(object content, Func<INavigationAware, Task> function)
-    {
-        async void PerformNotify(INavigationAware navigationAware)
+        INavigationAware? view = content as INavigationAware;
+        INavigationAware? model = content switch
         {
-            await function(navigationAware).ConfigureAwait(false);
+            INavigableView<object> { ViewModel: INavigationAware vm } when view is null => vm,
+            FrameworkElement { DataContext: INavigationAware dataContext } => dataContext,
+            _ => null,
+        };
+
+        if (ReferenceEquals(view, model))
+        {
+            model = null;
         }
 
-        switch (content)
-        {
-            // The order in which the OnNavigatedToAsync/OnNavigatedFromAsync methods of View and ViewModel are called
-            // is not guaranteed
-            case INavigationAware navigationAwareNavigationContent:
-                PerformNotify(navigationAwareNavigationContent);
-                if (
-                    navigationAwareNavigationContent
-                        is FrameworkElement { DataContext: INavigationAware viewModel }
-                    && !ReferenceEquals(viewModel, navigationAwareNavigationContent)
-                )
-                {
-                    PerformNotify(viewModel);
-                }
+        // Keep the recipients of the accepted visit even if its DataContext later changes.
+        INavigationAware? oldView = _activeView;
+        INavigationAware? oldModel = _activeModel;
+        _activeView = view;
+        _activeModel = model;
 
-                break;
-            case INavigableView<object> { ViewModel: INavigationAware navigationAwareNavigableViewViewModel }:
-                PerformNotify(navigationAwareNavigableViewViewModel);
-                break;
-            case FrameworkElement { DataContext: INavigationAware navigationAwareCurrentContent }:
-                PerformNotify(navigationAwareCurrentContent);
-                break;
+        // Preserve WPF UI's To-before-From order without waiting on page initialization.
+        if (view is not null && !ReferenceEquals(view, oldView))
+        {
+            _ = NotifyAsync(Dispatcher, view, entering: true);
+        }
+
+        if (model is not null && !ReferenceEquals(model, oldModel))
+        {
+            _ = NotifyAsync(Dispatcher, model, entering: true);
+        }
+
+        if (oldView is not null && !ReferenceEquals(oldView, view))
+        {
+            _ = NotifyAsync(Dispatcher, oldView, entering: false);
+        }
+
+        if (oldModel is not null && !ReferenceEquals(oldModel, model))
+        {
+            _ = NotifyAsync(Dispatcher, oldModel, entering: false);
+        }
+    }
+
+    private static async Task NotifyAsync(Dispatcher dispatcher, INavigationAware target, bool entering)
+    {
+        Task? notification = null;
+        try
+        {
+            notification = entering ? target.OnNavigatedToAsync() : target.OnNavigatedFromAsync();
+            await notification;
+        }
+        catch (OperationCanceledException) when (notification?.IsCanceled == true)
+        {
+            // Cancellation belongs to the page, not to a later navigation.
+        }
+        catch (Exception error)
+        {
+            // Synchronous and asynchronous failures both use WPF's UI exception path.
+            _ = dispatcher.BeginInvoke(new Action(ExceptionDispatchInfo.Capture(error).Throw));
         }
     }
 }
