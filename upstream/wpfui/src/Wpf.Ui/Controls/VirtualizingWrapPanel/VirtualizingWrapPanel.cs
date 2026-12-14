@@ -404,9 +404,10 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
                 Math.Max(GetHeight(Extent) - offsetInPixel, 0)
             );
 
-            rowCountInViewport =
-                (int)Math.Ceiling((offsetInPixel + viewportHeight) / GetHeight(ChildSize))
-                - (int)Math.Floor(offsetInPixel / GetHeight(ChildSize));
+            double rowHeight = GetHeight(ChildSize);
+            double viewportEnd = offsetInPixel + viewportHeight;
+            int endRowExclusive = (int)Math.Ceiling(viewportEnd / rowHeight);
+            rowCountInViewport = endRowExclusive - (int)Math.Floor(offsetInPixel / rowHeight);
 
             startIndex = offsetRowIndex * ItemsPerRowCount;
             endIndex = Math.Min(
@@ -422,14 +423,9 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
                     GetHeight(Extent) - viewportHeight - offsetInPixel
                 );
 
-                int rowCountInCacheBefore = (int)(cacheBeforeInPixel / GetHeight(ChildSize));
+                int rowCountInCacheBefore = (int)(cacheBeforeInPixel / rowHeight);
                 int rowCountInCacheAfter =
-                    (
-                        (int)
-                            Math.Ceiling(
-                                (offsetInPixel + viewportHeight + cacheAfterInPixel) / GetHeight(ChildSize)
-                            )
-                    ) - (int)Math.Ceiling((offsetInPixel + viewportHeight) / GetHeight(ChildSize));
+                    (int)Math.Ceiling((viewportEnd + cacheAfterInPixel) / rowHeight) - endRowExclusive;
 
                 startIndex = Math.Max(startIndex - (rowCountInCacheBefore * ItemsPerRowCount), 0);
                 endIndex = Math.Min(endIndex + (rowCountInCacheAfter * ItemsPerRowCount), Items.Count - 1);

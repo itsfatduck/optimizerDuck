@@ -187,8 +187,8 @@ public class SplitButton : Button
         }
 
         // Ensure mouse up actually happened inside the toggler, and not outside.
-        var position = e.GetPosition(_splitButtonToggleBorder);
-        HitTestResult hitTestResult = VisualTreeHelper.HitTest(_splitButtonToggleBorder, position);
+        Point position = e.GetPosition(_splitButtonToggleBorder);
+        HitTestResult? hitTestResult = VisualTreeHelper.HitTest(_splitButtonToggleBorder, position);
         if (hitTestResult?.VisualHit == null)
         {
             return;

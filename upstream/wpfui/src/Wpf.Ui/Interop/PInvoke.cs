@@ -9,11 +9,12 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace Windows.Win32;
 
+/// <summary>
+/// Provides additional native entry points alongside the CsWin32-generated methods.
+/// </summary>
 internal static partial class PInvoke
 {
-    [
-        DllImport("USER32.dll", ExactSpelling = true, EntryPoint = "SetWindowLongPtrW", SetLastError = true),
-        DefaultDllImportSearchPaths(DllImportSearchPath.System32)
-    ]
+    [DllImport("USER32.dll", ExactSpelling = true, EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     internal static extern nint SetWindowLongPtr(HWND hWnd, WINDOW_LONG_PTR_INDEX nIndex, nint dwNewLong);
 }

@@ -98,7 +98,7 @@ public class ProgressRing : System.Windows.Controls.Control
     }
 
     /// <summary>
-    /// Gets the <see cref="Arc.EndAngle"/> when <see cref="IsIndeterminate"/> is <see langword="true"/>.
+    /// Gets or sets the <see cref="Arc.EndAngle"/> when <see cref="IsIndeterminate"/> is <see langword="true"/>.
     /// </summary>
     public double IndeterminateAngle
     {
@@ -107,7 +107,7 @@ public class ProgressRing : System.Windows.Controls.Control
     }
 
     /// <summary>
-    /// Gets background ring fill.
+    /// Gets or sets the brush used to draw the background ring.
     /// </summary>
     public Brush CoverRingStroke
     {
@@ -116,7 +116,7 @@ public class ProgressRing : System.Windows.Controls.Control
     }
 
     /// <summary>
-    /// Gets background ring visibility.
+    /// Gets or sets the visibility of the background ring.
     /// </summary>
     public System.Windows.Visibility CoverRingVisibility
     {

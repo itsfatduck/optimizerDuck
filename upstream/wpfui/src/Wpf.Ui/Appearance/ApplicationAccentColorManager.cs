@@ -32,6 +32,11 @@ namespace Wpf.Ui.Appearance;
 /// </example>
 public static class ApplicationAccentColorManager
 {
+    /// <summary>
+    /// The maximum value of the background HSV brightness after which the text on the accent will be turned dark.
+    /// </summary>
+    private const double BackgroundBrightnessThresholdValue = 80d;
+
     private static readonly IUISettings3? _uisettings;
     private static readonly bool _isSupported;
 
@@ -48,11 +53,6 @@ public static class ApplicationAccentColorManager
             // If we can't get the instance, we will use the fallback accent color.
         }
     }
-
-    /// <summary>
-    /// The maximum value of the background HSV brightness after which the text on the accent will be turned dark.
-    /// </summary>
-    private const double BackgroundBrightnessThresholdValue = 80d;
 
     /// <summary>
     /// Gets the SystemAccentColor.
@@ -258,9 +258,8 @@ public static class ApplicationAccentColorManager
         Color tertiaryAccent
     )
     {
-        // If the application is shut down (Application.Current becomes null), we cannot change resources, so return immediately.
-        var app = Application.Current;
-        if (app == null)
+        // The application may have shut down while the accent was being calculated.
+        if (Application.Current is null)
         {
             return;
         }
@@ -363,7 +362,7 @@ public static class ApplicationAccentColorManager
         UiApplication.Current.Resources["AccentFillColorSelectedTextBackgroundBrush"] =
             systemAccent.ToBrush();
 
-        var themeAccent = applicationTheme == ApplicationTheme.Dark ? secondaryAccent : primaryAccent;
+        Color themeAccent = applicationTheme == ApplicationTheme.Dark ? secondaryAccent : primaryAccent;
         UiApplication.Current.Resources["AccentFillColorDefault"] = themeAccent;
         UiApplication.Current.Resources["AccentFillColorDefaultBrush"] = themeAccent.ToBrush();
         UiApplication.Current.Resources["AccentFillColorSecondary"] = Color.FromArgb(

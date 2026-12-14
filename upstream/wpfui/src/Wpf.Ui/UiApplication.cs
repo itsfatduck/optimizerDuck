@@ -22,14 +22,9 @@ public class UiApplication
     /// <summary>
     /// Initializes a new instance of the <see cref="UiApplication"/> class.
     /// </summary>
-    public UiApplication(Application application)
+    public UiApplication(Application? application)
     {
-        if (application is null)
-        {
-            return;
-        }
-
-        if (!ApplicationHasResources(application))
+        if (application is null || !ApplicationHasResources(application))
         {
             return;
         }
@@ -43,22 +38,14 @@ public class UiApplication
     }
 
     /// <summary>
-    /// Gets a value indicating whether the application is running outside of the desktop app context.
+    /// Gets a value indicating whether this instance uses an existing WPF application with WPF UI resources.
     /// </summary>
     public bool IsApplication => _application is not null;
 
     /// <summary>
     /// Gets the current application.
     /// </summary>
-    public static UiApplication Current
-    {
-        get
-        {
-            _uiApplication ??= new UiApplication(Application.Current);
-
-            return _uiApplication;
-        }
-    }
+    public static UiApplication Current => _uiApplication ??= new UiApplication(Application.Current);
 
     /// <summary>
     /// Gets or sets the application's main window.
@@ -106,11 +93,16 @@ public class UiApplication
                     _resources.MergedDictionaries.Add(themesDictionary);
                     _resources.MergedDictionaries.Add(controlsDictionary);
                 }
-                catch { }
+                catch (Exception exception)
+                {
+                    // Hosts without a working pack URI resolver can still provide their own resources.
+                    System.Diagnostics.Debug.WriteLine(exception, "Wpf.Ui");
+                }
             }
 
             return _application?.Resources ?? _resources;
         }
+
         set
         {
             _application?.Resources = value;
@@ -119,15 +111,12 @@ public class UiApplication
     }
 
     /// <summary>
-    /// Gets or sets the application's main window.
+    /// Gets the resource with the specified key, or <see langword="null"/> if it is missing.
     /// </summary>
-    public object TryFindResource(object resourceKey)
-    {
-        return Resources[resourceKey];
-    }
+    public object? TryFindResource(object resourceKey) => Resources[resourceKey];
 
     /// <summary>
-    /// Turns the application's into shutdown mode.
+    /// Shuts down the underlying WPF application, if present.
     /// </summary>
     public void Shutdown()
     {

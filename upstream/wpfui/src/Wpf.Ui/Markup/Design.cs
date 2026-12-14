@@ -3,6 +3,8 @@
 // Copyright (C) Leszek Pomianowski and WPF UI Contributors.
 // All Rights Reserved.
 
+using System.Diagnostics;
+
 namespace Wpf.Ui.Markup;
 
 /// <summary>
@@ -24,20 +26,7 @@ public static class Design
 
     private static bool? _inDesignMode;
 
-    /// <summary>
-    /// Gets a value indicating whether the framework is in design-time mode. (Caliburn.Micro implementation)
-    /// </summary>
-    private static bool InDesignMode =>
-        _inDesignMode ??=
-            (bool)
-                DependencyPropertyDescriptor
-                    .FromProperty(DesignerProperties.IsInDesignModeProperty, typeof(FrameworkElement))
-                    .Metadata.DefaultValue
-            || DesignProcesses.Any(process =>
-                System
-                    .Diagnostics.Process.GetCurrentProcess()
-                    .ProcessName.StartsWith(process, StringComparison.Ordinal)
-            );
+    private static bool InDesignMode => _inDesignMode ??= DetectDesignMode();
 
     public static readonly DependencyProperty BackgroundProperty = DependencyProperty.RegisterAttached(
         "Background",
@@ -86,6 +75,18 @@ public static class Design
     /// <param name="value">Foreground property value.</param>
     public static void SetForeground(DependencyObject dependencyObject, System.Windows.Media.Brush? value) =>
         dependencyObject.SetValue(ForegroundProperty, value);
+
+    private static bool DetectDesignMode()
+    {
+        if (DesignerProperties.IsInDesignModeProperty.GetMetadata(typeof(FrameworkElement)).DefaultValue is true)
+        {
+            return true;
+        }
+
+        using Process process = Process.GetCurrentProcess();
+        string name = process.ProcessName;
+        return DesignProcesses.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal));
+    }
 
     private static void OnBackgroundChanged(DependencyObject? d, DependencyPropertyChangedEventArgs e)
     {

@@ -33,7 +33,7 @@ public partial class NumberBox : Wpf.Ui.Controls.TextBox
     private const string PART_CompactDecrementButton = nameof(PART_CompactDecrementButton);
     private const string PART_InlineIncrementButton = nameof(PART_InlineIncrementButton);
     private const string PART_InlineDecrementButton = nameof(PART_InlineDecrementButton);
-    
+
     private bool _valueUpdating;
 
     /// <summary>Identifies the <see cref="Value"/> dependency property.</summary>
