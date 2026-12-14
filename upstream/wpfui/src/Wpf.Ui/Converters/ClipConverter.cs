@@ -10,24 +10,21 @@ namespace Wpf.Ui.Converters;
 public class ClipConverter : IMultiValueConverter
 {
     /// <inheritdoc />
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    public object Convert(object?[]? values, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (values.Length != 3)
-        {
-            return null;
-        }
-
         if (
-            values[0] is not double width
-            || values[1] is not double height
-            || values[2] is not double percentage
+            values is not [double width, double height, double percentage]
+            || !double.IsFinite(width)
+            || !double.IsFinite(height)
+            || !double.IsFinite(percentage)
+            || width < 0
+            || height < 0
         )
         {
-            return null;
+            return DependencyProperty.UnsetValue;
         }
 
-        double clippedWidth = width * percentage;
-
+        double clippedWidth = width * Math.Clamp(percentage, 0d, 1d);
         return new RectangleGeometry(new Rect(0, 0, clippedWidth, height));
     }
 
