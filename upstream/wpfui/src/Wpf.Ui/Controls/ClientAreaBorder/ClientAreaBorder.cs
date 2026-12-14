@@ -7,9 +7,6 @@ using System.Windows.Shell;
 using Windows.Win32;
 using Windows.Win32.UI.WindowsAndMessaging;
 using Wpf.Ui.Appearance;
-using Wpf.Ui.Hardware;
-using Wpf.Ui.Interop;
-using Size = System.Windows.Size;
 
 // ReSharper disable once CheckNamespace
 namespace Wpf.Ui.Controls;
@@ -45,52 +42,20 @@ namespace Wpf.Ui.Controls;
 /// </example>
 public class ClientAreaBorder : System.Windows.Controls.Border, IThemeControl
 {
-    /*private const int SM_CXFRAME = 32;
-    private const int SM_CYFRAME = 33;
-    private const int SM_CXPADDEDBORDER = 92;*/
-    private static Thickness? _paddedBorderThickness;
-    private static Thickness? _resizeFrameBorderThickness;
-    private static Thickness? _windowChromeNonClientFrameThickness;
-    private bool _borderBrushApplied = false;
-    private Window? _oldWindow;
+    private Window? _window;
 
-    public ApplicationTheme ApplicationTheme { get; set; } = ApplicationTheme.Unknown;
+    public ApplicationTheme ApplicationTheme { get; set; } = ApplicationThemeManager.GetAppTheme();
 
     /// <summary>
     /// Gets the system value for the padded border thickness in WPF units.
     /// </summary>
-    public Thickness PaddedBorderThickness
-    {
-        get
-        {
-            if (_paddedBorderThickness is not null)
-            {
-                return _paddedBorderThickness.Value;
-            }
-
-            var paddedBorder = PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXPADDEDBORDER);
-
-            (double factorX, double factorY) = GetDpi();
-
-            var frameSize = new Size(paddedBorder, paddedBorder);
-            var frameSizeInDips = new Size(frameSize.Width / factorX, frameSize.Height / factorY);
-
-            _paddedBorderThickness = new Thickness(
-                frameSizeInDips.Width,
-                frameSizeInDips.Height,
-                frameSizeInDips.Width,
-                frameSizeInDips.Height
-            );
-
-            return _paddedBorderThickness.Value;
-        }
-    }
+    public Thickness PaddedBorderThickness => GetBorderThickness(includeResizeFrame: false);
 
     /// <summary>
-    /// Gets the system <see cref="SYSTEM_METRICS_INDEX.SM_CXFRAME"/> and <see cref="SYSTEM_METRICS_INDEX.SM_CYFRAME"/> values in WPF units.
+    /// Gets the system resize frame dimensions in WPF units.
     /// </summary>
     public static Thickness ResizeFrameBorderThickness =>
-        _resizeFrameBorderThickness ??= new Thickness(
+        new(
             SystemParameters.ResizeFrameVerticalBorderWidth,
             SystemParameters.ResizeFrameHorizontalBorderHeight,
             SystemParameters.ResizeFrameVerticalBorderWidth,
@@ -98,37 +63,14 @@ public class ClientAreaBorder : System.Windows.Controls.Border, IThemeControl
         );
 
     /// <summary>
-    /// Gets the thickness of the window's non-client frame used for maximizing the window with a custom chrome.
+    /// Gets the padding for a maximized window with a custom <see cref="WindowChrome"/>.
     /// </summary>
-    /// <remarks>
-    /// If you use a <see cref="WindowChrome"/> to extend the client area of a window to the non-client area, you need to handle the edge margin issue when the window is maximized.
-    /// Use this property to get the correct margin value when the window is maximized, so that when the window is maximized, the client area can completely cover the screen client area by no less than a single pixel at any DPI.
-    /// The<see cref="PInvoke.GetSystemMetrics"/> method cannot obtain this value directly.
-    /// </remarks>
-    public Thickness WindowChromeNonClientFrameThickness =>
-        _windowChromeNonClientFrameThickness ??= new Thickness(
-            ResizeFrameBorderThickness.Left + PaddedBorderThickness.Left,
-            ResizeFrameBorderThickness.Top + PaddedBorderThickness.Top,
-            ResizeFrameBorderThickness.Right + PaddedBorderThickness.Right,
-            ResizeFrameBorderThickness.Bottom + PaddedBorderThickness.Bottom
-        );
+    public Thickness WindowChromeNonClientFrameThickness => GetBorderThickness(includeResizeFrame: true);
 
     public ClientAreaBorder()
     {
-        ApplicationTheme = ApplicationThemeManager.GetAppTheme();
-        ApplicationThemeManager.Changed += OnThemeChanged;
-    }
-
-    private void OnThemeChanged(ApplicationTheme currentApplicationTheme, Color systemAccent)
-    {
-        ApplicationTheme = currentApplicationTheme;
-
-        if (!_borderBrushApplied || _oldWindow == null)
-        {
-            return;
-        }
-
-        ApplyDefaultWindowBorder();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
 
     /// <inheritdoc />
@@ -136,47 +78,89 @@ public class ClientAreaBorder : System.Windows.Controls.Border, IThemeControl
     {
         base.OnVisualParentChanged(oldParent);
 
-        if (_oldWindow is { } oldWindow)
+        // Use the correct padding for the first layout, before Loaded.
+        if (Window.GetWindow(this) is { } window)
         {
-            oldWindow.StateChanged -= OnWindowStateChanged;
-            oldWindow.Closing -= OnWindowClosing;
-        }
-
-        Window? newWindow = Window.GetWindow(this);
-
-        if (newWindow is not null)
-        {
-            newWindow.StateChanged -= OnWindowStateChanged; // Unsafe
-            newWindow.StateChanged += OnWindowStateChanged;
-            Thickness padding =
-                newWindow.WindowState == WindowState.Maximized
-                    ? WindowChromeNonClientFrameThickness
-                    : default;
-            SetCurrentValue(PaddingProperty, padding);
-            newWindow.Closing += OnWindowClosing;
-        }
-
-        _oldWindow = newWindow;
-
-        ApplyDefaultWindowBorder();
-    }
-
-    private void OnWindowClosing(object? sender, CancelEventArgs e)
-    {
-        ApplicationThemeManager.Changed -= OnThemeChanged;
-        if (_oldWindow != null)
-        {
-            _oldWindow.Closing -= OnWindowClosing;
+            UpdatePadding(window);
         }
     }
 
-    private void OnWindowStateChanged(object? sender, EventArgs e)
+    /// <inheritdoc />
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
-        if (sender is not Window window)
+        base.OnDpiChanged(oldDpi, newDpi);
+
+        if (_window is { WindowState: WindowState.Maximized })
+        {
+            UpdatePadding(_window);
+        }
+    }
+
+    private Thickness GetBorderThickness(bool includeResizeFrame)
+    {
+        // The resize frame and the padding must both come from the same monitor's pixel grid.
+        DpiScale scale = VisualTreeHelper.GetDpi(this);
+        uint dpi = (uint)Math.Round(scale.PixelsPerInchX);
+        int padding = GetMetric(SYSTEM_METRICS_INDEX.SM_CXPADDEDBORDER);
+        int width = padding;
+        int height = padding;
+        if (includeResizeFrame)
+        {
+            width += GetMetric(SYSTEM_METRICS_INDEX.SM_CXSIZEFRAME);
+            height += GetMetric(SYSTEM_METRICS_INDEX.SM_CYSIZEFRAME);
+        }
+
+        double x = width / scale.DpiScaleX;
+        double y = height / scale.DpiScaleY;
+        return new Thickness(x, y, x, y);
+
+        int GetMetric(SYSTEM_METRICS_INDEX index) =>
+            OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393)
+                ? PInvoke.GetSystemMetricsForDpi(index, dpi)
+                : PInvoke.GetSystemMetrics(index);
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is not { } window)
         {
             return;
         }
 
+        _window = window;
+        window.StateChanged += OnWindowStateChanged;
+        ApplicationThemeManager.Changed += OnThemeChanged;
+        ApplicationTheme = ApplicationThemeManager.GetAppTheme();
+        UpdatePadding(window);
+        ApplyDefaultWindowBorder();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (_window is not null)
+        {
+            _window.StateChanged -= OnWindowStateChanged;
+            _window = null;
+            ApplicationThemeManager.Changed -= OnThemeChanged;
+        }
+    }
+
+    private void OnThemeChanged(ApplicationTheme currentApplicationTheme, Color systemAccent)
+    {
+        ApplicationTheme = currentApplicationTheme;
+        ApplyDefaultWindowBorder();
+    }
+
+    private void OnWindowStateChanged(object? sender, EventArgs e)
+    {
+        if (sender is Window window)
+        {
+            UpdatePadding(window);
+        }
+    }
+
+    private void UpdatePadding(Window window)
+    {
         Thickness padding =
             window.WindowState == WindowState.Maximized ? WindowChromeNonClientFrameThickness : default;
         SetCurrentValue(PaddingProperty, padding);
@@ -184,37 +168,19 @@ public class ClientAreaBorder : System.Windows.Controls.Border, IThemeControl
 
     private void ApplyDefaultWindowBorder()
     {
-        if (Win32.Utilities.IsOSWindows11OrNewer || _oldWindow == null)
+        if (Win32.Utilities.IsOSWindows11OrNewer || _window == null)
         {
             return;
         }
 
-        _borderBrushApplied = true;
-
-        // SystemParameters.WindowGlassBrush
         Color borderColor =
             ApplicationTheme == ApplicationTheme.Light
                 ? Color.FromArgb(0xFF, 0x7A, 0x7A, 0x7A)
                 : Color.FromArgb(0xFF, 0x3A, 0x3A, 0x3A);
-        _oldWindow.SetCurrentValue(
+        _window.SetCurrentValue(
             System.Windows.Controls.Control.BorderBrushProperty,
             new SolidColorBrush(borderColor)
         );
-        _oldWindow.SetCurrentValue(System.Windows.Controls.Control.BorderThicknessProperty, new Thickness(1));
-    }
-
-    private (double FactorX, double FactorY) GetDpi()
-    {
-        if (PresentationSource.FromVisual(this) is { } source)
-        {
-            return (
-                source.CompositionTarget.TransformToDevice.M11, // Possible null reference
-                source.CompositionTarget.TransformToDevice.M22
-            );
-        }
-
-        DisplayDpi systemDPi = DpiHelper.GetSystemDpi();
-
-        return (systemDPi.DpiScaleX, systemDPi.DpiScaleY);
+        _window.SetCurrentValue(System.Windows.Controls.Control.BorderThicknessProperty, new Thickness(1));
     }
 }

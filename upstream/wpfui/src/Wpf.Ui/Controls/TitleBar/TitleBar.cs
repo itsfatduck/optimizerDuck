@@ -34,10 +34,6 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
     private const string ElementRestoreButton = "PART_RestoreButton";
     private const string ElementCloseButton = "PART_CloseButton";
 
-    private static DpiScale? dpiScale;
-
-    private DependencyObject? _parentWindow;
-
     public event EventHandler<HwndProcEventArgs>? WndProcInvoked;
 
     /// <summary>Identifies the <see cref="ApplicationTheme"/> dependency property.</summary>
@@ -406,7 +402,7 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
     public IRelayCommand TemplateButtonCommand => (IRelayCommand)GetValue(TemplateButtonCommandProperty);
 
     /// <summary>
-    /// Gets or sets the <see cref="Action"/> that should be executed when the Maximize button is clicked."/>
+    /// Gets or sets the <see cref="Action"/> that should be executed when the Maximize button is clicked.
     /// </summary>
     public Action<TitleBar, System.Windows.Window>? MaximizeActionOverride { get; set; }
 
@@ -417,10 +413,9 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
 
     private readonly TitleBarButton?[] _buttons = new TitleBarButton[4];
     private readonly TextBlock _titleBlock;
-    private System.Windows.Window _currentWindow = null!;
-
-    /*private System.Windows.Controls.Grid _mainGrid = null!;*/
-    private System.Windows.Controls.ContentPresenter _icon = null!;
+    private Window? _currentWindow;
+    private HwndSource? _windowSource;
+    private System.Windows.Controls.ContentPresenter? _icon;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TitleBar"/> class and sets the default <see cref="FrameworkElement.Loaded"/> event.
@@ -428,8 +423,6 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
     public TitleBar()
     {
         SetValue(TemplateButtonCommandProperty, new RelayCommand<TitleBarButtonType>(OnTemplateButtonClick));
-
-        dpiScale ??= VisualTreeHelper.GetDpi(this);
 
         _titleBlock = new TextBlock();
         _titleBlock.VerticalAlignment = VerticalAlignment.Center;
@@ -449,6 +442,7 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
 
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        MouseRightButtonUp += TitleBar_MouseRightButtonUp;
     }
 
     /// <inheritdoc />
@@ -457,57 +451,57 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
         base.OnInitialized(e);
 
         SetCurrentValue(ApplicationThemeProperty, Appearance.ApplicationThemeManager.GetAppTheme());
-        Appearance.ApplicationThemeManager.Changed += OnThemeChanged;
     }
 
     protected virtual void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (DesignerHelper.IsInDesignMode)
+        if (DesignerHelper.IsInDesignMode || Window.GetWindow(this) is not { } window)
         {
             return;
         }
 
-        _currentWindow =
-            System.Windows.Window.GetWindow(this) ?? throw new InvalidOperationException("Window is null");
-        if (_currentWindow.WindowState == WindowState.Maximized)
-        {
-            SetCurrentValue(IsMaximizedProperty, true);
-            _currentWindow.SetCurrentValue(Window.WindowStateProperty, WindowState.Maximized);
-        }
+        _currentWindow = window;
+        window.StateChanged += OnParentWindowStateChanged;
+        Appearance.ApplicationThemeManager.Changed += OnThemeChanged;
+        SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
+        SetCurrentValue(ApplicationThemeProperty, Appearance.ApplicationThemeManager.GetAppTheme());
+        SetCurrentValue(IsMaximizedProperty, window.WindowState == WindowState.Maximized);
 
-        _currentWindow.StateChanged += OnParentWindowStateChanged;
-        _currentWindow.ContentRendered += OnWindowContentRendered;
-
-        SubscribeToSystemParameters();
+        // Loaded runs after layout, including when attached to an already rendered window.
+        _windowSource = PresentationSource.FromVisual(window) as HwndSource;
+        _windowSource?.AddHook(HwndSourceHook);
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        Loaded -= OnLoaded;
-        Unloaded -= OnUnloaded;
+        if (_windowSource is { IsDisposed: false })
+        {
+            _windowSource.RemoveHook(HwndSourceHook);
+        }
 
-        Appearance.ApplicationThemeManager.Changed -= OnThemeChanged;
-        UnsubscribeToSystemParameters();
+        _windowSource = null;
+        _borderPixels = null;
+        if (_currentWindow is not null)
+        {
+            _currentWindow.StateChanged -= OnParentWindowStateChanged;
+            _currentWindow = null;
+            Appearance.ApplicationThemeManager.Changed -= OnThemeChanged;
+            SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
+        }
     }
 
-    /// <summary>
-    /// Invoked whenever application code or an internal process,
-    /// such as a rebuilding layout pass, calls the ApplyTemplate method.
-    /// </summary>
+    /// <inheritdoc />
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        _borderPixels = null;
+    }
+
+    /// <inheritdoc />
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
 
-        _parentWindow = VisualTreeHelper.GetParent(this);
-
-        while (_parentWindow is not null and not Window)
-        {
-            _parentWindow = VisualTreeHelper.GetParent(_parentWindow);
-        }
-
-        MouseRightButtonUp += TitleBar_MouseRightButtonUp;
-
-        /*_mainGrid = GetTemplateChild<System.Windows.Controls.Grid>(ElementMainGrid);*/
         _icon = GetTemplateChild<System.Windows.Controls.ContentPresenter>(ElementIcon);
 
         TitleBarButton helpButton = GetTemplateChild<TitleBarButton>(ElementHelpButton);
@@ -550,11 +544,16 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
             return;
         }
 
-        _currentWindow.Close();
+        _currentWindow?.Close();
     }
 
     private void MinimizeWindow()
     {
+        if (_currentWindow is null)
+        {
+            return;
+        }
+
         if (MinimizeActionOverride is not null)
         {
             MinimizeActionOverride(this, _currentWindow);
@@ -567,7 +566,7 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
 
     private void MaximizeWindow()
     {
-        if (!CanMaximize)
+        if (!CanMaximize || _currentWindow is null)
         {
             return;
         }
@@ -593,9 +592,9 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
 
     private void OnParentWindowStateChanged(object? sender, EventArgs e)
     {
-        if (IsMaximized != (_currentWindow.WindowState == WindowState.Maximized))
+        if (sender is Window window)
         {
-            SetCurrentValue(IsMaximizedProperty, _currentWindow.WindowState == WindowState.Maximized);
+            SetCurrentValue(IsMaximizedProperty, window.WindowState == WindowState.Maximized);
         }
     }
 
@@ -624,42 +623,9 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
         }
     }
 
-    /// <summary>
-    ///  Listening window hooks after rendering window content to SizeToContent support
-    /// </summary>
-    private void OnWindowContentRendered(object? sender, EventArgs e)
-    {
-        if (sender is not Window window)
-        {
-            return;
-        }
-
-        window.ContentRendered -= OnWindowContentRendered;
-
-        IntPtr handle = new WindowInteropHelper(window).Handle;
-        if (handle == IntPtr.Zero)
-        {
-            return;
-        }
-
-        HwndSource? windowSource = HwndSource.FromHwnd(handle);
-        if (windowSource == null)
-        {
-            return;
-        }
-
-        windowSource.AddHook(HwndSourceHook);
-    }
-
     private IntPtr HwndSourceHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         var message = (uint)msg;
-
-        // Invalidate cached border size on DPI change message
-        if (message == PInvoke.WM_DPICHANGED)
-        {
-            InvalidateBorderCache();
-        }
 
         if (
             message
@@ -735,7 +701,8 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
 
         switch (message)
         {
-            case PInvoke.WM_NCHITTEST when CloseWindowByDoubleClickOnIcon && _icon.IsMouseOverElement(lParam):
+            case PInvoke.WM_NCHITTEST
+                when CloseWindowByDoubleClickOnIcon && _icon?.IsMouseOverElement(lParam) == true:
                 // Ideally, clicking on the icon should open the system menu, but when the system menu is opened manually, double-clicking on the icon does not close the window
                 handled = true;
                 return (IntPtr)PInvoke.HTSYSMENU;
@@ -755,17 +722,14 @@ public partial class TitleBar : System.Windows.Controls.Control, IThemeControl
     /// </summary>
     private void TitleBar_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
     {
-        Point point = PointToScreen(e.GetPosition(this));
-
-        if (dpiScale is null)
+        if (_currentWindow is not { } window)
         {
-            throw new InvalidOperationException("dpiScale is not initialized.");
+            return;
         }
 
-        SystemCommands.ShowSystemMenu(
-            _parentWindow as Window,
-            new Point(point.X / dpiScale.Value.DpiScaleX, point.Y / dpiScale.Value.DpiScaleY)
-        );
+        Point point = PointToScreen(e.GetPosition(this));
+        DpiScale dpi = VisualTreeHelper.GetDpi(window);
+        SystemCommands.ShowSystemMenu(window, new Point(point.X / dpi.DpiScaleX, point.Y / dpi.DpiScaleY));
     }
 
     private T GetTemplateChild<T>(string name)
