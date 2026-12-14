@@ -23,7 +23,8 @@ public class SnackbarPresenter : System.Windows.Controls.ContentPresenter
     )]
     public new Snackbar? Content
     {
-        get => (Snackbar?)GetValue(ContentProperty);
+        // A style or binding can supply other ContentPresenter content between displays.
+        get => GetValue(ContentProperty) as Snackbar;
         protected set => SetValue(ContentProperty, value);
     }
 

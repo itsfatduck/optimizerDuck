@@ -320,8 +320,54 @@ public sealed class SnackbarLifecycleTests
             Unload(presenter);
         });
 
+    [Fact]
+    public Task ProtectedReset_EndsOnlyTheCurrentDisplayAndRestoresStyledContent() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var presenter = new DerivedPresenter();
+            var property = System.Windows.Controls.ContentPresenter.ContentProperty;
+            var source = new System.Windows.Controls.Border
+            {
+                Tag = new System.Windows.Controls.Border(),
+            };
+            var style = new Style(typeof(SnackbarPresenter));
+            style.Setters.Add(
+                new Setter(property, new Binding(nameof(source.Tag)) { Source = source })
+            );
+            presenter.Style = style;
+            var host = new System.Windows.Controls.Border
+            {
+                Child = presenter,
+                DataContext = new object(),
+            };
+            var size = new Size(500, 200);
+            host.Measure(size);
+            Assert.Same(source.Tag, presenter.GetValue(property));
+
+            var pending = presenter.Source;
+            var active = Create(presenter);
+            var display = presenter.ImmediatelyDisplay(active);
+            var fallback = new System.Windows.Controls.Border();
+            source.Tag = fallback;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            host.Measure(size);
+            Assert.Same(active, presenter.Content);
+            presenter.Reset();
+            await WaitAsync(display);
+            Assert.True(pending.IsCancellationRequested);
+            Assert.NotSame(pending, presenter.Source);
+            host.Measure(size);
+            Assert.Null(presenter.Content);
+            Assert.Same(fallback, presenter.GetValue(property));
+            Assert.Same(host.DataContext, presenter.DataContext);
+            Assert.Same(style, presenter.Style);
+            Unload(presenter);
+        });
+
     private sealed class DerivedPresenter : SnackbarPresenter
     {
+        public void Reset() => ResetCancellationTokenSource();
+
         public CancellationTokenSource Source
         {
             get => CancellationTokenSource;
