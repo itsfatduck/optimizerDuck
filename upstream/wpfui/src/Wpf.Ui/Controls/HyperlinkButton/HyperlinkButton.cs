@@ -33,7 +33,7 @@ public class HyperlinkButton : Wpf.Ui.Controls.Button
     protected override void OnClick()
     {
         base.OnClick();
-        if (string.IsNullOrEmpty(NavigateUri))
+        if (!Uri.TryCreate(NavigateUri, UriKind.Absolute, out Uri? uri))
         {
             return;
         }
@@ -45,11 +45,12 @@ public class HyperlinkButton : Wpf.Ui.Controls.Button
                 "Wpf.Ui.HyperlinkButton"
             );
 
-            ProcessStartInfo sInfo = new(new Uri(NavigateUri).AbsoluteUri) { UseShellExecute = true };
+            ProcessStartInfo startInfo = new(uri.AbsoluteUri) { UseShellExecute = true };
 
-            _ = Process.Start(sInfo);
+            // Only the process wrapper belongs to the button. The launched application runs independently.
+            using Process? process = Process.Start(startInfo);
         }
-        catch (Exception e)
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
             Debug.WriteLine(e);
         }
