@@ -40,6 +40,37 @@ public sealed class CustomizeCategoryViewModelTests
     }
 
     [Fact]
+    public Task Reentry_DoesNotLeaveASnapshotListenerOnTheInactivePage() =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            using var service = TestSystemInfo.Create();
+            using var watcher = new FakeRegistryWatcher();
+            var vm = new CustomizeCategoryViewModel(
+                new FakeCategory(),
+                NullLoggerFactory.Instance,
+                watcher,
+                service,
+                TestRunner.New()
+            );
+            try
+            {
+                await vm.OnNavigatedToAsync();
+                await vm.OnNavigatedToAsync();
+                await vm.OnNavigatedFromAsync();
+                var previousSections = vm.UnsupportedSections;
+                await service.RefreshAsync(TestContext.Current.CancellationToken);
+                Assert.Same(previousSections, vm.UnsupportedSections);
+
+                await vm.OnNavigatedToAsync();
+                Assert.NotSame(previousSections, vm.UnsupportedSections);
+            }
+            finally
+            {
+                await vm.OnNavigatedFromAsync();
+            }
+        });
+
+    [Fact]
     public void SettingCountNotifiesHeader()
     {
         var vm = new CustomizeCategoryViewModel(

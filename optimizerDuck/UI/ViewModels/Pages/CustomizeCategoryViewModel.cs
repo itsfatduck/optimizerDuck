@@ -69,6 +69,7 @@ public partial class CustomizeCategoryViewModel : ViewModel
     private readonly ICustomizeCategory? _currentCategory;
     private readonly ILogger<CustomizeCategoryViewModel> _logger;
     private readonly SystemInfoService _systemInfoService;
+    private bool _active;
 
     public CustomizeCategoryViewModel(
         ICustomizeCategory category,
@@ -182,7 +183,7 @@ public partial class CustomizeCategoryViewModel : ViewModel
     {
         _ = UiThread.InvokeAsync(() =>
         {
-            if (CurrentApplicationTheme != currentApplicationTheme)
+            if (_active && CurrentApplicationTheme != currentApplicationTheme)
                 CurrentApplicationTheme = currentApplicationTheme;
         });
     }
@@ -190,10 +191,13 @@ public partial class CustomizeCategoryViewModel : ViewModel
     /// <inheritdoc />
     public override async Task OnNavigatedToAsync()
     {
-        ApplicationThemeManager.Changed -= OnThemeChanged;
-        ApplicationThemeManager.Changed += OnThemeChanged;
-
-        _systemInfoService.SnapshotRefreshed += OnSnapshotRefreshed;
+        if (!_active)
+        {
+            _active = true;
+            CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
+            ApplicationThemeManager.Changed += OnThemeChanged;
+            _systemInfoService.SnapshotRefreshed += OnSnapshotRefreshed;
+        }
 
         var wasInitialized = IsInitialized;
         await base.OnNavigatedToAsync();
@@ -204,6 +208,8 @@ public partial class CustomizeCategoryViewModel : ViewModel
     /// <inheritdoc />
     public override Task OnNavigatedFromAsync()
     {
+        _active = false;
+        ApplicationThemeManager.Changed -= OnThemeChanged;
         _systemInfoService.SnapshotRefreshed -= OnSnapshotRefreshed;
 
         return base.OnNavigatedFromAsync();
@@ -225,6 +231,9 @@ public partial class CustomizeCategoryViewModel : ViewModel
     private Task ReEvaluateConditionsAsync() =>
         UiThread.InvokeAsync(() =>
         {
+            if (!_active)
+                return;
+
             EvaluateConditions(_systemInfoService.Snapshot);
             PartitionUnsupportedSettings();
             BuildUnsupportedSections();

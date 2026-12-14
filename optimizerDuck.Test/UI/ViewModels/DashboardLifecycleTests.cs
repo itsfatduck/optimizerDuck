@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Services.System;
+using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.ViewModels;
 using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui;
@@ -64,7 +65,7 @@ public sealed class DashboardLifecycleTests
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
             var scans = 0;
-            using var service = CreateService(() =>
+            using var service = TestSystemInfo.Create(() =>
             {
                 scans++;
                 return cpu.Task;
@@ -106,9 +107,8 @@ public sealed class DashboardLifecycleTests
         RunInStaThreadAsync(async () =>
         {
             var attempts = 0;
-            using var service = CreateService(
-                () => Task.FromResult(CpuInfo.Unknown),
-                () => ++attempts == 1 ? throw new InvalidOperationException() : PowerInfo.Unknown
+            using var service = TestSystemInfo.Create(power: () =>
+                ++attempts == 1 ? throw new InvalidOperationException() : PowerInfo.Unknown
             );
             var vm = CreateDashboard(service);
             try
@@ -137,7 +137,7 @@ public sealed class DashboardLifecycleTests
             var tick = new TaskCompletionSource<(MemoryInfo, StorageInfo)>(
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
-            using var service = CreateService(() => Task.FromResult(CpuInfo.Unknown));
+            using var service = TestSystemInfo.Create();
             var vm = CreateDashboard(service, () => tick.Task);
             try
             {
@@ -175,9 +175,8 @@ public sealed class DashboardLifecycleTests
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
             var calls = 0;
-            using var service = CreateService(
-                () => Task.FromResult(CpuInfo.Unknown),
-                memory: () => ++calls == 1 ? Task.FromResult(MemoryInfo.Unknown) : scan.Task
+            using var service = TestSystemInfo.Create(memory: () =>
+                ++calls == 1 ? Task.FromResult(MemoryInfo.Unknown) : scan.Task
             );
             var vm = CreateDashboard(service);
             try
@@ -211,10 +210,10 @@ public sealed class DashboardLifecycleTests
             );
             var scans = 0;
             var reads = 0;
-            using var service = CreateService(
-                () => Task.FromResult(CpuInfo.Unknown),
-                () => ++scans == 3 ? throw new InvalidOperationException() : PowerInfo.Unknown,
-                () => ++reads == 2 ? pending.Task : Task.FromResult(MemoryInfo.Unknown)
+            using var service = TestSystemInfo.Create(
+                power: () =>
+                    ++scans == 3 ? throw new InvalidOperationException() : PowerInfo.Unknown,
+                memory: () => ++reads == 2 ? pending.Task : Task.FromResult(MemoryInfo.Unknown)
             );
             var vm = CreateDashboard(service);
             try
@@ -254,27 +253,6 @@ public sealed class DashboardLifecycleTests
             readRuntime ?? (() => Task.FromResult((MemoryInfo.Unknown, StorageInfo.Unknown)))
         );
     }
-
-    private static SystemInfoService CreateService(
-        Func<Task<CpuInfo>> cpu,
-        Func<PowerInfo>? power = null,
-        Func<Task<MemoryInfo>>? memory = null
-    ) =>
-        new(
-            NullLogger<SystemInfoService>.Instance,
-            new SystemInfoService.ScanSources
-            {
-                Cpu = cpu,
-                Windows = () => Task.FromResult(WindowsInfo.Unknown),
-                Firmware = () => Task.FromResult(FirmwareInfo.Unknown),
-                Gpus = () => Task.FromResult<IReadOnlyList<GpuInfo>>([]),
-                Memory = memory ?? (() => Task.FromResult(MemoryInfo.Unknown)),
-                Storage = () => Task.FromResult(StorageInfo.Unknown),
-                Security = () => Task.FromResult(SecurityInfo.Unknown),
-                Power = power ?? (() => PowerInfo.Unknown),
-            },
-            TimeProvider.System
-        );
 
     private sealed class PendingViewModel : ViewModel
     {

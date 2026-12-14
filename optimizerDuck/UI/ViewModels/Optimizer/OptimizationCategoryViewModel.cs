@@ -35,11 +35,11 @@ public partial class OptimizationCategoryViewModel : ViewModel
 
     #region Dependencies & Constructor
 
-    private readonly List<IOptimization> _allOptimizations = [];
+    private readonly IReadOnlyList<IOptimization> _allOptimizations;
     private CancellationTokenSource? _filterDebounceCts;
+    private bool _active;
 
     private readonly IOptionsMonitor<AppSettings> _appOptionsMonitor;
-    private readonly IOptimizationCategory _category;
     private readonly IContentDialogService _contentDialogService;
     private readonly ILogger<OptimizationCategoryViewModel> _logger;
     private readonly SystemInfoService _systemInfoService;
@@ -58,7 +58,6 @@ public partial class OptimizationCategoryViewModel : ViewModel
         IOptionsMonitor<AppSettings> appOptionsMonitor
     )
     {
-        _category = category;
         _optimizationService = optimizationService;
         _revertManager = revertManager;
         _snackbarService = snackbarService;
@@ -66,6 +65,11 @@ public partial class OptimizationCategoryViewModel : ViewModel
         _contentDialogService = contentDialogService;
         _systemInfoService = systemInfoService;
         _appOptionsMonitor = appOptionsMonitor;
+
+        // The page and its preloaded category share a lifetime. A failed scan can be retried.
+        _allOptimizations = category.Optimizations;
+        foreach (var item in _allOptimizations.OfType<INotifyPropertyChanged>())
+            item.PropertyChanged += OnOptimizationStateChanged;
     }
 
     #endregion
@@ -599,15 +603,6 @@ public partial class OptimizationCategoryViewModel : ViewModel
         IsLoading = true;
         try
         {
-            foreach (var optimization in _category.Optimizations)
-            {
-                // Subscribing to the optimization rather than to its nested State keeps this
-                // subscription alive when BaseOptimization replaces the State instance.
-                if (optimization is INotifyPropertyChanged notify)
-                    notify.PropertyChanged += OnOptimizationStateChanged;
-                _allOptimizations.Add(optimization);
-            }
-
             var snapshot = await _systemInfoService.EnsureSnapshotAsync();
             if (snapshot.IsUnknown)
                 _logger.LogWarning(
@@ -632,19 +627,21 @@ public partial class OptimizationCategoryViewModel : ViewModel
     ///     Re-evaluates every condition and re-applies the filter when the system snapshot is
     ///     refreshed.
     /// </summary>
-    private void OnSnapshotRefreshed(object? sender, SystemInfo snapshot) => ReEvaluateConditions();
+    private void OnSnapshotRefreshed(object? sender, SystemInfo snapshot) =>
+        _ = ReEvaluateConditionsAsync();
 
     private void OnCultureChanged(object? sender, PropertyChangedEventArgs e) =>
-        ReEvaluateConditions();
+        _ = ReEvaluateConditionsAsync();
 
-    private void ReEvaluateConditions()
-    {
-        _ = UiThread.InvokeAsync(() =>
+    private Task ReEvaluateConditionsAsync() =>
+        UiThread.InvokeAsync(() =>
         {
+            if (!_active)
+                return;
+
             EvaluateConditions(_systemInfoService.Snapshot);
             ApplyFilter();
         });
-    }
 
     /// <summary>
     ///     Keeps <see cref="HasAppliedOptimizations"/> in sync when any optimization's
@@ -660,8 +657,13 @@ public partial class OptimizationCategoryViewModel : ViewModel
     public override async Task OnNavigatedToAsync()
     {
         var wasAlreadyInitialized = IsInitialized;
-        _systemInfoService.SnapshotRefreshed += OnSnapshotRefreshed;
-        Loc.Instance.PropertyChanged += OnCultureChanged;
+        if (!_active)
+        {
+            _active = true;
+            _systemInfoService.SnapshotRefreshed += OnSnapshotRefreshed;
+            Loc.Instance.PropertyChanged += OnCultureChanged;
+        }
+
         await base.OnNavigatedToAsync();
 
         if (wasAlreadyInitialized && _allOptimizations.Count > 0)
@@ -670,11 +672,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
             if (!snapshot.IsUnknown)
             {
                 await OptimizationService.UpdateOptimizationStateAsync(snapshot, _allOptimizations);
-                await UiThread.InvokeAsync(() =>
-                {
-                    EvaluateConditions(_systemInfoService.Snapshot);
-                    ApplyFilter();
-                });
+                await ReEvaluateConditionsAsync();
             }
         }
     }
@@ -682,6 +680,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
     /// <inheritdoc />
     public override Task OnNavigatedFromAsync()
     {
+        _active = false;
         _systemInfoService.SnapshotRefreshed -= OnSnapshotRefreshed;
         Loc.Instance.PropertyChanged -= OnCultureChanged;
         return base.OnNavigatedFromAsync();
