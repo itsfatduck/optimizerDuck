@@ -747,7 +747,8 @@ public partial class OptimizationCategoryViewModel : ViewModel
         };
 
         var filtered = query.ToList();
-        Optimizations = new ObservableCollection<IOptimization>(filtered);
+        if (!Optimizations.SequenceEqual(filtered, ReferenceEqualityComparer.Instance))
+            Optimizations = new ObservableCollection<IOptimization>(filtered);
 
         OnPropertyChanged(nameof(HasAppliedOptimizations));
     }

@@ -1,5 +1,6 @@
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
 
@@ -36,6 +37,9 @@ public partial class OptimizationState : ObservableObject
                 }
 
                 instance.ForceUpdateRelativeTime();
+                if (instance._summaryCounts is not null)
+                    instance.OnPropertyChanged(nameof(AppliedSummary));
+                instance.OnPropertyChanged(nameof(AppliedTooltip));
             }
         }
     }
@@ -102,16 +106,57 @@ public partial class OptimizationState : ObservableObject
     ///     One line describing what the last recorded apply did, read from the record when there
     ///     is one. Empty when nothing is known.
     /// </summary>
-    [ObservableProperty]
-    private string appliedSummary = string.Empty;
+    public string AppliedSummary
+    {
+        get =>
+            _summaryCounts is { } counts
+                ? Loc.Instance[
+                    "Optimizer.UI.State.Applied.Summary",
+                    counts.Changed,
+                    counts.Optimal,
+                    counts.Skipped,
+                    counts.Refused
+                ]
+                : _appliedSummary;
+        set => SetSummary(value, null);
+    }
+
+    private string _appliedSummary = string.Empty;
+    private SummaryCounts? _summaryCounts;
+
+    private sealed record SummaryCounts(int Changed, int Optimal, int Skipped, int Refused);
+
+    internal void SetAppliedRecord(ChangeRecord? record)
+    {
+        // Keep just the counts so a culture switch can translate an existing card in place.
+        var counts = record is null
+            ? null
+            : new SummaryCounts(
+                record.ChangedCount,
+                record.CountOf(ChangeKind.Skip),
+                record.CountOf(ChangeKind.NotApplicable),
+                record.CountOf(ChangeKind.Refused)
+            );
+        SetSummary(string.Empty, counts);
+    }
+
+    private void SetSummary(string text, SummaryCounts? counts)
+    {
+        if (counts == _summaryCounts && text == _appliedSummary)
+            return;
+
+        OnPropertyChanging(nameof(AppliedSummary));
+        _appliedSummary = text;
+        _summaryCounts = counts;
+        OnPropertyChanged(nameof(AppliedSummary));
+        OnPropertyChanged(nameof(AppliedTooltip));
+    }
 
     /// <summary>The applied badge tooltip: what the run did, and what a click does.</summary>
     public string AppliedTooltip =>
-        string.IsNullOrEmpty(AppliedSummary)
-            ? Loc.Instance["Optimizer.UI.State.Applied.Tooltip.NoSummary"]
-            : Loc.Instance["Optimizer.UI.State.Applied.Tooltip", AppliedSummary];
-
-    partial void OnAppliedSummaryChanged(string value) => OnPropertyChanged(nameof(AppliedTooltip));
+        AppliedSummary is { Length: > 0 } summary
+            ? Loc.Instance["Optimizer.UI.State.Applied.Tooltip", summary]
+            : Loc.Instance["Optimizer.UI.State.Applied.Tooltip.NoSummary"];
 
     [ObservableProperty]
     private OptimizationRisk risk;

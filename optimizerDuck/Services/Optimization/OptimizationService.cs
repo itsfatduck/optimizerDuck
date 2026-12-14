@@ -527,16 +527,6 @@ public class OptimizationService(
                         _ => OptimizationPresence.NotApplied,
                     };
 
-                    var summary = record is null
-                        ? string.Empty
-                        : Loc.Instance[
-                            "Optimizer.UI.State.Applied.Summary",
-                            record.ChangedCount,
-                            record.CountOf(ChangeKind.Skip),
-                            record.CountOf(ChangeKind.NotApplicable),
-                            record.CountOf(ChangeKind.Refused)
-                        ];
-
                     opt.State.HasRevertData = hasRevert;
                     opt.State.Presence = presence;
                     opt.State.LastAppliedOptions =
@@ -546,7 +536,7 @@ public class OptimizationService(
                     opt.State.IsApplied = presence == OptimizationPresence.Applied;
                     opt.State.IsAlreadyOptimal = presence == OptimizationPresence.AlreadyOptimal;
                     opt.State.AppliedAt = revertData?.AppliedAt;
-                    opt.State.AppliedSummary = summary;
+                    opt.State.SetAppliedRecord(record);
                 }
             )
             .ConfigureAwait(false);
