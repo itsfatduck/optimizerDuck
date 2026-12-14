@@ -8,32 +8,28 @@ namespace Wpf.Ui.Extensions;
 /// <summary>
 /// A collection of several extensions to the <see cref="DateTime"/> class.
 /// </summary>
+/// <remarks>
+/// Local values are converted to UTC. Values without a time zone retain their clock
+/// reading as UTC. Fractional units are rounded down, including before the Unix epoch.
+/// </remarks>
 public static class DateTimeExtensions
 {
-    /// <summary>
-    /// Gets the number of seconds that have elapsed since the Unix epoch, excluding leap seconds. The Unix epoch is 00:00:00 UTC on 1 January 1970.
-    /// </summary>
-    public static long GetTimestamp(this DateTime dateTime)
-    {
-        return (long)dateTime.Subtract(new DateTime(1970, 1, 1)).TotalSeconds;
-    }
+    /// <summary>Returns the Unix timestamp in seconds.</summary>
+    public static long GetTimestamp(this DateTime dateTime) => AsUtc(dateTime).ToUnixTimeSeconds();
 
-    /// <summary>
-    /// Gets the number of milliseconds that have elapsed since the Unix epoch, excluding leap seconds. The Unix epoch is 00:00:00 UTC on 1 January 1970.
-    /// </summary>
-    public static long GetMillisTimestamp(this DateTime dateTime)
-    {
-        // Should be 10^-3
-        return (long)dateTime.Subtract(new DateTime(1970, 1, 1)).TotalMilliseconds;
-    }
+    /// <summary>Returns the Unix timestamp in milliseconds.</summary>
+    public static long GetMillisTimestamp(this DateTime dateTime) => AsUtc(dateTime).ToUnixTimeMilliseconds();
 
-    /// <summary>
-    /// Gets the number of microseconds that have elapsed since the Unix epoch, excluding leap seconds. The Unix epoch is 00:00:00 UTC on 1 January 1970.
-    /// </summary>
+    /// <summary>Returns the Unix timestamp in microseconds.</summary>
     public static long GetMicroTimestamp(this DateTime dateTime)
     {
-        // Should be 10^-6
-        return (long)dateTime.Subtract(new DateTime(1970, 1, 1)).Ticks
-            / (TimeSpan.TicksPerMillisecond / 1000);
+        // Divide the nonnegative tick counts before subtracting to round pre-epoch fractions down.
+        long microseconds = AsUtc(dateTime).UtcTicks / TimeSpan.TicksPerMicrosecond;
+        return microseconds - (DateTimeOffset.UnixEpoch.UtcTicks / TimeSpan.TicksPerMicrosecond);
     }
+
+    private static DateTimeOffset AsUtc(DateTime dateTime) =>
+        dateTime.Kind == DateTimeKind.Local
+            ? new DateTimeOffset(dateTime.ToUniversalTime())
+            : new DateTimeOffset(dateTime, TimeSpan.Zero);
 }
