@@ -358,9 +358,13 @@ public partial class NavigationView : System.Windows.Controls.Control, INavigati
                 _ = PageIdOrTargetTagNavigationViewsDictionary.TryAdd(item.TargetPageTag, item);
             }
 
-            if (item.TargetPageType is { } type)
+            if (
+                item.TargetPageType is { } type
+                && (!PageTypeNavigationViewsDictionary.TryGetValue(type, out INavigationViewItem? existing)
+                    || !existing.IsMenuElement)
+            )
             {
-                _ = PageTypeNavigationViewsDictionary.TryAdd(type, item);
+                PageTypeNavigationViewsDictionary[type] = item;
             }
 
             item.IsMenuElement = true;

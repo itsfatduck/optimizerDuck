@@ -203,6 +203,42 @@ public sealed class NavigationLifecycleTests
         });
 
     [Fact]
+    public Task Append_MenuRoutesTakePrecedenceOverDirectRoutesAndFooterDuplicates() =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var nav = new TestNavigation();
+            await nav.LoadAsync();
+            Assert.True(nav.Navigate(typeof(FirstPage)));
+            await IdleAsync();
+            var first = Item<FirstPage>("same");
+            nav.MenuItems.Add(first);
+            Assert.True(nav.Navigate(typeof(FirstPage)));
+            await IdleAsync();
+            Assert.Same(first, nav.SelectedItem);
+
+            var footer = Item<SecondPage>("second");
+            var main = Item<SecondPage>("second");
+            nav.FooterMenuItems.Add(footer);
+            var another = Item<FirstPage>("another");
+            nav.MenuItems.Add(another);
+            Assert.True(nav.Navigate("another"));
+            await IdleAsync();
+            Assert.Same(another, nav.SelectedItem);
+            Assert.True(nav.Navigate(typeof(FirstPage)));
+            await IdleAsync();
+            Assert.Same(first, nav.SelectedItem);
+
+            nav.MenuItems.Add(main);
+            Assert.True(nav.Navigate("second"));
+            await IdleAsync();
+            Assert.Same(main, nav.SelectedItem);
+            nav.MenuItems.Remove(main);
+            Assert.True(nav.Navigate(typeof(SecondPage)));
+            await IdleAsync();
+            Assert.Same(footer, nav.SelectedItem);
+        });
+
+    [Fact]
     public Task FooterSource_MoveInsertAndReplaceDoNotUseMainMenuIndices() =>
         RunInStaThreadAsync(async () =>
         {

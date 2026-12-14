@@ -485,9 +485,55 @@ public partial class NavigationView
         if (e.NewItems is not null && e.Action != NotifyCollectionChangedAction.Move)
         {
             UpdateMenuItemsTemplate(e.NewItems);
+
+            if (
+                e.Action == NotifyCollectionChangedAction.Add
+                && sender is IList items
+                && e.NewStartingIndex + e.NewItems.Count == items.Count
+                && CanIndexAppend(items, e.NewItems)
+            )
+            {
+                AddItemsToDictionaries(e.NewItems);
+                if (AutoSuggestBox is not null)
+                {
+                    AddItemsToAutoSuggestBoxItems(e.NewItems);
+                }
+
+                return;
+            }
         }
 
         RefreshMenuItems();
+    }
+
+    private bool CanIndexAppend(IList items, IList added)
+    {
+        if (items == FooterMenuItems || FooterMenuItems.Count == 0)
+        {
+            return true;
+        }
+
+        // Main routes and suggestions precede the footer. Rebuild for changes that can alter that order.
+        if (AutoSuggestBox is not null || added is not [NavigationViewItem { HasMenuItems: false } item])
+        {
+            return false;
+        }
+
+        if (
+            item.TargetPageType is { } type
+            && IsFooterOrNested(PageTypeNavigationViewsDictionary.GetValueOrDefault(type))
+        )
+        {
+            return false;
+        }
+
+        return string.IsNullOrEmpty(item.TargetPageTag)
+            || !IsFooterOrNested(
+                PageIdOrTargetTagNavigationViewsDictionary.GetValueOrDefault(item.TargetPageTag)
+            );
+
+        bool IsFooterOrNested(INavigationViewItem? route) =>
+            route is not null && (route.NavigationViewItemParent is not null || FooterMenuItems.Contains(route));
     }
 
     private static void OnMenuItemsSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -575,7 +621,11 @@ public partial class NavigationView
         int position = 0;
         foreach (object? value in values)
         {
-            if (position >= items.Count || !ReferenceEquals(items[position], value))
+            if (position == items.Count)
+            {
+                _ = items.Add(value);
+            }
+            else if (!ReferenceEquals(items[position], value))
             {
                 int existing = items.IndexOf(value);
                 if (existing > position)
