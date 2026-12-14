@@ -4,6 +4,7 @@
 // All Rights Reserved.
 
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 // ReSharper disable once CheckNamespace
 namespace Wpf.Ui.Controls;
@@ -14,25 +15,12 @@ namespace Wpf.Ui.Controls;
 [DefaultEvent("ScrollChangedEvent")]
 public class DynamicScrollViewer : PassiveScrollViewer
 {
-    private readonly EventIdentifier _verticalIdentifier = new();
-
-    private readonly EventIdentifier _horizontalIdentifier = new();
-
-    // Due to the large number of triggered events, we limit the complex logic of DependencyProperty
-    private bool _scrollingVertically = false;
-
-    private bool _scrollingHorizontally = false;
-
-    private int _timeout = 1200;
-
-    private double _minimalChange = 40d;
-
     /// <summary>Identifies the <see cref="IsScrollingVertically"/> dependency property.</summary>
     public static readonly DependencyProperty IsScrollingVerticallyProperty = DependencyProperty.Register(
         nameof(IsScrollingVertically),
         typeof(bool),
         typeof(DynamicScrollViewer),
-        new PropertyMetadata(false, OnIsScrollingVerticallyChanged)
+        new PropertyMetadata(false)
     );
 
     /// <summary>Identifies the <see cref="IsScrollingHorizontally"/> dependency property.</summary>
@@ -40,7 +28,7 @@ public class DynamicScrollViewer : PassiveScrollViewer
         nameof(IsScrollingHorizontally),
         typeof(bool),
         typeof(DynamicScrollViewer),
-        new PropertyMetadata(false, OnIsScrollingHorizontallyChanged)
+        new PropertyMetadata(false)
     );
 
     /// <summary>Identifies the <see cref="MinimalChange"/> dependency property.</summary>
@@ -48,7 +36,7 @@ public class DynamicScrollViewer : PassiveScrollViewer
         nameof(MinimalChange),
         typeof(double),
         typeof(DynamicScrollViewer),
-        new PropertyMetadata(40d, OnMinimalChangeChanged)
+        new PropertyMetadata(40d)
     );
 
     /// <summary>Identifies the <see cref="Timeout"/> dependency property.</summary>
@@ -58,6 +46,18 @@ public class DynamicScrollViewer : PassiveScrollViewer
         typeof(DynamicScrollViewer),
         new PropertyMetadata(1200, OnTimeoutChanged)
     );
+
+    private ScrollAxis? _horizontal;
+    private ScrollAxis? _vertical;
+
+    public DynamicScrollViewer()
+    {
+        Unloaded += (_, _) =>
+        {
+            _horizontal?.Reset();
+            _vertical?.Reset();
+        };
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether the user was scrolling vertically for the last few seconds.
@@ -87,7 +87,9 @@ public class DynamicScrollViewer : PassiveScrollViewer
     }
 
     /// <summary>
-    /// Gets or sets time after which the scroll is to be hidden.
+    /// Gets or sets how long scrolling stays active after the last movement, in milliseconds.
+    /// The default is 1200. Nonpositive values disable the delay. Values of 10000 or more
+    /// use the original 1000 ms fallback.
     /// </summary>
     public int Timeout
     {
@@ -107,107 +109,97 @@ public class DynamicScrollViewer : PassiveScrollViewer
     {
         base.OnScrollChanged(e);
 
-        if (e.HorizontalChange > _minimalChange || e.HorizontalChange < -_minimalChange)
+        double minimum = MinimalChange;
+        if (Math.Abs(e.HorizontalChange) > minimum)
         {
-            UpdateHorizontalScrollingState();
+            _horizontal ??= new ScrollAxis(this, IsScrollingHorizontallyProperty);
+            _horizontal.Scroll();
         }
 
-        if (e.VerticalChange > _minimalChange || e.VerticalChange < -_minimalChange)
+        if (Math.Abs(e.VerticalChange) > minimum)
         {
-            UpdateVerticalScrollingState();
+            _vertical ??= new ScrollAxis(this, IsScrollingVerticallyProperty);
+            _vertical.Scroll();
         }
-    }
-
-    private async void UpdateVerticalScrollingState()
-    {
-        // TODO: Optimize
-        // My main assumption here is that each scroll causes a new "event / thread" to be assigned.
-        // If more than Timeout has passed since the last event, there is no interaction.
-        // We pass this value to the ScrollBar and link it to IsMouseOver.
-        // This way we have a dynamic scrollbar that responds to scroll / mouse over.
-        long currentEvent = _verticalIdentifier.GetNext();
-
-        if (!_scrollingVertically)
-        {
-            SetCurrentValue(IsScrollingVerticallyProperty, true);
-        }
-
-        if (_timeout > -1)
-        {
-            await Task.Delay(_timeout < 10000 ? _timeout : 1000);
-        }
-
-        if (_verticalIdentifier.IsEqual(currentEvent) && _scrollingVertically)
-        {
-            SetCurrentValue(IsScrollingVerticallyProperty, false);
-        }
-    }
-
-    private async void UpdateHorizontalScrollingState()
-    {
-        // TODO: Optimize
-        // My main assumption here is that each scroll causes a new "event / thread" to be assigned.
-        // If more than Timeout has passed since the last event, there is no interaction.
-        // We pass this value to the ScrollBar and link it to IsMouseOver.
-        // This way we have a dynamic scrollbar that responds to scroll / mouse over.
-        long currentEvent = _horizontalIdentifier.GetNext();
-
-        if (!_scrollingHorizontally)
-        {
-            SetCurrentValue(IsScrollingHorizontallyProperty, true);
-        }
-
-        await Task.Delay(Timeout < 10000 ? Timeout : 1000);
-
-        if (_horizontalIdentifier.IsEqual(currentEvent) && _scrollingHorizontally)
-        {
-            SetCurrentValue(IsScrollingHorizontallyProperty, false);
-        }
-    }
-
-    private static void OnIsScrollingVerticallyChanged(
-        DependencyObject d,
-        DependencyPropertyChangedEventArgs e
-    )
-    {
-        if (d is not DynamicScrollViewer scroll)
-        {
-            return;
-        }
-
-        scroll._scrollingVertically = scroll.IsScrollingVertically;
-    }
-
-    private static void OnIsScrollingHorizontallyChanged(
-        DependencyObject d,
-        DependencyPropertyChangedEventArgs e
-    )
-    {
-        if (d is not DynamicScrollViewer scroll)
-        {
-            return;
-        }
-
-        scroll._scrollingHorizontally = scroll.IsScrollingHorizontally;
-    }
-
-    private static void OnMinimalChangeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        if (d is not DynamicScrollViewer scroll)
-        {
-            return;
-        }
-
-        scroll._minimalChange = scroll.MinimalChange;
     }
 
     private static void OnTimeoutChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not DynamicScrollViewer scroll)
+        DynamicScrollViewer viewer = (DynamicScrollViewer)d;
+        viewer._horizontal?.UpdateTimeout();
+        viewer._vertical?.UpdateTimeout();
+    }
+
+    private sealed class ScrollAxis
+    {
+        private readonly DynamicScrollViewer _viewer;
+        private readonly DependencyProperty _property;
+        private readonly DispatcherTimer _timer;
+        private long _lastScroll;
+
+        internal ScrollAxis(DynamicScrollViewer viewer, DependencyProperty property)
         {
-            return;
+            _viewer = viewer;
+            _property = property;
+            _timer = new DispatcherTimer(DispatcherPriority.Background, viewer.Dispatcher);
+            _timer.Tick += (_, _) => UpdateTimeout();
         }
 
-        scroll._timeout = scroll.Timeout;
+        private int Delay
+        {
+            get
+            {
+                int timeout = _viewer.Timeout;
+                return timeout >= 10_000 ? 1_000 : timeout;
+            }
+        }
+
+        internal void Scroll()
+        {
+            // Keep one dispatcher operation pending during a burst. The tick checks the latest movement.
+            _lastScroll = Environment.TickCount64;
+            if (!_timer.IsEnabled)
+            {
+                int delay = Delay;
+                if (delay <= 0 || !_viewer.IsLoaded)
+                {
+                    return;
+                }
+
+                _timer.Interval = TimeSpan.FromMilliseconds(delay);
+                _timer.Start();
+            }
+
+            if (!(bool)_viewer.GetValue(_property))
+            {
+                _viewer.SetCurrentValue(_property, true);
+            }
+        }
+
+        internal void UpdateTimeout()
+        {
+            if (!_timer.IsEnabled)
+            {
+                return;
+            }
+
+            long remaining = Delay - (Environment.TickCount64 - _lastScroll);
+            if (remaining > 0)
+            {
+                _timer.Interval = TimeSpan.FromMilliseconds(remaining);
+                return;
+            }
+
+            Reset();
+        }
+
+        internal void Reset()
+        {
+            if (_timer.IsEnabled)
+            {
+                _timer.Stop();
+                _viewer.SetCurrentValue(_property, false);
+            }
+        }
     }
 }

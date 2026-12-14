@@ -4,6 +4,7 @@
 // All Rights Reserved.
 
 using System.Windows.Input;
+using System.Windows.Threading;
 
 // ReSharper disable once CheckNamespace
 namespace Wpf.Ui.Controls;
@@ -13,16 +14,12 @@ namespace Wpf.Ui.Controls;
 /// </summary>
 public class DynamicScrollBar : System.Windows.Controls.Primitives.ScrollBar
 {
-    private readonly EventIdentifier _interactiveIdentifier = new();
-    private bool _isScrolling = false;
-    private bool _isInteracted = false;
-
     /// <summary>Identifies the <see cref="IsScrolling"/> dependency property.</summary>
     public static readonly DependencyProperty IsScrollingProperty = DependencyProperty.Register(
         nameof(IsScrolling),
         typeof(bool),
         typeof(DynamicScrollBar),
-        new PropertyMetadata(false, OnIsScrollingChanged)
+        new PropertyMetadata(false, OnInteractionChanged)
     );
 
     /// <summary>Identifies the <see cref="IsInteracted"/> dependency property.</summary>
@@ -30,7 +27,7 @@ public class DynamicScrollBar : System.Windows.Controls.Primitives.ScrollBar
         nameof(IsInteracted),
         typeof(bool),
         typeof(DynamicScrollBar),
-        new PropertyMetadata(false, OnIsInteractedChanged)
+        new PropertyMetadata(false, OnInteractionChanged)
     );
 
     /// <summary>Identifies the <see cref="Timeout"/> dependency property.</summary>
@@ -38,8 +35,16 @@ public class DynamicScrollBar : System.Windows.Controls.Primitives.ScrollBar
         nameof(Timeout),
         typeof(int),
         typeof(DynamicScrollBar),
-        new PropertyMetadata(1000)
+        new PropertyMetadata(1000, OnInteractionChanged)
     );
+
+    private DispatcherTimer? _hideTimer;
+
+    public DynamicScrollBar()
+    {
+        Loaded += (_, _) => UpdateInteraction();
+        Unloaded += (_, _) => EndInteraction();
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether the user was recently scrolling in the last few seconds.
@@ -56,17 +61,12 @@ public class DynamicScrollBar : System.Windows.Controls.Primitives.ScrollBar
     public bool IsInteracted
     {
         get => (bool)GetValue(IsInteractedProperty);
-        set
-        {
-            if ((bool)GetValue(IsInteractedProperty) != value)
-            {
-                SetValue(IsInteractedProperty, value);
-            }
-        }
+        set => SetValue(IsInteractedProperty, value);
     }
 
     /// <summary>
-    /// Gets or sets additional delay after which the <see cref="DynamicScrollBar"/> should be hidden.
+    /// Gets or sets the additional delay in milliseconds before hiding the scrollbar.
+    /// Nonpositive values hide it as soon as scrolling and hovering stop.
     /// </summary>
     public int Timeout
     {
@@ -74,80 +74,63 @@ public class DynamicScrollBar : System.Windows.Controls.Primitives.ScrollBar
         set => SetValue(TimeoutProperty, value);
     }
 
-    /// <summary>
-    /// Method reporting the mouse entered this element.
-    /// </summary>
+    /// <inheritdoc />
     protected override void OnMouseEnter(MouseEventArgs e)
     {
         base.OnMouseEnter(e);
-
-        _ = UpdateScrollAsync();
+        UpdateInteraction();
     }
 
-    /// <summary>
-    /// Method reporting the mouse leaved this element.
-    /// </summary>
+    /// <inheritdoc />
     protected override void OnMouseLeave(MouseEventArgs e)
     {
         base.OnMouseLeave(e);
-
-        _ = UpdateScrollAsync();
+        UpdateInteraction();
     }
 
-    private async Task UpdateScrollAsync()
+    private static void OnInteractionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+        ((DynamicScrollBar)d).UpdateInteraction();
+
+    private void UpdateInteraction()
     {
-        var currentEvent = _interactiveIdentifier.GetNext();
-        var shouldScroll = IsMouseOver || _isScrolling;
-
-        if (shouldScroll == _isInteracted)
+        if (!IsLoaded)
         {
             return;
         }
 
-        if (!shouldScroll)
+        _hideTimer?.Stop();
+        if (IsScrolling || IsMouseOver)
         {
-            await Task.Delay(Timeout);
+            if (!IsInteracted)
+            {
+                SetCurrentValue(IsInteractedProperty, true);
+            }
         }
-
-        if (!_interactiveIdentifier.IsEqual(currentEvent))
+        else if (IsInteracted)
         {
-            return;
-        }
+            if (Timeout <= 0)
+            {
+                EndInteraction();
+                return;
+            }
 
-        SetCurrentValue(IsInteractedProperty, shouldScroll);
+            if (_hideTimer is null)
+            {
+                _hideTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher);
+                _hideTimer.Tick += (_, _) => EndInteraction();
+            }
+
+            _hideTimer.Interval = TimeSpan.FromMilliseconds(Timeout);
+            _hideTimer.Start();
+        }
     }
 
-    private static void OnIsScrollingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    private void EndInteraction()
     {
-        if (d is not DynamicScrollBar bar)
+        _hideTimer?.Stop();
+        if (IsInteracted)
         {
-            return;
+            SetCurrentValue(IsInteractedProperty, false);
         }
-
-        if (bar._isScrolling == bar.IsScrolling)
-        {
-            return;
-        }
-
-        bar._isScrolling = !bar._isScrolling;
-
-        _ = bar.UpdateScrollAsync();
-    }
-
-    private static void OnIsInteractedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        if (d is not DynamicScrollBar bar)
-        {
-            return;
-        }
-
-        if (bar._isInteracted == bar.IsInteracted)
-        {
-            return;
-        }
-
-        bar._isInteracted = !bar._isInteracted;
-
-        _ = bar.UpdateScrollAsync();
     }
 }
