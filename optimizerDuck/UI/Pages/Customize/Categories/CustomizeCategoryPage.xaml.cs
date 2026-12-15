@@ -13,4 +13,7 @@ public partial class CustomizeCategoryPage : INavigableView<CustomizeCategoryVie
     }
 
     public CustomizeCategoryViewModel ViewModel { get; }
+
+    private void OnCardInitialized(object sender, EventArgs e) =>
+        Cards.Prepare((System.Windows.Controls.ContentPresenter)sender);
 }

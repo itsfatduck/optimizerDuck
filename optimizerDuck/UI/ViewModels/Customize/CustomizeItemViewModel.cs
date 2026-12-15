@@ -34,13 +34,14 @@ public partial class CustomizeItemViewModel(
     private readonly ILogger<CustomizeItemViewModel> _logger =
         loggerFactory.CreateLogger<CustomizeItemViewModel>();
 
-    private bool _hasLoaded;
     private readonly CustomizationExecutor _executor = new(
         loggerFactory.CreateLogger<CustomizationExecutor>()
     );
     private bool _disposed;
 
     private readonly HashSet<string> _watchedPaths = new(StringComparer.OrdinalIgnoreCase);
+
+    internal bool HasLoaded { get; private set; }
 
     public ICustomizeSetting Setting => setting;
     public CustomizeControlType ControlType => setting.ControlType;
@@ -137,7 +138,9 @@ public partial class CustomizeItemViewModel(
             IsEnabled = state;
             UpdateOptions(options);
             CurrentValue = current;
-            _hasLoaded = true;
+            HasLoaded = true;
+            if (ControlType == CustomizeControlType.Toggle)
+                ToggleCommand.NotifyCanExecuteChanged();
 
             SubscribeToRegistryChanges();
         }
@@ -162,7 +165,7 @@ public partial class CustomizeItemViewModel(
     /// </summary>
     protected override void OnLanguageChanged(CultureInfo newCulture)
     {
-        if (!_hasLoaded)
+        if (!HasLoaded)
             return;
         try
         {
@@ -209,7 +212,7 @@ public partial class CustomizeItemViewModel(
 
     private void OnRegistryKeyChanged(object? sender, string path)
     {
-        if (_disposed || !_hasLoaded)
+        if (_disposed || !HasLoaded)
             return;
 
         if (!_watchedPaths.Contains(path))
@@ -255,16 +258,16 @@ public partial class CustomizeItemViewModel(
     {
         // The first call marks the executor busy synchronously, so a same-tick second click
         // is ignored.
-        if (_executor.IsApplying)
+        if (!CanToggle() || _executor.IsApplying)
             return;
         _ = _executor.ApplyWithDebounceAsync(!IsEnabled, ApplyCoreAsync, debounceMs: 0);
     }
 
-    private bool CanToggle() => !IsLoading;
+    private bool CanToggle() => HasLoaded && !IsLoading;
 
     partial void OnCurrentValueChanged(object? value)
     {
-        if (!_hasLoaded || ControlType == CustomizeControlType.Toggle)
+        if (!HasLoaded || ControlType == CustomizeControlType.Toggle)
             return;
 
         if (Equals(value, setting.CurrentValue))

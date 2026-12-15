@@ -70,6 +70,7 @@ public partial class CustomizeCategoryViewModel : ViewModel
     private readonly ILogger<CustomizeCategoryViewModel> _logger;
     private readonly SystemInfoService _systemInfoService;
     private bool _active;
+    private Task _stateLoad = Task.CompletedTask;
 
     public CustomizeCategoryViewModel(
         ICustomizeCategory category,
@@ -115,7 +116,7 @@ public partial class CustomizeCategoryViewModel : ViewModel
             EvaluateConditions(_systemInfoService.Snapshot);
             PartitionUnsupportedSettings();
 
-            await Task.WhenAll(_allSettings.Select(s => s.LoadStateAsync()));
+            await LoadUnreadSettingsAsync();
             ApplyFilters();
             BuildUnsupportedSections();
         });
@@ -202,7 +203,20 @@ public partial class CustomizeCategoryViewModel : ViewModel
         var wasInitialized = IsInitialized;
         await base.OnNavigatedToAsync();
         if (wasInitialized)
+        {
+            await LoadUnreadSettingsAsync();
             await ReEvaluateConditionsAsync();
+        }
+    }
+
+    // An individual read may fail without failing the page. Share a retry across quick returns.
+    private Task LoadUnreadSettingsAsync()
+    {
+        if (_stateLoad.IsCompleted)
+            _stateLoad = Task.WhenAll(
+                _allSettings.Where(item => !item.HasLoaded).Select(item => item.LoadStateAsync())
+            );
+        return _stateLoad;
     }
 
     /// <inheritdoc />
@@ -297,7 +311,21 @@ public partial class CustomizeCategoryViewModel : ViewModel
             _ => filtered.OrderBy(f => f.Name),
         };
 
-        Sections = GroupIntoSections(sortedSettings);
+        var sections = GroupIntoSections(sortedSettings);
+        // Replacing an unchanged source makes WPF recreate every editor on re-entry.
+        if (
+            Sections.Count != sections.Count
+            || Sections
+                .Zip(sections)
+                .Any(pair =>
+                    pair.First.Name != pair.Second.Name
+                    || !pair.First.Features.SequenceEqual(
+                        pair.Second.Features,
+                        ReferenceEqualityComparer.Instance
+                    )
+                )
+        )
+            Sections = sections;
     }
 
     #endregion

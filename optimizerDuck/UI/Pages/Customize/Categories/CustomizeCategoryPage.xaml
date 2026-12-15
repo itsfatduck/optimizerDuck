@@ -19,199 +19,179 @@
     Style="{StaticResource PageRootStyle}"
     mc:Ignorable="d">
     <Page.Resources>
-        <converters:EqualityToVisibilityConverter x:Key="EqualityToVisibilityConverter" />
-        <converters:RecommendationForegroundConverter x:Key="RecommendationForegroundConverter" />
-        <converters:ObjectToNullableDoubleConverter x:Key="ObjectToNullableDoubleConverter" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SettingEditors.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <converters:EqualityToVisibilityConverter x:Key="EqualityToVisibilityConverter" />
+            <converters:RecommendationForegroundConverter x:Key="RecommendationForegroundConverter" />
+            <pages:SettingEditorSelector x:Key="EditorSelector" />
 
-        <Style x:Key="RecommendationForegroundTextBlockStyle" TargetType="ui:TextBlock">
-            <Setter Property="Foreground">
-                <Setter.Value>
-                    <MultiBinding Converter="{StaticResource RecommendationForegroundConverter}">
-                        <Binding Path="Recommendation.State" />
-                        <Binding Path="ViewModel.CurrentApplicationTheme" RelativeSource="{RelativeSource AncestorType=Page}" />
-                    </MultiBinding>
-                </Setter.Value>
-            </Setter>
-        </Style>
+            <Style x:Key="RecommendationForegroundTextBlockStyle" TargetType="ui:TextBlock">
+                <Setter Property="Foreground">
+                    <Setter.Value>
+                        <MultiBinding Converter="{StaticResource RecommendationForegroundConverter}">
+                            <Binding Path="Recommendation.State" />
+                            <Binding Path="ViewModel.CurrentApplicationTheme" RelativeSource="{RelativeSource AncestorType=Page}" />
+                        </MultiBinding>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
-        <Style x:Key="RecommendationForegroundSymbolStyle" TargetType="ui:SymbolIcon">
-            <Setter Property="Foreground">
-                <Setter.Value>
-                    <MultiBinding Converter="{StaticResource RecommendationForegroundConverter}">
-                        <Binding Path="Recommendation.State" />
-                        <Binding Path="ViewModel.CurrentApplicationTheme" RelativeSource="{RelativeSource AncestorType=Page}" />
-                    </MultiBinding>
-                </Setter.Value>
-            </Setter>
-        </Style>
+            <Style x:Key="RecommendationForegroundSymbolStyle" TargetType="ui:SymbolIcon">
+                <Setter Property="Foreground">
+                    <Setter.Value>
+                        <MultiBinding Converter="{StaticResource RecommendationForegroundConverter}">
+                            <Binding Path="Recommendation.State" />
+                            <Binding Path="ViewModel.CurrentApplicationTheme" RelativeSource="{RelativeSource AncestorType=Page}" />
+                        </MultiBinding>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
-        <!--  Shared setting card used by both the main category content and the Unsupported Settings expander  -->
-        <DataTemplate x:Key="SettingCardTemplate">
-            <ui:CardControl Margin="0,0,0,4">
-                <ui:CardControl.Icon>
-                    <ui:SymbolIcon Symbol="{Binding Icon}" />
-                </ui:CardControl.Icon>
-                <ui:CardControl.Header>
-                    <StackPanel VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:TextBlock
-                                Margin="0,0,10,0"
-                                FontTypography="Body"
-                                Text="{Binding Name}"
-                                TextWrapping="Wrap" />
-                            <Border
-                                Padding="6,2"
-                                HorizontalAlignment="Left"
-                                CornerRadius="{StaticResource CornerRadiusSmall}"
-                                Cursor="Help"
-                                ToolTip="{Binding RecommendationReason}"
-                                ToolTipService.HasDropShadow="True"
-                                ToolTipService.InitialShowDelay="50"
-                                ToolTipService.Placement="Top"
-                                Visibility="{Binding HasRecommendation, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.On}">
-                                                <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.Off}">
-                                                <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.Experimental}">
-                                                <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBrush}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.Depends}">
-                                                <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:TextBlock
-                                        Margin="0,0,5,0"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        FontTypography="Caption"
-                                        Style="{StaticResource RecommendationForegroundTextBlockStyle}"
-                                        Text="{Binding RecommendationStateDisplay}"
-                                        TextWrapping="Wrap" />
-                                    <ui:SymbolIcon
-                                        Margin="0,0,4,0"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource RecommendationForegroundSymbolStyle}"
-                                        Symbol="{Binding RecommendationIcon}" />
-                                    <ui:SymbolIcon
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource RecommendationForegroundSymbolStyle}"
-                                        Symbol="QuestionCircle24" />
-                                </StackPanel>
-                            </Border>
+            <DataTemplate x:Key="EmptyTemplate" />
 
-                        </StackPanel>
+            <DataTemplate x:Key="RecommendationTemplate">
+                <Border
+                    Padding="6,2"
+                    HorizontalAlignment="Left"
+                    CornerRadius="{StaticResource CornerRadiusSmall}"
+                    Cursor="Help"
+                    ToolTip="{Binding RecommendationReason}"
+                    ToolTipService.HasDropShadow="True"
+                    ToolTipService.InitialShowDelay="50"
+                    ToolTipService.Placement="Top">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.On}">
+                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.Off}">
+                                    <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.Experimental}">
+                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.Depends}">
+                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel Orientation="Horizontal">
                         <ui:TextBlock
-                            Margin="0,4,0,0"
+                            Margin="0,0,5,0"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
                             FontTypography="Caption"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{Binding Description}"
-                            TextTrimming="WordEllipsis"
+                            Style="{StaticResource RecommendationForegroundTextBlockStyle}"
+                            Text="{Binding RecommendationStateDisplay}"
                             TextWrapping="Wrap" />
-                        <!--  Unsupported explanation  -->
-                        <StackPanel
-                            Margin="0,4,0,0"
-                            Orientation="Horizontal"
-                            Visibility="{Binding IsUnsupported, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <ui:SymbolIcon
-                                Margin="0,0,6,0"
-                                VerticalAlignment="Center"
-                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                Symbol="Warning24" />
+                        <ui:SymbolIcon
+                            Margin="0,0,4,0"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource RecommendationForegroundSymbolStyle}"
+                            Symbol="{Binding RecommendationIcon}" />
+                        <ui:SymbolIcon
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource RecommendationForegroundSymbolStyle}"
+                            Symbol="QuestionCircle24" />
+                    </StackPanel>
+                </Border>
+            </DataTemplate>
+
+            <DataTemplate x:Key="ConditionTemplate">
+                <StackPanel
+                    Margin="0,4,0,0"
+                    Orientation="Horizontal">
+                    <ui:SymbolIcon
+                        Margin="0,0,6,0"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                        Symbol="Warning24" />
+                    <ui:TextBlock
+                        VerticalAlignment="Center"
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding ConditionDescription}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </DataTemplate>
+
+            <!--  Shared setting card used by both the main category content and the Unsupported Settings expander  -->
+            <DataTemplate x:Key="SettingCardTemplate">
+                <ui:CardControl Margin="0,0,0,4">
+                    <ui:CardControl.Icon>
+                        <ui:SymbolIcon Symbol="{Binding Icon}" />
+                    </ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:TextBlock
+                                    Margin="0,0,10,0"
+                                    FontTypography="Body"
+                                    Text="{Binding Name}"
+                                    TextWrapping="Wrap" />
+                                <ContentPresenter
+                                    x:Name="Recommendation"
+                                    Content="{Binding}"
+                                    ContentTemplate="{StaticResource EmptyTemplate}" />
+                            </StackPanel>
                             <ui:TextBlock
-                                VerticalAlignment="Center"
+                                Margin="0,4,0,0"
                                 FontTypography="Caption"
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="{Binding ConditionDescription}"
+                                Text="{Binding Description}"
+                                TextTrimming="WordEllipsis"
                                 TextWrapping="Wrap" />
+                            <ContentPresenter
+                                x:Name="Condition"
+                                Content="{Binding}"
+                                ContentTemplate="{StaticResource EmptyTemplate}" />
                         </StackPanel>
+                    </ui:CardControl.Header>
+                    <StackPanel
+                        Margin="0,0,0,0"
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal">
+                        <ContentPresenter Content="{Binding}" ContentTemplateSelector="{StaticResource EditorSelector}" />
+                        <ui:Button
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            Command="{Binding DataContext.ViewModel.ViewSourceOnGitHubCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                            CommandParameter="{Binding}"
+                            Cursor="Hand"
+                            Icon="{ui:SymbolIcon Code24}"
+                            Style="{StaticResource TransparentButtonStyle}"
+                            ToolTip="{ext:Loc Optimizer.Menu.ViewSource}" />
                     </StackPanel>
-                </ui:CardControl.Header>
-                <StackPanel
-                    Margin="0,0,0,0"
-                    HorizontalAlignment="Right"
-                    Orientation="Horizontal">
-                    <!--  Toggle Control  -->
-                    <ui:ToggleSwitch
-                        Command="{Binding ToggleCommand}"
-                        Cursor="Hand"
-                        IsChecked="{Binding IsEnabled, Mode=OneWay, UpdateSourceTrigger=PropertyChanged}"
-                        OffContent="{ext:Loc Common.Toggle.Off}"
-                        OnContent="{ext:Loc Common.Toggle.On}"
-                        Visibility="{Binding ControlType, Converter={StaticResource EqualityToVisibilityConverter}, ConverterParameter={x:Static models:CustomizeControlType.Toggle}}" />
-                    <!--  Dropdown Control  -->
-                    <ComboBox
-                        MinWidth="140"
-                        VerticalAlignment="Center"
-                        Cursor="Hand"
-                        DisplayMemberPath="DisplayName"
-                        ItemsSource="{Binding Options}"
-                        SelectedValue="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        SelectedValuePath="Value"
-                        Visibility="{Binding ControlType, Converter={StaticResource EqualityToVisibilityConverter}, ConverterParameter={x:Static models:CustomizeControlType.Dropdown}}" />
-                    <!--  Option Control  -->
-                    <ListBox
-                        MinWidth="140"
-                        VerticalAlignment="Center"
-                        DisplayMemberPath="DisplayName"
-                        ItemsSource="{Binding Options}"
-                        SelectedValue="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        SelectedValuePath="Value"
-                        Visibility="{Binding ControlType, Converter={StaticResource EqualityToVisibilityConverter}, ConverterParameter={x:Static models:CustomizeControlType.Option}}">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                    </ListBox>
-                    <!--  Number Control  -->
-                    <ui:NumberBox
-                        MinWidth="120"
-                        VerticalAlignment="Center"
-                        Visibility="{Binding ControlType, Converter={StaticResource EqualityToVisibilityConverter}, ConverterParameter={x:Static models:CustomizeControlType.NumberInt}}"
-                        Value="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus, Converter={StaticResource ObjectToNullableDoubleConverter}, ConverterParameter=Int}" />
-                    <ui:NumberBox
-                        MinWidth="120"
-                        VerticalAlignment="Center"
-                        Visibility="{Binding ControlType, Converter={StaticResource EqualityToVisibilityConverter}, ConverterParameter={x:Static models:CustomizeControlType.NumberFloat}}"
-                        Value="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus, Converter={StaticResource ObjectToNullableDoubleConverter}}" />
-                    <!--  String Control  -->
-                    <TextBox
-                        MinWidth="160"
-                        VerticalAlignment="Center"
-                        Text="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                        Visibility="{Binding ControlType, Converter={StaticResource EqualityToVisibilityConverter}, ConverterParameter={x:Static models:CustomizeControlType.String}}" />
-                    <ui:Button
-                        Margin="8,0,0,0"
-                        VerticalAlignment="Center"
-                        Command="{Binding DataContext.ViewModel.ViewSourceOnGitHubCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                        CommandParameter="{Binding}"
-                        Cursor="Hand"
-                        Icon="{ui:SymbolIcon Code24}"
-                        Style="{StaticResource TransparentButtonStyle}"
-                        ToolTip="{ext:Loc Optimizer.Menu.ViewSource}" />
-                </StackPanel>
-            </ui:CardControl>
-        </DataTemplate>
+                </ui:CardControl>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding HasRecommendation}" Value="True">
+                        <Setter TargetName="Recommendation" Property="ContentTemplate" Value="{StaticResource RecommendationTemplate}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsUnsupported}" Value="True">
+                        <Setter TargetName="Condition" Property="ContentTemplate" Value="{StaticResource ConditionTemplate}" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
 
-        <!--  Shared section template used by both the main list and the Unsupported Settings expander  -->
-        <DataTemplate x:Key="SettingSectionTemplate">
-            <StackPanel Margin="0,0,0,20">
-                <ui:TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{Binding Name}" />
-                <ItemsControl ItemTemplate="{StaticResource SettingCardTemplate}" ItemsSource="{Binding Features}" />
-            </StackPanel>
-        </DataTemplate>
+            <DataTemplate x:Key="SettingSlotTemplate">
+                <ContentPresenter Content="{Binding}" Initialized="OnCardInitialized" />
+            </DataTemplate>
+
+            <!--  Shared section template used by both the main list and the Unsupported Settings expander  -->
+            <DataTemplate x:Key="SettingSectionTemplate">
+                <StackPanel Margin="0,0,0,20">
+                    <ui:TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{Binding Name}" />
+                    <ItemsControl ItemTemplate="{StaticResource SettingSlotTemplate}" ItemsSource="{Binding Features}" />
+                </StackPanel>
+            </DataTemplate>
+        </ResourceDictionary>
     </Page.Resources>
 
     <Grid>
@@ -282,53 +262,18 @@
             </WrapPanel>
         </Border>
 
-        <ScrollViewer
+        <controls:InitialCardList
+            x:Name="Cards"
             Grid.Row="2"
-            HorizontalScrollBarVisibility="Disabled"
-            VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <!--  Main category content (unsupported settings are excluded)  -->
-                <ui:VirtualizingItemsControl
-                    ItemTemplate="{StaticResource SettingSectionTemplate}"
-                    ItemsSource="{Binding ViewModel.Sections}"
-                    Style="{x:Null}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <VirtualizingStackPanel
-                                Margin="0,0,0,-20"
-                                IsVirtualizing="True"
-                                VirtualizationMode="Recycling" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ui:VirtualizingItemsControl>
-
-                <!--  Unsupported Settings expander  -->
-                <ui:CardExpander Margin="0,0,0,20" Visibility="{Binding ViewModel.HasUnsupportedSettings, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <ui:CardExpander.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon
-                                Margin="0,0,12,0"
-                                FontSize="24"
-                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                Symbol="Warning24" />
-                            <StackPanel VerticalAlignment="Center">
-                                <ui:TextBlock
-                                    VerticalAlignment="Center"
-                                    FontTypography="BodyStrong"
-                                    Text="{Binding ViewModel.UnsupportedSettingsHeader}"
-                                    TextWrapping="Wrap" />
-                                <ui:TextBlock
-                                    Margin="0,2,0,0"
-                                    FontTypography="Caption"
-                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                    Text="{ext:Loc Customize.UI.UnsupportedSettings.Description}"
-                                    TextWrapping="Wrap" />
-                            </StackPanel>
-                        </StackPanel>
-                    </ui:CardExpander.Header>
+            CardTemplate="{StaticResource SettingCardTemplate}">
+            <ScrollViewer
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!--  Main category content (unsupported settings are excluded)  -->
                     <ui:VirtualizingItemsControl
                         ItemTemplate="{StaticResource SettingSectionTemplate}"
-                        ItemsSource="{Binding ViewModel.UnsupportedSections}"
+                        ItemsSource="{Binding ViewModel.Sections}"
                         Style="{x:Null}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -339,13 +284,62 @@
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ui:VirtualizingItemsControl>
-                </ui:CardExpander>
-            </StackPanel>
-        </ScrollViewer>
+
+                    <!--  Unsupported Settings expander  -->
+                    <ui:CardExpander Margin="0,0,0,20" Visibility="{Binding ViewModel.HasUnsupportedSettings, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ui:CardExpander.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon
+                                    Margin="0,0,12,0"
+                                    FontSize="24"
+                                    Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                    Symbol="Warning24" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <ui:TextBlock
+                                        VerticalAlignment="Center"
+                                        FontTypography="BodyStrong"
+                                        Text="{Binding ViewModel.UnsupportedSettingsHeader}"
+                                        TextWrapping="Wrap" />
+                                    <ui:TextBlock
+                                        Margin="0,2,0,0"
+                                        FontTypography="Caption"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{ext:Loc Customize.UI.UnsupportedSettings.Description}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ui:CardExpander.Header>
+                        <ui:VirtualizingItemsControl
+                            ItemTemplate="{StaticResource SettingSectionTemplate}"
+                            ItemsSource="{Binding ViewModel.UnsupportedSections}"
+                            Style="{x:Null}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel
+                                        Margin="0,0,0,-20"
+                                        IsVirtualizing="True"
+                                        VirtualizationMode="Recycling" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ui:VirtualizingItemsControl>
+                    </ui:CardExpander>
+                </StackPanel>
+            </ScrollViewer>
+        </controls:InitialCardList>
 
         <controls:LoadingStateOverlay
             Grid.Row="2"
-            IsLoading="{Binding ViewModel.IsLoading}"
-            Title="{ext:Loc Customize.Loading}" />
+            Title="{ext:Loc Customize.Loading}">
+            <controls:LoadingStateOverlay.Style>
+                <Style TargetType="controls:LoadingStateOverlay">
+                    <Setter Property="IsLoading" Value="{Binding ViewModel.IsLoading}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Visibility, ElementName=Cards}" Value="Hidden">
+                            <Setter Property="IsLoading" Value="True" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </controls:LoadingStateOverlay.Style>
+        </controls:LoadingStateOverlay>
     </Grid>
 </Page>

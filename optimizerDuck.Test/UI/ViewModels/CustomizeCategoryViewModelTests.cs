@@ -1,13 +1,24 @@
 using System.Collections.ObjectModel;
+using System.IO.Packaging;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Domain.Abstractions;
+using optimizerDuck.Domain.Attributes;
 using optimizerDuck.Domain.Customize.Models;
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.System;
 using optimizerDuck.Test.TestDoubles;
+using optimizerDuck.UI.Pages.Customize;
+using optimizerDuck.UI.ViewModels.Customize;
 using optimizerDuck.UI.ViewModels.Pages;
-using Wpf.Ui.Controls;
+using NumberBox = Wpf.Ui.Controls.NumberBox;
+using SymbolRegular = Wpf.Ui.Controls.SymbolRegular;
 
 namespace optimizerDuck.Test.UI.ViewModels;
 
@@ -69,6 +80,228 @@ public sealed class CustomizeCategoryViewModelTests
                 await vm.OnNavigatedFromAsync();
             }
         });
+
+    [Fact]
+    public Task Reentry_RetainsUnchangedSectionsButReordersChangedSettings() =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            using var service = TestSystemInfo.Create();
+            using var watcher = new FakeRegistryWatcher();
+            var vm = new CustomizeCategoryViewModel(
+                new FakeCategory { Features = [new TestSetting(), new TestSetting()] },
+                NullLoggerFactory.Instance,
+                watcher,
+                service,
+                TestRunner.New()
+            );
+            try
+            {
+                await vm.OnNavigatedToAsync();
+                var original = vm.Sections;
+                var rows = Assert.Single(original).Features;
+                await vm.OnNavigatedFromAsync();
+                await vm.OnNavigatedToAsync();
+
+                Assert.Same(original, vm.Sections);
+                rows[1].IsEnabled = true;
+                vm.SelectedSortByIndex = 1;
+                Assert.Equal([rows[1], rows[0]], Assert.Single(vm.Sections).Features);
+            }
+            finally
+            {
+                await vm.OnNavigatedFromAsync();
+                foreach (var item in vm.Sections.SelectMany(section => section.Features))
+                    item.Dispose();
+            }
+        });
+
+    [Fact]
+    public Task FailedRead_DisablesTogglingUntilReentryRetriesOnlyTheUnreadSetting() =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            using var service = TestSystemInfo.Create();
+            using var watcher = new FakeRegistryWatcher();
+            var failed = new TestSetting { FailRead = true };
+            var loaded = new TestSetting();
+            var vm = new CustomizeCategoryViewModel(
+                new FakeCategory { Features = [failed, loaded] },
+                NullLoggerFactory.Instance,
+                watcher,
+                service,
+                TestRunner.New()
+            );
+            try
+            {
+                await vm.OnNavigatedToAsync();
+                var rows = Assert.Single(vm.Sections).Features;
+                var toggle = rows.Single(row => row.Setting == failed).ToggleCommand;
+                Assert.False(toggle.CanExecute(null));
+                await vm.OnNavigatedFromAsync();
+
+                failed.FailRead = false;
+                await vm.OnNavigatedToAsync();
+                Assert.True(toggle.CanExecute(null));
+                Assert.Equal(2, failed.Reads);
+                Assert.Equal(1, loaded.Reads);
+                Assert.Equal(0, failed.Applies + loaded.Applies);
+            }
+            finally
+            {
+                await vm.OnNavigatedFromAsync();
+                foreach (var item in vm.Sections.SelectMany(section => section.Features))
+                    item.Dispose();
+            }
+        });
+
+    [Theory]
+    [InlineData(CustomizeControlType.Option, CustomizeControlType.String)]
+    [InlineData(CustomizeControlType.Dropdown, CustomizeControlType.Dropdown)]
+    [InlineData(CustomizeControlType.Option, CustomizeControlType.Option)]
+    public Task RecycledEditor_DropsOldSelectionBeforeBindingAnIncompatibleValue(
+        CustomizeControlType from,
+        CustomizeControlType to
+    ) =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            var choice = new TestSetting(from, 1);
+            var text = new TestSetting(to, "second");
+            using var watcher = new FakeRegistryWatcher();
+            using var first = new CustomizeItemViewModel(
+                choice,
+                NullLoggerFactory.Instance,
+                watcher,
+                TestRunner.New()
+            );
+            using var second = new CustomizeItemViewModel(
+                text,
+                NullLoggerFactory.Instance,
+                watcher,
+                TestRunner.New()
+            );
+            await first.LoadStateAsync();
+            await second.LoadStateAsync();
+            var host = new ContentPresenter
+            {
+                Resources = LoadEditors(),
+                ContentTemplateSelector = new SettingEditorSelector(),
+                Content = first,
+            };
+
+            var changes = 0;
+            second.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(second.CurrentValue))
+                    changes++;
+            };
+
+            host.ApplyTemplate();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var options = Assert.IsAssignableFrom<Selector>(VisualTreeHelper.GetChild(host, 0));
+            Assert.Equal(1, options.SelectedValue);
+
+            // A stale selector tries to convert "second" to an integer on a context change.
+            host.Content = second;
+            host.ApplyTemplate();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var editor = VisualTreeHelper.GetChild(host, 0);
+            if (to == CustomizeControlType.String)
+                Assert.Equal("second", Assert.IsType<TextBox>(editor).Text);
+            else
+                Assert.Equal("second", Assert.IsAssignableFrom<Selector>(editor).SelectedValue);
+            Assert.Equal(0, changes);
+            Assert.Equal(0, choice.Applies + text.Applies);
+        });
+
+    [Theory]
+    [InlineData(CustomizeControlType.NumberInt, 8)]
+    [InlineData(CustomizeControlType.NumberFloat, 7.5)]
+    public Task NumberEditor_UpdatesWithTheDeclaredTypeOnLostFocus(
+        CustomizeControlType type,
+        object expected
+    ) =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            var template = Assert.IsType<DataTemplate>(LoadEditors()[type]);
+            var editor = Assert.IsType<NumberBox>(template.LoadContent());
+            using var watcher = new FakeRegistryWatcher();
+            using var vm = new CustomizeItemViewModel(
+                new TestSetting(type, 4),
+                NullLoggerFactory.Instance,
+                watcher,
+                TestRunner.New()
+            )
+            {
+                CurrentValue = 4,
+            };
+            editor.DataContext = vm;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+            editor.SetCurrentValue(NumberBox.ValueProperty, 7.5);
+            Assert.Equal(4, vm.CurrentValue);
+            editor.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
+            Assert.Equal(expected, vm.CurrentValue);
+        });
+
+    private static ResourceDictionary LoadEditors()
+    {
+        _ = PackUriHelper.UriSchemePack;
+        return new ResourceDictionary
+        {
+            Source = new Uri(
+                "pack://application:,,,/optimizerDuck;component/UI/Pages/Customize/Categories/SettingEditors.xaml"
+            ),
+        };
+    }
+
+    [CustomizeSetting(Icon = SymbolRegular.Settings24)]
+    private sealed class TestSetting : BaseCustomizeSetting
+    {
+        public TestSetting(
+            CustomizeControlType type = CustomizeControlType.Toggle,
+            object? value = null
+        )
+        {
+            OwnerType = typeof(FakeCategory);
+            ControlType = type;
+            CurrentValue = value;
+        }
+
+        public int Applies { get; private set; }
+        public override CustomizeControlType ControlType { get; }
+        public override object? CurrentValue { get; }
+        public override IReadOnlyList<SettingOption>? Options =>
+            ControlType switch
+            {
+                CustomizeControlType.Dropdown
+                or CustomizeControlType.Option when CurrentValue is string =>
+                [
+                    new("Text", "second"),
+                ],
+                CustomizeControlType.Dropdown or CustomizeControlType.Option =>
+                [
+                    new("One", 1),
+                    new("Two", 2),
+                ],
+                _ => null,
+            };
+
+        public int Reads { get; private set; }
+        public bool FailRead { get; set; }
+
+        public override Task<bool> GetStateAsync()
+        {
+            Reads++;
+            if (FailRead)
+                throw new InvalidOperationException("Unread setting");
+            return Task.FromResult(false);
+        }
+
+        public override Task<OpResult> ApplyAsync(object? value, OpCall call)
+        {
+            Applies++;
+            return Task.FromResult(OpResult.Success());
+        }
+    }
 
     [Fact]
     public void SettingCountNotifiesHeader()

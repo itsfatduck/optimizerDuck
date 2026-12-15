@@ -76,11 +76,14 @@ public sealed class ObjectToNullableDoubleConverter : IValueConverter
 
         var isInt = parameter is string p && p.Equals("Int", StringComparison.OrdinalIgnoreCase);
 
-        if (value is double db)
-            return isInt ? (int)Math.Round(db) : db;
-
-        if (value is float fb)
-            return isInt ? (int)Math.Round(fb) : (double)fb;
+        if (value is double or float)
+        {
+            var number = System.Convert.ToDouble(value, culture);
+            // A numeric conditional would promote the rounded int back to a double.
+            if (isInt)
+                return (int)Math.Round(number);
+            return number;
+        }
 
         if (value is string str)
         {
