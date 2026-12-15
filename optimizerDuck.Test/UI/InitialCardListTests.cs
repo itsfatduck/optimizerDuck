@@ -1,0 +1,109 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using optimizerDuck.UI.Controls;
+using static optimizerDuck.Test.UI.StaThread;
+
+namespace optimizerDuck.Test.UI;
+
+public sealed class InitialCardListTests
+{
+    [Fact]
+    public Task FirstLayout_YieldsToInputAndResumesAfterReattachment() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var panel = new StackPanel();
+            var list = new InitialCardList { CardTemplate = new DataTemplate(), Child = panel };
+            var first = AddCard(list, panel);
+            var second = AddCard(list, panel);
+            var window = Show(list);
+            try
+            {
+                await Dispatcher.Yield(DispatcherPriority.Input);
+                Assert.Equal(Visibility.Hidden, list.Visibility);
+                Assert.Null(first.ContentTemplate);
+
+                // One card runs before this continuation, the next waits behind it.
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                Assert.Same(list.CardTemplate, first.ContentTemplate);
+                Assert.Null(second.ContentTemplate);
+
+                window.Content = null;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Null(second.ContentTemplate);
+
+                window.Content = list;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Same(list.CardTemplate, second.ContentTemplate);
+                Assert.True(first.IsVisible);
+                Assert.True(second.IsVisible);
+
+                var filtered = AddCard(list, panel);
+                Assert.Same(list.CardTemplate, filtered.ContentTemplate);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task FilterDuringFirstLayout_SkipsRemovedContainersAndStagesTheReplacement(
+        bool clearedFirst
+    ) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var panel = new StackPanel();
+            var list = new InitialCardList { CardTemplate = new DataTemplate(), Child = panel };
+            var removed = AddCard(list, panel);
+            var window = Show(list);
+            try
+            {
+                await Dispatcher.Yield(DispatcherPriority.Input);
+                panel.Children.Clear();
+                if (clearedFirst)
+                {
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Assert.True(list.IsVisible);
+                }
+
+                var replacement = AddCard(list, panel);
+                Assert.Null(replacement.ContentTemplate);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+                Assert.Null(removed.ContentTemplate);
+                Assert.Same(list.CardTemplate, replacement.ContentTemplate);
+                Assert.True(replacement.IsVisible);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    private static ContentPresenter AddCard(InitialCardList list, StackPanel panel)
+    {
+        var card = new ContentPresenter();
+        list.Prepare(card);
+        panel.Children.Add(card);
+        return card;
+    }
+
+    private static Window Show(InitialCardList list)
+    {
+        var window = new Window
+        {
+            Content = list,
+            Width = 300,
+            Height = 200,
+            ShowInTaskbar = false,
+            ShowActivated = false,
+            WindowStyle = WindowStyle.None,
+            Opacity = 0,
+        };
+        window.Show();
+        return window;
+    }
+}

@@ -18,6 +18,369 @@
     Style="{StaticResource PageRootStyle}"
     mc:Ignorable="d">
 
+    <Page.Resources>
+        <DataTemplate x:Key="BlockedOptimizationTemplate">
+            <Grid RowDefinitions="Auto,Auto,Auto,*">
+                <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                    <ui:SymbolIcon
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        FontSize="22"
+                        Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                        Symbol="Warning24" />
+                    <ui:TextBlock
+                        VerticalAlignment="Center"
+                        FontTypography="Subtitle"
+                        Text="{ext:Loc Optimizer.Condition.BlockedTitle}" />
+                </StackPanel>
+                <ui:TextBlock
+                    Grid.Row="1"
+                    FontTypography="BodyStrong"
+                    Text="{Binding Name}"
+                    TextWrapping="Wrap" />
+
+                <Border
+                    Grid.Row="2"
+                    Margin="0,10,0,0"
+                    Padding="10,8"
+                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                    CornerRadius="{StaticResource CornerRadiusSmall}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                Symbol="Warning24" />
+                            <ui:TextBlock
+                                VerticalAlignment="Center"
+                                FontTypography="Caption"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                Text="{ext:Loc Optimizer.Condition.FailedTitle}" />
+                        </StackPanel>
+                        <ui:TextBlock
+                            Margin="0,6,0,0"
+                            FontTypography="BodyStrong"
+                            Text="{Binding ConditionResult.Title}"
+                            TextWrapping="Wrap" />
+                        <ui:TextBlock
+                            Margin="0,2,0,0"
+                            FontTypography="Body"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding ConditionResult.Description}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel
+                    Grid.Row="3"
+                    Margin="0,12,0,0"
+                    VerticalAlignment="Bottom"
+                    Orientation="Horizontal">
+                    <ui:Button
+                        Margin="0,0,8,0"
+                        Command="{Binding DataContext.ViewModel.HideConditionCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                        CommandParameter="{Binding}"
+                        Content="{ext:Loc Optimizer.Condition.Hide}"
+                        Cursor="Hand"
+                        ToolTip="{ext:Loc Optimizer.Condition.Hide.Tooltip}" />
+                    <Border
+                        Cursor="Help"
+                        ToolTip="{ext:Loc Optimizer.Condition.WhatIsThis.Tooltip}"
+                        ToolTipService.InitialShowDelay="150"
+                        ToolTipService.Placement="Top">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Margin="0,0,4,0" Symbol="QuestionCircle24" />
+                            <ui:TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Text="{ext:Loc Optimizer.Condition.WhatIsThis}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="NoBadgeTemplate" />
+
+        <DataTemplate x:Key="AlreadyOptimalBadgeTemplate">
+            <controls:StateBadge
+                Margin="0,0,6,4"
+                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                CommandParameter="{Binding}"
+                Icon="CheckmarkCircle24"
+                IconBrush="{DynamicResource SystemFillColorSuccessBrush}"
+                Text="{ext:Loc Optimizer.UI.State.AlreadyOptimal}"
+                ToolTip="{ext:Loc Optimizer.UI.State.AlreadyOptimal.Tooltip}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="DriftedBadgeTemplate">
+            <controls:StateBadge
+                Margin="0,0,6,4"
+                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                CommandParameter="{Binding}"
+                Icon="Warning24"
+                IconBrush="{DynamicResource SystemFillColorCautionBrush}"
+                Text="{ext:Loc Optimizer.UI.State.Drifted}"
+                ToolTip="{ext:Loc Optimizer.UI.State.Drifted.Tooltip}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="UnverifiedBadgeTemplate">
+            <controls:StateBadge
+                Margin="0,0,6,4"
+                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                CommandParameter="{Binding}"
+                Icon="Warning24"
+                IconBrush="{DynamicResource SystemFillColorCautionBrush}"
+                Text="{ext:Loc Common.Unknown}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="AppliedBadgeTemplate">
+            <controls:StateBadge
+                Margin="0,6,0,0"
+                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                CommandParameter="{Binding}"
+                Icon="CheckmarkCircle24"
+                IconBrush="{DynamicResource SystemFillColorSuccessBrush}"
+                Text="{Binding State.RelativeTime}"
+                ToolTip="{Binding State.AppliedTooltip}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="OptimizationTemplate">
+            <Grid RowDefinitions="Auto,Auto,Auto,*">
+                <!--  Header: Title + capability/policy/restart indicators  -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                    <ui:TextBlock
+                        Grid.Column="0"
+                        FontTypography="Subtitle"
+                        Text="{Binding Name}"
+                        TextWrapping="Wrap" />
+
+                    <StackPanel
+                        Grid.Column="1"
+                        Margin="8,3,0,0"
+                        VerticalAlignment="Top"
+                        Orientation="Horizontal">
+                        <ui:SymbolIcon
+                            Margin="4,0,0,0"
+                            FontSize="14"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Symbol="Options24"
+                            ToolTip="{ext:Loc Optimizer.UI.Badge.Configurable}"
+                            ToolTipService.InitialShowDelay="150"
+                            ToolTipService.Placement="Top"
+                            Visibility="{Binding IsConfigurable, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <ui:SymbolIcon
+                            Margin="4,0,0,0"
+                            FontSize="14"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Symbol="ShieldLock24"
+                            ToolTip="{ext:Loc Optimizer.UI.Badge.GroupPolicy.Tooltip}"
+                            ToolTipService.InitialShowDelay="150"
+                            ToolTipService.Placement="Top"
+                            Visibility="{Binding SetsGroupPolicy, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <ui:SymbolIcon
+                            Margin="4,0,0,0"
+                            FontSize="14"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Symbol="ArrowSync24"
+                            ToolTip="{Binding RestartDisplay}"
+                            ToolTipService.InitialShowDelay="150"
+                            ToolTipService.Placement="Top"
+                            Visibility="{Binding HasRestartRequirement, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </StackPanel>
+                </Grid>
+
+                <!--  Semantic impact chips (max 3)  -->
+                <ItemsControl
+                    Grid.Row="1"
+                    Margin="0,6,0,0"
+                    ItemsSource="{Binding CardImpactDisplays}"
+                    Visibility="{Binding CardImpactDisplays.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel HorizontalAlignment="Left" VerticalAlignment="Top" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type optimization:OptimizationImpactDisplay}">
+                            <Border
+                                Margin="0,0,4,4"
+                                Padding="6,2"
+                                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                                CornerRadius="{StaticResource CornerRadiusSmall}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon
+                                        Margin="0,0,4,0"
+                                        FontSize="12"
+                                        Symbol="{Binding Icon}">
+                                        <ui:SymbolIcon.Style>
+                                            <Style TargetType="ui:SymbolIcon">
+                                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsTradeOff}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:SymbolIcon.Style>
+                                    </ui:SymbolIcon>
+                                    <ui:TextBlock
+                                        VerticalAlignment="Center"
+                                        FontTypography="Caption"
+                                        Text="{Binding Label}">
+                                        <ui:TextBlock.Style>
+                                            <Style TargetType="ui:TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsTradeOff}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:TextBlock.Style>
+                                    </ui:TextBlock>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <ui:TextBlock
+                    Grid.Row="2"
+                    Margin="0,8,0,0"
+                    FontTypography="Body"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="{Binding ShortDescription}"
+                    TextTrimming="WordEllipsis"
+                    TextWrapping="Wrap" />
+
+                <!--  Footer: Risk/State pills on left, Toggle + Reconfigure + Details on right  -->
+                <Grid
+                    Grid.Row="3"
+                    Margin="0,12,0,0"
+                    VerticalAlignment="Bottom"
+                    ColumnDefinitions="*,Auto">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <WrapPanel
+                            Margin="0,0,0,-4"
+                            HorizontalAlignment="Left"
+                            Orientation="Horizontal">
+                            <controls:RiskBadge
+                                Margin="0,0,6,4"
+                                Risk="{Binding Risk}"
+                                RiskVisual="{Binding RiskVisual}" />
+                            <controls:StateBadge
+                                Margin="0,0,6,4"
+                                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                                Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                CommandParameter="{Binding}"
+                                Icon="Scales24"
+                                IconBrush="{DynamicResource SystemFillColorCautionBrush}"
+                                Text="{ext:Loc OptimizationDetailsDialog.TradeOff}"
+                                ToolTip="{Binding TradeOff}"
+                                ToolTipService.InitialShowDelay="150"
+                                ToolTipService.Placement="Top"
+                                ToolTipService.ShowDuration="15000"
+                                Visibility="{Binding HasTradeOff, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <ContentPresenter
+                                x:Name="AlreadyOptimalBadge"
+                                Content="{Binding}"
+                                ContentTemplate="{StaticResource NoBadgeTemplate}" />
+                            <ContentPresenter
+                                x:Name="DriftedBadge"
+                                Content="{Binding}"
+                                ContentTemplate="{StaticResource NoBadgeTemplate}" />
+                            <ContentPresenter
+                                x:Name="UnverifiedBadge"
+                                Content="{Binding}"
+                                ContentTemplate="{StaticResource NoBadgeTemplate}" />
+                        </WrapPanel>
+
+                        <ContentPresenter
+                            x:Name="AppliedBadge"
+                            Grid.Row="1"
+                            Content="{Binding}"
+                            ContentTemplate="{StaticResource NoBadgeTemplate}" />
+                    </Grid>
+
+                    <StackPanel
+                        Grid.Column="1"
+                        Margin="10,0,0,0"
+                        VerticalAlignment="Bottom"
+                        Orientation="Horizontal">
+                        <ui:ToggleSwitch
+                            HorizontalAlignment="Right"
+                            Command="{Binding DataContext.ViewModel.ToggleOptimizationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                            CommandParameter="{Binding}"
+                            Cursor="Hand"
+                            IsChecked="{Binding State.IsUndoSelected, Mode=OneWay}"
+                            IsEnabled="{Binding DataContext.ViewModel.IsProcessing, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource InverseBooleanConverter}}"
+                            Visibility="{Binding State.ShowToggle, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <ui:Button
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Command="{Binding DataContext.ViewModel.ReconfigureOptimizationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                            CommandParameter="{Binding}"
+                            Cursor="Hand"
+                            Icon="{ui:SymbolIcon Options24}"
+                            IsEnabled="{Binding DataContext.ViewModel.IsProcessing, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource InverseBooleanConverter}}"
+                            Style="{StaticResource TransparentButtonStyle}"
+                            ToolTip="{ext:Loc Optimizer.Menu.Reconfigure}"
+                            Visibility="{Binding CanReconfigure, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <ui:Button
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                            CommandParameter="{Binding}"
+                            Cursor="Hand"
+                            Icon="{ui:SymbolIcon Info24}"
+                            Style="{StaticResource TransparentButtonStyle}"
+                            ToolTip="{ext:Loc Optimizer.Menu.Details}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding State.IsAlreadyOptimal}" Value="True">
+                    <Setter TargetName="AlreadyOptimalBadge" Property="ContentTemplate" Value="{StaticResource AlreadyOptimalBadgeTemplate}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State.IsDrifted}" Value="True">
+                    <Setter TargetName="DriftedBadge" Property="ContentTemplate" Value="{StaticResource DriftedBadgeTemplate}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State.IsUnverified}" Value="True">
+                    <Setter TargetName="UnverifiedBadge" Property="ContentTemplate" Value="{StaticResource UnverifiedBadgeTemplate}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State.IsApplied}" Value="True">
+                    <Setter TargetName="AppliedBadge" Property="ContentTemplate" Value="{StaticResource AppliedBadgeTemplate}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="CardTemplate" DataType="{x:Type optimization:BaseOptimization}">
+            <Border
+                Padding="20,16"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource CornerRadiusMedium}">
+                <ContentPresenter
+                    x:Name="Body"
+                    Content="{Binding}"
+                    ContentTemplate="{StaticResource OptimizationTemplate}" />
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsConditionBlocked}" Value="True">
+                    <Setter TargetName="Body" Property="ContentTemplate" Value="{StaticResource BlockedOptimizationTemplate}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Page.Resources>
+
     <Grid>
         <!--  Main Content  -->
         <Grid RowDefinitions="Auto,*" Visibility="{Binding ViewModel.IsLoading, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
@@ -153,352 +516,59 @@
                 Visibility="{Binding ViewModel.Optimizations.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
 
             <!--  Optimization Cards  -->
-            <ui:VirtualizingItemsControl
+            <controls:InitialCardList
+                x:Name="Cards"
                 Grid.Row="1"
-                ItemsSource="{Binding ViewModel.Optimizations}"
-                VirtualizingPanel.CacheLength="1"
-                VirtualizingPanel.CacheLengthUnit="Page"
-                VirtualizingStackPanel.VirtualizationMode="Recycling"
-                Visibility="{Binding ViewModel.Optimizations.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
-                <ui:VirtualizingItemsControl.Template>
-                    <ControlTemplate TargetType="ItemsControl">
-                        <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled">
-                            <!--yeah -12 because <Setter Property="Margin" Value="0,0,12,12" /> -->
-                            <ItemsPresenter Margin="0,0,-12,0" />
-                        </ScrollViewer>
-                    </ControlTemplate>
-                </ui:VirtualizingItemsControl.Template>
-                <ui:VirtualizingItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid VerticalAlignment="Top" Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource WidthToColumnConverter}}" />
-                    </ItemsPanelTemplate>
-                </ui:VirtualizingItemsControl.ItemsPanel>
-                <ui:VirtualizingItemsControl.ItemContainerStyle>
-                    <Style TargetType="ContentPresenter">
-                        <Setter Property="Margin" Value="0,0,12,12" />
-                        <Setter Property="HorizontalAlignment" Value="Stretch" />
-                    </Style>
-                </ui:VirtualizingItemsControl.ItemContainerStyle>
+                CardTemplate="{StaticResource CardTemplate}">
+                <ui:VirtualizingItemsControl
+                    ItemsSource="{Binding ViewModel.Optimizations}"
+                    VirtualizingPanel.CacheLength="1"
+                    VirtualizingPanel.CacheLengthUnit="Page"
+                    VirtualizingStackPanel.VirtualizationMode="Recycling"
+                    Visibility="{Binding ViewModel.Optimizations.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
+                    <ui:VirtualizingItemsControl.Template>
+                        <ControlTemplate TargetType="ItemsControl">
+                            <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled">
+                                <!--yeah -12 because <Setter Property="Margin" Value="0,0,12,12" /> -->
+                                <ItemsPresenter Margin="0,0,-12,0" />
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ui:VirtualizingItemsControl.Template>
+                    <ui:VirtualizingItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid VerticalAlignment="Top" Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource WidthToColumnConverter}}" />
+                        </ItemsPanelTemplate>
+                    </ui:VirtualizingItemsControl.ItemsPanel>
+                    <ui:VirtualizingItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="Margin" Value="0,0,12,12" />
+                            <Setter Property="HorizontalAlignment" Value="Stretch" />
+                        </Style>
+                    </ui:VirtualizingItemsControl.ItemContainerStyle>
 
-                <ui:VirtualizingItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type optimization:BaseOptimization}">
-                        <Border
-                            Padding="20,16"
-                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="{StaticResource CornerRadiusMedium}">
-                            <Grid>
-                                <!--  Unsupported compatibility state  -->
-                                <Grid RowDefinitions="Auto,Auto,Auto,*" Visibility="{Binding IsConditionBlocked, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
-                                        <ui:SymbolIcon
-                                            Margin="0,0,8,0"
-                                            VerticalAlignment="Center"
-                                            FontSize="22"
-                                            Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                            Symbol="Warning24" />
-                                        <ui:TextBlock
-                                            VerticalAlignment="Center"
-                                            FontTypography="Subtitle"
-                                            Text="{ext:Loc Optimizer.Condition.BlockedTitle}" />
-                                    </StackPanel>
-                                    <ui:TextBlock
-                                        Grid.Row="1"
-                                        FontTypography="BodyStrong"
-                                        Text="{Binding Name}"
-                                        TextWrapping="Wrap" />
-
-                                    <Border
-                                        Grid.Row="2"
-                                        Margin="0,10,0,0"
-                                        Padding="10,8"
-                                        Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                        CornerRadius="{StaticResource CornerRadiusSmall}">
-                                        <StackPanel>
-                                            <StackPanel Orientation="Horizontal">
-                                                <ui:SymbolIcon
-                                                    Margin="0,0,6,0"
-                                                    VerticalAlignment="Center"
-                                                    Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                                    Symbol="Warning24" />
-                                                <ui:TextBlock
-                                                    VerticalAlignment="Center"
-                                                    FontTypography="Caption"
-                                                    FontWeight="SemiBold"
-                                                    Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                                    Text="{ext:Loc Optimizer.Condition.FailedTitle}" />
-                                            </StackPanel>
-                                            <ui:TextBlock
-                                                Margin="0,6,0,0"
-                                                FontTypography="BodyStrong"
-                                                Text="{Binding ConditionResult.Title}"
-                                                TextWrapping="Wrap" />
-                                            <ui:TextBlock
-                                                Margin="0,2,0,0"
-                                                FontTypography="Body"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Text="{Binding ConditionResult.Description}"
-                                                TextWrapping="Wrap" />
-                                        </StackPanel>
-                                    </Border>
-
-                                    <StackPanel
-                                        Grid.Row="3"
-                                        Margin="0,12,0,0"
-                                        VerticalAlignment="Bottom"
-                                        Orientation="Horizontal">
-                                        <ui:Button
-                                            Margin="0,0,8,0"
-                                            Command="{Binding DataContext.ViewModel.HideConditionCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                            CommandParameter="{Binding}"
-                                            Content="{ext:Loc Optimizer.Condition.Hide}"
-                                            Cursor="Hand"
-                                            ToolTip="{ext:Loc Optimizer.Condition.Hide.Tooltip}" />
-                                        <Border
-                                            Cursor="Help"
-                                            ToolTip="{ext:Loc Optimizer.Condition.WhatIsThis.Tooltip}"
-                                            ToolTipService.InitialShowDelay="150"
-                                            ToolTipService.Placement="Top">
-                                            <StackPanel Orientation="Horizontal">
-                                                <ui:SymbolIcon Margin="0,0,4,0" Symbol="QuestionCircle24" />
-                                                <ui:TextBlock
-                                                    HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center"
-                                                    Text="{ext:Loc Optimizer.Condition.WhatIsThis}" />
-                                            </StackPanel>
-                                        </Border>
-                                    </StackPanel>
-                                </Grid>
-
-                                <!--  Normal state  -->
-                                <Grid RowDefinitions="Auto,Auto,Auto,*" Visibility="{Binding IsConditionBlocked, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                                    <!--  Header: Title + capability/policy/restart indicators  -->
-                                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                                        <ui:TextBlock
-                                            Grid.Column="0"
-                                            FontTypography="Subtitle"
-                                            Text="{Binding Name}"
-                                            TextWrapping="Wrap" />
-
-                                        <StackPanel
-                                            Grid.Column="1"
-                                            Margin="8,3,0,0"
-                                            VerticalAlignment="Top"
-                                            Orientation="Horizontal">
-                                            <ui:SymbolIcon
-                                                Margin="4,0,0,0"
-                                                FontSize="14"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Symbol="Options24"
-                                                ToolTip="{ext:Loc Optimizer.UI.Badge.Configurable}"
-                                                ToolTipService.InitialShowDelay="150"
-                                                ToolTipService.Placement="Top"
-                                                Visibility="{Binding IsConfigurable, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                            <ui:SymbolIcon
-                                                Margin="4,0,0,0"
-                                                FontSize="14"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Symbol="ShieldLock24"
-                                                ToolTip="{ext:Loc Optimizer.UI.Badge.GroupPolicy.Tooltip}"
-                                                ToolTipService.InitialShowDelay="150"
-                                                ToolTipService.Placement="Top"
-                                                Visibility="{Binding SetsGroupPolicy, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                            <ui:SymbolIcon
-                                                Margin="4,0,0,0"
-                                                FontSize="14"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Symbol="ArrowSync24"
-                                                ToolTip="{Binding RestartDisplay}"
-                                                ToolTipService.InitialShowDelay="150"
-                                                ToolTipService.Placement="Top"
-                                                Visibility="{Binding HasRestartRequirement, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                        </StackPanel>
-                                    </Grid>
-
-                                    <!--  Semantic impact chips (max 3)  -->
-                                    <ItemsControl
-                                        Grid.Row="1"
-                                        Margin="0,6,0,0"
-                                        ItemsSource="{Binding CardImpactDisplays}"
-                                        Visibility="{Binding CardImpactDisplays.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel HorizontalAlignment="Left" VerticalAlignment="Top" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="{x:Type optimization:OptimizationImpactDisplay}">
-                                                <Border
-                                                    Margin="0,0,4,4"
-                                                    Padding="6,2"
-                                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                                    CornerRadius="{StaticResource CornerRadiusSmall}">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <ui:SymbolIcon
-                                                            Margin="0,0,4,0"
-                                                            FontSize="12"
-                                                            Symbol="{Binding Icon}">
-                                                            <ui:SymbolIcon.Style>
-                                                                <Style TargetType="ui:SymbolIcon">
-                                                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsTradeOff}" Value="True">
-                                                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </ui:SymbolIcon.Style>
-                                                        </ui:SymbolIcon>
-                                                        <ui:TextBlock
-                                                            VerticalAlignment="Center"
-                                                            FontTypography="Caption"
-                                                            Text="{Binding Label}">
-                                                            <ui:TextBlock.Style>
-                                                                <Style TargetType="ui:TextBlock">
-                                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsTradeOff}" Value="True">
-                                                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </ui:TextBlock.Style>
-                                                        </ui:TextBlock>
-                                                    </StackPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-
-                                    <ui:TextBlock
-                                        Grid.Row="2"
-                                        Margin="0,8,0,0"
-                                        FontTypography="Body"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Text="{Binding ShortDescription}"
-                                        TextTrimming="WordEllipsis"
-                                        TextWrapping="Wrap" />
-
-                                    <!--  Footer: Risk/State pills on left, Toggle + Reconfigure + Details on right  -->
-                                    <Grid
-                                        Grid.Row="3"
-                                        Margin="0,12,0,0"
-                                        VerticalAlignment="Bottom"
-                                        ColumnDefinitions="*,Auto">
-                                        <Grid RowDefinitions="Auto,Auto">
-                                            <WrapPanel
-                                                Margin="0,0,0,-4"
-                                                HorizontalAlignment="Left"
-                                                Orientation="Horizontal">
-                                                <controls:RiskBadge
-                                                    Margin="0,0,6,4"
-                                                    Risk="{Binding Risk}"
-                                                    RiskVisual="{Binding RiskVisual}" />
-                                                <controls:StateBadge
-                                                    Margin="0,0,6,4"
-                                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                                    Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                    CommandParameter="{Binding}"
-                                                    Icon="Scales24"
-                                                    IconBrush="{DynamicResource SystemFillColorCautionBrush}"
-                                                    Text="{ext:Loc OptimizationDetailsDialog.TradeOff}"
-                                                    ToolTip="{Binding TradeOff}"
-                                                    ToolTipService.InitialShowDelay="150"
-                                                    ToolTipService.Placement="Top"
-                                                    ToolTipService.ShowDuration="15000"
-                                                    Visibility="{Binding HasTradeOff, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                                <controls:StateBadge
-                                                    Margin="0,0,6,4"
-                                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                                    Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                    CommandParameter="{Binding}"
-                                                    Icon="CheckmarkCircle24"
-                                                    IconBrush="{DynamicResource SystemFillColorSuccessBrush}"
-                                                    Text="{ext:Loc Optimizer.UI.State.AlreadyOptimal}"
-                                                    ToolTip="{ext:Loc Optimizer.UI.State.AlreadyOptimal.Tooltip}"
-                                                    Visibility="{Binding State.IsAlreadyOptimal, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                                <controls:StateBadge
-                                                    Margin="0,0,6,4"
-                                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                                    Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                    CommandParameter="{Binding}"
-                                                    Icon="Warning24"
-                                                    IconBrush="{DynamicResource SystemFillColorCautionBrush}"
-                                                    Text="{ext:Loc Optimizer.UI.State.Drifted}"
-                                                    ToolTip="{ext:Loc Optimizer.UI.State.Drifted.Tooltip}"
-                                                    Visibility="{Binding State.IsDrifted, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                                <controls:StateBadge
-                                                    Margin="0,0,6,4"
-                                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                                    Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                    CommandParameter="{Binding}"
-                                                    Icon="Warning24"
-                                                    IconBrush="{DynamicResource SystemFillColorCautionBrush}"
-                                                    Text="{ext:Loc Common.Unknown}"
-                                                    Visibility="{Binding State.IsUnverified, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                            </WrapPanel>
-
-                                            <controls:StateBadge
-                                                Grid.Row="1"
-                                                Margin="0,6,0,0"
-                                                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                                Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                CommandParameter="{Binding}"
-                                                Icon="CheckmarkCircle24"
-                                                IconBrush="{DynamicResource SystemFillColorSuccessBrush}"
-                                                Text="{Binding State.RelativeTime}"
-                                                ToolTip="{Binding State.AppliedTooltip}"
-                                                Visibility="{Binding State.IsApplied, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                        </Grid>
-
-                                        <StackPanel
-                                            Grid.Column="1"
-                                            Margin="10,0,0,0"
-                                            VerticalAlignment="Bottom"
-                                            Orientation="Horizontal">
-                                            <ui:ToggleSwitch
-                                                HorizontalAlignment="Right"
-                                                Command="{Binding DataContext.ViewModel.ToggleOptimizationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                CommandParameter="{Binding}"
-                                                Cursor="Hand"
-                                                IsChecked="{Binding State.IsUndoSelected, Mode=OneWay}"
-                                                IsEnabled="{Binding DataContext.ViewModel.IsProcessing, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource InverseBooleanConverter}}"
-                                                Visibility="{Binding State.ShowToggle, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                            <ui:Button
-                                                HorizontalAlignment="Right"
-                                                VerticalAlignment="Bottom"
-                                                Command="{Binding DataContext.ViewModel.ReconfigureOptimizationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                CommandParameter="{Binding}"
-                                                Cursor="Hand"
-                                                Icon="{ui:SymbolIcon Options24}"
-                                                IsEnabled="{Binding DataContext.ViewModel.IsProcessing, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource InverseBooleanConverter}}"
-                                                Style="{StaticResource TransparentButtonStyle}"
-                                                ToolTip="{ext:Loc Optimizer.Menu.Reconfigure}"
-                                                Visibility="{Binding CanReconfigure, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                            <ui:Button
-                                                HorizontalAlignment="Right"
-                                                VerticalAlignment="Bottom"
-                                                Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                CommandParameter="{Binding}"
-                                                Cursor="Hand"
-                                                Icon="{ui:SymbolIcon Info24}"
-                                                Style="{StaticResource TransparentButtonStyle}"
-                                                ToolTip="{ext:Loc Optimizer.Menu.Details}" />
-                                        </StackPanel>
-                                    </Grid>
-                                </Grid>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ui:VirtualizingItemsControl.ItemTemplate>
-            </ui:VirtualizingItemsControl>
+                    <ui:VirtualizingItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ContentPresenter Content="{Binding}" Initialized="OnCardInitialized" />
+                        </DataTemplate>
+                    </ui:VirtualizingItemsControl.ItemTemplate>
+                </ui:VirtualizingItemsControl>
+            </controls:InitialCardList>
         </Grid>
 
         <!--  Loading Indicator  -->
         <controls:LoadingStateOverlay
-            IsLoading="{Binding ViewModel.IsLoading}"
             Subtitle="{ext:Loc Optimizations.Loading.Hint}"
-            Title="{ext:Loc Optimizations.Loading}" />
+            Title="{ext:Loc Optimizations.Loading}">
+            <controls:LoadingStateOverlay.Style>
+                <Style TargetType="controls:LoadingStateOverlay">
+                    <Setter Property="IsLoading" Value="{Binding ViewModel.IsLoading}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Visibility, ElementName=Cards}" Value="Hidden">
+                            <Setter Property="IsLoading" Value="True" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </controls:LoadingStateOverlay.Style>
+        </controls:LoadingStateOverlay>
     </Grid>
 </Page>

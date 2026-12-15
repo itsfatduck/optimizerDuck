@@ -14,4 +14,7 @@ public partial class OptimizationPage : INavigableView<OptimizationCategoryViewM
     }
 
     public OptimizationCategoryViewModel ViewModel { get; }
+
+    private void OnCardInitialized(object sender, EventArgs e) =>
+        Cards.Prepare((System.Windows.Controls.ContentPresenter)sender);
 }
