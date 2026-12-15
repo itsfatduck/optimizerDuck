@@ -48,6 +48,59 @@ public sealed class InitialCardListTests
         });
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task FirstLayout_OnlyRevealsAnOptedInStackAfterItFillsTheViewport(bool reveal) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var panel = new StackPanel();
+            var list = new InitialCardList
+            {
+                CardTemplate = new DataTemplate(),
+                Child = new ScrollViewer
+                {
+                    Content = panel,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                },
+                RevealStackedRows = reveal,
+            };
+
+            // Each data template has a slot in the stack even while its content is collapsed.
+            var rows = new List<ContentPresenter>();
+            foreach (var height in new[] { 110, 110, 110, 360 })
+            {
+                var row = new ContentPresenter { Height = height };
+                list.Prepare(row);
+                panel.Children.Add(new Border { Child = row });
+                rows.Add(row);
+            }
+
+            var window = Show(list);
+            try
+            {
+                await Dispatcher.Yield(DispatcherPriority.Input);
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                Assert.False(list.IsVisible);
+
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                Assert.Equal(reveal, list.IsVisible);
+                Assert.NotNull(rows[2].ContentTemplate);
+                Assert.Null(rows[3].ContentTemplate);
+                var position = rows[1].TranslatePoint(new Point(10, 10), list);
+
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.True(list.IsVisible);
+                Assert.NotNull(rows[3].ContentTemplate);
+                Assert.Equal(position, rows[1].TranslatePoint(new Point(10, 10), list));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public Task FilterDuringFirstLayout_SkipsRemovedContainersAndStagesTheReplacement(

@@ -14,6 +14,10 @@ public partial class CustomizeCategoryPage : INavigableView<CustomizeCategoryVie
 
     public CustomizeCategoryViewModel ViewModel { get; }
 
-    private void OnCardInitialized(object sender, EventArgs e) =>
+    private void OnCardInitialized(object sender, EventArgs e)
+    {
+        // The unsupported-settings expander would move as more rows appear above it.
+        Cards.RevealStackedRows = !ViewModel.HasUnsupportedSettings;
         Cards.Prepare((System.Windows.Controls.ContentPresenter)sender);
+    }
 }

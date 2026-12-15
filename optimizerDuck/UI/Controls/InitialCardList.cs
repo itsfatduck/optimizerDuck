@@ -5,8 +5,8 @@ using System.Windows.Threading;
 namespace optimizerDuck.UI.Controls;
 
 /// <summary>
-/// Builds the first set of cards between input events. Keep the list hidden until WPF
-/// knows all card sizes, so a taller card cannot move a row the user is about to click.
+/// Builds the first set of cards between input events. By default, wait for every card
+/// because a taller item can still change the cell height of a uniform grid.
 /// </summary>
 internal sealed class InitialCardList : Decorator
 {
@@ -26,6 +26,8 @@ internal sealed class InitialCardList : Decorator
     }
 
     public DataTemplate? CardTemplate { get; set; }
+
+    internal bool RevealStackedRows { get; set; }
 
     internal void Prepare(ContentPresenter card)
     {
@@ -56,6 +58,17 @@ internal sealed class InitialCardList : Decorator
             // A search or category change can remove a container before its turn.
             if (!card.IsLoaded || !IsAncestorOf(card))
                 continue;
+
+            // In a vertical stack the next empty slot already has its final top edge.
+            // Wait until it is below the viewport, after layout has made room for the scrollbar.
+            if (
+                RevealStackedRows
+                && Visibility == Visibility.Hidden
+                && IsArrangeValid
+                && ActualHeight > 0
+                && card.TranslatePoint(default, this).Y > ActualHeight
+            )
+                Visibility = Visibility.Visible;
 
             card.Loaded -= QueueCard;
             card.ContentTemplate = CardTemplate;
