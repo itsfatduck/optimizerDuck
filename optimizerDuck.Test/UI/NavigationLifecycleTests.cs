@@ -1,11 +1,14 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.IO.Packaging;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Markup;
 using System.Windows.Threading;
+using System.Xml.Linq;
 using optimizerDuck.UI.Behaviors;
 using optimizerDuck.UI.Pages;
 using Wpf.Ui.Markup;
@@ -18,6 +21,58 @@ namespace optimizerDuck.Test.UI;
 
 public sealed class NavigationLifecycleTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task AppTemplate_PageWithoutScrollOverrideKeepsAFiniteViewport(bool top) =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var nav = new TestNavigation(top);
+            nav.Resources.MergedDictionaries.Add(LoadAppNavigationStyles());
+            nav.Style = (Style)
+                nav.FindResource(
+                    top ? "ScrollableTopNavigationViewStyle" : "AdaptivePaneNavigationViewStyle"
+                );
+            await nav.LoadAsync();
+            Assert.True(nav.Navigate(typeof(FirstPage)));
+            await IdleAsync();
+            var page = Assert.IsType<FirstPage>(nav.Page);
+            var viewer = new ScrollViewer { Content = new Border { Height = 2000 } };
+            page.Content = viewer;
+            nav.FlowDirection = FlowDirection.RightToLeft;
+            await IdleAsync();
+
+            Assert.True(ScrollViewer.GetCanContentScroll(page));
+            Assert.True(viewer.ScrollableHeight > 0);
+            Assert.InRange(viewer.ViewportHeight, 1, nav.ActualHeight);
+            var frame = Assert.IsType<ContentPresenter>(
+                nav.Presenter.Template.FindName("PART_FrameCP", nav.Presenter)
+            );
+            Assert.Equal(FlowDirection.RightToLeft, frame.FlowDirection);
+        });
+
+    private static ResourceDictionary LoadAppNavigationStyles()
+    {
+        // The app dictionary expects the WPF UI resources from App.xaml. Scope them to
+        // this dictionary so the STA test doesn't need a process-wide Application.
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "optimizerDuck.slnx")))
+            root = root.Parent ?? throw new DirectoryNotFoundException("optimizerDuck.slnx");
+
+        var styles = XElement.Load(
+            Path.Combine(root.FullName, "optimizerDuck/UI/Styles/NavigationViewOverride.xaml")
+        );
+        styles.AddFirst(
+            new XElement(
+                styles.Name.Namespace + "ResourceDictionary.MergedDictionaries",
+                new XElement(
+                    XName.Get("ControlsDictionary", "http://schemas.lepo.co/wpfui/2022/xaml")
+                )
+            )
+        );
+        return (ResourceDictionary)XamlReader.Parse(styles.ToString());
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

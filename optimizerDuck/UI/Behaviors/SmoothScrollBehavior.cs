@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -11,46 +12,78 @@ namespace optimizerDuck.UI.Behaviors;
 
 public static class SmoothScrollBehavior
 {
-    /// <summary>
-    ///     Gets or sets a value that indicates whether smooth scrolling is enabled globally. When
-    ///     disabled, no element scrolls smoothly and every attached ScrollViewer has its
-    ///     CanContentScroll restored.
-    /// </summary>
-    private static bool _globalEnabled = true;
+    private static readonly ConditionalWeakTable<ScrollViewer, ScrollState> States = new();
+    private static readonly List<ScrollState> Active = [];
+
+    /// <summary>Enables smooth wheel input without changing the viewer's scroll provider.</summary>
     public static bool GlobalEnabled
     {
-        get => _globalEnabled;
+        get;
         set
         {
-            if (_globalEnabled == value)
-                return;
-            _globalEnabled = value;
-            UpdateAllCanContentScroll();
+            field = value;
+            if (!value)
+            {
+                while (Active.Count > 0)
+                    Stop(Active[^1]);
+            }
+        }
+    } = true;
+
+    private sealed class ScrollState(ScrollViewer viewer)
+    {
+        public ScrollViewer Viewer { get; } = viewer;
+        public FrameworkElement? Owner;
+        public Axis Horizontal;
+        public Axis Vertical;
+        public long LastInput;
+        public int RapidScrollCount;
+        public long LastFrame;
+        public TimeSpan? RenderingTime;
+        public double Smoothing;
+    }
+
+    private struct Axis
+    {
+        // WPF may apply offsets a layout later and round them to device pixels. Integrate
+        // the unrounded position so even a subpixel step makes progress towards the target.
+        private double _position;
+        public double? Target { get; private set; }
+
+        public bool Move(double offset, double limit, double delta)
+        {
+            if (Target is not { } target || (target - offset) * delta <= 0)
+                _position = target = offset;
+
+            var next = Math.Clamp(target + delta, 0, limit);
+            if (next == offset && Target is null)
+                return false;
+
+            Target = next;
+            return true;
+        }
+
+        public double? Advance(double offset, double limit, double fraction, double maxStep)
+        {
+            if (Target is not { } target)
+                return null;
+
+            target = Math.Min(target, limit);
+            _position = Math.Min(_position, limit);
+            var step = Math.Clamp((target - _position) * fraction, -maxStep, maxStep);
+            var next = _position + step;
+            if (Math.Abs(target - next) <= 0.5 || next == _position)
+            {
+                // Issue the final request once, even if the panel cannot represent it exactly.
+                Target = null;
+                return target == offset ? null : target;
+            }
+
+            Target = target;
+            _position = next;
+            return Math.Abs(next - offset) < 0.5 ? null : next;
         }
     }
-
-    private sealed class ScrollState
-    {
-        public double TargetY;
-        public double TargetX;
-        public bool IsAnimating;
-        public bool IsAttached;
-        public long LastScrollTicks;
-        public int RapidScrollCount;
-
-        public double CachedSmoothing = 0.20;
-        public double CachedScrollDelta = 48.0;
-        public double CachedMultiplier = 1.0;
-        public bool PreviousCanContentScroll;
-    }
-
-    private static readonly ConditionalWeakTable<ScrollViewer, ScrollState> _stateTable = new();
-    private static readonly List<WeakReference<ScrollViewer>> _activeScrolls = [];
-    private static readonly List<WeakReference<ScrollViewer>> _attachedScrolls = [];
-    private static bool _renderingSubscribed;
-
-    private const double SnapThreshold = 0.5;
-    private const double MaxScrollSpeedPerFrame = 80.0;
 
     public static readonly DependencyProperty IsEnabledProperty =
         DependencyProperty.RegisterAttached(
@@ -109,318 +142,207 @@ public static class SmoothScrollBehavior
 
     private static void OnIsEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is ScrollViewer sv)
+        if (d is not FrameworkElement element)
+            return;
+
+        if ((bool)e.NewValue)
         {
-            if ((bool)e.NewValue)
-                Attach(sv);
-            else
-                Detach(sv);
+            element.PreviewMouseWheel += OnPreviewMouseWheel;
+            return;
         }
-        else if (d is FrameworkElement element)
-        {
-            if ((bool)e.NewValue)
-            {
-                element.Loaded += OnElementLoaded;
-                if (element.IsLoaded && FindScrollViewer(element) is { } innerSv)
-                    Attach(innerSv);
-            }
-            else
-            {
-                element.Loaded -= OnElementLoaded;
-                if (FindScrollViewer(element) is { } innerSv)
-                    Detach(innerSv);
-            }
-        }
+
+        element.PreviewMouseWheel -= OnPreviewMouseWheel;
+        for (var i = Active.Count - 1; i >= 0; i--)
+            if (Active[i].Owner == element)
+                Stop(Active[i]);
     }
 
-    private static void OnElementLoaded(object sender, RoutedEventArgs e)
+    private static bool UsesPixelOffsets(ScrollViewer viewer)
     {
-        if (sender is FrameworkElement element && FindScrollViewer(element) is { } sv)
-            Attach(sv);
-    }
-
-    private static void UpdateAllCanContentScroll()
-    {
-        for (var i = _attachedScrolls.Count - 1; i >= 0; i--)
-        {
-            if (
-                _attachedScrolls[i].TryGetTarget(out var sv)
-                && _stateTable.TryGetValue(sv, out var state)
-            )
-            {
-                sv.CanContentScroll =
-                    _globalEnabled
-                    && !SupportsPixelContentScroll(sv, state.PreviousCanContentScroll)
-                        ? false
-                        : state.PreviousCanContentScroll;
-            }
-            else
-            {
-                _attachedScrolls.RemoveAt(i);
-            }
-        }
-    }
-
-    private static bool SupportsPixelContentScroll(ScrollViewer sv, bool wantsContentScroll)
-    {
-        if (!wantsContentScroll)
-            return false;
-
-        if (
-            sv.TemplatedParent is ItemsControl ic
-            && VirtualizingPanel.GetIsVirtualizing(ic)
-            && VirtualizingPanel.GetScrollUnit(ic) == ScrollUnit.Pixel
-        )
-        {
+        if (!viewer.CanContentScroll)
             return true;
-        }
 
-        return VirtualizingPanel.GetIsVirtualizing(sv)
-            && VirtualizingPanel.GetScrollUnit(sv) == ScrollUnit.Pixel;
-    }
-
-    private static void Attach(ScrollViewer sv)
-    {
-        var state = _stateTable.GetOrCreateValue(sv);
-        if (state.IsAttached)
-            return;
-
-        state.IsAttached = true;
-        state.PreviousCanContentScroll = sv.CanContentScroll;
-        if (GlobalEnabled && !SupportsPixelContentScroll(sv, state.PreviousCanContentScroll))
-            sv.CanContentScroll = false;
-        sv.PreviewMouseWheel += OnPreviewMouseWheel;
-        sv.Unloaded += OnScrollViewerUnloaded;
-        _attachedScrolls.Add(new WeakReference<ScrollViewer>(sv));
-    }
-
-    private static void Detach(ScrollViewer sv)
-    {
-        if (!_stateTable.TryGetValue(sv, out var state) || !state.IsAttached)
-            return;
-
-        state.IsAttached = false;
-        state.IsAnimating = false;
-        sv.CanContentScroll = state.PreviousCanContentScroll;
-        sv.PreviewMouseWheel -= OnPreviewMouseWheel;
-        sv.Unloaded -= OnScrollViewerUnloaded;
-        RemoveActive(sv);
-        RemoveAttached(sv);
-        _stateTable.Remove(sv);
-    }
-
-    private static void OnScrollViewerUnloaded(object sender, RoutedEventArgs e)
-    {
-        if (sender is ScrollViewer sv && _stateTable.TryGetValue(sv, out var state))
+        // CanContentScroll delegates to IScrollInfo only when a provider exists. A
+        // UniformGrid, for example, still scrolls through the ScrollContentPresenter.
+        var content = viewer.Content;
+        if (content is ItemsPresenter presenter)
         {
-            state.IsAnimating = false;
-            RemoveActive(sv);
+            if (VisualTreeHelper.GetChildrenCount(presenter) == 0)
+                return false;
+            content = VisualTreeHelper.GetChild(presenter, 0);
         }
+
+        return content is not IScrollInfo
+            || (
+                content is VirtualizingStackPanel panel
+                && ItemsControl.GetItemsOwner(panel) is { } owner
+                && VirtualizingPanel.GetScrollUnit(owner) == ScrollUnit.Pixel
+            );
     }
 
     private static void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        try
-        {
-            if (!GlobalEnabled)
-                return;
+        if (!GlobalEnabled || e.Handled || e.Delta == 0 || sender is not FrameworkElement owner)
+            return;
 
-            if (sender is not ScrollViewer sv || !_stateTable.TryGetValue(sv, out var state))
-                return;
+        var viewer = owner as ScrollViewer ?? FindScrollViewer(owner);
+        if (viewer is not { IsLoaded: true } || !UsesPixelOffsets(viewer))
+            return;
 
-            if (!sv.IsLoaded || sv.IsSealed)
-                return;
+        var horizontal = Keyboard.Modifiers == ModifierKeys.Shift;
+        if (IsNestedScrollViewer(e.OriginalSource as DependencyObject, viewer, horizontal))
+            return;
 
-            if (IsNestedScrollViewer(e.OriginalSource as DependencyObject, sv))
-                return;
+        e.Handled = TryScroll(owner, viewer, e.Delta, horizontal);
+    }
 
-            e.Handled = true;
+    private static bool TryScroll(
+        FrameworkElement owner,
+        ScrollViewer viewer,
+        int delta,
+        bool horizontal
+    )
+    {
+        var limit = horizontal ? viewer.ScrollableWidth : viewer.ScrollableHeight;
+        if (limit <= 0)
+            return false;
 
-            var delta = e.Delta / 120.0;
+        var state = States.GetValue(viewer, static sv => new ScrollState(sv));
+        var now = Stopwatch.GetTimestamp();
+        var rapid =
+            Stopwatch.GetElapsedTime(state.LastInput, now).TotalMilliseconds < 400
+                ? state.RapidScrollCount + 1
+                : 0;
+        var distance = delta / -120.0 * GetScrollDelta(viewer);
+        var multiplier = GetMultiplier(viewer);
+        if (rapid >= 3 && multiplier > 1)
+            distance *= multiplier;
+        if (!double.IsFinite(distance) || distance == 0)
+            return false;
 
-            state.CachedScrollDelta = GetScrollDelta(sv);
-            state.CachedMultiplier = GetMultiplier(sv);
-            state.CachedSmoothing = GetSmoothing(sv);
+        var moved = horizontal
+            ? state.Horizontal.Move(viewer.HorizontalOffset, limit, distance)
+            : state.Vertical.Move(viewer.VerticalOffset, limit, distance);
+        if (!moved)
+            return false;
 
-            if (!state.IsAnimating)
-            {
-                state.TargetX = sv.HorizontalOffset;
-                state.TargetY = sv.VerticalOffset;
-                state.IsAnimating = true;
-                _activeScrolls.Add(new WeakReference<ScrollViewer>(sv));
+        state.LastInput = now;
+        state.RapidScrollCount = rapid;
+        var smoothing = GetSmoothing(viewer);
+        state.Smoothing = smoothing is > 0 and <= 1 ? smoothing : 0.2;
+        if (state.Owner is not null)
+            return true;
 
-                if (!_renderingSubscribed)
-                {
-                    CompositionTarget.Rendering += OnRendering;
-                    _renderingSubscribed = true;
-                }
-            }
+        state.Owner = owner;
+        state.LastFrame = now;
+        viewer.Unloaded += OnInterrupted;
+        viewer.PreviewMouseDown += OnInterrupted;
+        viewer.PreviewKeyDown += OnPreviewKeyDown;
+        Active.Add(state);
+        if (Active.Count == 1)
+            CompositionTarget.Rendering += OnRendering;
+        return true;
+    }
 
-            var now = DateTime.UtcNow.Ticks;
-            var timeSinceLastScroll = TimeSpan
-                .FromTicks(now - state.LastScrollTicks)
-                .TotalMilliseconds;
-            state.LastScrollTicks = now;
+    private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (
+            e.Key
+            is Key.Home
+                or Key.End
+                or Key.PageUp
+                or Key.PageDown
+                or Key.Up
+                or Key.Down
+                or Key.Left
+                or Key.Right
+        )
+            OnInterrupted(sender, e);
+    }
 
-            if (timeSinceLastScroll < 400)
-                state.RapidScrollCount++;
-            else
-                state.RapidScrollCount = 0;
+    private static void OnInterrupted(object sender, RoutedEventArgs e)
+    {
+        if (sender is ScrollViewer viewer && States.TryGetValue(viewer, out var state))
+            Stop(state);
+    }
 
-            var effectiveDelta = delta * state.CachedScrollDelta;
-            if (state.CachedMultiplier > 1.0 && state.RapidScrollCount >= 3)
-                effectiveDelta *= state.CachedMultiplier;
-
-            if (Keyboard.Modifiers == ModifierKeys.Shift)
-            {
-                if (sv.ScrollableWidth > 0)
-                    state.TargetX = Math.Clamp(
-                        state.TargetX - effectiveDelta,
-                        0,
-                        sv.ScrollableWidth
-                    );
-            }
-            else
-            {
-                if (sv.ScrollableHeight > 0)
-                    state.TargetY = Math.Clamp(
-                        state.TargetY - effectiveDelta,
-                        0,
-                        sv.ScrollableHeight
-                    );
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"[SmoothScroll] PreviewMouseWheel error: {ex.Message}");
-        }
+    private static void Stop(ScrollState state, bool interrupted = true)
+    {
+        var viewer = state.Viewer;
+        viewer.Unloaded -= OnInterrupted;
+        viewer.PreviewMouseDown -= OnInterrupted;
+        viewer.PreviewKeyDown -= OnPreviewKeyDown;
+        state.Owner = null;
+        state.Horizontal = default;
+        state.Vertical = default;
+        state.RenderingTime = null;
+        if (interrupted)
+            States.Remove(viewer);
+        Active.Remove(state);
+        if (Active.Count == 0)
+            CompositionTarget.Rendering -= OnRendering;
     }
 
     private static void OnRendering(object? sender, EventArgs e)
     {
-        for (var i = _activeScrolls.Count - 1; i >= 0; i--)
+        var time = ((RenderingEventArgs)e).RenderingTime;
+        var now = Stopwatch.GetTimestamp();
+        for (var i = Active.Count - 1; i >= 0; i--)
         {
-            ScrollViewer? sv = null;
-
-            try
+            var state = Active[i];
+            var viewer = state.Viewer;
+            if (!viewer.IsLoaded || !UsesPixelOffsets(viewer))
             {
-                var wr = _activeScrolls[i];
-                if (!wr.TryGetTarget(out sv))
-                {
-                    _activeScrolls.RemoveAt(i);
-                    continue;
-                }
-
-                if (!_stateTable.TryGetValue(sv, out var state) || !state.IsAnimating)
-                {
-                    _activeScrolls.RemoveAt(i);
-                    continue;
-                }
-
-                if (!sv.IsLoaded)
-                {
-                    state.IsAnimating = false;
-                    _activeScrolls.RemoveAt(i);
-                    continue;
-                }
-
-                var smoothing = state.CachedSmoothing;
-                var active = false;
-
-                var currentY = sv.VerticalOffset;
-                var dy = state.TargetY - currentY;
-                if (Math.Abs(dy) > SnapThreshold)
-                {
-                    var stepY = dy * smoothing;
-                    if (Math.Abs(stepY) > MaxScrollSpeedPerFrame)
-                        stepY = Math.Sign(stepY) * MaxScrollSpeedPerFrame;
-                    sv.ScrollToVerticalOffset(currentY + stepY);
-                    active = true;
-                }
-                else if (dy != 0)
-                {
-                    sv.ScrollToVerticalOffset(state.TargetY);
-                }
-
-                var currentX = sv.HorizontalOffset;
-                var dx = state.TargetX - currentX;
-                if (Math.Abs(dx) > SnapThreshold)
-                {
-                    var stepX = dx * smoothing;
-                    if (Math.Abs(stepX) > MaxScrollSpeedPerFrame)
-                        stepX = Math.Sign(stepX) * MaxScrollSpeedPerFrame;
-                    sv.ScrollToHorizontalOffset(currentX + stepX);
-                    active = true;
-                }
-                else if (dx != 0)
-                {
-                    sv.ScrollToHorizontalOffset(state.TargetX);
-                }
-
-                if (!active)
-                {
-                    state.IsAnimating = false;
-                    _activeScrolls.RemoveAt(i);
-                }
+                Stop(state);
+                continue;
             }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[SmoothScroll] OnRendering error at index {i}: {ex.Message}");
-                if (sv is not null && _stateTable.TryGetValue(sv, out var s))
-                    s.IsAnimating = false;
-                _activeScrolls.RemoveAt(i);
-            }
-        }
+            if (state.RenderingTime == time)
+                continue;
 
-        if (_activeScrolls.Count == 0 && _renderingSubscribed)
-        {
-            _renderingSubscribed = false;
-            CompositionTarget.Rendering -= OnRendering;
+            // Preserve the old easing and speed cap at 60 Hz, independent of callback rate.
+            var frames = Stopwatch.GetElapsedTime(state.LastFrame, now).TotalSeconds * 60;
+            if (frames <= 0)
+                continue;
+            state.LastFrame = now;
+            state.RenderingTime = time;
+            var fraction = 1 - Math.Pow(1 - state.Smoothing, frames);
+            var maxStep = 80 * frames;
+            var y = state.Vertical.Advance(
+                viewer.VerticalOffset,
+                viewer.ScrollableHeight,
+                fraction,
+                maxStep
+            );
+            var x = state.Horizontal.Advance(
+                viewer.HorizontalOffset,
+                viewer.ScrollableWidth,
+                fraction,
+                maxStep
+            );
+            if (y.HasValue)
+                viewer.ScrollToVerticalOffset(y.Value);
+            if (x.HasValue)
+                viewer.ScrollToHorizontalOffset(x.Value);
+
+            if (state.Vertical.Target is null && state.Horizontal.Target is null)
+                Stop(state, interrupted: false);
         }
     }
 
-    private static void RemoveActive(ScrollViewer sv)
+    private static bool IsNestedScrollViewer(
+        DependencyObject? element,
+        ScrollViewer parent,
+        bool horizontal
+    )
     {
-        for (var i = _activeScrolls.Count - 1; i >= 0; i--)
+        while (element is not null && element != parent)
         {
-            if (_activeScrolls[i].TryGetTarget(out var target) && target == sv)
-            {
-                _activeScrolls.RemoveAt(i);
-                return;
-            }
-        }
-    }
-
-    private static void RemoveAttached(ScrollViewer sv)
-    {
-        for (var i = _attachedScrolls.Count - 1; i >= 0; i--)
-        {
-            if (_attachedScrolls[i].TryGetTarget(out var target) && target == sv)
-            {
-                _attachedScrolls.RemoveAt(i);
-                return;
-            }
-        }
-    }
-
-    private static bool IsNestedScrollViewer(DependencyObject? element, ScrollViewer parent)
-    {
-        try
-        {
-            while (element is not null && element != parent)
-            {
-                if (
-                    element is ScrollViewer sv
-                    && sv != parent
-                    && (sv.ScrollableHeight > 0 || sv.ScrollableWidth > 0)
-                )
-                    return true;
-                element = GetParent(element);
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"[SmoothScroll] IsNestedScrollViewer error: {ex.Message}");
+            if (
+                element is ScrollViewer inner
+                && (horizontal ? inner.ScrollableWidth : inner.ScrollableHeight) > 0
+            )
+                return true;
+            element = GetParent(element);
         }
         return false;
     }
@@ -437,22 +359,11 @@ public static class SmoothScrollBehavior
 
     private static ScrollViewer? FindScrollViewer(DependencyObject element)
     {
-        try
-        {
-            if (element is ScrollViewer sv)
-                return sv;
-            var count = VisualTreeHelper.GetChildrenCount(element);
-            for (var i = 0; i < count; i++)
-            {
-                var result = FindScrollViewer(VisualTreeHelper.GetChild(element, i));
-                if (result is not null)
-                    return result;
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"[SmoothScroll] FindScrollViewer error: {ex.Message}");
-        }
+        if (element is ScrollViewer viewer)
+            return viewer;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+            if (FindScrollViewer(VisualTreeHelper.GetChild(element, i)) is { } inner)
+                return inner;
         return null;
     }
 }
