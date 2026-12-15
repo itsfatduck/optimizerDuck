@@ -226,8 +226,8 @@ public class ScheduledTasksToolRunTests
             )
             {
                 InventoryRevisions = revisions,
-                ScanTasksAsync = () =>
-                    ReadAsync(
+                ScanTasksAsync = async _ => new ScheduledTaskScan(
+                    await ReadAsync(
                         new ScheduledTaskModel
                         {
                             Name = "Fixture",
@@ -235,6 +235,8 @@ public class ScheduledTasksToolRunTests
                             FullPath = "\\Fixture",
                         }
                     ),
+                    Succeeded: true
+                ),
             };
             var startup = new StartupManagerViewModel(
                 new StartupManagerService(NullLogger<StartupManagerService>.Instance),
@@ -273,6 +275,212 @@ public class ScheduledTasksToolRunTests
             Assert.Empty(scheduled.Tasks);
             Assert.Empty(startup.Tasks);
         });
+
+    [Fact]
+    public Task Expansion_KeepsRowsUsableAndSharesOneReadAcrossTogglesAndVisits() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var direct = InventoryRow(@"\Microsoft");
+            var child = InventoryRow(@"\Microsoft\Windows");
+            var pending = new TaskCompletionSource<ScheduledTaskScan>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var scans = new List<ScheduledTaskScope>();
+            var vm = Inventory(scope =>
+            {
+                scans.Add(scope);
+                return scope == ScheduledTaskScope.Visible
+                    ? Task.FromResult(new ScheduledTaskScan([direct], true))
+                    : pending.Task;
+            });
+
+            await vm.OnNavigatedToAsync();
+            var resets = 0;
+            vm.Tasks.CollectionChanged += (_, _) => resets++;
+            vm.HideMicrosoftTasks = false;
+            Assert.True(vm.IsLoadingMore);
+            Assert.False(vm.IsLoading);
+            Assert.True(vm.ShowRefreshButton);
+            Assert.Same(direct, Assert.Single(vm.Tasks));
+            vm.HideMicrosoftTasks = true;
+            vm.HideMicrosoftTasks = false;
+            await vm.OnNavigatedFromAsync();
+            var returning = vm.OnNavigatedToAsync();
+            vm.HideMicrosoftTasks = true;
+            pending.SetResult(new ScheduledTaskScan([child], true));
+            await returning;
+
+            Assert.True(vm.HideMicrosoftTasks);
+            Assert.False(vm.IsLoadingMore);
+            Assert.Same(direct, Assert.Single(vm.Tasks));
+            Assert.Equal(0, resets);
+            vm.HideMicrosoftTasks = false;
+            Assert.Equal([direct.FullPath, child.FullPath], vm.Tasks.Select(t => t.FullPath));
+            Assert.Equal(
+                [ScheduledTaskScope.Visible, ScheduledTaskScope.MicrosoftDescendants],
+                scans
+            );
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Expansion_DiscardsResultsAfterRefreshOrRevisionChange(bool refresh) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var pending = new TaskCompletionSource<ScheduledTaskScan>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var scans = new List<ScheduledTaskScope>();
+            var vm = Inventory(scope =>
+            {
+                scans.Add(scope);
+                return scope switch
+                {
+                    ScheduledTaskScope.Visible => Task.FromResult(
+                        new ScheduledTaskScan([InventoryRow(@"\")], true)
+                    ),
+                    ScheduledTaskScope.MicrosoftDescendants => pending.Task,
+                    _ => Task.FromResult(new ScheduledTaskScan([], true)),
+                };
+            });
+
+            await vm.OnNavigatedToAsync();
+            vm.HideMicrosoftTasks = false;
+            var publishedStaleRow = false;
+            vm.Tasks.CollectionChanged += (_, _) =>
+                publishedStaleRow |= vm.Tasks.Any(t => t.IsMicrosoftTask);
+            if (!refresh)
+                vm.InventoryRevisions.NotifyScheduledTasksChanged();
+            var updated = refresh ? vm.RefreshCommand.ExecuteAsync(null) : vm.OnNavigatedToAsync();
+            pending.SetResult(new ScheduledTaskScan([InventoryRow(@"\Microsoft\Deleted")], true));
+            await updated;
+            await vm.OnNavigatedToAsync();
+
+            Assert.False(publishedStaleRow);
+            Assert.Empty(vm.Tasks);
+            Assert.False(vm.HideMicrosoftTasks);
+            Assert.Equal(
+                [
+                    ScheduledTaskScope.Visible,
+                    ScheduledTaskScope.MicrosoftDescendants,
+                    ScheduledTaskScope.All,
+                ],
+                scans
+            );
+        });
+
+    [Fact]
+    public Task Expansion_RetriesIncompleteFoldersWithoutDuplicatingPartialResults() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var snackbar = new FakeSnackbarService();
+            var reads = 0;
+            var vm = Inventory(
+                scope =>
+                {
+                    if (scope == ScheduledTaskScope.Visible)
+                        return Task.FromResult(new ScheduledTaskScan([], true));
+                    var first = InventoryRow(@"\Microsoft\One");
+                    var result =
+                        ++reads == 1
+                            ? new ScheduledTaskScan([first], false)
+                            : new ScheduledTaskScan([first, InventoryRow(@"\Microsoft\Two")], true);
+                    return Task.FromResult(result);
+                },
+                snackbar
+            );
+
+            await vm.OnNavigatedToAsync();
+            Assert.Empty(vm.Tasks);
+            Assert.True(vm.ShowRefreshButton);
+            Assert.True(vm.IsNotLoading);
+            vm.HideMicrosoftTasks = false;
+            Assert.Single(vm.Tasks);
+            Assert.Single(snackbar.Shown);
+            Assert.False(vm.IsLoadingMore);
+            vm.HideMicrosoftTasks = true;
+            vm.HideMicrosoftTasks = false;
+            await vm.OnNavigatedToAsync();
+
+            Assert.Equal(2, reads);
+            Assert.Equal(
+                [@"\Microsoft\One\Fixture", @"\Microsoft\Two\Fixture"],
+                vm.Tasks.Select(t => t.FullPath)
+            );
+        });
+
+    [Fact]
+    public Task Expansion_WhileAway_DoesNotRescanOrPublishAnInvalidatedFolder() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var pending = new TaskCompletionSource<ScheduledTaskScan>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var scopes = new List<ScheduledTaskScope>();
+            var snackbar = new FakeSnackbarService();
+            var vm = Inventory(
+                scope =>
+                {
+                    scopes.Add(scope);
+                    return scope == ScheduledTaskScope.MicrosoftDescendants
+                        ? pending.Task
+                        : Task.FromResult(new ScheduledTaskScan([], true));
+                },
+                snackbar
+            );
+            await vm.OnNavigatedToAsync();
+            vm.HideMicrosoftTasks = false;
+            var waiting = vm.OnNavigatedToAsync();
+            await vm.OnNavigatedFromAsync();
+            vm.InventoryRevisions.NotifyScheduledTasksChanged();
+            pending.SetResult(new ScheduledTaskScan([InventoryRow(@"\Microsoft\Denied")], false));
+            await waiting;
+
+            Assert.Empty(vm.Tasks);
+            Assert.Empty(snackbar.Shown);
+            Assert.False(vm.IsLoadingMore);
+            Assert.Equal(
+                [ScheduledTaskScope.Visible, ScheduledTaskScope.MicrosoftDescendants],
+                scopes
+            );
+            vm.HideMicrosoftTasks = true;
+            await vm.OnNavigatedToAsync();
+            Assert.Equal(ScheduledTaskScope.Visible, scopes[2]);
+        });
+
+    private static ScheduledTaskModel InventoryRow(string path) =>
+        new()
+        {
+            Name = "Fixture",
+            Path = path,
+            FullPath = path.TrimEnd('\\') + @"\Fixture",
+        };
+
+    private static ScheduledTasksViewModel Inventory(
+        Func<ScheduledTaskScope, Task<ScheduledTaskScan>> scan,
+        FakeSnackbarService? snackbar = null
+    )
+    {
+        var dialogs = new ContentDialogService();
+        snackbar ??= new FakeSnackbarService();
+        var presenter = new ToolRunPresenter(
+            TestRunner.New(),
+            dialogs,
+            snackbar,
+            NullLogger<ToolRunPresenter>.Instance
+        );
+        return new ScheduledTasksViewModel(
+            presenter,
+            dialogs,
+            snackbar,
+            NullLogger<ScheduledTasksViewModel>.Instance
+        )
+        {
+            InventoryRevisions = new CrossPageEventBus(),
+            ScanTasksAsync = scan,
+        };
+    }
 
     private static Task<OptimizationResult> RunAsync(
         OperationRunner runner,

@@ -9,6 +9,24 @@ namespace optimizerDuck.Test.Services.OptimizationServices;
 
 public class ScheduledTaskServiceTests
 {
+    [Theory]
+    [InlineData(@"\", false)]
+    [InlineData(@"\Microsoft", false)]
+    [InlineData(@"\MicrosoftTools", false)]
+    [InlineData(@"\Microsoft\Windows", true)]
+    [InlineData(@"\mIcRoSoFt\Windows\Update", true)]
+    public void MicrosoftFilter_OnlyHidesDescendantFolders(string folder, bool hidden)
+    {
+        var task = new ScheduledTaskModel
+        {
+            Name = "Microsoft",
+            Path = folder,
+            FullPath = folder.TrimEnd('\\') + @"\Microsoft",
+        };
+
+        Assert.Equal(hidden, task.IsMicrosoftTask);
+    }
+
     [Fact]
     public void GetTaskEnabledState_NonExistentRootTask_ReportsNotFound()
     {

@@ -10,6 +10,8 @@ namespace optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
 /// </summary>
 public partial class ScheduledTaskModel : LocalizedObject
 {
+    internal const string MicrosoftRoot = @"\Microsoft";
+
     [ObservableProperty]
     private bool _isEnabled;
 
@@ -74,7 +76,7 @@ public partial class ScheduledTaskModel : LocalizedObject
     public int? LastRunResult { get; init; }
 
     public bool IsMicrosoftTask =>
-        Path.StartsWith(@"\Microsoft\", StringComparison.OrdinalIgnoreCase);
+        Path.StartsWith(MicrosoftRoot + @"\", StringComparison.OrdinalIgnoreCase);
 
     public bool HasLogonTrigger { get; init; }
 

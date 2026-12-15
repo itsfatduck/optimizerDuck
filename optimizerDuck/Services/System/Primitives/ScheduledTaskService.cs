@@ -13,6 +13,15 @@ using Task = Microsoft.Win32.TaskScheduler.Task;
 
 namespace optimizerDuck.Services.System.Primitives;
 
+internal enum ScheduledTaskScope
+{
+    All,
+    Visible,
+    MicrosoftDescendants,
+}
+
+internal readonly record struct ScheduledTaskScan(List<ScheduledTaskModel> Tasks, bool Succeeded);
+
 /// <summary>
 ///     Scheduled task state read and changed through the Task Scheduler library. Stateless and
 ///     static: callers pass an <see cref="OpCall" /> that receives the recorded changes.
@@ -312,13 +321,36 @@ public static class ScheduledTaskService
     public static List<ScheduledTaskModel> GetAllTasks(
         ILogger? logger = null,
         bool extractIcons = true
+    ) => ScanTasks(ScheduledTaskScope.All, logger, extractIcons).Tasks;
+
+    internal static ScheduledTaskScan ScanTasks(
+        ScheduledTaskScope scope,
+        ILogger? logger = null,
+        bool extractIcons = true
     )
     {
         var results = new List<ScheduledTaskModel>();
+        var succeeded = true;
         try
         {
             using var ts = new TaskService();
-            CollectTasks(ts.RootFolder, results, logger);
+            if (scope == ScheduledTaskScope.MicrosoftDescendants)
+            {
+                // Direct tasks in \Microsoft were already read with the visible rows.
+                var microsoft = ts.RootFolder.SubFolders.FirstOrDefault(IsMicrosoftRoot);
+                if (microsoft is not null)
+                    foreach (var child in microsoft.SubFolders)
+                        succeeded &= CollectTasks(child, results, logger);
+            }
+            else
+            {
+                succeeded = CollectTasks(
+                    ts.RootFolder,
+                    results,
+                    logger,
+                    skipMicrosoftDescendants: scope == ScheduledTaskScope.Visible
+                );
+            }
 
             if (extractIcons)
             {
@@ -335,10 +367,11 @@ public static class ScheduledTaskService
         }
         catch (Exception ex)
         {
+            succeeded = false;
             logger?.LogError(ex, "Failed to enumerate scheduled tasks");
         }
 
-        return results;
+        return new ScheduledTaskScan(results, succeeded);
     }
 
     /// <summary>Returns startup-related tasks: those with a LogonTrigger or BootTrigger.</summary>
@@ -617,12 +650,17 @@ public static class ScheduledTaskService
         }
     }
 
-    private static void CollectTasks(
+    private static bool IsMicrosoftRoot(TaskFolder folder) =>
+        folder.Path.Equals(ScheduledTaskModel.MicrosoftRoot, StringComparison.OrdinalIgnoreCase);
+
+    private static bool CollectTasks(
         TaskFolder folder,
         List<ScheduledTaskModel> results,
-        ILogger? logger
+        ILogger? logger,
+        bool skipMicrosoftDescendants = false
     )
     {
+        var succeeded = true;
         try
         {
             foreach (var task in folder.Tasks)
@@ -632,16 +670,22 @@ public static class ScheduledTaskService
                 }
                 catch (Exception ex)
                 {
-                    logger?.LogDebug("Failed to map task {Name}: {Error}", task.Name, ex.Message);
+                    succeeded = false;
+                    logger?.LogDebug(ex, "Failed to map scheduled task");
                 }
 
+            if (skipMicrosoftDescendants && IsMicrosoftRoot(folder))
+                return succeeded;
+
             foreach (var subFolder in folder.SubFolders)
-                CollectTasks(subFolder, results, logger);
+                succeeded &= CollectTasks(subFolder, results, logger, skipMicrosoftDescendants);
         }
         catch (Exception ex)
         {
-            logger?.LogDebug("Failed to enumerate folder {Path}: {Error}", folder.Path, ex.Message);
+            logger?.LogDebug(ex, "Failed to enumerate scheduled task folder");
+            return false;
         }
+        return succeeded;
     }
 
     /// <summary>Maps a task trigger type to its localization key, never raw library text.</summary>

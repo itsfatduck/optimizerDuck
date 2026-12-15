@@ -30,9 +30,10 @@ public partial class ScheduledTasksViewModel : ViewModel
     private readonly HashSet<object> _suppressToggle = [];
     private Task _inventoryLoad = Task.CompletedTask;
     private long? _tasksRevision;
+    private bool _includesMicrosoft;
+    private bool _active;
 
-    internal Func<Task<List<ScheduledTaskModel>>> ScanTasksAsync { get; init; } =
-        () => Task.Run(() => ScheduledTaskService.GetAllTasks());
+    internal Func<ScheduledTaskScope, Task<ScheduledTaskScan>> ScanTasksAsync { get; init; }
     internal CrossPageEventBus InventoryRevisions { get; init; } = CrossPageEventBus.Shared;
 
     [ObservableProperty]
@@ -42,6 +43,9 @@ public partial class ScheduledTasksViewModel : ViewModel
     [NotifyPropertyChangedFor(nameof(IsNotLoading))]
     [NotifyPropertyChangedFor(nameof(ShowRefreshButton))]
     private bool _isLoading;
+
+    [ObservableProperty]
+    private bool _isLoadingMore;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -60,6 +64,7 @@ public partial class ScheduledTasksViewModel : ViewModel
         _contentDialogService = contentDialogService;
         _snackbarService = snackbarService;
         _logger = logger;
+        ScanTasksAsync = scope => Task.Run(() => ScheduledTaskService.ScanTasks(scope, logger));
     }
 
     public RangeObservableCollection<ScheduledTaskModel> Tasks { get; } = [];
@@ -68,23 +73,41 @@ public partial class ScheduledTasksViewModel : ViewModel
     public bool HasData => _allTasks.Count > 0;
 
     public bool HasResults => Tasks.Count > 0;
-    public bool ShowRefreshButton => IsNotLoading && HasResults;
+    public bool ShowRefreshButton => IsNotLoading;
 
     /// <inheritdoc />
     public override async Task OnNavigatedToAsync()
     {
+        _active = true;
         await base.OnNavigatedToAsync();
+        await EnsureInventoryAsync();
+    }
 
-        if (
-            !_inventoryLoad.IsCompleted
-            || _tasksRevision != InventoryRevisions.ScheduledTasksRevision
-        )
-            await Refresh();
+    public override Task OnNavigatedFromAsync()
+    {
+        _active = false;
+        return base.OnNavigatedFromAsync();
     }
 
     [RelayCommand]
-    private Task Refresh() =>
-        _inventoryLoad.IsCompleted ? _inventoryLoad = LoadDataAsync() : _inventoryLoad;
+    private Task Refresh()
+    {
+        // Invalidate the base of any pending expansion. Its result can no longer be merged.
+        _tasksRevision = null;
+        return EnsureInventoryAsync();
+    }
+
+    private bool NeedsScan =>
+        _tasksRevision != InventoryRevisions.ScheduledTasksRevision
+        || (!HideMicrosoftTasks && !_includesMicrosoft);
+
+    private Task EnsureInventoryAsync()
+    {
+        if (_inventoryLoad.IsCompleted && NeedsScan)
+            _inventoryLoad = LoadDataAsync();
+
+        return _inventoryLoad;
+    }
 
     [RelayCommand]
     private void OpenTaskScheduler()
@@ -284,7 +307,10 @@ public partial class ScheduledTasksViewModel : ViewModel
 
     partial void OnHideMicrosoftTasksChanged(bool value)
     {
-        ApplyFilter();
+        if (!value && _active && NeedsScan)
+            _ = EnsureInventoryAsync();
+        else
+            ApplyFilter();
     }
 
     /// <summary>
@@ -318,31 +344,80 @@ public partial class ScheduledTasksViewModel : ViewModel
 
     private async Task LoadDataAsync()
     {
-        IsLoading = true;
-        _tasksRevision = null;
-
         try
         {
-            do
+            while (NeedsScan)
             {
-                // Invalidation during enumeration requires a fresh snapshot, not a newer stamp.
                 var revision = InventoryRevisions.ScheduledTasksRevision;
-                var tasks = await ScanTasksAsync();
-                _allTasks.Clear();
-                _allTasks.AddRange(tasks);
-                _logger.LogInformation("Loaded {Count} scheduled tasks", _allTasks.Count);
+                var expanding = _tasksRevision == revision;
+                var scope =
+                    expanding ? ScheduledTaskScope.MicrosoftDescendants
+                    : HideMicrosoftTasks ? ScheduledTaskScope.Visible
+                    : ScheduledTaskScope.All;
+                IsLoading = !expanding;
+                IsLoadingMore = expanding;
+                var scan = await ScanTasksAsync(scope);
+                if (
+                    revision != InventoryRevisions.ScheduledTasksRevision
+                    || (expanding && _tasksRevision != revision)
+                )
+                {
+                    if (!_active)
+                        return;
+                    continue;
+                }
+
+                if (expanding)
+                    _allTasks.RemoveAll(task => task.IsMicrosoftTask);
+                else
+                    _allTasks.Clear();
+                _allTasks.AddRange(scan.Tasks);
+                _tasksRevision = scan.Succeeded || expanding ? revision : null;
+                _includesMicrosoft = scan.Succeeded && scope != ScheduledTaskScope.Visible;
                 ApplyFilter();
-                _tasksRevision = revision;
-            } while (_tasksRevision != InventoryRevisions.ScheduledTasksRevision);
+                if (!scan.Succeeded)
+                {
+                    _logger.LogWarning(
+                        "Scheduled task scan {Scope} returned partial results",
+                        scope
+                    );
+                    ShowScanFailure();
+                    return;
+                }
+                _logger.LogInformation(
+                    "Loaded {Count} scheduled tasks ({Scope})",
+                    _allTasks.Count,
+                    scope
+                );
+                if (!_active)
+                    return;
+            }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to load scheduled tasks");
+            ShowScanFailure();
         }
         finally
         {
             IsLoading = false;
+            IsLoadingMore = false;
         }
+    }
+
+    private void ShowScanFailure()
+    {
+        if (_active)
+            _snackbarService.Show(
+                FailureTitle,
+                Loc.Instance[
+                    "Error.Unhandled.Message",
+                    Loc.Instance["ScheduledTasks.Header.Title"]
+                ],
+                ControlAppearance.Caution,
+                null,
+                TimeSpan.FromSeconds(5)
+            );
     }
 
     /// <summary>Builds the run for one tool action.</summary>
@@ -366,9 +441,6 @@ public partial class ScheduledTasksViewModel : ViewModel
 
     private void ApplyFilter()
     {
-        foreach (var task in Tasks)
-            task.PropertyChanged -= Task_PropertyChanged;
-
         var search = SearchText.Trim();
         var hasSearch = !string.IsNullOrWhiteSpace(search);
 
@@ -398,16 +470,23 @@ public partial class ScheduledTasksViewModel : ViewModel
             )
                 continue;
 
-            task.PropertyChanged -= Task_PropertyChanged;
-            task.PropertyChanged += Task_PropertyChanged;
             filtered.Add(task);
         }
 
-        Tasks.ReplaceAll(filtered);
+        if (!Tasks.SequenceEqual(filtered, ReferenceEqualityComparer.Instance))
+        {
+            foreach (var task in Tasks)
+                task.PropertyChanged -= Task_PropertyChanged;
+            foreach (var task in filtered)
+            {
+                task.PropertyChanged -= Task_PropertyChanged;
+                task.PropertyChanged += Task_PropertyChanged;
+            }
+            Tasks.ReplaceAll(filtered);
+        }
 
         OnPropertyChanged(nameof(HasData));
         OnPropertyChanged(nameof(HasResults));
-        OnPropertyChanged(nameof(ShowRefreshButton));
     }
 
     private async void Task_PropertyChanged(object? sender, PropertyChangedEventArgs e)

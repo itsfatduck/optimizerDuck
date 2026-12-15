@@ -148,6 +148,13 @@
                         IsChecked="{Binding ViewModel.HideMicrosoftTasks, Mode=TwoWay}"
                         OffContent="{ext:Loc ScheduledTasks.HideMicrosoft}"
                         OnContent="{ext:Loc ScheduledTasks.HideMicrosoft}" />
+                    <ui:ProgressRing
+                        Width="18"
+                        Height="18"
+                        Margin="8,0,0,0"
+                        IsIndeterminate="{Binding ViewModel.IsLoadingMore}"
+                        ToolTip="{ext:Loc ScheduledTasks.Loading}"
+                        Visibility="{Binding ViewModel.IsLoadingMore, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 </WrapPanel>
             </Border>
 

@@ -3,13 +3,13 @@ using Microsoft.Extensions.Options;
 using optimizerDuck.Domain.Configuration;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Bloatware;
-using optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Optimizations.Models.StartupManager;
 using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.History;
 using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
+using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Services.UI;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.ViewModels;
@@ -151,19 +151,22 @@ public class BloatwareRemovalRunTests
         )
         {
             InventoryRevisions = revisions,
-            ScanTasksAsync = () =>
-                Task.FromResult<List<ScheduledTaskModel>>(
-                    fixtureInstalled
-                        ?
-                        [
-                            new()
-                            {
-                                Name = "Fixture",
-                                Path = "\\",
-                                FullPath = "\\Fixture",
-                            },
-                        ]
-                        : []
+            ScanTasksAsync = _ =>
+                Task.FromResult(
+                    new ScheduledTaskScan(
+                        fixtureInstalled
+                            ?
+                            [
+                                new()
+                                {
+                                    Name = "Fixture",
+                                    Path = "\\",
+                                    FullPath = "\\Fixture",
+                                },
+                            ]
+                            : [],
+                        Succeeded: true
+                    )
                 ),
         };
         var startup = new StartupManagerViewModel(
