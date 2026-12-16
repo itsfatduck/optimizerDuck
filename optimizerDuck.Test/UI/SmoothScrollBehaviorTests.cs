@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using optimizerDuck.UI.Behaviors;
+using optimizerDuck.UI.Pages;
 using static optimizerDuck.Test.UI.StaThread;
 
 namespace optimizerDuck.Test.UI;
@@ -51,6 +52,65 @@ public sealed class SmoothScrollBehaviorTests
             Assert.True(
                 BindingOperations.IsDataBound(viewer, ScrollViewer.CanContentScrollProperty)
             );
+        });
+
+    [Fact]
+    public Task ScheduledTasks_ScrollingBackDoesNotRecycleTheSameRowRepeatedly() =>
+        WithWindowAsync(async window =>
+        {
+            var list = new ListBox
+            {
+                ItemsSource = Enumerable
+                    .Range(0, 100)
+                    .Select(i => new { Id = i, Height = 70d + i % 3 * 20 }),
+                ItemContainerStyle = new Style(typeof(ListBoxItem))
+                {
+                    Setters =
+                    {
+                        new Setter(FrameworkElement.HeightProperty, new Binding("Height")),
+                    },
+                },
+            };
+            VirtualizingPanel.SetScrollUnit(list, ScrollUnit.Pixel);
+            VirtualizingPanel.SetVirtualizationMode(list, VirtualizationMode.Recycling);
+            VirtualizingPanel.SetCacheLengthUnit(list, VirtualizationCacheLengthUnit.Page);
+            VirtualizingPanel.SetCacheLength(list, new VirtualizationCacheLength(1));
+            VirtualizingStackPanel.AddCleanUpVirtualizedItemHandler(
+                list,
+                ScheduledTasksPage.KeepCacheEdgeRow
+            );
+            window.Content = list;
+            await IdleAsync();
+
+            var generator = list.ItemContainerGenerator;
+            var first = generator.ContainerFromIndex(0);
+            var panel = Assert.IsType<VirtualizingStackPanel>(VisualTreeHelper.GetParent(first));
+            var viewer = Assert.IsType<ScrollViewer>(panel.ScrollOwner);
+
+            // Measure the prefix first so WPF need not correct an estimated jump mid-test.
+            for (var offset = 100; offset <= 1800; offset += 100)
+            {
+                viewer.ScrollToVerticalOffset(offset);
+                await IdleAsync();
+            }
+
+            var released = new List<object>();
+            VirtualizingStackPanel.AddCleanUpVirtualizedItemHandler(list, (_, e) =>
+            {
+                if (!e.Cancel)
+                    released.Add(e.Value);
+            });
+            for (var offset = 1780; offset >= 900; offset -= 20)
+            {
+                viewer.ScrollToVerticalOffset(offset);
+                await IdleAsync();
+                Assert.Equal(offset, viewer.VerticalOffset, 1d);
+            }
+
+            Assert.NotEmpty(released);
+            Assert.Distinct(released);
+            Assert.Null(generator.ContainerFromIndex(0));
+            Assert.Null(generator.ContainerFromIndex(list.Items.Count - 1));
         });
 
     [Fact]

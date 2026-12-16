@@ -167,6 +167,7 @@
 
             <!--  Task List  -->
             <ItemsControl
+                x:Name="TaskList"
                 Grid.Row="1"
                 ItemsSource="{Binding ViewModel.Tasks}"
                 ScrollViewer.CanContentScroll="True"
@@ -273,7 +274,7 @@
                                         Margin="0,0,4,0"
                                         Padding="8"
                                         Appearance="Transparent"
-                                        Command="{Binding DataContext.ViewModel.ViewDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        Command="{Binding ViewDetailsCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
                                         Icon="{ui:SymbolIcon Info24,
@@ -284,7 +285,7 @@
                                         Margin="0,0,4,0"
                                         Padding="8"
                                         Appearance="Transparent"
-                                        Command="{Binding DataContext.ViewModel.RunTaskCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        Command="{Binding RunTaskCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
                                         Icon="{ui:SymbolIcon Play24,
@@ -310,7 +311,7 @@
                                         Margin="0,0,4,0"
                                         Padding="8"
                                         Appearance="Transparent"
-                                        Command="{Binding DataContext.ViewModel.StopTaskCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        Command="{Binding StopTaskCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
                                         Icon="{ui:SymbolIcon Stop24,
@@ -321,7 +322,7 @@
                                         Margin="0,0,8,0"
                                         Padding="8"
                                         Appearance="Transparent"
-                                        Command="{Binding DataContext.ViewModel.DeleteTaskCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        Command="{Binding DeleteTaskCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
                                         Icon="{ui:SymbolIcon Delete24,
