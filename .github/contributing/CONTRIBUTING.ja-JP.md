@@ -49,7 +49,7 @@ dotnet --version
 
 ```bash
 # まず GitHub でリポジトリをフォークし、自分のフォークをクローンします
-git clone https://github.com/<your-username>/optimizerDuck.git
+git clone --recurse-submodules https://github.com/<your-username>/optimizerDuck.git
 cd optimizerDuck
 
 # メインリポジトリと同期するために upstream を追加します
@@ -58,6 +58,8 @@ git remote add upstream https://github.com/itsfatduck/optimizerDuck.git
 # 作業用のブランチを作成します（master で直接作業しないこと）
 git checkout -b feature/your-feature-name
 ```
+
+既存のクローンでは、pull 後に [WPF UI サブモジュール](../../upstream/README.md) に未保存の変更やローカルコミットがないことを確認してから `git submodule update --init --recursive` を実行してください。
 
 <h3 id="restore-build-test">3. 復元、ビルド、テスト</h3>
 

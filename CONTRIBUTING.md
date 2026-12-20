@@ -49,7 +49,7 @@ dotnet --version
 
 ```bash
 # Fork on GitHub first, then clone your fork
-git clone https://github.com/<your-username>/optimizerDuck.git
+git clone --recurse-submodules https://github.com/<your-username>/optimizerDuck.git
 cd optimizerDuck
 
 # Add upstream remote to sync with the main repo
@@ -58,6 +58,8 @@ git remote add upstream https://github.com/itsfatduck/optimizerDuck.git
 # Create a branch for your work (never work on master)
 git checkout -b feature/your-feature-name
 ```
+
+For an existing clone, check for local changes in the [WPF UI submodule](upstream/README.md) before running `git submodule update --init --recursive` after a pull.
 
 ### 3. Restore, Build, Test
 

@@ -29,8 +29,6 @@ mono_crash.*
 x64/
 x86/
 [Ww][Ii][Nn]32/
-!/upstream/wpfui/src/Wpf.Ui/Win32/
-!/upstream/wpfui/src/Wpf.Ui/Win32/**
 [Aa][Rr][Mm]/
 [Aa][Rr][Mm]64/
 bld/

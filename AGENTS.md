@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**optimizerDuck** is an elevated Windows WPF app for performance, privacy, and customization. Keep `optimizerDuck.slnx` limited to the app, its tests, and the three local WPF UI projects under [upstream/wpfui](upstream/wpfui/UPSTREAM.md).
+**optimizerDuck** is an elevated Windows WPF app for performance, privacy, and customization. Keep `optimizerDuck.slnx` limited to the app, its tests, and the three WPF UI projects in the [upstream/wpfui submodule](upstream/README.md).
 
 ## Architecture & Data Flow
 
@@ -21,7 +21,7 @@
 
 ## Development Commands
 
-Run from the repo root. The first three commands mirror [CI](.github/workflows/ci.yml).
+Run from the repo root with submodules initialized. Check for local work in the submodule before running `git submodule update --init --recursive`. The first three commands mirror [CI](.github/workflows/ci.yml).
 
 ```powershell
 dotnet restore optimizerDuck.slnx

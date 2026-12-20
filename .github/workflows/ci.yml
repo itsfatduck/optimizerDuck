@@ -15,6 +15,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          submodules: recursive
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -22,12 +24,16 @@ jobs:
           dotnet-version: 10.0.x
           cache: true
           cache-dependency-path: |
+            .gitmodules
             optimizerDuck/optimizerDuck.csproj
             optimizerDuck.Test/optimizerDuck.Test.csproj
             upstream/wpfui/Directory.Build.props
             upstream/wpfui/Directory.Build.targets
             upstream/wpfui/Directory.Packages.props
-            upstream/wpfui/src/*/*.csproj
+            upstream/wpfui/nuget.config
+            upstream/wpfui/src/Wpf.Ui/Wpf.Ui.csproj
+            upstream/wpfui/src/Wpf.Ui.Abstractions/Wpf.Ui.Abstractions.csproj
+            upstream/wpfui/src/Wpf.Ui.DependencyInjection/Wpf.Ui.DependencyInjection.csproj
 
       - name: Restore
         run: dotnet restore optimizerDuck.slnx

@@ -20,7 +20,7 @@
 
 ## [WPF UI](https://github.com/lepoco/wpfui) (Wpf.Ui, Wpf.Ui.Abstractions and Wpf.Ui.DependencyInjection)
 
-optimizerDuck builds these libraries locally from [WPF UI 4.3.0](https://github.com/lepoco/wpfui/releases/tag/4.3.0). See the [source and local changes](upstream/wpfui/UPSTREAM.md), [MIT license](upstream/wpfui/LICENSE.md) and [third-party notices](upstream/wpfui/ThirdPartyNotices.txt).
+optimizerDuck builds these libraries locally from [WPF UI 4.3.0](https://github.com/lepoco/wpfui/releases/tag/4.3.0). See the [source and local changes](upstream/README.md), [MIT license](https://github.com/lepoco/wpfui/blob/4.3.0/LICENSE.md) and [third-party notices](https://github.com/lepoco/wpfui/blob/4.3.0/ThirdPartyNotices.txt).
 
 ```text
 MIT License

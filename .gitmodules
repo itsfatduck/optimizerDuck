@@ -1,0 +1,3 @@
+[submodule "wpfui"]
+	path = upstream/wpfui
+	url = https://github.com/itsfatduck/wpfui.git

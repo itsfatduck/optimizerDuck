@@ -49,7 +49,7 @@ dotnet --version
 
 ```bash
 # Önce GitHub'da depoyu forklayın, ardından kendi çatalınızı klonlayın
-git clone https://github.com/<kullanici-adiniz>/optimizerDuck.git
+git clone --recurse-submodules https://github.com/<kullanici-adiniz>/optimizerDuck.git
 cd optimizerDuck
 
 # Ana depo ile senkronize kalmak için upstream remote ekleyin
@@ -58,6 +58,8 @@ git remote add upstream https://github.com/itsfatduck/optimizerDuck.git
 # Çalışmanız için bir dal oluşturun (asla master dalında çalışmayın)
 git checkout -b feature/sizin-ozellik-adiniz
 ```
+
+Mevcut bir klonda, pull işleminden sonra `git submodule update --init --recursive` komutunu çalıştırmadan önce [WPF UI alt modülündeki](../../upstream/README.md) yerel değişiklikleri kontrol edin.
 
 <h3 id="restore-build-test">3. Geri Yükleme, Derleme ve Test</h3>
 
