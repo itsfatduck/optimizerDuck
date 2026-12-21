@@ -15,6 +15,7 @@ namespace optimizerDuck.UI.Dialogs;
 internal sealed class ProcessingTaskbarProgressTracker
 {
     private readonly FrameworkElement _owner;
+    private readonly Action<Window, TaskBarProgressState, int, int> _publish;
     private Window? _trackedWindow;
     private ContentDialog? _hostDialog;
 
@@ -22,10 +23,17 @@ internal sealed class ProcessingTaskbarProgressTracker
     private bool _detached;
 
     public ProcessingTaskbarProgressTracker(FrameworkElement owner)
+        : this(owner, Publish) { }
+
+    internal ProcessingTaskbarProgressTracker(
+        FrameworkElement owner,
+        Action<Window, TaskBarProgressState, int, int> publish
+    )
     {
         ArgumentNullException.ThrowIfNull(owner);
 
         _owner = owner;
+        _publish = publish;
         _owner.DataContextChanged += OnDataContextChanged;
         _owner.Loaded += OnLoaded;
         _owner.Unloaded += OnUnloaded;
@@ -56,7 +64,7 @@ internal sealed class ProcessingTaskbarProgressTracker
         Detach();
     }
 
-    /// <summary>Clears the bar and stops listening for progress reports.</summary>
+    /// <summary>Release the current window once, even if both Closed and Unloaded fire.</summary>
     private void Detach()
     {
         _detached = true;
@@ -66,7 +74,11 @@ internal sealed class ProcessingTaskbarProgressTracker
             _hostDialog = null;
         }
 
-        ClearTaskbar();
+        if (_trackedWindow is { } window)
+        {
+            _trackedWindow = null;
+            _publish(window, TaskBarProgressState.None, 0, 0);
+        }
     }
 
     private static ContentDialog? FindHostDialog(DependencyObject? node)
@@ -107,8 +119,14 @@ internal sealed class ProcessingTaskbarProgressTracker
 
     private void ApplyToTaskbar()
     {
-        // The window handle stays cached after the dialog is gone, so a report landing once the
-        // run finished would turn the bar back on with nothing left to clear it.
+        var dispatcher = _owner.Dispatcher;
+        if (!dispatcher.CheckAccess())
+        {
+            _ = dispatcher.InvokeAsync(ApplyToTaskbar);
+            return;
+        }
+
+        // Closed can arrive while the view is still loaded.
         if (_detached || !_owner.IsLoaded)
             return;
 
@@ -119,46 +137,24 @@ internal sealed class ProcessingTaskbarProgressTracker
         if (window is null)
             return;
 
-        var dispatcher = window.Dispatcher;
-        if (!dispatcher.CheckAccess())
-        {
-            _ = dispatcher.InvokeAsync(ApplyToTaskbar);
-            return;
-        }
-
-        var handle = new WindowInteropHelper(window).Handle;
-        if (handle == IntPtr.Zero)
-            return;
-
         var (state, current, total) = ProcessingDialog.MapProgress(
             viewModel.IsIndeterminate,
             viewModel.Value,
             viewModel.Total
         );
 
-        if (state == TaskBarProgressState.Normal)
-            _ = TaskBarProgress.SetValue(handle, state, current, total);
-        else
-            _ = TaskBarProgress.SetState(handle, state);
+        _publish(window, state, current, total);
     }
 
-    private void ClearTaskbar()
+    private static void Publish(Window window, TaskBarProgressState state, int current, int total)
     {
-        var window = _trackedWindow;
-        if (window is null)
-            return;
-
-        var dispatcher = window.Dispatcher;
-        if (!dispatcher.CheckAccess())
-        {
-            _ = dispatcher.InvokeAsync(ClearTaskbar);
-            return;
-        }
-
         var handle = new WindowInteropHelper(window).Handle;
         if (handle == IntPtr.Zero)
             return;
 
-        _ = TaskBarProgress.SetState(handle, TaskBarProgressState.None);
+        if (state == TaskBarProgressState.Normal)
+            _ = TaskBarProgress.SetValue(handle, state, current, total);
+        else
+            _ = TaskBarProgress.SetState(handle, state);
     }
 }
