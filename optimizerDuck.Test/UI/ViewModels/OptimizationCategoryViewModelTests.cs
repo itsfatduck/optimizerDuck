@@ -2,16 +2,24 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Threading;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using optimizerDuck.Domain.Attributes;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Categories;
+using optimizerDuck.Domain.Optimizations.Models;
+using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
 using optimizerDuck.Test.Services.Managers;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.ViewModels.Optimizer;
+using Wpf.Ui;
 using static optimizerDuck.Test.UI.StaThread;
+using ContentDialog = Wpf.Ui.Controls.ContentDialog;
+using ContentDialogHost = Wpf.Ui.Controls.ContentDialogHost;
+using ContentDialogResult = Wpf.Ui.Controls.ContentDialogResult;
 
 namespace optimizerDuck.Test.UI.ViewModels;
 
@@ -172,6 +180,72 @@ public sealed class OptimizationCategoryViewModelTests
                 await vm.OnNavigatedFromAsync();
             }
         });
+
+    [Fact]
+    public Task ReplacedConfirmation_ReleasesTheToggleWithoutApplying() =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var systemInfo = TestSystemInfo.Create();
+            using var provider = CreateProvider(systemInfo);
+            var dialogs = provider.GetRequiredService<IContentDialogService>();
+            var host = new ContentDialogHost();
+            dialogs.SetDialogHost(host);
+
+            var item = new ConfirmationRequired { OwnerType = typeof(Performance) };
+            var category = new Performance { Optimizations = [item] };
+            var vm = ActivatorUtilities.CreateInstance<OptimizationCategoryViewModel>(
+                provider,
+                category
+            );
+            var command = vm.ToggleOptimizationCommand;
+            var toggle = command.ExecuteAsync(item);
+            var confirmation = Assert.IsType<ContentDialog>(host.Content);
+            Assert.False(confirmation.IsLoaded);
+            Assert.True(vm.IsProcessing);
+            Assert.False(command.CanExecute(item));
+
+            var next = new ContentDialog { Content = "Another operation" };
+            var token = TestContext.Current.CancellationToken;
+            var timeout = TimeSpan.FromSeconds(30);
+            var pending = dialogs.ShowAsync(next, token);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.True(toggle.IsCompletedSuccessfully);
+            await toggle;
+            Assert.False(vm.IsProcessing);
+            Assert.True(command.CanExecute(item));
+            Assert.Same(next, host.Content);
+            next.Hide(ContentDialogResult.Primary);
+            Assert.Equal(ContentDialogResult.Primary, await pending.WaitAsync(timeout, token));
+            Assert.False(item.Attempted);
+
+            var retry = command.ExecuteAsync(item);
+            Assert.IsType<ContentDialog>(host.Content).Hide();
+            await retry.WaitAsync(timeout, token);
+            Assert.False(item.Attempted);
+            Assert.False(vm.IsProcessing);
+        });
+
+    [Optimization(
+        Id = "e6773946-f139-43c8-aac8-ca762c19c764",
+        Risk = OptimizationRisk.Risky,
+        Tags = OptimizationTags.System
+    )]
+    private sealed class ConfirmationRequired : BaseOptimization
+    {
+        public override string Name => "Test confirmation";
+        public bool Attempted { get; private set; }
+
+        public override Task<ApplyResult> ApplyAsync(
+            IProgress<ProcessingProgress> progress,
+            OptimizationContext context
+        )
+        {
+            Attempted = true;
+            throw new InvalidOperationException(
+                "A displaced confirmation must not apply anything."
+            );
+        }
+    }
 
     private sealed class ObservableOptimization()
         : MockOptimization(Guid.NewGuid()),
