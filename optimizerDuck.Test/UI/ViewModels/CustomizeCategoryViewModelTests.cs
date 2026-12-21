@@ -3,6 +3,7 @@ using System.IO.Packaging;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Extensions.Logging;
@@ -241,6 +242,60 @@ public sealed class CustomizeCategoryViewModelTests
             editor.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
             Assert.Equal(expected, vm.CurrentValue);
         });
+
+    [Theory]
+    [InlineData(CustomizeControlType.NumberInt, 8)]
+    [InlineData(CustomizeControlType.NumberFloat, 7.5)]
+    public Task NumberEditor_RebindingToAnUnreadSettingDropsThePendingValue(
+        CustomizeControlType type,
+        object value
+    ) =>
+        StaThread
+            .RunInStaThreadAsync(async () =>
+            {
+                var template = Assert.IsType<DataTemplate>(LoadEditors()[type]);
+                var editor = Assert.IsType<NumberBox>(template.LoadContent());
+                var scope = new Grid { Children = { editor } };
+                FocusManager.SetIsFocusScope(scope, true);
+                using var watcher = new FakeRegistryWatcher();
+                var original = new TestSetting(type, value);
+                var unread = new TestSetting(type, value) { FailRead = true };
+                using var first = new CustomizeItemViewModel(
+                    original,
+                    NullLoggerFactory.Instance,
+                    watcher,
+                    TestRunner.New()
+                );
+                using var second = new CustomizeItemViewModel(
+                    unread,
+                    NullLoggerFactory.Instance,
+                    watcher,
+                    TestRunner.New()
+                );
+                await first.LoadStateAsync();
+                await second.LoadStateAsync();
+                editor.DataContext = first;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                FocusManager.SetFocusedElement(scope, editor);
+                Assert.True(editor.IsFocused);
+                editor.SetCurrentValue(NumberBox.ValueProperty, 12d);
+                Assert.Equal(value, first.CurrentValue);
+
+                editor.DataContext = second;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Null(editor.Value);
+                FocusManager.SetFocusedElement(scope, null);
+                Assert.Null(second.CurrentValue);
+
+                unread.FailRead = false;
+                await second.LoadStateAsync();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal(Convert.ToDouble(value), editor.Value);
+                Assert.Equal(value, first.CurrentValue);
+                Assert.Equal(value, second.CurrentValue);
+                Assert.Equal(0, original.Applies + unread.Applies);
+            })
+            .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
     private static ResourceDictionary LoadEditors()
     {
