@@ -62,7 +62,7 @@
             Title="{ext:Loc ScheduledTasks.Loading}" />
 
         <!--  Main Content  -->
-        <Grid Grid.Row="1">
+        <Grid x:Name="TaskContent" Grid.Row="1">
             <Grid.Style>
                 <Style TargetType="Grid">
                     <Setter Property="Visibility" Value="Collapsed" />
@@ -166,7 +166,7 @@
                 Visibility="{Binding ViewModel.Tasks.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
 
             <!--  Task List  -->
-            <ItemsControl
+            <controls:ScheduledTaskList
                 x:Name="TaskList"
                 Grid.Row="1"
                 ItemsSource="{Binding ViewModel.Tasks}"
@@ -274,6 +274,7 @@
                                         Margin="0,0,4,0"
                                         Padding="8"
                                         Appearance="Transparent"
+                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                                         Command="{Binding ViewDetailsCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
@@ -285,6 +286,7 @@
                                         Margin="0,0,4,0"
                                         Padding="8"
                                         Appearance="Transparent"
+                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                                         Command="{Binding RunTaskCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
@@ -311,6 +313,7 @@
                                         Margin="0,0,4,0"
                                         Padding="8"
                                         Appearance="Transparent"
+                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                                         Command="{Binding StopTaskCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
@@ -322,6 +325,7 @@
                                         Margin="0,0,8,0"
                                         Padding="8"
                                         Appearance="Transparent"
+                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                                         Command="{Binding DeleteTaskCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
@@ -334,7 +338,7 @@
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            </controls:ScheduledTaskList>
         </Grid>
     </Grid>
 </Page>

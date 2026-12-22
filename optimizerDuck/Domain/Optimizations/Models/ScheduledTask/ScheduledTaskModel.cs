@@ -107,6 +107,7 @@ public partial class ScheduledTaskModel : LocalizedObject
     /// <summary>Raises change notifications for the computed state properties.</summary>
     public void NotifyStateChanged()
     {
+        OnPropertyChanged(nameof(StateDisplay));
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(IsReady));
         OnPropertyChanged(nameof(IsDisabledState));
