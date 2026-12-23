@@ -6,7 +6,7 @@ namespace optimizerDuck.Common.Converters;
 
 /// <summary>
 ///     Converts numeric input to a nullable double; the "Int" ConvertBack parameter is matched
-///     ordinally, ignoring case, and unparsable values yield UnsetValue.
+///     ordinally, ignoring case. Invalid edits leave the source unchanged.
 /// </summary>
 public sealed class ObjectToNullableDoubleConverter : IValueConverter
 {
@@ -71,40 +71,37 @@ public sealed class ObjectToNullableDoubleConverter : IValueConverter
         CultureInfo culture
     )
     {
-        if (value is null)
-            return null;
-
-        var isInt = parameter is string p && p.Equals("Int", StringComparison.OrdinalIgnoreCase);
-
-        if (value is double or float)
+        double number;
+        switch (value)
         {
-            var number = System.Convert.ToDouble(value, culture);
-            // A numeric conditional would promote the rounded int back to a double.
-            if (isInt)
-                return (int)Math.Round(number);
-            return number;
-        }
-
-        if (value is string str)
-        {
-            if (string.IsNullOrWhiteSpace(str))
+            case null:
                 return null;
-
-            if (isInt)
-            {
-                if (int.TryParse(str, NumberStyles.Any, culture, out var intParsed))
-                    return intParsed;
-                if (double.TryParse(str, NumberStyles.Any, culture, out var dblParsed))
-                    return (int)Math.Round(dblParsed);
-                return DependencyProperty.UnsetValue;
-            }
-
-            if (double.TryParse(str, NumberStyles.Any, culture, out var dbl))
-                return dbl;
-
-            return DependencyProperty.UnsetValue;
+            case string text:
+                if (string.IsNullOrWhiteSpace(text))
+                    return null;
+                if (!double.TryParse(text, NumberStyles.Any, culture, out number))
+                    return DependencyProperty.UnsetValue;
+                break;
+            case double d:
+                number = d;
+                break;
+            case float f:
+                number = f;
+                break;
+            default:
+                return value;
         }
 
-        return value;
+        if (!double.IsFinite(number))
+            return DependencyProperty.UnsetValue;
+
+        if (parameter is not string p || !p.Equals("Int", StringComparison.OrdinalIgnoreCase))
+            return number;
+
+        var rounded = Math.Round(number);
+        if (rounded is < int.MinValue or > int.MaxValue)
+            return DependencyProperty.UnsetValue;
+
+        return (int)rounded;
     }
 }

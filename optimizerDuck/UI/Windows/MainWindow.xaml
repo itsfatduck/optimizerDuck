@@ -31,7 +31,6 @@
             x:Name="RootNavigation"
             Margin="0"
             Padding="0"
-            FrameMargin="0"
             IsFooterSeparatorVisible="False"
             IsPaneToggleVisible="True"
             IsTopSeparatorVisible="False"
