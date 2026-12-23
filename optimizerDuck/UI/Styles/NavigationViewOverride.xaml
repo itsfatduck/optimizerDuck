@@ -102,7 +102,7 @@
                     </Grid>
                 </Grid>
             </Border>
-            <ItemsControl
+            <ui:NavigationViewItemsControl
                 x:Name="MenuItemsPresenter"
                 Grid.Row="1"
                 AutomationProperties.AutomationId="NavigationItemItems"
@@ -245,7 +245,7 @@
                         </Setter>
                     </Style>
                 </ItemsControl.Resources>
-            </ItemsControl>
+            </ui:NavigationViewItemsControl>
         </Grid>
         <ControlTemplate.Triggers>
 
@@ -476,7 +476,7 @@
                             ShadowDepth="6" />
                     </Border.Effect>
 
-                    <ItemsControl
+                    <ui:NavigationViewItemsControl
                         x:Name="SubMenuItemsPresenter"
                         Focusable="False"
                         ItemsSource="{TemplateBinding MenuItems}"
@@ -611,7 +611,7 @@
                                 </Setter>
                             </Style>
                         </ItemsControl.Resources>
-                    </ItemsControl>
+                    </ui:NavigationViewItemsControl>
                 </Border>
             </Popup>
         </Grid>
@@ -796,7 +796,7 @@
                             CanContentScroll="True"
                             HorizontalScrollBarVisibility="Disabled"
                             VerticalScrollBarVisibility="Auto">
-                            <ItemsControl
+                            <ui:NavigationViewItemsControl
                                 x:Name="PART_MenuItemsItemsControl"
                                 AutomationProperties.AutomationId="NavigationItems"
                                 Focusable="False"
@@ -808,7 +808,7 @@
                                         <StackPanel IsItemsHost="True" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
-                            </ItemsControl>
+                            </ui:NavigationViewItemsControl>
                         </ui:DynamicScrollViewer>
 
                         <Border
@@ -824,7 +824,7 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <ItemsControl
+                            <ui:NavigationViewItemsControl
                                 x:Name="PART_FooterMenuItemsItemsControl"
                                 Grid.Row="0"
                                 Margin="0,0,0,4"
@@ -838,7 +838,7 @@
                                         <StackPanel Margin="0" IsItemsHost="True" />
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
-                            </ItemsControl>
+                            </ui:NavigationViewItemsControl>
 
                             <ContentPresenter
                                 Grid.Row="1"
@@ -1014,7 +1014,7 @@
                     CanContentScroll="False"
                     HorizontalScrollBarVisibility="Auto"
                     VerticalScrollBarVisibility="Disabled">
-                    <ItemsControl
+                    <ui:NavigationViewItemsControl
                         x:Name="PART_MenuItemsItemsControl"
                         Focusable="False"
                         KeyboardNavigation.DirectionalNavigation="Contained">
@@ -1026,7 +1026,7 @@
                                     Orientation="Horizontal" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
-                    </ItemsControl>
+                    </ui:NavigationViewItemsControl>
                 </ScrollViewer>
 
                 <ContentPresenter Grid.Column="3" Content="{TemplateBinding AutoSuggestBox}" />
@@ -1041,7 +1041,7 @@
                     CanContentScroll="False"
                     HorizontalScrollBarVisibility="Auto"
                     VerticalScrollBarVisibility="Disabled">
-                    <ItemsControl
+                    <ui:NavigationViewItemsControl
                         x:Name="PART_FooterMenuItemsItemsControl"
                         Focusable="False"
                         KeyboardNavigation.DirectionalNavigation="Contained">
@@ -1053,7 +1053,7 @@
                                     Orientation="Horizontal" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
-                    </ItemsControl>
+                    </ui:NavigationViewItemsControl>
                 </ScrollViewer>
             </Grid>
 
