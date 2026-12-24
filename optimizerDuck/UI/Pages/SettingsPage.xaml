@@ -45,6 +45,8 @@
                         </StackPanel>
                     </ui:CardControl.Header>
                     <ComboBox
+                        AutomationProperties.HelpText="{ext:Loc Settings.Appearance.LanguageSelector.Description}"
+                        AutomationProperties.Name="{ext:Loc Settings.Appearance.LanguageSelector.Title}"
                         DisplayMemberPath="DisplayName"
                         ItemsSource="{Binding ViewModel.Languages}"
                         SelectedValue="{Binding ViewModel.SelectedCultureName, Mode=TwoWay}"
@@ -64,7 +66,10 @@
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:CardControl.Header>
-                    <ComboBox SelectedIndex="{Binding ViewModel.CurrentApplicationTheme, Converter={StaticResource ThemeToIndexConverter}, Mode=TwoWay}">
+                    <ComboBox
+                        AutomationProperties.HelpText="{ext:Loc Settings.Appearance.ThemeSelector.Description}"
+                        AutomationProperties.Name="{ext:Loc Settings.Appearance.ThemeSelector.Title}"
+                        SelectedIndex="{Binding ViewModel.CurrentApplicationTheme, Converter={StaticResource ThemeToIndexConverter}, Mode=TwoWay}">
                         <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Light}" />
                         <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Dark}" />
                         <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.HighContrast}" />
@@ -147,6 +152,8 @@
                         </ui:CardControl.Header>
 
                         <ui:NumberBox
+                            AutomationProperties.HelpText="{ext:Loc Settings.Optimize.ShellTimeout.Description}"
+                            AutomationProperties.Name="{ext:Loc Settings.Optimize.ShellTimeout.Title}"
                             Minimum="1000"
                             SmallChange="1000"
                             Value="{Binding ViewModel.ShellTimeoutMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource ObjectToNullableDoubleConverter}, ConverterParameter=Int}" />

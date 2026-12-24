@@ -140,6 +140,7 @@
         <Setter Property="MinWidth" Value="240" />
         <Setter Property="Margin" Value="{StaticResource ControlGap}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding PlaceholderText, RelativeSource={RelativeSource Self}}" />
     </Style>
 
     <DataTemplate x:Key="ToggleStateLabelTemplate">

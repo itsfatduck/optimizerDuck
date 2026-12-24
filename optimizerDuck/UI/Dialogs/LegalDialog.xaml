@@ -58,6 +58,8 @@
                     </StackPanel>
                 </ui:CardControl.Header>
                 <ComboBox
+                    AutomationProperties.HelpText="{ext:Loc LegalDialog.Language.Description}"
+                    AutomationProperties.Name="{ext:Loc LegalDialog.Language.Title}"
                     MinWidth="170"
                     DisplayMemberPath="DisplayName"
                     ItemsSource="{Binding Languages}"
@@ -78,7 +80,10 @@
                             TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardControl.Header>
-                <ComboBox SelectedIndex="{Binding CurrentApplicationTheme, Converter={StaticResource ThemeToIndexConverter}, Mode=TwoWay}">
+                <ComboBox
+                    AutomationProperties.HelpText="{ext:Loc LegalDialog.Theme.Description}"
+                    AutomationProperties.Name="{ext:Loc LegalDialog.Theme.Title}"
+                    SelectedIndex="{Binding CurrentApplicationTheme, Converter={StaticResource ThemeToIndexConverter}, Mode=TwoWay}">
                     <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Light}" />
                     <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Dark}" />
                     <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.HighContrast}" />

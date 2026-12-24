@@ -122,6 +122,7 @@
                             <Border Style="{StaticResource ToolbarSurfaceStyle}">
                                 <WrapPanel Orientation="Horizontal">
                                     <ui:TextBox
+                                        AutomationProperties.HelpText="{ext:Loc StartupManager.Apps.Title}"
                                         Icon="{ui:SymbolIcon Search24}"
                                         PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                                         Style="{StaticResource SearchBoxStyle}"
@@ -304,6 +305,7 @@
                             <Border Style="{StaticResource ToolbarSurfaceStyle}">
                                 <WrapPanel Orientation="Horizontal">
                                     <ui:TextBox
+                                        AutomationProperties.HelpText="{ext:Loc StartupManager.Tasks.Title}"
                                         Icon="{ui:SymbolIcon Search24}"
                                         PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                                         Style="{StaticResource SearchBoxStyle}"
