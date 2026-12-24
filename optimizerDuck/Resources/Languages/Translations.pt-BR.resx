@@ -3128,4 +3128,10 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Seguir o Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>Voltar</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>Expandir ou recolher o painel de navegação</value>
+  </data>
 </root>

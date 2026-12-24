@@ -3120,4 +3120,10 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Theo Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>Quay lại</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>Mở rộng hoặc thu gọn ngăn điều hướng</value>
+  </data>
 </root>

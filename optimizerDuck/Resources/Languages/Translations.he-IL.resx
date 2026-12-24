@@ -3185,4 +3185,10 @@
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>לפי הגדרות Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>חזרה</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>הרחבה או כיווץ של חלונית הניווט</value>
+  </data>
 </root>

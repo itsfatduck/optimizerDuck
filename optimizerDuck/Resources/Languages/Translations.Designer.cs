@@ -9212,5 +9212,23 @@ namespace optimizerDuck.Resources.Languages {
                 return ResourceManager.GetString("Customize.Snackbar.ApplyFailed.Message", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Back.
+        /// </summary>
+        internal static string Sidebar_Back {
+            get {
+                return ResourceManager.GetString("Sidebar.Back", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Toggle navigation pane.
+        /// </summary>
+        internal static string Sidebar_TogglePane {
+            get {
+                return ResourceManager.GetString("Sidebar.TogglePane", resourceCulture);
+            }
+        }
     }
 }

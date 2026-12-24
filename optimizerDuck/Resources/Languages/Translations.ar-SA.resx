@@ -3170,5 +3170,11 @@
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>اتباع إعداد Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>رجوع</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>توسيع جزء التنقل أو طيه</value>
+  </data>
 </root>
 

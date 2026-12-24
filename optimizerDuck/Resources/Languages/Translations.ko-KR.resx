@@ -3119,4 +3119,10 @@
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Windows 설정 따르기</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>뒤로</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>탐색 창 펼치기 또는 접기</value>
+  </data>
 </root>

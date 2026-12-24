@@ -3185,4 +3185,10 @@
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>مطابق تنظیم Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>بازگشت</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>باز یا جمع کردن پنل پیمایش</value>
+  </data>
 </root>

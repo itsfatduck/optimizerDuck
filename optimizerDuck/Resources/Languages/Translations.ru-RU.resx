@@ -3128,4 +3128,10 @@
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Как в Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>Развернуть или свернуть панель навигации</value>
+  </data>
 </root>

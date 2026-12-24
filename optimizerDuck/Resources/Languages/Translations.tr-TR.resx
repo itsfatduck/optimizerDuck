@@ -3119,4 +3119,10 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Windows ayarını kullan</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>Geri</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>Gezinti bölmesini genişlet veya daralt</value>
+  </data>
 </root>

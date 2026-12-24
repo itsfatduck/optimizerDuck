@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Packaging;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -10,6 +11,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 using System.Xml.Linq;
+using optimizerDuck.Services.Configuration;
 using optimizerDuck.UI.Behaviors;
 using optimizerDuck.UI.Pages;
 using Wpf.Ui.Markup;
@@ -131,6 +133,30 @@ public sealed class NavigationLifecycleTests
             Assert.True(item.ActualWidth - bounds.Right >= 6);
         });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task AppTemplate_ExposesLocalizedNavigationCommands(bool top) =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var nav = new TestNavigation(top);
+            nav.Resources.MergedDictionaries.Add(LoadAppNavigationStyles());
+            nav.Style = (Style)
+                nav.FindResource(
+                    top ? "ScrollableTopNavigationViewStyle" : "AdaptivePaneNavigationViewStyle"
+                );
+            await nav.LoadAsync();
+
+            static string Name(ButtonBase? button) =>
+                UIElementAutomationPeer
+                    .CreatePeerForElement(Assert.IsType<WC.Button>(button))
+                    .GetName();
+
+            Assert.Equal(Loc.Instance["Sidebar.Back"], Name(nav.Back));
+            if (!top)
+                Assert.Equal(Loc.Instance["Sidebar.TogglePane"], Name(nav.Toggle));
+        });
+
     private static ResourceDictionary LoadAppNavigationStyles()
     {
         // The app dictionary expects the WPF UI resources from App.xaml. Scope them to
@@ -141,6 +167,10 @@ public sealed class NavigationLifecycleTests
 
         var styles = XElement.Load(
             Path.Combine(root.FullName, "optimizerDuck/UI/Styles/NavigationViewOverride.xaml")
+        );
+        styles.SetAttributeValue(
+            XNamespace.Xmlns + "extensions",
+            "clr-namespace:optimizerDuck.Common.Extensions;assembly=optimizerDuck"
         );
         styles.AddFirst(
             new XElement(

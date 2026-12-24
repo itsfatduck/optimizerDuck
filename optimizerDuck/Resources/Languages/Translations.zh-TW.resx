@@ -3123,4 +3123,10 @@
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>跟隨 Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>返回</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>展開或摺疊導覽窗格</value>
+  </data>
 </root>

@@ -3185,4 +3185,10 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>A Windows szerint</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>Vissza</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>Navigációs ablak kibontása vagy összecsukása</value>
+  </data>
 </root>

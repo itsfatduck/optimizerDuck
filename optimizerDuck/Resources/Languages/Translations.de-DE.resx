@@ -3180,4 +3180,10 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Wie in Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>Zurück</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>Navigationsbereich ein- oder ausklappen</value>
+  </data>
 </root>

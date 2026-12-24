@@ -4879,4 +4879,10 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Usar ajuste de Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>Expandir o contraer el panel de navegación</value>
+  </data>
 </root>

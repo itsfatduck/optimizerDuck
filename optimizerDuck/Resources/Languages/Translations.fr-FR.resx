@@ -3128,4 +3128,10 @@ Mettez à jour pour profiter des dernières fonctionnalités, améliorations et 
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Comme dans Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>Développer ou réduire le volet de navigation</value>
+  </data>
 </root>

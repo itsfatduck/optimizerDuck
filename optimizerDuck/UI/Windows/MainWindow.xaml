@@ -139,12 +139,14 @@
                     <ui:Button
                         Margin="0,0,8,0"
                         Appearance="Transparent"
+                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                         Command="{Binding OpenSupportLinkCommand}"
                         Cursor="Hand"
                         Icon="{ui:SymbolIcon Heart24}"
                         ToolTip="{extensions:Loc TitleBar.Support}" />
                     <ui:Button
                         Appearance="Transparent"
+                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                         Command="{Binding OpenDiscordLinkCommand}"
                         Cursor="Hand"
                         Icon="{ui:SymbolIcon PeopleCommunity24}"
@@ -153,6 +155,6 @@
             </ui:TitleBar.TrailingContent>
         </ui:TitleBar>
 
-        <ui:ContentDialogHost x:Name="RootContentDialogPresenter" />
+        <ui:ContentDialogHost x:Name="RootContentDialogPresenter" IsTabStop="False" />
     </Grid>
 </ui:FluentWindow>

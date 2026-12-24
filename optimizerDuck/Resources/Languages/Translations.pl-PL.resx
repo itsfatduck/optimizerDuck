@@ -3128,4 +3128,10 @@ Zaktualizuj teraz, aby korzystać z najnowszych funkcji, ulepszeń i poprawek b�
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Jak w systemie Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>Wstecz</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>Rozwiń lub zwiń panel nawigacji</value>
+  </data>
 </root>

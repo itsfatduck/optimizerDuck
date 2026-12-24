@@ -3185,4 +3185,10 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Ikuti Windows</value>
   </data>
+  <data name="Sidebar.Back" xml:space="preserve">
+    <value>Kembali</value>
+  </data>
+  <data name="Sidebar.TogglePane" xml:space="preserve">
+    <value>Perluas atau ciutkan panel navigasi</value>
+  </data>
 </root>
