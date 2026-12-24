@@ -307,8 +307,12 @@ public partial class SettingsViewModel(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to toggle RemoveProvisioned setting");
-            RemoveProvisioned = appOptionsMonitor.CurrentValue.Bloatware.RemoveProvisioned;
+            var saved = appOptionsMonitor.CurrentValue.Bloatware.RemoveProvisioned;
+            if (RemoveProvisioned == saved)
+                OnPropertyChanged(nameof(RemoveProvisioned));
+            else
+                RemoveProvisioned = saved;
+            ReportSaveFailure(ex);
         }
     }
 
@@ -325,11 +329,12 @@ public partial class SettingsViewModel(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to toggle ShowCompletionNotification setting");
-            ShowSnackbarNotificationAfterAppliedSuccessfully = appOptionsMonitor
-                .CurrentValue
-                .Optimize
-                .ShowCompletionNotification;
+            var saved = appOptionsMonitor.CurrentValue.Optimize.ShowCompletionNotification;
+            if (ShowSnackbarNotificationAfterAppliedSuccessfully == saved)
+                OnPropertyChanged(nameof(ShowSnackbarNotificationAfterAppliedSuccessfully));
+            else
+                ShowSnackbarNotificationAfterAppliedSuccessfully = saved;
+            ReportSaveFailure(ex);
         }
     }
 
@@ -347,8 +352,12 @@ public partial class SettingsViewModel(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to toggle SmoothScrolling setting");
-            SmoothScrolling = appOptionsMonitor.CurrentValue.Optimize.SmoothScrolling;
+            var saved = appOptionsMonitor.CurrentValue.Optimize.SmoothScrolling;
+            if (SmoothScrolling == saved)
+                OnPropertyChanged(nameof(SmoothScrolling));
+            else
+                SmoothScrolling = saved;
+            ReportSaveFailure(ex);
         }
     }
 

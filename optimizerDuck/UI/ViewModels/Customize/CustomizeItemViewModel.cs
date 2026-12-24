@@ -280,6 +280,7 @@ public partial class CustomizeItemViewModel(
     private async Task ApplyCoreAsync(object? valueToApply)
     {
         using var operation = OperationLifetime.Shared.Enter();
+        var wasEnabled = IsEnabled;
         var modifiedSystem = false;
         IsLoading = true;
         try
@@ -317,7 +318,10 @@ public partial class CustomizeItemViewModel(
                     return call.Changes.ToApplyResult();
                 }
             );
-            var applyResult = await runner.RunAsync(request, Progress, operation.Token);
+            // A synchronous provider can otherwise keep the history write on the dispatcher.
+            var applyResult = await Task.Run(() =>
+                runner.RunAsync(request, Progress, operation.Token)
+            );
             modifiedSystem = applyResult.ModifiedSystem;
 
             if (
@@ -373,6 +377,9 @@ public partial class CustomizeItemViewModel(
         {
             if (modifiedSystem && Application.Current is App app)
                 app.HasPendingChanges = true;
+            // A one-way toggle has already moved, even if the readback didn't change.
+            if (ControlType == CustomizeControlType.Toggle && IsEnabled == wasEnabled)
+                OnPropertyChanged(nameof(IsEnabled));
             IsLoading = false;
         }
     }

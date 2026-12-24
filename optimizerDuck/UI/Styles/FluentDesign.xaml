@@ -142,6 +142,26 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <DataTemplate x:Key="ToggleStateLabelTemplate">
+        <Grid>
+            <TextBlock
+                x:Name="Off"
+                HorizontalAlignment="Right"
+                Text="{Binding OffContent, RelativeSource={RelativeSource AncestorType=ui:ToggleSwitch}}" />
+            <TextBlock
+                x:Name="On"
+                HorizontalAlignment="Right"
+                Text="{Binding OnContent, RelativeSource={RelativeSource AncestorType=ui:ToggleSwitch}}"
+                Visibility="Hidden" />
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ui:ToggleSwitch}}" Value="True">
+                <Setter TargetName="Off" Property="Visibility" Value="Hidden" />
+                <Setter TargetName="On" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <Style BasedOn="{StaticResource DefaultUiToggleSwitchStyle}" TargetType="ui:ToggleSwitch">
         <Setter Property="Margin" Value="{StaticResource ControlGap}" />
         <Setter Property="VerticalAlignment" Value="Center" />

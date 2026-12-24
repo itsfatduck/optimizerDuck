@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO.Packaging;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -20,6 +21,7 @@ using optimizerDuck.UI.ViewModels.Customize;
 using optimizerDuck.UI.ViewModels.Pages;
 using NumberBox = Wpf.Ui.Controls.NumberBox;
 using SymbolRegular = Wpf.Ui.Controls.SymbolRegular;
+using ToggleSwitch = Wpf.Ui.Controls.ToggleSwitch;
 
 namespace optimizerDuck.Test.UI.ViewModels;
 
@@ -152,6 +154,52 @@ public sealed class CustomizeCategoryViewModelTests
                 foreach (var item in vm.Sections.SelectMany(section => section.Features))
                     item.Dispose();
             }
+        });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task ToggleEditor_WhenStateDoesNotChange_RestoresTheReadback(bool fail) =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            var template = Assert.IsType<DataTemplate>(LoadEditors()[CustomizeControlType.Toggle]);
+            var editor = Assert.IsType<ToggleSwitch>(template.LoadContent());
+            var setting = new TestSetting { FailApply = fail, ToggleState = fail };
+            using var watcher = new FakeRegistryWatcher();
+            using var vm = new CustomizeItemViewModel(
+                setting,
+                NullLoggerFactory.Instance,
+                watcher,
+                TestRunner.New()
+            );
+            await vm.LoadStateAsync();
+            editor.DataContext = vm;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.Same(vm.ToggleCommand, editor.Command);
+            Assert.Equal(setting.ToggleState, editor.IsChecked);
+
+            var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(vm.IsLoading) && !vm.IsLoading)
+                    done.TrySetResult();
+            };
+            typeof(ToggleButton)
+                .GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(editor, null);
+            Assert.False(editor.IsEnabled);
+            await done.Task.WaitAsync(
+                TimeSpan.FromSeconds(10),
+                TestContext.Current.CancellationToken
+            );
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+            Assert.Equal(1, setting.Applies);
+            Assert.NotEqual(editor.Dispatcher.Thread.ManagedThreadId, setting.ApplyThread);
+            Assert.True(editor.IsEnabled);
+            Assert.Equal(setting.ToggleState, vm.IsEnabled);
+            Assert.Equal(vm.IsEnabled, editor.IsChecked);
+            Assert.NotNull(editor.GetBindingExpression(ToggleButton.IsCheckedProperty));
         });
 
     [Theory]
@@ -322,6 +370,7 @@ public sealed class CustomizeCategoryViewModelTests
         }
 
         public int Applies { get; private set; }
+        public int ApplyThread { get; private set; }
         public override CustomizeControlType ControlType { get; }
         public override object? CurrentValue { get; }
         public override IReadOnlyList<SettingOption>? Options =>
@@ -342,19 +391,22 @@ public sealed class CustomizeCategoryViewModelTests
 
         public int Reads { get; private set; }
         public bool FailRead { get; set; }
+        public bool FailApply { get; init; }
+        public bool ToggleState { get; init; }
 
         public override Task<bool> GetStateAsync()
         {
             Reads++;
             if (FailRead)
                 throw new InvalidOperationException("Unread setting");
-            return Task.FromResult(false);
+            return Task.FromResult(ToggleState);
         }
 
         public override Task<OpResult> ApplyAsync(object? value, OpCall call)
         {
+            ApplyThread = Environment.CurrentManagedThreadId;
             Applies++;
-            return Task.FromResult(OpResult.Success());
+            return Task.FromResult(FailApply ? OpResult.Fail("Write failed") : OpResult.Success());
         }
     }
 

@@ -110,8 +110,11 @@
                         </StackPanel>
                     </ui:CardControl.Header>
                     <ui:ToggleSwitch
+                        AutomationProperties.Name="{ext:Loc Settings.Appearance.SmoothScrolling.Title}"
                         Command="{Binding ViewModel.ToggleSmoothScrollingCommand}"
+                        ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
                         Cursor="Hand"
+                        IsBusy="{Binding ViewModel.ToggleSmoothScrollingCommand.IsRunning}"
                         IsChecked="{Binding ViewModel.SmoothScrolling, Mode=OneWay}"
                         OffContent="{ext:Loc Common.Toggle.Off}"
                         OnContent="{ext:Loc Common.Toggle.On}" />
@@ -166,8 +169,11 @@
                         </ui:CardControl.Header>
 
                         <ui:ToggleSwitch
+                            AutomationProperties.Name="{ext:Loc Settings.Optimize.ShowCompletionNotification.Title}"
                             Command="{Binding ViewModel.ToggleShowCompletionNotificationCommand}"
+                            ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
                             Cursor="Hand"
+                            IsBusy="{Binding ViewModel.ToggleShowCompletionNotificationCommand.IsRunning}"
                             IsChecked="{Binding ViewModel.ShowSnackbarNotificationAfterAppliedSuccessfully, Mode=OneWay}"
                             OffContent="{ext:Loc Common.Toggle.Off}"
                             OnContent="{ext:Loc Common.Toggle.On}" />
@@ -194,8 +200,11 @@
                         </ui:CardControl.Header>
 
                         <ui:ToggleSwitch
+                            AutomationProperties.Name="{ext:Loc Settings.Bloatware.RemoveProvisioned.Title}"
                             Command="{Binding ViewModel.ToggleRemoveProvisionedCommand}"
+                            ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
                             Cursor="Hand"
+                            IsBusy="{Binding ViewModel.ToggleRemoveProvisionedCommand.IsRunning}"
                             IsChecked="{Binding ViewModel.RemoveProvisioned, Mode=OneWay}"
                             OffContent="{ext:Loc Common.Toggle.Off}"
                             OnContent="{ext:Loc Common.Toggle.On}" />

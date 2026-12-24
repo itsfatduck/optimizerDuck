@@ -9,8 +9,11 @@
 
     <DataTemplate x:Key="{x:Static models:CustomizeControlType.Toggle}">
         <ui:ToggleSwitch
+            AutomationProperties.Name="{Binding Name, Mode=OneWay}"
             Command="{Binding ToggleCommand}"
+            ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
             Cursor="Hand"
+            IsBusy="{Binding IsLoading}"
             IsChecked="{Binding IsEnabled, Mode=OneWay, UpdateSourceTrigger=PropertyChanged}"
             OffContent="{ext:Loc Common.Toggle.Off}"
             OnContent="{ext:Loc Common.Toggle.On}" />
