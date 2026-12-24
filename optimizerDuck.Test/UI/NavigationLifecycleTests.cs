@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Markup;
+using System.Windows.Media;
 using System.Windows.Threading;
 using System.Xml.Linq;
 using optimizerDuck.UI.Behaviors;
@@ -15,6 +16,7 @@ using Wpf.Ui.Markup;
 using static optimizerDuck.Test.UI.StaThread;
 using NavigationView = Wpf.Ui.Controls.NavigationView;
 using NavigationViewItem = Wpf.Ui.Controls.NavigationViewItem;
+using Rectangle = System.Windows.Shapes.Rectangle;
 using WC = Wpf.Ui.Controls;
 
 namespace optimizerDuck.Test.UI;
@@ -49,6 +51,84 @@ public sealed class NavigationLifecycleTests
                 nav.Presenter.Template.FindName("PART_FrameCP", nav.Presenter)
             );
             Assert.Equal(FlowDirection.RightToLeft, frame.FlowDirection);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task AppTemplate_SelectionIndicatorTracksMotionAndReversal(bool top) =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var nav = new TestNavigation(top);
+            nav.Resources.MergedDictionaries.Add(LoadAppNavigationStyles());
+            nav.Style = (Style)
+                nav.FindResource(
+                    top ? "ScrollableTopNavigationViewStyle" : "AdaptivePaneNavigationViewStyle"
+                );
+            var first = Item<FirstPage>("first");
+            var second = Item<SecondPage>("second");
+            nav.MenuItemsSource = new[] { first, second };
+            WC.Motion.SetIsEnabled(nav, false);
+            await nav.LoadAsync();
+            var start = Indicator(first);
+            var end = Indicator(second);
+
+            Assert.True(nav.Navigate("first"));
+            Assert.Equal(1, start.Opacity);
+            Assert.False(start.HasAnimatedProperties);
+            WC.Motion.SetIsEnabled(nav, true);
+            Assert.False(start.HasAnimatedProperties);
+            Assert.True(nav.Navigate("second"));
+            var scale = Assert.IsType<ScaleTransform>(end.RenderTransform);
+            Assert.True(end.HasAnimatedProperties);
+            Assert.True(scale.HasAnimatedProperties);
+            Assert.Equal(0.25, top ? scale.ScaleX : scale.ScaleY);
+            Assert.Equal(1, top ? scale.ScaleY : scale.ScaleX);
+            Assert.True(nav.GoBack());
+            Assert.Equal(1, start.Opacity);
+            Assert.Equal(0, end.Opacity);
+            Assert.Equal(0.25, top ? scale.ScaleX : scale.ScaleY);
+
+            Assert.True(nav.Navigate("second"));
+            WC.Motion.SetIsEnabled(nav, false);
+            Assert.Equal(0, start.Opacity);
+            Assert.Equal(1, end.Opacity);
+            Assert.Equal(1, top ? scale.ScaleX : scale.ScaleY);
+            Assert.False(end.HasAnimatedProperties);
+            Assert.False(scale.HasAnimatedProperties);
+            WC.Motion.SetIsEnabled(nav, true);
+            Assert.False(end.HasAnimatedProperties);
+            Assert.True(nav.GoBack());
+            second.Template = null;
+            Assert.False(end.HasAnimatedProperties);
+            Assert.False(scale.HasAnimatedProperties);
+            await nav.UnloadAsync();
+            Assert.False(start.HasAnimatedProperties);
+
+            static Rectangle Indicator(NavigationViewItem item) =>
+                Assert.IsType<Rectangle>(item.Template.FindName("PART_SelectionIndicator", item));
+        });
+
+    [Theory]
+    [InlineData(FlowDirection.LeftToRight)]
+    [InlineData(FlowDirection.RightToLeft)]
+    public Task AdaptivePane_LeavesSpaceForKeyboardFocusAroundLongestLabel(FlowDirection flow) =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var nav = new TestNavigation { FlowDirection = flow };
+            nav.Resources.MergedDictionaries.Add(LoadAppNavigationStyles());
+            nav.Style = (Style)nav.FindResource("AdaptivePaneNavigationViewStyle");
+            var item = Item<FirstPage>("Dashboard");
+            item.Icon = new WC.SymbolIcon(WC.SymbolRegular.Home24);
+            nav.MenuItems.Add(item);
+            await nav.LoadAsync();
+
+            var label = Assert.IsType<ContentPresenter>(
+                item.Template.FindName("ElementContentPresenter", item)
+            );
+            Assert.True(label.IsVisible);
+            Rect bounds = label.TransformToAncestor(item).TransformBounds(new Rect(label.RenderSize));
+            Assert.True(item.ActualWidth - bounds.Right >= 6);
         });
 
     private static ResourceDictionary LoadAppNavigationStyles()
