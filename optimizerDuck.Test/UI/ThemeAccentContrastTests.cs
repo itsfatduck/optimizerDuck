@@ -149,6 +149,110 @@ public class ThemeAccentContrastTests
             return Task.CompletedTask;
         });
 
+    [Fact]
+    public Task ProgressAndSizeIndicators_UseTheCurrentPaletteWithoutNewValues() =>
+        RunInStaThreadAsync(() =>
+        {
+            _ = Application.Current;
+            _ = PackUriHelper.UriSchemePack;
+            var window = new Window();
+            try
+            {
+                var theme = new ThemesDictionary { Theme = ApplicationTheme.Dark };
+                var resources = window.Resources;
+                resources.MergedDictionaries.Add(theme);
+                resources.MergedDictionaries.Add(new ControlsDictionary());
+                resources.MergedDictionaries.Add(
+                    new ResourceDictionary
+                    {
+                        Source = new Uri(
+                            "pack://application:,,,/optimizerDuck;component/UI/Styles/FluentDesign.xaml"
+                        ),
+                    }
+                );
+                var usage = new ProgressBar { Value = 35 };
+                var progress = new ProgressBar { Value = 35 };
+                var badge = new Border { DataContext = new { SizeBytes = 10L << 20 } };
+                window.Content = new StackPanel { Children = { usage, progress, badge } };
+                badge.SetResourceReference(FrameworkElement.StyleProperty, "SizeBadgeStyle");
+                badge.ApplyTemplate();
+                usage.SetResourceReference(FrameworkElement.StyleProperty, "UsageBarStyle");
+                usage.ApplyTemplate();
+                progress.ApplyTemplate();
+
+                static Color ColorOf(object brush) => Assert.IsType<SolidColorBrush>(brush).Color;
+
+                App.RefreshAccentBrushes(resources, ApplicationTheme.Dark);
+                Assert.Equal(
+                    ColorOf(theme["SystemFillColorSuccessBrush"]),
+                    ColorOf(usage.Foreground)
+                );
+
+                theme.Theme = ApplicationTheme.Light;
+                App.RefreshAccentBrushes(resources, ApplicationTheme.Light);
+                Assert.Equal(
+                    ColorOf(theme["SystemFillColorSuccessBrush"]),
+                    ColorOf(usage.Foreground)
+                );
+                Assert.Equal(
+                    ColorOf(resources["SystemAccentColorPrimaryBrush"]),
+                    ColorOf(progress.Foreground)
+                );
+                Assert.Equal(
+                    ColorOf(theme["SystemFillColorCautionBrush"]),
+                    ColorOf(badge.Background)
+                );
+                Assert.Equal(35, usage.Value);
+                Assert.Equal(35, progress.Value);
+
+                usage.Value = 50;
+                Assert.Equal(
+                    ColorOf(theme["SystemFillColorCautionBrush"]),
+                    ColorOf(usage.Foreground)
+                );
+                usage.Value = 80;
+                Assert.Equal(
+                    ColorOf(theme["SystemFillColorCriticalBrush"]),
+                    ColorOf(usage.Foreground)
+                );
+
+                theme.Source = new Uri(
+                    "pack://application:,,,/Wpf.Ui;component/Resources/Theme/HCWhite.xaml"
+                );
+                App.RefreshAccentBrushes(resources, ApplicationTheme.HighContrast);
+                var highlight = ColorOf(theme["SystemColorHighlightColorBrush"]);
+                Assert.Equal(highlight, ColorOf(usage.Foreground));
+                Assert.Equal(highlight, ColorOf(progress.Foreground));
+                Assert.Equal(highlight, ColorOf(badge.Background));
+                usage.Value = 49.99;
+                Assert.Equal(highlight, ColorOf(usage.Foreground));
+
+                theme.Theme = ApplicationTheme.Dark;
+                App.RefreshAccentBrushes(resources, ApplicationTheme.Dark);
+                Assert.Equal(
+                    ColorOf(theme["SystemFillColorCautionBrush"]),
+                    ColorOf(badge.Background)
+                );
+                badge.DataContext = new { SizeBytes = 100L << 20 };
+                Assert.Equal(
+                    ColorOf(theme["SystemFillColorCriticalBrush"]),
+                    ColorOf(badge.Background)
+                );
+                badge.DataContext = new { SizeBytes = 1L };
+                Assert.Equal(
+                    ColorOf(theme["SystemFillColorSuccessBrush"]),
+                    ColorOf(badge.Background)
+                );
+                badge.DataContext = new { SizeBytes = 0L };
+                Assert.Equal(0, ColorOf(badge.Background).A);
+            }
+            finally
+            {
+                window.Close();
+            }
+            return Task.CompletedTask;
+        });
+
     private static double ContrastRatio(Color foreground, Color background)
     {
         var l1 = RelativeLuminance(foreground);

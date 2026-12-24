@@ -33,8 +33,6 @@
 
     <!--  Progress & Size Converters  -->
     <converters:ProgressBarVisibilityConverter x:Key="ProgressBarVisibilityConverter" />
-    <converters:ProgressBarValueToBrushConverter x:Key="ProgressBarValueToBrushConverter" />
-    <converters:SizeToBrushConverter x:Key="SizeToBrushConverter" />
 
     <!--  Type & Layout Converters  -->
     <converters:ObjectToNullableDoubleConverter x:Key="ObjectToNullableDoubleConverter" />

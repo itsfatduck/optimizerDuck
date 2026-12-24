@@ -112,6 +112,7 @@
 
                         <!--  Sort Dropdown  -->
                         <ComboBox
+                            AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                             Cursor="Hand"
                             SelectedIndex="{Binding ViewModel.SelectedSortByIndex}"
                             ToolTip="{ext:Loc Common.SortBy}">
@@ -138,6 +139,7 @@
                         <!--  Clean Button  -->
                         <ui:Button
                             Appearance="Danger"
+                            AutomationProperties.Name="{Binding Text, ElementName=CleanSelectionLabel}"
                             Command="{Binding ViewModel.CleanSelectedCommand}"
                             Cursor="Hand"
                             IsEnabled="{Binding ViewModel.CanClean}">
@@ -146,7 +148,7 @@
                                     Margin="0,0,6,0"
                                     FontSize="16"
                                     Symbol="Delete24" />
-                                <TextBlock Text="{ext:Loc DiskCleanup.Button.CleanSelected, {Binding ViewModel.TotalSelectedSizeFormatted}}" />
+                                <TextBlock x:Name="CleanSelectionLabel" Text="{ext:Loc DiskCleanup.Button.CleanSelected, {Binding ViewModel.TotalSelectedSizeFormatted}}" />
                             </StackPanel>
                         </ui:Button>
 
@@ -174,7 +176,7 @@
             </Border>
 
             <!--  Items List  -->
-            <ItemsControl Grid.Row="1" ItemsSource="{Binding ViewModel.CleanupItems}">
+            <ItemsControl IsTabStop="False" Grid.Row="1" ItemsSource="{Binding ViewModel.CleanupItems}">
                 <ItemsControl.Template>
                     <ControlTemplate TargetType="ItemsControl">
                         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -199,6 +201,7 @@
                                     Grid.Column="0"
                                     Margin="0,0,12,0"
                                     VerticalAlignment="Center"
+                                    AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                                     IsChecked="{Binding IsSelected, Mode=TwoWay}">
                                     <CheckBox.Style>
                                         <Style BasedOn="{StaticResource DefaultCheckBoxStyle}" TargetType="CheckBox">
@@ -233,6 +236,7 @@
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                     <!--  Clickable Name  -->
                                     <ui:HyperlinkButton
+                                        AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                                         Command="{Binding DataContext.ViewModel.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         CommandParameter="{Binding}"
                                         IsEnabled="{Binding CanOpenFolder}"
@@ -277,9 +281,8 @@
                                         HorizontalAlignment="Left"
                                         CornerRadius="{StaticResource CornerRadiusSmall}">
                                         <Border.Style>
-                                            <Style TargetType="Border">
+                                            <Style BasedOn="{StaticResource SizeBadgeStyle}" TargetType="Border">
                                                 <Setter Property="Padding" Value="8,3" />
-                                                <Setter Property="Background" Value="{Binding SizeBytes, Converter={StaticResource SizeToBrushConverter}}" />
                                                 <Setter Property="Visibility" Value="Collapsed" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsScanned}" Value="True">
@@ -369,8 +372,18 @@
                                                 Margin="0,0,4,0"
                                                 FontSize="20"
                                                 Symbol="Delete24" />
-                                            <TextBlock VerticalAlignment="Center" Text="{ext:Loc DiskCleanup.Button.Clean}" />
+                                            <TextBlock
+                                                x:Name="CleanLabel"
+                                                VerticalAlignment="Center"
+                                                Text="{ext:Loc DiskCleanup.Button.Clean}" />
                                         </StackPanel>
+
+                                        <AutomationProperties.Name>
+                                            <MultiBinding StringFormat="{}{0}, {1}">
+                                                <Binding ElementName="CleanLabel" Path="Text" />
+                                                <Binding Path="Name" />
+                                            </MultiBinding>
+                                        </AutomationProperties.Name>
 
                                         <ui:SplitButton.Flyout>
                                             <ContextMenu>

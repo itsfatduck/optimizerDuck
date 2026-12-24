@@ -268,6 +268,7 @@ public partial class App : Application
         else
         {
             ApplyPalette(accents, theme);
+            accents["ProgressBarBackground"] = resources["ControlAltFillColorQuarternaryBrush"];
         }
 
         var dictionaries = resources.MergedDictionaries;
@@ -337,6 +338,7 @@ public partial class App : Application
         resources["HyperlinkButtonForegroundPointerOver"] = textSecondaryBrush;
         resources["HyperlinkButtonForegroundPressed"] = textTertiaryBrush;
         resources["BadgeBackground"] = fillDefaultBrush;
+        resources["ProgressBarForeground"] = primaryBrush;
         resources["AccentYellowBrush"] = CreateFrozenBrush(palette.AccentYellow);
 
         resources["ToggleSwitchFillOn"] = primaryBrush;

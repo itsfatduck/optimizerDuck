@@ -21,34 +21,20 @@ public static class ThemeBrushes
 }
 
 /// <summary>
-///     Maps a recommendation state to a foreground brush; Depends follows the current theme,
-///     and any missing or unrecognized input falls back to Primary.
+///     The theme binding refreshes the foreground when the active palette changes.
 /// </summary>
 public class RecommendationForegroundConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
-        if (values.Length < 2)
+        if (values is not [RecommendationState state, ApplicationTheme, ..])
             return ThemeBrushes.Primary;
 
-        if (values[0] is not RecommendationState state)
-            return ThemeBrushes.Primary;
-
-        if (values[1] is not ApplicationTheme theme)
-            return ThemeBrushes.Primary;
-
-        var isDark = theme == ApplicationTheme.Dark;
-
-        return state switch
-        {
-            RecommendationState.On => ThemeBrushes.Inverse,
-
-            RecommendationState.Off => ThemeBrushes.Primary,
-
-            RecommendationState.Depends => isDark ? ThemeBrushes.Inverse : ThemeBrushes.Primary,
-
-            _ => ThemeBrushes.Inverse,
-        };
+        return state is RecommendationState.On
+            or RecommendationState.Experimental
+            or RecommendationState.Depends
+            ? ThemeBrushes.Inverse
+            : ThemeBrushes.Primary;
     }
 
     public object[] ConvertBack(

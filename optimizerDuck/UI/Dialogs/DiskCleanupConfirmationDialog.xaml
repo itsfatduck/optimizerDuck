@@ -91,7 +91,7 @@
                                     Margin="8,0,0,0"
                                     Padding="8,4"
                                     VerticalAlignment="Center"
-                                    Background="{Binding SizeBytes, Converter={StaticResource SizeToBrushConverter}}"
+                                    Style="{StaticResource SizeBadgeStyle}"
                                     CornerRadius="{StaticResource CornerRadiusSmall}">
                                     <StackPanel Orientation="Horizontal">
                                         <ui:TextBlock

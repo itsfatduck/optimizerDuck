@@ -84,6 +84,7 @@
                     <!--  ═══════════ Startup Apps Section ═══════════  -->
                     <ui:CardExpander
                         Margin="0,0,0,12"
+                        AutomationProperties.Name="{ext:Loc StartupManager.Apps.Title}"
                         Icon="{ui:SymbolIcon Apps24}"
                         IsExpanded="True"
                         Visibility="{Binding ViewModel.HasApps, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -127,7 +128,10 @@
                                         PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                                         Style="{StaticResource SearchBoxStyle}"
                                         Text="{Binding ViewModel.AppSearchText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <ComboBox SelectedIndex="{Binding ViewModel.AppSortByIndex}" ToolTip="{ext:Loc Common.SortBy}">
+                                    <ComboBox
+                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                        SelectedIndex="{Binding ViewModel.AppSortByIndex}"
+                                        ToolTip="{ext:Loc Common.SortBy}">
                                         <ComboBoxItem HorizontalContentAlignment="Left">
                                             <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
                                                 <ui:SymbolIcon
@@ -169,6 +173,7 @@
                                         Padding="8"
                                         VerticalAlignment="Center"
                                         Appearance="Secondary"
+                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                                         Command="{Binding ViewModel.OpenStartupSettingsCommand}"
                                         Cursor="Hand"
                                         Icon="{ui:SymbolIcon Settings24,
@@ -188,7 +193,10 @@
                             </controls:EmptyStateView>
 
                             <!--  Apps List  -->
-                            <ui:VirtualizingItemsControl ItemsSource="{Binding ViewModel.Apps}" Visibility="{Binding ViewModel.Apps.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
+                            <ui:VirtualizingItemsControl
+                                IsTabStop="False"
+                                ItemsSource="{Binding ViewModel.Apps}"
+                                Visibility="{Binding ViewModel.Apps.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
                                 <ui:VirtualizingItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <VirtualizingStackPanel IsVirtualizing="True" VirtualizationMode="Recycling" />
@@ -201,6 +209,7 @@
                                                 x:Name="ActionCard"
                                                 Margin="0,0,0,8"
                                                 Padding="16,12"
+                                                AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                                                 Command="{Binding DataContext.ViewModel.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                 CommandParameter="{Binding}"
                                                 IsChevronVisible="False">
@@ -273,6 +282,7 @@
                     <!--  ═══════════ Scheduled Tasks Section ═══════════  -->
                     <ui:CardExpander
                         Margin="0,0,0,12"
+                        AutomationProperties.Name="{ext:Loc StartupManager.Tasks.Title}"
                         Icon="{ui:SymbolIcon TabDesktopArrowClockwise24}"
                         IsExpanded="True"
                         Visibility="{Binding ViewModel.HasTasks, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -315,7 +325,10 @@
                                         PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                                         Style="{StaticResource SearchBoxStyle}"
                                         Text="{Binding ViewModel.TaskSearchText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <ComboBox SelectedIndex="{Binding ViewModel.TaskSortByIndex}" ToolTip="{ext:Loc Common.SortBy}">
+                                    <ComboBox
+                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                        SelectedIndex="{Binding ViewModel.TaskSortByIndex}"
+                                        ToolTip="{ext:Loc Common.SortBy}">
                                         <ComboBoxItem HorizontalContentAlignment="Left">
                                             <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
                                                 <ui:SymbolIcon
@@ -354,6 +367,7 @@
                                         </ComboBoxItem>
                                     </ComboBox>
                                     <ui:ToggleSwitch
+                                        AutomationProperties.Name="{ext:Loc StartupManager.Tasks.HideMicrosoft}"
                                         IsChecked="{Binding ViewModel.HideMicrosoftTasks, Mode=TwoWay}"
                                         OffContent="{ext:Loc StartupManager.Tasks.HideMicrosoft}"
                                         OnContent="{ext:Loc StartupManager.Tasks.HideMicrosoft}" />
@@ -361,6 +375,7 @@
                                         Padding="8"
                                         VerticalAlignment="Center"
                                         Appearance="Secondary"
+                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                                         Command="{Binding ViewModel.OpenTaskSchedulerCommand}"
                                         Cursor="Hand"
                                         Icon="{ui:SymbolIcon Settings24,
@@ -380,7 +395,10 @@
                             </controls:EmptyStateView>
 
                             <!--  Tasks List  -->
-                            <ui:VirtualizingItemsControl ItemsSource="{Binding ViewModel.Tasks}" Visibility="{Binding ViewModel.Tasks.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
+                            <ui:VirtualizingItemsControl
+                                IsTabStop="False"
+                                ItemsSource="{Binding ViewModel.Tasks}"
+                                Visibility="{Binding ViewModel.Tasks.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
                                 <ui:VirtualizingItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <VirtualizingStackPanel IsVirtualizing="True" VirtualizationMode="Recycling" />
@@ -441,6 +459,7 @@
                                                     VerticalAlignment="Center"
                                                     Orientation="Horizontal">
                                                     <ui:ToggleSwitch
+                                                        AutomationProperties.Name="{Binding TaskName, Mode=OneWay}"
                                                         ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
                                                         IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                                                         OffContent="{ext:Loc Common.Toggle.Off}"
@@ -454,7 +473,14 @@
                                                         Cursor="Hand"
                                                         Icon="{ui:SymbolIcon Info24,
                                                                              FontSize=16}"
-                                                        ToolTip="{ext:Loc ScheduledTasks.Action.Details}" />
+                                                        ToolTip="{ext:Loc ScheduledTasks.Action.Details}">
+                                                        <AutomationProperties.Name>
+                                                            <MultiBinding StringFormat="{}{0}, {1}">
+                                                                <Binding Path="ToolTip" RelativeSource="{RelativeSource Self}" />
+                                                                <Binding Path="TaskName" />
+                                                            </MultiBinding>
+                                                        </AutomationProperties.Name>
+                                                    </ui:Button>
 
                                                 </StackPanel>
                                             </Grid>

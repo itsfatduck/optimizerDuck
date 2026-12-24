@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:behaviors="clr-namespace:optimizerDuck.UI.Behaviors"
     xmlns:controls="clr-namespace:optimizerDuck.UI.Controls"
+    xmlns:converters="clr-namespace:optimizerDuck.Common.Converters"
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
@@ -22,6 +23,43 @@
     <Color x:Key="AccentYellowColor">#FFFFD114</Color>
     <SolidColorBrush x:Key="AccentYellowBrush" Color="{StaticResource AccentYellowColor}" />
     <SolidColorBrush x:Key="AccentYellowMutedBrush" Color="#33FFD114" />
+
+    <MultiBinding x:Key="ItemActionName" StringFormat="{}{0}, {1}">
+        <Binding Path="ToolTip" RelativeSource="{RelativeSource Self}" />
+        <Binding Path="Name" />
+    </MultiBinding>
+
+    <converters:UsageLevelConverter x:Key="UsageLevel" />
+    <Style
+        x:Key="UsageBarStyle"
+        BasedOn="{StaticResource {x:Type ProgressBar}}"
+        TargetType="ProgressBar">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Value, RelativeSource={RelativeSource Self}, Converter={StaticResource UsageLevel}}" Value="Caution">
+                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Value, RelativeSource={RelativeSource Self}, Converter={StaticResource UsageLevel}}" Value="Critical">
+                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <converters:SizeLevelConverter x:Key="SizeLevel" />
+    <Style x:Key="SizeBadgeStyle" TargetType="Border">
+        <Setter Property="Background" Value="Transparent" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding SizeBytes, Converter={StaticResource SizeLevel}}" Value="Success">
+                <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding SizeBytes, Converter={StaticResource SizeLevel}}" Value="Caution">
+                <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding SizeBytes, Converter={StaticResource SizeLevel}}" Value="Critical">
+                <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
 
     <Style x:Key="PageRootStyle" TargetType="Page">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />

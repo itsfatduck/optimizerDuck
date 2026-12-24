@@ -198,6 +198,7 @@
 
                 <!--  Semantic impact chips (max 3)  -->
                 <ItemsControl
+                    IsTabStop="False"
                     Grid.Row="1"
                     Margin="0,6,0,0"
                     ItemsSource="{Binding CardImpactDisplays}"
@@ -316,6 +317,7 @@
                         Orientation="Horizontal">
                         <ui:ToggleSwitch
                             HorizontalAlignment="Right"
+                            AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                             Command="{Binding DataContext.ViewModel.ToggleOptimizationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                             CommandParameter="{Binding}"
                             Cursor="Hand"
@@ -325,6 +327,7 @@
                         <ui:Button
                             HorizontalAlignment="Right"
                             VerticalAlignment="Bottom"
+                            AutomationProperties.Name="{StaticResource ItemActionName}"
                             Command="{Binding DataContext.ViewModel.ReconfigureOptimizationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                             CommandParameter="{Binding}"
                             Cursor="Hand"
@@ -336,6 +339,7 @@
                         <ui:Button
                             HorizontalAlignment="Right"
                             VerticalAlignment="Bottom"
+                            AutomationProperties.Name="{StaticResource ItemActionName}"
                             Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                             CommandParameter="{Binding}"
                             Cursor="Hand"
@@ -396,6 +400,7 @@
 
                     <!--  Filter by Risk  -->
                     <ComboBox
+                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                         SelectedIndex="{Binding ViewModel.SelectedRiskFilterIndex}"
                         ToolTip="{ext:Loc Common.Filter}"
                         ToolTipService.BetweenShowDelay="160"
@@ -443,6 +448,7 @@
 
                     <!--  Sort By  -->
                     <ComboBox
+                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                         SelectedIndex="{Binding ViewModel.SelectedSortByIndex}"
                         ToolTip="{ext:Loc Common.SortBy}"
                         ToolTipService.BetweenShowDelay="160"
@@ -499,6 +505,7 @@
                     <ui:ToggleSwitch
                         Margin="0,0,0,0"
                         VerticalAlignment="Stretch"
+                        AutomationProperties.Name="{ext:Loc Optimizer.Menu.HideApplied}"
                         IsChecked="{Binding ViewModel.HideApplied}"
                         Visibility="{Binding ViewModel.HasAppliedOptimizations, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <StackPanel Orientation="Horizontal">
@@ -521,6 +528,7 @@
                 Grid.Row="1"
                 CardTemplate="{StaticResource CardTemplate}">
                 <ui:VirtualizingItemsControl
+                    IsTabStop="False"
                     ItemsSource="{Binding ViewModel.Optimizations}"
                     VirtualizingPanel.CacheLength="1"
                     VirtualizingPanel.CacheLengthUnit="Page"

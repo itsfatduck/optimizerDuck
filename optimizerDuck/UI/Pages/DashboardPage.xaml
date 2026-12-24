@@ -69,6 +69,7 @@
                 Margin="0,0,12,0"
                 Padding="16,14"
                 VerticalAlignment="Stretch"
+                AutomationProperties.Name="{ext:Loc Dashboard.Actions.Discord.Title}"
                 Command="{Binding ViewModel.OpenActionCommand}"
                 CommandParameter="Discord"
                 Cursor="Hand">
@@ -89,6 +90,7 @@
                 Margin="0,0,12,0"
                 Padding="16,14"
                 VerticalAlignment="Stretch"
+                AutomationProperties.Name="{ext:Loc Dashboard.Actions.GitHub.Title}"
                 Command="{Binding ViewModel.OpenActionCommand}"
                 CommandParameter="GitHub"
                 Cursor="Hand">
@@ -110,6 +112,7 @@
                 Padding="16,14"
                 VerticalAlignment="Stretch"
                 BorderThickness="1"
+                AutomationProperties.Name="{ext:Loc Dashboard.Actions.SupportMe.Title}"
                 Command="{Binding ViewModel.OpenActionCommand}"
                 CommandParameter="Contribute"
                 Cursor="Hand">
@@ -134,13 +137,24 @@
         <ScrollViewer
             Grid.Row="2"
             Padding="0"
+            AutomationProperties.Name="{ext:Loc Dashboard.Header.Title}"
             HorizontalScrollBarVisibility="Disabled"
             VerticalScrollBarVisibility="Auto">
+            <ScrollViewer.Style>
+                <Style BasedOn="{StaticResource {x:Type ScrollViewer}}" TargetType="ScrollViewer">
+                    <Style.Triggers>
+                        <Trigger Property="ComputedVerticalScrollBarVisibility" Value="Visible">
+                            <Setter Property="IsTabStop" Value="True" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </ScrollViewer.Style>
             <StackPanel Margin="0,0,0,0">
                 <!--  System Info Cards  -->
                 <UniformGrid Columns="2" Rows="2">
                     <!--  Operating System  -->
                     <ui:CardControl
+                        IsTabStop="False"
                         Margin="0,0,12,12"
                         VerticalAlignment="Stretch"
                         Icon="{ui:SymbolIcon Tv24}">
@@ -194,6 +208,7 @@
 
                     <!--  CPU  -->
                     <ui:CardControl
+                        IsTabStop="False"
                         Margin="0,0,0,12"
                         VerticalAlignment="Stretch"
                         Icon="{ui:SymbolIcon DeveloperBoard24}">
@@ -261,6 +276,7 @@
 
                     <!--  RAM  -->
                     <ui:CardControl
+                        IsTabStop="False"
                         Margin="0,0,12,0"
                         VerticalAlignment="Stretch"
                         Icon="{ui:SymbolIcon Memory16}">
@@ -288,8 +304,8 @@
                                     Height="6"
                                     Margin="0,8,0,0"
                                     Maximum="100"
-                                    Value="{Binding ViewModel.RuntimeMemory.UsedPercent, Mode=OneWay}"
-                                    Foreground="{Binding ViewModel.RuntimeMemory.UsedPercent, Converter={StaticResource ProgressBarValueToBrushConverter}}" />
+                                    Style="{StaticResource UsageBarStyle}"
+                                    Value="{Binding ViewModel.RuntimeMemory.UsedPercent, Mode=OneWay}" />
 
                                 <WrapPanel
                                     Grid.Row="2"
@@ -326,6 +342,7 @@
 
                     <!--  GPU  -->
                     <ui:CardControl
+                        IsTabStop="False"
                         Margin="0"
                         VerticalAlignment="Stretch"
                         Icon="{ui:SymbolIcon NetworkAdapter16}">
@@ -389,6 +406,7 @@
 
                 <!--  Platform & Security  -->
                 <ui:CardControl
+                    IsTabStop="False"
                     Margin="0,12,0,0"
                     VerticalAlignment="Stretch"
                     Icon="{ui:SymbolIcon ShieldCheckmark24}">
@@ -467,6 +485,7 @@
                     Text="{ext:Loc Dashboard.SystemInfo.Storage.Header}" />
 
                 <ItemsControl
+                    IsTabStop="False"
                     ItemsSource="{Binding ViewModel.RuntimeStorage.Volumes}"
                     VirtualizingStackPanel.IsVirtualizing="True"
                     VirtualizingStackPanel.VirtualizationMode="Recycling">
@@ -479,6 +498,7 @@
                         <DataTemplate>
                             <ui:CardAction
                                 Margin="0,0,0,8"
+                                AutomationProperties.Name="{Binding DriveLetter, Mode=OneWay}"
                                 Command="{Binding DataContext.ViewModel.SelectDiskCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                 CommandParameter="{Binding}"
                                 Cursor="Hand">
@@ -578,8 +598,8 @@
                                         Height="6"
                                         Margin="0,8,0,0"
                                         Maximum="100"
-                                        Value="{Binding UsedPercent, Mode=OneWay}"
-                                        Foreground="{Binding UsedPercent, Converter={StaticResource ProgressBarValueToBrushConverter}}" />
+                                        Style="{StaticResource UsageBarStyle}"
+                                        Value="{Binding UsedPercent, Mode=OneWay}" />
                                 </Grid>
                             </ui:CardAction>
                         </DataTemplate>

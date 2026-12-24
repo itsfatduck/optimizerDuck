@@ -124,7 +124,7 @@
 
             <!--  Shared setting card used by both the main category content and the Unsupported Settings expander  -->
             <DataTemplate x:Key="SettingCardTemplate">
-                <ui:CardControl Margin="0,0,0,4">
+                <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
                     <ui:CardControl.Icon>
                         <ui:SymbolIcon Symbol="{Binding Icon}" />
                     </ui:CardControl.Icon>
@@ -162,6 +162,7 @@
                         <ui:Button
                             Margin="8,0,0,0"
                             VerticalAlignment="Center"
+                            AutomationProperties.Name="{StaticResource ItemActionName}"
                             Command="{Binding DataContext.ViewModel.ViewSourceOnGitHubCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                             CommandParameter="{Binding}"
                             Cursor="Hand"
@@ -188,7 +189,7 @@
             <DataTemplate x:Key="SettingSectionTemplate">
                 <StackPanel Margin="0,0,0,20">
                     <ui:TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{Binding Name}" />
-                    <ItemsControl ItemTemplate="{StaticResource SettingSlotTemplate}" ItemsSource="{Binding Features}" />
+                    <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource SettingSlotTemplate}" ItemsSource="{Binding Features}" />
                 </StackPanel>
             </DataTemplate>
         </ResourceDictionary>
@@ -230,6 +231,7 @@
                     Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
 
                 <ComboBox
+                    AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                     SelectedIndex="{Binding ViewModel.SelectedSortByIndex}"
                     ToolTip="{ext:Loc Common.SortBy}"
                     ToolTipService.BetweenShowDelay="160"
@@ -272,6 +274,7 @@
                 <StackPanel>
                     <!--  Main category content (unsupported settings are excluded)  -->
                     <ui:VirtualizingItemsControl
+                        IsTabStop="False"
                         ItemTemplate="{StaticResource SettingSectionTemplate}"
                         ItemsSource="{Binding ViewModel.Sections}"
                         Style="{x:Null}">
@@ -286,7 +289,10 @@
                     </ui:VirtualizingItemsControl>
 
                     <!--  Unsupported Settings expander  -->
-                    <ui:CardExpander Margin="0,0,0,20" Visibility="{Binding ViewModel.HasUnsupportedSettings, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ui:CardExpander
+                        Margin="0,0,0,20"
+                        AutomationProperties.Name="{Binding ViewModel.UnsupportedSettingsHeader}"
+                        Visibility="{Binding ViewModel.HasUnsupportedSettings, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <ui:CardExpander.Header>
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon
@@ -310,6 +316,7 @@
                             </StackPanel>
                         </ui:CardExpander.Header>
                         <ui:VirtualizingItemsControl
+                            IsTabStop="False"
                             ItemTemplate="{StaticResource SettingSectionTemplate}"
                             ItemsSource="{Binding ViewModel.UnsupportedSections}"
                             Style="{x:Null}">

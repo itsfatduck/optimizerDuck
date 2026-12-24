@@ -69,6 +69,7 @@
 
                         <!--  Filter by Risk  -->
                         <ComboBox
+                            AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                             SelectedIndex="{Binding ViewModel.SelectedRiskFilterIndex}"
                             ToolTip="{ext:Loc Common.Filter}"
                             ToolTipService.BetweenShowDelay="160"
@@ -108,6 +109,7 @@
                         </ComboBox>
                         <!--  Sort By  -->
                         <ComboBox
+                            AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                             SelectedIndex="{Binding ViewModel.SelectedSortByIndex}"
                             ToolTip="{ext:Loc Common.SortBy}"
                             ToolTipService.BetweenShowDelay="160"
@@ -215,6 +217,7 @@
                     Visibility="{Binding ViewModel.AppxPackages.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
 
                 <ItemsControl
+                    IsTabStop="False"
                     Grid.Row="2"
                     ItemsSource="{Binding ViewModel.AppxPackages}"
                     ScrollViewer.CanContentScroll="True"
@@ -253,6 +256,7 @@
                                         Grid.Column="0"
                                         Margin="0,4,12,0"
                                         VerticalAlignment="Top"
+                                        AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                                         IsChecked="{Binding IsSelected, Mode=TwoWay}" />
 
                                     <!--  Logo Image  -->

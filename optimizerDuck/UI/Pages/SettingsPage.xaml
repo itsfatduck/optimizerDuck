@@ -30,7 +30,7 @@
 
             <StackPanel Style="{StaticResource SettingsSectionStyle}">
                 <ui:TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{ext:Loc Settings.Appearance.Header}" />
-                <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Globe24}">
+                <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon Globe24}">
                     <ui:CardControl.Header>
                         <StackPanel>
                             <ui:TextBlock
@@ -52,7 +52,7 @@
                         SelectedValue="{Binding ViewModel.SelectedCultureName, Mode=TwoWay}"
                         SelectedValuePath="Culture.Name" />
                 </ui:CardControl>
-                <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Color24}">
+                <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon Color24}">
                     <ui:CardControl.Header>
                         <StackPanel>
                             <ui:TextBlock
@@ -76,7 +76,7 @@
                     </ComboBox>
                 </ui:CardControl>
 
-                <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon SlideTransition24}">
+                <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon SlideTransition24}">
                     <ui:CardControl.Header>
                         <StackPanel>
                             <ui:TextBlock
@@ -100,7 +100,7 @@
                     </ComboBox>
                 </ui:CardControl>
 
-                <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon PhoneVerticalScroll24}">
+                <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon PhoneVerticalScroll24}">
                     <ui:CardControl.Header>
                         <StackPanel>
                             <ui:TextBlock
@@ -128,7 +128,7 @@
                 <StackPanel Style="{StaticResource SettingsSectionStyle}">
                     <ui:TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{ext:Loc Settings.Optimize.Header}" />
 
-                    <ui:CardControl Margin="0,0,0,4">
+                    <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
                         <ui:CardControl.Icon>
                             <ui:SymbolIcon Foreground="{DynamicResource SystemFillColorCriticalBrush}" Symbol="Clock24" />
                         </ui:CardControl.Icon>
@@ -159,7 +159,7 @@
                             Value="{Binding ViewModel.ShellTimeoutMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource ObjectToNullableDoubleConverter}, ConverterParameter=Int}" />
                     </ui:CardControl>
 
-                    <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Alert24}">
+                    <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon Alert24}">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <ui:TextBlock
@@ -190,7 +190,7 @@
                 <StackPanel Style="{StaticResource SettingsSectionStyle}">
                     <ui:TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{ext:Loc Settings.Bloatware.Header}" />
 
-                    <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon UninstallApp24}">
+                    <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon UninstallApp24}">
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <ui:TextBlock
@@ -224,6 +224,7 @@
                     <ui:CardAction
                         Margin="0,0,0,4"
                         Padding="16,14"
+                        AutomationProperties.Name="{ext:Loc Settings.Advanced.ClearDownloads.Title}"
                         Command="{Binding ViewModel.ClearDownloadsCommand}"
                         Cursor="Hand">
                         <ui:CardAction.Icon>
@@ -245,6 +246,7 @@
                     <ui:CardAction
                         Margin="0,0,0,4"
                         Padding="16,14"
+                        AutomationProperties.Name="{ext:Loc Settings.Advanced.ClearRevertDatas.Title}"
                         Command="{Binding ViewModel.ClearAllRevertDataCommand}"
                         Cursor="Hand">
                         <ui:CardAction.Icon>
@@ -266,6 +268,7 @@
                     <ui:CardAction
                         Margin="0,0,0,4"
                         Padding="16,14"
+                        AutomationProperties.Name="{ext:Loc Settings.Advanced.OpenRootDir.Title}"
                         Command="{Binding ViewModel.OpenRootDirCommand}"
                         Cursor="Hand"
                         Icon="{ui:SymbolIcon Folder24}"
@@ -297,6 +300,7 @@
                     <ui:CardExpander
                         Margin="0,0,0,4"
                         Padding="16,14"
+                        AutomationProperties.Name="{ext:Loc Settings.About.Header}"
                         IsExpanded="True">
                         <ui:CardExpander.Icon>
                             <ui:ImageIcon Height="25" Source="pack://application:,,,/optimizerDuck;component/Resources/Images/Duck.png" />
@@ -325,6 +329,7 @@
                                     Margin="0,0,0,4"
                                     Padding="16,14"
                                     VerticalAlignment="Stretch"
+                                    AutomationProperties.Name="{ext:Loc Dashboard.Actions.GitHub.Title}"
                                     Command="{Binding ViewModel.OpenWebsiteCommand}"
                                     CommandParameter="GitHub"
                                     Cursor="Hand"
@@ -354,6 +359,7 @@
                                     Margin="0,0,0,4"
                                     Padding="16,14"
                                     VerticalAlignment="Stretch"
+                                    AutomationProperties.Name="{ext:Loc Settings.About.Documentation.Title}"
                                     Command="{Binding ViewModel.OpenWebsiteCommand}"
                                     CommandParameter="Documentation"
                                     Cursor="Hand"
@@ -380,6 +386,7 @@
                                 <ui:CardAction
                                     Margin="0,0,0,4"
                                     Padding="16,14"
+                                    AutomationProperties.Name="{ext:Loc Settings.About.NeedHelp.Title}"
                                     Command="{Binding ViewModel.OpenWebsiteCommand}"
                                     CommandParameter="Help"
                                     Cursor="Hand"
@@ -408,6 +415,7 @@
                                     Margin="0,0,0,4"
                                     Padding="16,14"
                                     VerticalAlignment="Stretch"
+                                    AutomationProperties.Name="{ext:Loc Settings.About.Acknowledgements.Title}"
                                     Command="{Binding ViewModel.OpenWebsiteCommand}"
                                     CommandParameter="Acknowledgements"
                                     Cursor="Hand"

@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     x:Name="TriggerListRoot">
-    <ItemsControl ItemsSource="{Binding ItemsSource, ElementName=TriggerListRoot}">
+    <ItemsControl IsTabStop="False" ItemsSource="{Binding ItemsSource, ElementName=TriggerListRoot}">
         <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
                 <WrapPanel Orientation="Horizontal" />

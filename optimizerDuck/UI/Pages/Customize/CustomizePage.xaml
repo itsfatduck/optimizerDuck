@@ -30,6 +30,7 @@
         </StackPanel>
 
         <ui:VirtualizingItemsControl
+            IsTabStop="False"
             Grid.Row="1"
             Margin="0"
             ItemsSource="{Binding ViewModel.Categories}">
@@ -58,6 +59,7 @@
                 <DataTemplate DataType="{x:Type vm:CustomizeCategoryItemViewModel}">
                     <ui:CardAction
                         Padding="20,18"
+                        AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                         Command="{Binding DataContext.ViewModel.NavigateToCategoryCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                         CommandParameter="{Binding}"
                         Cursor="Hand">

@@ -1,4 +1,6 @@
+using System.IO.Packaging;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
@@ -73,6 +75,36 @@ public sealed class ScheduledTaskRowsTests
             {
                 window.Close();
             }
+        });
+
+    [Fact]
+    public Task ActionNameFollowsTheCurrentRowAndLanguage() =>
+        RunInStaThreadAsync(() =>
+        {
+            _ = Application.Current;
+            _ = PackUriHelper.UriSchemePack;
+            var styles = new ResourceDictionary
+            {
+                Source = new Uri(
+                    "pack://application:,,,/optimizerDuck;component/UI/Styles/FluentDesign.xaml"
+                ),
+            };
+            var button = new Wpf.Ui.Controls.Button
+            {
+                ToolTip = "View details",
+                DataContext = new { Name = "First" },
+            };
+            button.SetBinding(
+                AutomationProperties.NameProperty,
+                Assert.IsType<MultiBinding>(styles["ItemActionName"])
+            );
+            var peer = UIElementAutomationPeer.CreatePeerForElement(button);
+            Assert.Equal("View details, First", peer.GetName());
+
+            button.DataContext = new { Name = "Second" };
+            button.ToolTip = "Xem chi tiết";
+            Assert.Equal("Xem chi tiết, Second", peer.GetName());
+            return Task.CompletedTask;
         });
 
     [Fact]

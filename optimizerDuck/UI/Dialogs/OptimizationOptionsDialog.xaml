@@ -50,7 +50,7 @@
             BorderThickness="1"
             CornerRadius="{StaticResource CornerRadiusMedium}"
             Visibility="{Binding Options.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
-            <ItemsControl AlternationCount="2147483647" ItemsSource="{Binding Options}">
+            <ItemsControl AlternationCount="2147483647" IsTabStop="False" ItemsSource="{Binding Options}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type dialogVm:OptimizationOptionItemViewModel}">
                         <StackPanel>
@@ -156,6 +156,7 @@
                                     <ui:ToggleSwitch
                                         Margin="0"
                                         VerticalAlignment="Center"
+                                        AutomationProperties.Name="{Binding Label, Mode=OneWay}"
                                         IsChecked="{Binding BoolValue, Mode=TwoWay}"
                                         Visibility="{Binding IsInteractiveToggle, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
@@ -227,7 +228,7 @@
                                     Margin="0,0,0,10"
                                     Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
 
-                                <ItemsControl AlternationCount="2147483647" ItemsSource="{Binding Choices}">
+                                <ItemsControl AlternationCount="2147483647" IsTabStop="False" ItemsSource="{Binding Choices}">
                                     <ItemsControl.ItemContainerStyle>
                                         <Style TargetType="ContentPresenter">
                                             <Setter Property="Margin" Value="0,8,0,0" />
@@ -244,6 +245,7 @@
                                             <RadioButton
                                                 HorizontalAlignment="Stretch"
                                                 HorizontalContentAlignment="Stretch"
+                                                AutomationProperties.Name="{Binding Label, Mode=OneWay}"
                                                 Cursor="Hand"
                                                 GroupName="{Binding DataContext.GroupName, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 IsChecked="{Binding IsSelected, Mode=TwoWay}">

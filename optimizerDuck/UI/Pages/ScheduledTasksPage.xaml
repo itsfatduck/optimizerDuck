@@ -92,7 +92,10 @@
                         Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
 
                     <!--  Sort By  -->
-                    <ComboBox SelectedIndex="{Binding ViewModel.SortByIndex}" ToolTip="{ext:Loc Common.SortBy}">
+                    <ComboBox
+                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                        SelectedIndex="{Binding ViewModel.SortByIndex}"
+                        ToolTip="{ext:Loc Common.SortBy}">
                         <ComboBoxItem HorizontalContentAlignment="Left">
                             <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
                                 <ui:SymbolIcon
@@ -145,6 +148,7 @@
 
                     <!--  Hide Microsoft  -->
                     <ui:ToggleSwitch
+                        AutomationProperties.Name="{ext:Loc ScheduledTasks.HideMicrosoft}"
                         IsChecked="{Binding ViewModel.HideMicrosoftTasks, Mode=TwoWay}"
                         OffContent="{ext:Loc ScheduledTasks.HideMicrosoft}"
                         OnContent="{ext:Loc ScheduledTasks.HideMicrosoft}" />
@@ -169,6 +173,7 @@
             <controls:ScheduledTaskList
                 x:Name="TaskList"
                 Grid.Row="1"
+                IsTabStop="False"
                 ItemsSource="{Binding ViewModel.Tasks}"
                 ScrollViewer.CanContentScroll="True"
                 VirtualizingPanel.CacheLength="1,1"
@@ -215,18 +220,27 @@
                                     Margin="0,0,12,0"
                                     VerticalAlignment="Center">
                                     <!--  Row 1: Name + State badge  -->
-                                    <DockPanel LastChildFill="False">
-                                        <ui:TextBlock FontTypography="BodyStrong"
+                                    <Grid HorizontalAlignment="Left">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:TextBlock
                                             VerticalAlignment="Center"
-                                                      Text="{Binding Name}" />
+                                            FontTypography="BodyStrong"
+                                            Text="{Binding Name}"
+                                            TextTrimming="CharacterEllipsis"
+                                            TextWrapping="NoWrap"
+                                            ToolTip="{Binding Name}" />
                                         <controls:TaskStateBadge
+                                            Grid.Column="1"
                                             Margin="8,0,0,0"
                                             VerticalAlignment="Bottom"
                                             IsDisabledState="{Binding IsDisabledState}"
                                             IsReady="{Binding IsReady}"
                                             IsRunning="{Binding IsRunning}"
                                             State="{Binding StateDisplay}" />
-                                    </DockPanel>
+                                    </Grid>
 
                                     <!--  Row 2: Description  -->
                                     <ui:TextBlock
@@ -267,6 +281,7 @@
                                     VerticalAlignment="Center"
                                     Orientation="Horizontal">
                                     <ui:ToggleSwitch
+                                        AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                                         IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                                         OffContent="{ext:Loc Common.Toggle.Off}"
                                         OnContent="{ext:Loc Common.Toggle.On}" />
@@ -274,7 +289,7 @@
                                         Margin="0,0,4,0"
                                         Padding="8"
                                         Appearance="Transparent"
-                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                        AutomationProperties.Name="{StaticResource ItemActionName}"
                                         Command="{Binding ViewDetailsCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
@@ -286,7 +301,7 @@
                                         Margin="0,0,4,0"
                                         Padding="8"
                                         Appearance="Transparent"
-                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                        AutomationProperties.Name="{StaticResource ItemActionName}"
                                         Command="{Binding RunTaskCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
@@ -313,7 +328,7 @@
                                         Margin="0,0,4,0"
                                         Padding="8"
                                         Appearance="Transparent"
-                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                        AutomationProperties.Name="{StaticResource ItemActionName}"
                                         Command="{Binding StopTaskCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
@@ -325,7 +340,7 @@
                                         Margin="0,0,8,0"
                                         Padding="8"
                                         Appearance="Transparent"
-                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                        AutomationProperties.Name="{StaticResource ItemActionName}"
                                         Command="{Binding DeleteTaskCommand, Source={StaticResource ScheduledTasksViewModel}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
