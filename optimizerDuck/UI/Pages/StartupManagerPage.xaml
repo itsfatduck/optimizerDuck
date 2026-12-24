@@ -247,9 +247,14 @@
                                                             TextTrimming="CharacterEllipsis"
                                                             Visibility="{Binding Command, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
                                                     </StackPanel>
-                                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                                    <StackPanel
+                                                        Grid.Column="2"
+                                                        MouseLeftButtonDown="OnAppSwitchAreaMouseDown"
+                                                        Orientation="Horizontal">
                                                         <ui:ToggleSwitch
                                                             AutomationProperties.Name="{Binding Name}"
+                                                            ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
+                                                            IsBusy="{Binding DataContext.ViewModel.IsTogglingApp, RelativeSource={RelativeSource AncestorType=Page}}"
                                                             IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                                                             IsEnabled="{Binding DataContext.ViewModel.CanToggleApp, RelativeSource={RelativeSource AncestorType=Page}}"
                                                             OffContent="{ext:Loc Common.Toggle.Off}"
@@ -436,6 +441,7 @@
                                                     VerticalAlignment="Center"
                                                     Orientation="Horizontal">
                                                     <ui:ToggleSwitch
+                                                        ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
                                                         IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                                                         OffContent="{ext:Loc Common.Toggle.Off}"
                                                         OnContent="{ext:Loc Common.Toggle.On}" />
