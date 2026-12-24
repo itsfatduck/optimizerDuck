@@ -3119,4 +3119,13 @@ Zaktualizuj teraz, aby korzystać z najnowszych funkcji, ulepszeń i poprawek b�
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>System Windows nie będzie już proponować wyszukiwania aplikacji w Microsoft Store dla niepowiązanych plików.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>Animacje</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>Wybierz, kiedy animować elementy sterujące i strony. Płynne przewijanie ma osobne ustawienie.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>Jak w systemie Windows</value>
+  </data>
 </root>

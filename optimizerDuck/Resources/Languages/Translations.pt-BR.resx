@@ -3119,4 +3119,13 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>O Windows não oferecerá mais a busca na Microsoft Store para abrir arquivos sem associação.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>Animações</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>Escolha quando animar os controles e as páginas. A rolagem suave é configurada separadamente.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>Seguir o Windows</value>
+  </data>
 </root>

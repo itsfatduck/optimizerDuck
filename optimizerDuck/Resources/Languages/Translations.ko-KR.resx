@@ -3110,4 +3110,13 @@
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>연결되지 않은 파일을 열 때 Windows가 Microsoft Store에서 앱을 검색하도록 제안하지 않습니다.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>애니메이션</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>컨트롤과 페이지의 애니메이션을 설정합니다. 부드러운 스크롤은 별도로 설정할 수 있습니다.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>Windows 설정 따르기</value>
+  </data>
 </root>

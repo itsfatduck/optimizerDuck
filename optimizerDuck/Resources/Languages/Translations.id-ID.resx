@@ -3176,4 +3176,13 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>Windows tidak akan lagi menawarkan pencarian aplikasi di Microsoft Store untuk file yang belum terkait.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>Animasi</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>Pilih kapan kontrol dan halaman dianimasikan. Pengguliran halus diatur secara terpisah.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>Ikuti Windows</value>
+  </data>
 </root>

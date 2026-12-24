@@ -2,6 +2,13 @@ using Wpf.Ui.Appearance;
 
 namespace optimizerDuck.Domain.Configuration;
 
+public enum MotionMode
+{
+    FollowWindows,
+    On,
+    Off,
+}
+
 /// <summary>
 ///     Application settings that can be persisted to disk.
 /// </summary>
@@ -24,6 +31,8 @@ public sealed class AppSettings
         ///     The UI theme (e.g., "Dark").
         /// </summary>
         public ApplicationTheme Theme { get; set; } = ApplicationTheme.Dark;
+
+        public MotionMode Motion { get; set; } = MotionMode.FollowWindows;
 
         public bool LegalAccepted { get; set; } = false;
     }

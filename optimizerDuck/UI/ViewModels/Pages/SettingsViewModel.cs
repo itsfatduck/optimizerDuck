@@ -30,6 +30,7 @@ public partial class SettingsViewModel(
 ) : ViewModel
 {
     private readonly SettingEdit _themeEdit = new();
+    private readonly SettingEdit _motionEdit = new();
     private readonly SettingEdit _cultureEdit = new();
     private readonly SettingEdit _timeoutEdit = new();
     private bool _active;
@@ -37,10 +38,18 @@ public partial class SettingsViewModel(
     private int _navigation;
 
     internal Task PendingEdits =>
-        Task.WhenAll(_themeEdit.Pending, _cultureEdit.Pending, _timeoutEdit.Pending);
+        Task.WhenAll(
+            _themeEdit.Pending,
+            _motionEdit.Pending,
+            _cultureEdit.Pending,
+            _timeoutEdit.Pending
+        );
 
     [ObservableProperty]
     private ApplicationTheme _currentApplicationTheme = ApplicationTheme.Unknown;
+
+    [ObservableProperty]
+    private MotionMode _selectedMotion;
 
     [ObservableProperty]
     private bool _removeProvisioned;
@@ -72,6 +81,7 @@ public partial class SettingsViewModel(
         Sync(() =>
         {
             SelectedCultureName = settings.App.Language;
+            SelectedMotion = settings.App.Motion;
             ShellTimeoutMs = settings.Optimize.ShellTimeoutMs;
             ShowSnackbarNotificationAfterAppliedSuccessfully = settings
                 .Optimize
@@ -407,6 +417,24 @@ public partial class SettingsViewModel(
                 {
                     CurrentApplicationTheme = appOptionsMonitor.CurrentValue.App.Theme;
                     AppearancePreview.ApplyTheme(CurrentApplicationTheme);
+                }),
+            ReportSaveFailure
+        );
+    }
+
+    partial void OnSelectedMotionChanged(MotionMode value)
+    {
+        if (!_active || _syncing)
+            return;
+
+        AppearancePreview.ApplyMotion(value);
+        _motionEdit.Save(
+            () => configManager.SetAsync(x => x.App.Motion, value),
+            () =>
+                Sync(() =>
+                {
+                    SelectedMotion = appOptionsMonitor.CurrentValue.App.Motion;
+                    AppearancePreview.ApplyMotion(SelectedMotion);
                 }),
             ReportSaveFailure
         );

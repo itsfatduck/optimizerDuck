@@ -3177,4 +3177,13 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>Windows will no longer offer to search the Microsoft Store for an app to open unassociated files.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>Animations</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>Choose when controls and pages animate. Smooth scrolling has its own setting.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>Follow Windows</value>
+  </data>
 </root>

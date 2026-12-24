@@ -3114,4 +3114,13 @@
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>Windows 將不再提供在 Microsoft Store 中搜尋應用程式來開啟未關聯的檔案。</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>動畫</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>選擇何時顯示控制項和頁面動畫。平滑捲動可另外設定。</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>跟隨 Windows</value>
+  </data>
 </root>

@@ -3176,4 +3176,13 @@
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>Windows دیگر جستجو در Microsoft Store را برای باز کردن فایل‌های بدون برنامه پیش‌فرض پیشنهاد نمی‌دهد.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>پویانمایی‌ها</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>انتخاب کنید چه زمانی کنترل‌ها و صفحه‌ها متحرک باشند. پیمایش روان تنظیم جداگانه‌ای دارد.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>مطابق تنظیم Windows</value>
+  </data>
 </root>

@@ -3176,4 +3176,13 @@
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>Windows לא יציע עוד לחפש אפליקציה ב-Microsoft Store עבור קבצים שאינם משויכים.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>הנפשות</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>בחרו מתי להציג הנפשות בפקדים ובעמודים. לגלילה חלקה יש הגדרה נפרדת.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>לפי הגדרות Windows</value>
+  </data>
 </root>

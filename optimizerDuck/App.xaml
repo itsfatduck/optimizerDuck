@@ -7,7 +7,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ui:ThemesDictionary Theme="Dark" />
+                <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Resources/Theme/Dark.xaml" />
                 <ui:ControlsDictionary />
                 <ResourceDictionary Source="pack://application:,,,/UI/Styles/FluentDesign.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/UI/Styles/Converters.xaml" />

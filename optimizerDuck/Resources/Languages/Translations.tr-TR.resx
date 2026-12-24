@@ -3110,4 +3110,13 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>Windows artık ilişkilendirilmemiş dosyaları açmak için Microsoft Store'da uygulama aramayı önermeyecektir.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>Animasyonlar</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>Denetim ve sayfa animasyonlarının ne zaman gösterileceğini seçin. Akıcı kaydırma ayrı ayarlanır.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>Windows ayarını kullan</value>
+  </data>
 </root>

@@ -13,6 +13,7 @@ using optimizerDuck.Services.Customize;
 using optimizerDuck.UI.Controls;
 using optimizerDuck.UI.Dialogs;
 using optimizerDuck.UI.Pages;
+using optimizerDuck.UI.ViewModels;
 using optimizerDuck.UI.ViewModels.Windows;
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
@@ -43,6 +44,7 @@ public partial class MainWindow : IWindow
         _contentDialogService = contentDialogService;
         _appOptionsMonitor = appOptionsMonitor;
         _configManager = configManager;
+        AppearancePreview.ApplyMotion(appOptionsMonitor.CurrentValue.App.Motion, this);
         InitializeComponent();
 
         // Mica needs Windows 11; on older systems WPF-UI leaves a full-window

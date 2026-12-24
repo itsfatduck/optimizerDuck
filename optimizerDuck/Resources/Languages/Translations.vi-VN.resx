@@ -3111,4 +3111,13 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>Windows sẽ không còn đề xuất tìm kiếm ứng dụng trên Microsoft Store cho tệp chưa có chương trình mở.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>Hiệu ứng chuyển động</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>Chọn khi nào dùng hiệu ứng cho các nút và trang. Bạn có thể bật hoặc tắt cuộn mượt riêng.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>Theo Windows</value>
+  </data>
 </root>

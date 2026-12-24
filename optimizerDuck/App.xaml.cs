@@ -172,6 +172,7 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        UiApplication.Current.ApplySystemAccentColor = false;
         base.OnStartup(e);
 
         AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
@@ -249,20 +250,50 @@ public partial class App : Application
 
     internal static void ApplyAccentFor(ApplicationTheme theme)
     {
-        var palette = GetAccentPalette(theme);
-        ApplicationAccentColorManager.Apply(
-            systemAccent: palette.SystemAccent,
-            primaryAccent: palette.Primary,
-            secondaryAccent: palette.Secondary,
-            tertiaryAccent: palette.Tertiary
-        );
         if (Current is { } app)
             RefreshAccentBrushes(app.Resources, theme);
     }
 
+    private sealed class AccentResources : ResourceDictionary { }
+
     internal static void RefreshAccentBrushes(ResourceDictionary resources, ApplicationTheme theme)
     {
+        var accents = new AccentResources();
+        if (theme == ApplicationTheme.HighContrast)
+        {
+            var highlight = resources["SystemColorHighlightColorBrush"];
+            accents["AccentYellowBrush"] = highlight;
+            accents["SystemFillColorAttentionBrush"] = highlight;
+        }
+        else
+        {
+            ApplyPalette(accents, theme);
+        }
+
+        var dictionaries = resources.MergedDictionaries;
+        for (var i = 0; i < dictionaries.Count; i++)
+        {
+            if (dictionaries[i] is not AccentResources)
+                continue;
+
+            dictionaries[i] = accents;
+            return;
+        }
+
+        dictionaries.Add(accents);
+    }
+
+    private static void ApplyPalette(ResourceDictionary resources, ApplicationTheme theme)
+    {
         var palette = GetAccentPalette(theme);
+        ApplicationAccentColorManager.Apply(
+            resources,
+            theme,
+            palette.SystemAccent,
+            palette.Primary,
+            palette.Secondary,
+            palette.Tertiary
+        );
 
         static SolidColorBrush CreateFrozenBrush(Color color)
         {
@@ -297,7 +328,8 @@ public partial class App : Application
 
         resources["AccentButtonBackground"] = fillDefaultBrush;
         resources["AccentButtonBackgroundPointerOver"] = fillSecondaryBrush;
-        resources["AccentButtonBackgroundPressed"] = fillTertiaryBrush;
+        resources["AccentButtonBackgroundPressed"] =
+            theme == ApplicationTheme.Dark ? fillTertiaryBrush : tertiaryBrush;
         resources["AccentButtonForeground"] = onAccentPrimaryBrush;
         resources["AccentButtonForegroundPointerOver"] = onAccentPrimaryBrush;
         resources["AccentButtonForegroundPressed"] = onAccentSecondaryBrush;
@@ -520,8 +552,6 @@ public partial class App : Application
 
         await Dispatcher.InvokeAsync(() =>
         {
-            // Theme first: ApplyAccentFor reads GetAppTheme() cache to pick
-            // AccentFillColorDefault (secondary for Dark, primary for Light).
             ApplicationThemeManager.Apply(
                 appSettings.App.Theme switch
                 {

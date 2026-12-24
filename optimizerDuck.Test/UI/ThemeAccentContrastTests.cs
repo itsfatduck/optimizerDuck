@@ -77,6 +77,78 @@ public class ThemeAccentContrastTests
             return Task.CompletedTask;
         });
 
+    [Theory]
+    [InlineData("HC1")]
+    [InlineData("HC2")]
+    [InlineData("HCBlack")]
+    [InlineData("HCWhite")]
+    public Task HighContrast_UsesTheActivePaletteBetweenDarkAndLight(string palette) =>
+        RunInStaThreadAsync(() =>
+        {
+            _ = Application.Current;
+            _ = PackUriHelper.UriSchemePack;
+
+            var theme = new ThemesDictionary { Theme = ApplicationTheme.Dark };
+            var window = new Window();
+            var resources = window.Resources;
+            var marker = new object();
+            resources["Other"] = marker;
+            resources.MergedDictionaries.Add(theme);
+            resources.MergedDictionaries.Add(new ControlsDictionary());
+            var button = new Button { Appearance = ControlAppearance.Primary };
+            var link = new HyperlinkButton();
+            var toggle = new ToggleSwitch { IsChecked = true };
+            window.Content = new StackPanel { Children = { button, link, toggle } };
+            button.ApplyTemplate();
+            link.ApplyTemplate();
+            toggle.ApplyTemplate();
+
+            static Color ColorOf(object brush) => Assert.IsType<SolidColorBrush>(brush).Color;
+
+            App.RefreshAccentBrushes(resources, ApplicationTheme.Dark);
+            Assert.Equal(Color.FromArgb(0xCC, 255, 247, 200), ColorOf(button.PressedBackground));
+            Assert.Equal(Color.FromRgb(235, 193, 94), ColorOf(toggle.Background));
+
+            theme.Source = new Uri(
+                $"pack://application:,,,/Wpf.Ui;component/Resources/Theme/{palette}.xaml"
+            );
+            App.RefreshAccentBrushes(resources, ApplicationTheme.HighContrast);
+
+            var highlight = ColorOf(theme["SystemColorHighlightColorBrush"]);
+            Assert.Equal(highlight, ColorOf(button.Background));
+            Assert.Equal(
+                ColorOf(theme["SystemColorHighlightTextColorBrush"]),
+                ColorOf(button.Foreground)
+            );
+            Assert.Equal(ColorOf(theme["SystemColorHotlightColorBrush"]), ColorOf(link.Foreground));
+            Assert.Equal(highlight, ColorOf(toggle.Background));
+            Assert.Equal(highlight, ColorOf(resources["AccentYellowBrush"]));
+            Assert.Equal(highlight, ColorOf(resources["SystemFillColorAttentionBrush"]));
+            Assert.Same(
+                theme["ToggleSwitchStrokeOnPointerOver"],
+                resources["ToggleSwitchStrokeOnPointerOver"]
+            );
+            Assert.Same(marker, resources["Other"]);
+            Assert.Single(resources.Keys);
+
+            theme.Theme = ApplicationTheme.Light;
+            App.RefreshAccentBrushes(resources, ApplicationTheme.Light);
+
+            Assert.Equal(Color.FromRgb(138, 94, 0), ColorOf(button.Background));
+            Assert.Equal(Color.FromRgb(122, 88, 0), ColorOf(link.Foreground));
+            Assert.Equal(Color.FromRgb(138, 94, 0), ColorOf(toggle.Background));
+            Assert.Equal(Color.FromArgb(0xE5, 138, 94, 0), ColorOf(button.MouseOverBackground));
+            var pressed = ColorOf(button.PressedBackground);
+            Assert.Equal(Color.FromRgb(110, 75, 0), pressed);
+            Assert.Equal(Colors.White, ColorOf(button.PressedForeground));
+            Assert.True(ContrastRatio(Colors.White, pressed) >= 4.5);
+            Assert.Single(resources.MergedDictionaries, d => d.Contains("AccentYellowBrush"));
+            Assert.Same(marker, resources["Other"]);
+            Assert.Single(resources.Keys);
+            window.Close();
+            return Task.CompletedTask;
+        });
+
     private static double ContrastRatio(Color foreground, Color background)
     {
         var l1 = RelativeLuminance(foreground);

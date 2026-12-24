@@ -3171,4 +3171,13 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>Windows bietet beim Öffnen nicht verknüpfter Dateien keine Suche mehr im Microsoft Store an.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>Animationen</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>Lege fest, wann Steuerelemente und Seiten animiert werden. Sanftes Scrollen lässt sich separat einstellen.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>Wie in Windows</value>
+  </data>
 </root>

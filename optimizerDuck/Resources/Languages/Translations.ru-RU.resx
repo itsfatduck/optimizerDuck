@@ -3119,4 +3119,13 @@
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>Windows больше не будет предлагать поиск приложения в Microsoft Store для несвязанных файлов.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>Анимация</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>Выберите, когда показывать анимацию элементов управления и страниц. Плавная прокрутка настраивается отдельно.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>Как в Windows</value>
+  </data>
 </root>

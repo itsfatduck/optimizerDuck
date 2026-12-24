@@ -3111,4 +3111,13 @@
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>関連付けられていないファイルを開く際、Windows が Microsoft Store でアプリを検索するよう提案しなくなります。</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>アニメーション</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>コントロールやページのアニメーションを設定します。スムーズスクロールは別に設定できます。</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>Windows の設定に従う</value>
+  </data>
 </root>

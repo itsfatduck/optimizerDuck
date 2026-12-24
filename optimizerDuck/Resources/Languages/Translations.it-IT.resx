@@ -3127,4 +3127,13 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
     <value>Windows non proporrà più di cercare un'app nel Microsoft Store per aprire i file non associati.</value>
   </data>
+  <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
+    <value>Animazioni</value>
+  </data>
+  <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
+    <value>Scegli quando animare i controlli e le pagine. Lo scorrimento fluido si imposta separatamente.</value>
+  </data>
+  <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
+    <value>Come in Windows</value>
+  </data>
 </root>

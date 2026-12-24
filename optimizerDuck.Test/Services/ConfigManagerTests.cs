@@ -42,6 +42,8 @@ public sealed class ConfigManagerTests : IDisposable
         var loaded = root.Get<AppSettings>()!;
         Assert.Equal("vi-VN", loaded.App.Language);
         Assert.Equal(theme, loaded.App.Theme);
+        Assert.Equal(MotionMode.FollowWindows, loaded.App.Motion);
+        Assert.Equal("FollowWindows", root["App:Motion"]);
         if (original.Contains("Plugin", StringComparison.Ordinal))
         {
             Assert.Equal("nested", root["App:Future:Mode"]);
@@ -71,6 +73,24 @@ public sealed class ConfigManagerTests : IDisposable
         Assert.Equal("vi-VN", root["App:Language"]);
         if (original.Contains("Plugin", StringComparison.Ordinal))
             Assert.Equal("17", root["Plugin:keep"]);
+    }
+
+    [Fact]
+    public async Task Motion_RoundTripsByNameWithoutChangingSmoothScrolling()
+    {
+        var cache = await PrepareAsync();
+        using var root = ReadConfiguration();
+        var manager = NewManager(root, cache);
+        await manager.SetAsync(x => x.Optimize.SmoothScrolling, true);
+        foreach (var mode in new[] { MotionMode.Off, MotionMode.On, MotionMode.FollowWindows })
+        {
+            await manager.SetAsync(x => x.App.Motion, mode);
+            using var saved = ReadConfiguration();
+            Assert.Equal(mode.ToString(), saved["App:Motion"]);
+            var settings = saved.Get<AppSettings>()!;
+            Assert.Equal(mode, settings.App.Motion);
+            Assert.True(settings.Optimize.SmoothScrolling);
+        }
     }
 
     [Theory]

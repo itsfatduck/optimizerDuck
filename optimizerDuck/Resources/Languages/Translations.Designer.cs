@@ -8377,6 +8377,33 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Choose when controls and pages animate. Smooth scrolling has its own setting.
+        /// </summary>
+        internal static string Settings_Appearance_Motion_Description {
+            get {
+                return ResourceManager.GetString("Settings.Appearance.Motion.Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Follow Windows.
+        /// </summary>
+        internal static string Settings_Appearance_Motion_FollowWindows {
+            get {
+                return ResourceManager.GetString("Settings.Appearance.Motion.FollowWindows", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Animations.
+        /// </summary>
+        internal static string Settings_Appearance_Motion_Title {
+            get {
+                return ResourceManager.GetString("Settings.Appearance.Motion.Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Enable smooth scrolling animation for a more fluid scrolling experience. Turn off if you experience lag..
         /// </summary>
         internal static string Settings_Appearance_SmoothScrolling_Description {
