@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO.Packaging;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -14,6 +15,7 @@ using optimizerDuck.Domain.Attributes;
 using optimizerDuck.Domain.Customize.Models;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.UI;
+using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.Pages.Customize;
@@ -203,6 +205,127 @@ public sealed class CustomizeCategoryViewModelTests
         });
 
     [Theory]
+    [InlineData(CustomizeControlType.Dropdown, 2)]
+    [InlineData(CustomizeControlType.Option, 1)]
+    [InlineData(CustomizeControlType.NumberInt, 8)]
+    [InlineData(CustomizeControlType.NumberFloat, 7.5)]
+    [InlineData(CustomizeControlType.String, "second")]
+    public Task Editor_ReadFailureBlocksEditsUntilRetry(CustomizeControlType type, object value) =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            var template = Assert.IsType<DataTemplate>(LoadEditors()[type]);
+            var editor = Assert.IsAssignableFrom<Control>(template.LoadContent());
+            using var watcher = new FakeRegistryWatcher();
+            var setting = new TestSetting(type, value) { FailRead = true };
+            using var vm = new CustomizeItemViewModel(
+                setting,
+                NullLoggerFactory.Instance,
+                watcher,
+                TestRunner.New()
+            );
+            editor.DataContext = vm;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.False(editor.IsEnabled);
+
+            await vm.LoadStateAsync();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.False(editor.IsEnabled);
+            Assert.Null(vm.CurrentValue);
+
+            setting.FailRead = false;
+            await vm.LoadStateAsync();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.True(editor.IsEnabled);
+            Assert.Equal(vm.Name, AutomationProperties.GetName(editor));
+            Assert.Equal(value, vm.CurrentValue);
+            if (editor is Selector selector)
+                Assert.Equal(value, selector.SelectedValue);
+            else if (editor is NumberBox number)
+                Assert.Equal(Convert.ToDouble(value), number.Value);
+            else
+                Assert.Equal(value, Assert.IsType<TextBox>(editor).Text);
+
+            var next = new TestSetting(type, value) { OwnerType = typeof(TestSetting) };
+            using var unread = new CustomizeItemViewModel(
+                next,
+                NullLoggerFactory.Instance,
+                watcher,
+                TestRunner.New()
+            );
+            editor.DataContext = unread;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.NotEqual(vm.Name, unread.Name);
+            Assert.Equal(unread.Name, AutomationProperties.GetName(editor));
+            Assert.False(editor.IsEnabled);
+            Assert.Null(unread.CurrentValue);
+            Assert.Equal(0, setting.Applies + next.Applies);
+        });
+
+    [Theory]
+    [InlineData(BaseCustomizeSetting.CustomOptionTranslationKey)]
+    [InlineData(BaseCustomizeSetting.CustomOptionNotSetTranslationKey)]
+    [InlineData("Common.Unknown")]
+    public Task Dropdown_UnreadHintNeverReplacesTheActualSelection(string key) =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            var type = CustomizeControlType.Dropdown;
+            var template = Assert.IsType<DataTemplate>(LoadEditors()[type]);
+            var editor = Assert.IsType<ComboBox>(template.LoadContent());
+            object value = key switch
+            {
+                BaseCustomizeSetting.CustomOptionTranslationKey => 99,
+                BaseCustomizeSetting.CustomOptionNotSetTranslationKey =>
+                    BaseCustomizeSetting.MissingValueSentinel,
+                _ => new object(),
+            };
+            var option = new SettingOption(Loc.Instance[key], value);
+            var setting = new TestSetting(type, value) { FailRead = true, Fallback = option };
+            using var watcher = new FakeRegistryWatcher();
+            using var vm = new CustomizeItemViewModel(
+                setting,
+                NullLoggerFactory.Instance,
+                watcher,
+                TestRunner.New()
+            );
+            var window = new Window
+            {
+                Content = editor,
+                Opacity = 0,
+                ShowActivated = false,
+                ShowInTaskbar = false,
+            };
+            try
+            {
+                window.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary());
+                window.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ControlsDictionary());
+                editor.DataContext = vm;
+                window.Show();
+                await vm.LoadStateAsync();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Null(vm.CurrentValue);
+                Assert.Empty(editor.Items);
+                Assert.Null(editor.SelectedItem);
+                var hint = Assert.IsAssignableFrom<TextBlock>(
+                    editor.Template.FindName("Placeholder", editor)
+                );
+                Assert.True(hint.IsVisible);
+                Assert.Equal(Loc.Instance["Common.Unknown"], hint.Text);
+
+                setting.FailRead = false;
+                await vm.LoadStateAsync();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.False(hint.IsVisible);
+                Assert.Same(value, vm.CurrentValue);
+                Assert.Same(option, editor.SelectedItem);
+                Assert.Equal(0, setting.Applies);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Theory]
     [InlineData(CustomizeControlType.Option, CustomizeControlType.String)]
     [InlineData(CustomizeControlType.Dropdown, CustomizeControlType.Dropdown)]
     [InlineData(CustomizeControlType.Option, CustomizeControlType.Option)]
@@ -373,9 +496,15 @@ public sealed class CustomizeCategoryViewModelTests
         public int ApplyThread { get; private set; }
         public override CustomizeControlType ControlType { get; }
         public override object? CurrentValue { get; }
+        public SettingOption? Fallback { get; init; }
         public override IReadOnlyList<SettingOption>? Options =>
             ControlType switch
             {
+                CustomizeControlType.Dropdown when Fallback is { } fallback =>
+                [
+                    new("One", 1),
+                    fallback,
+                ],
                 CustomizeControlType.Dropdown
                 or CustomizeControlType.Option when CurrentValue is string =>
                 [

@@ -25,8 +25,11 @@
         <ComboBox
             MinWidth="140"
             VerticalAlignment="Center"
+            AutomationProperties.Name="{Binding Name, Mode=OneWay}"
             Cursor="Hand"
             DisplayMemberPath="DisplayName"
+            IsEnabled="{Binding HasLoaded}"
+            ui:ComboBoxHelper.PlaceholderText="{ext:Loc Common.Unknown}"
             ItemsSource="{Binding Options}"
             SelectedValue="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
             SelectedValuePath="Value" />
@@ -36,7 +39,9 @@
         <ListBox
             MinWidth="140"
             VerticalAlignment="Center"
+            AutomationProperties.Name="{Binding Name, Mode=OneWay}"
             DisplayMemberPath="DisplayName"
+            IsEnabled="{Binding HasLoaded}"
             ItemsSource="{Binding Options}"
             SelectedValue="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
             SelectedValuePath="Value">
@@ -52,6 +57,8 @@
         <ui:NumberBox
             MinWidth="120"
             VerticalAlignment="Center"
+            AutomationProperties.Name="{Binding Name, Mode=OneWay}"
+            IsEnabled="{Binding HasLoaded}"
             Value="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus, Converter={StaticResource ObjectToNullableDoubleConverter}, ConverterParameter=Int}" />
     </DataTemplate>
 
@@ -59,6 +66,8 @@
         <ui:NumberBox
             MinWidth="120"
             VerticalAlignment="Center"
+            AutomationProperties.Name="{Binding Name, Mode=OneWay}"
+            IsEnabled="{Binding HasLoaded}"
             Value="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus, Converter={StaticResource ObjectToNullableDoubleConverter}}" />
     </DataTemplate>
 
@@ -66,6 +75,8 @@
         <TextBox
             MinWidth="160"
             VerticalAlignment="Center"
+            AutomationProperties.Name="{Binding Name, Mode=OneWay}"
+            IsEnabled="{Binding HasLoaded}"
             Text="{Binding CurrentValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
     </DataTemplate>
 </ResourceDictionary>

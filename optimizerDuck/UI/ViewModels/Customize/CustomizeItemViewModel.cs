@@ -41,7 +41,8 @@ public partial class CustomizeItemViewModel(
 
     private readonly HashSet<string> _watchedPaths = new(StringComparer.OrdinalIgnoreCase);
 
-    internal bool HasLoaded { get; private set; }
+    [ObservableProperty]
+    public partial bool HasLoaded { get; private set; }
 
     public ICustomizeSetting Setting => setting;
     public CustomizeControlType ControlType => setting.ControlType;
