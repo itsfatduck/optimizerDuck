@@ -63,6 +63,7 @@
                     MinWidth="170"
                     DisplayMemberPath="DisplayName"
                     ItemsSource="{Binding Languages}"
+                    ScrollViewer.VerticalScrollBarVisibility="Visible"
                     SelectedValue="{Binding SelectedCultureName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     SelectedValuePath="Culture.Name" />
             </ui:CardControl>

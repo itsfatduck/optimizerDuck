@@ -49,6 +49,7 @@
                         AutomationProperties.Name="{ext:Loc Settings.Appearance.LanguageSelector.Title}"
                         DisplayMemberPath="DisplayName"
                         ItemsSource="{Binding ViewModel.Languages}"
+                        ScrollViewer.VerticalScrollBarVisibility="Visible"
                         SelectedValue="{Binding ViewModel.SelectedCultureName, Mode=TwoWay}"
                         SelectedValuePath="Culture.Name" />
                 </ui:CardControl>
