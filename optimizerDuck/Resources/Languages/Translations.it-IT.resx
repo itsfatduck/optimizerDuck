@@ -112,7 +112,7 @@
     <value>Preferenze</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>Perfeziona l'aspetto di Windows.</value>
+    <value>Perfeziona l'aspetto e il comportamento di Windows.</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>Giochi</value>
@@ -121,7 +121,7 @@
     <value>Opzioni di gioco per grafica, input e acquisizione.</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
-    <value>+ altre {0} GPU</value>
+    <value>+ {0} GPU in più</value>
   </data>
   <data name="Dashboard.Actions.Discord.Title" xml:space="preserve">
     <value>Community Discord</value>
@@ -278,7 +278,7 @@
     <value>Passaggio di ripristino fallito</value>
   </data>
   <data name="Revert.UsbPower.Description" xml:space="preserve">
-    <value>Ripristina stati di alimentazione sospensione selettiva USB</value>
+    <value>Ripristina gli stati di alimentazione della sospensione selettiva USB</value>
   </data>
   <data name="Revert.Hibernation.Description" xml:space="preserve">
     <value>Ripristina lo stato di ibernazione</value>
@@ -458,7 +458,7 @@
     <value>Gestione alimentazione</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy" xml:space="preserve">
-    <value>Sicurezza e Privacy</value>
+    <value>Sicurezza e privacy</value>
   </data>
   <data name="Optimizer.BloatwareAndServices" xml:space="preserve">
     <value>Bloatware e Servizi</value>
@@ -470,7 +470,7 @@
     <value>Blocca le attività in background delle app Microsoft Store riducendo l'uso di RAM a riposo e i risvegli della CPU.</value>
   </data>
   <data name="Optimizer.Performance.ConsolidateServiceHosts.Name" xml:space="preserve">
-    <value>Ottimizza isolamento servizi</value>
+    <value>Raggruppa gli host dei servizi</value>
   </data>
   <data name="Optimizer.Performance.ConsolidateServiceHosts.Error.InvalidRAM" xml:space="preserve">
     <value>RAM non valida: {0}</value>
@@ -485,7 +485,7 @@
     <value>Disabilita scorciatoie accessibilità tastiera</value>
   </data>
   <data name="Optimizer.Performance.DisableAccessibilityKeyboardHotkeys.ShortDescription" xml:space="preserve">
-    <value>Disattiva le scorciatoie che attivano Tasti permanenti, Filtro tasti e Segnali acustici alla pressione ripetuta di Shift o dei tasti di blocco.</value>
+    <value>Disattiva le scorciatoie che attivano Tasti permanenti, Filtro tasti e Segnali acustici alla pressione ripetuta di MAIUSC o dei tasti di blocco.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Name" xml:space="preserve">
     <value>Disabilita ibernazione e avvio rapido</value>
@@ -509,7 +509,7 @@
     <value>Installazione e attivazione del piano energetico...</value>
   </data>
   <data name="Optimizer.PowerManagement.DisablePowerSaving.Name" xml:space="preserve">
-    <value>Disabilita limitazione alimentazione sistema</value>
+    <value>Disabilita Power Throttling di sistema</value>
   </data>
   <data name="Optimizer.PowerManagement.DisablePowerSaving.ShortDescription" xml:space="preserve">
     <value>Disattiva Windows Power Throttling così le app attive e in background girano senza limiti sulla frequenza CPU.</value>
@@ -554,7 +554,7 @@
     <value>Disattiva contenuti cloud in background</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableContentDeliveryManager.ShortDescription" xml:space="preserve">
-    <value>Impedisce a Windows di scaricare in background suggerimenti Spotlight per schermata di blocco, consigli e promozioni.</value>
+    <value>Impedisce a Windows di scaricare in background suggerimenti Spotlight per la schermata di blocco, consigli e promozioni.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisablePreinstalledApps.Name" xml:space="preserve">
     <value>Blocca bloatware preinstallato</value>
@@ -603,13 +603,13 @@
     <value>Disabilita P-State dinamico NVIDIA</value>
   </data>
   <data name="Optimizer.Gpu.NvidiaDisableDynamicPstate.ShortDescription" xml:space="preserve">
-    <value>Impedisce alle GPU NVIDIA di scendere nei P-state dinamici a basso consumo evitando passaggi di clock sotto carichi brevi.</value>
+    <value>Impedisce alle GPU NVIDIA di scendere nei P-state dinamici a basso consumo evitando cali di clock con carichi leggeri o brevi.</value>
   </data>
   <data name="Optimizer.Gpu.NvidiaDisableAsyncPstates.Name" xml:space="preserve">
     <value>Disabilita Async P-States NVIDIA</value>
   </data>
   <data name="Optimizer.Gpu.NvidiaDisableAsyncPstates.ShortDescription" xml:space="preserve">
-    <value>Impedisce ai driver NVIDIA di cambiare stato prestazionale in modo asincrono sotto carico intermittente per frame pacing più stabile.</value>
+    <value>Impedisce ai driver NVIDIA di cambiare stato prestazionale in modo asincrono sotto carico intermittente per un frame pacing più stabile.</value>
   </data>
   <data name="Optimizer.Gpu.IntelDisableAdaptiveVsync.Name" xml:space="preserve">
     <value>Disabilita V-Sync adattivo Intel</value>
@@ -634,7 +634,7 @@
     <value>Mostra o nasconde il pulsante Widget sulla barra delle applicazioni. I widget offrono accesso rapido a notizie, meteo e altri aggiornamenti.</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>La funzionalità Widget può scaricare notizie e meteo in background, aumentando uso rete e memoria in idle.</value>
+    <value>La funzionalità Widget può scaricare notizie e meteo in background, aumentando l'uso di rete e memoria quando il PC è inattivo.</value>
   </data>
   <data name="Customize.Preferences.TaskbarAlignment.Name" xml:space="preserve">
     <value>Allineamento barra delle applicazioni</value>
@@ -772,7 +772,7 @@
     <value>Modalità gioco</value>
   </data>
   <data name="Customize.Gaming.GameMode.Description" xml:space="preserve">
-    <value>Dà priorità alle risorse di sistema per i giochi e cambia il comportamento di Windows Update mentre giochi.</value>
+    <value>Dà ai giochi la priorità sulle risorse di sistema e cambia il comportamento di Windows Update mentre giochi.</value>
   </data>
   <data name="Customize.Gaming.GameMode.Recommendation.Reason" xml:space="preserve">
     <value>La Modalità gioco dà automaticamente priorità ai processi di gioco e sospende le notifiche di Windows Update durante il gioco per prestazioni più fluide.</value>
@@ -817,7 +817,7 @@
     <value>Pianificazione GPU con accelerazione hardware</value>
   </data>
   <data name="Customize.Gaming.HardwareAcceleratedGpuScheduling.Description" xml:space="preserve">
-    <value>Permette alla GPU di gestire più lavoro di pianificazione memoria video. Richiede driver grafico compatibile.</value>
+    <value>Permette alla GPU di gestire più lavoro di pianificazione della memoria video. Richiede un driver grafico compatibile.</value>
   </data>
   <data name="Customize.Gaming.HardwareAcceleratedGpuScheduling.Recommendation.Reason" xml:space="preserve">
     <value>La pianificazione GPU scarica la gestione dei frame dalla CPU alla GPU, riducendo latenza e migliorando il frame pacing.</value>
@@ -829,7 +829,7 @@
     <value>Ringraziamenti</value>
   </data>
   <data name="Settings.About.Acknowledgements.Description" xml:space="preserve">
-    <value>optimizerDuck è reso possibile dal seguente software open-source e risorse.</value>
+    <value>optimizerDuck è reso possibile dai seguenti software e risorse open source.</value>
   </data>
   <data name="RestorePoint.Title" xml:space="preserve">
     <value>Ripristino configurazione di sistema</value>
@@ -839,14 +839,14 @@
 È una misura di sicurezza per proteggere Windows prima di applicare modifiche.</value>
   </data>
   <data name="RestorePointDialog.Help" xml:space="preserve">
-    <value>L'applicazione abiliterà automaticamente Ripristino configurazione di sistema e creerà un checkpoint chiamato "optimizerDuck...".
+    <value>L'applicazione abiliterà automaticamente Ripristino configurazione di sistema e creerà un punto di ripristino chiamato "optimizerDuck...".
 Questo ti assicura di poter sempre tornare indietro se qualcosa va storto.</value>
   </data>
   <data name="RestorePoint.Snackbar.Error.Title" xml:space="preserve">
     <value>Impossibile creare o abilitare Ripristino configurazione di sistema.</value>
   </data>
   <data name="RestorePoint.Snackbar.Error.Message" xml:space="preserve">
-    <value>Si è verificato un errore durante la creazione o abilitazione di Ripristino configurazione di sistema. Prova a crearlo manualmente.</value>
+    <value>Si è verificato un errore durante la creazione o abilitazione di Ripristino configurazione di sistema. Prova a farlo manualmente.</value>
   </data>
   <data name="RestorePoint.Snackbar.Warning.LimitReached" xml:space="preserve">
     <value>Un punto di ripristino è già stato creato nelle ultime 24 ore.</value>
@@ -955,10 +955,10 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Vedi sorgente</value>
   </data>
   <data name="Bloatware.Menu.SelectAllSafe" xml:space="preserve">
-    <value>Seleziona tutti i sicuri</value>
+    <value>Seleziona tutte le app sicure</value>
   </data>
   <data name="Bloatware.Menu.DeselectAllSafe" xml:space="preserve">
-    <value>Deseleziona tutti i sicuri</value>
+    <value>Deseleziona tutte le app sicure</value>
   </data>
   <data name="Optimizer.Menu.HideApplied" xml:space="preserve">
     <value>Nascondi elementi completati</value>
@@ -1048,13 +1048,13 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Segnalazioni errori</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports.Description" xml:space="preserve">
-    <value>Segnalazioni errori Windows e file dump crash</value>
+    <value>Segnalazioni errori di Windows e file di dump degli arresti anomali</value>
   </data>
   <data name="DiskCleanup.Item.OldWindowsInstallation" xml:space="preserve">
     <value>Vecchia installazione Windows (Windows.old)</value>
   </data>
   <data name="DiskCleanup.Item.OldWindowsInstallation.Description" xml:space="preserve">
-    <value>File di installazione Windows precedente conservati dopo aggiornamento importante</value>
+    <value>File della precedente installazione di Windows conservati dopo un aggiornamento importante o di versione</value>
   </data>
   <data name="Dashboard.SystemInfo.Os.DeviceType.Laptop" xml:space="preserve">
     <value>Portatile</value>
@@ -1159,7 +1159,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>ID ottimizzazione</value>
   </data>
   <data name="OptimizationDetailsDialog.Class" xml:space="preserve">
-    <value>Chiave classe</value>
+    <value>Chiave identificativa</value>
   </data>
   <data name="StartupManager.Apps.Title" xml:space="preserve">
     <value>App all'avvio</value>
@@ -1307,7 +1307,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Attività disabilitata</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Toggle.Message" xml:space="preserve">
-    <value>{0} è stato aggiornato con successo.</value>
+    <value>{0} è stata aggiornata con successo.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
     <value>Attività avviata</value>
@@ -1368,10 +1368,10 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Esegui comando {0}: {1}</value>
   </data>
   <data name="Revert.Shell.Error.UnknownShellType" xml:space="preserve">
-    <value>Tipo shell sconosciuto</value>
+    <value>Tipo di shell sconosciuto</value>
   </data>
   <data name="Revert.Shell.Error.CommandFailed" xml:space="preserve">
-    <value>Comando di ripristino fallito con codice uscita {0}</value>
+    <value>Comando di ripristino fallito con codice di uscita {0}</value>
   </data>
   <data name="Revert.UsbPower.Error.RestoreFailed" xml:space="preserve">
     <value>Ripristino degli stati di alimentazione USB non riuscito</value>
@@ -1597,10 +1597,10 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Modalità sviluppatore</value>
   </data>
   <data name="Customize.SystemFeatures.DeveloperMode.Description" xml:space="preserve">
-    <value>Fornisce strumenti per sideloading app, Device Portal, SSH e altre attività di sviluppo.</value>
+    <value>Fornisce strumenti per il sideloading delle app, Device Portal, SSH e altre attività di sviluppo.</value>
   </data>
   <data name="Customize.SystemFeatures.DeveloperMode.Recommendation.Reason" xml:space="preserve">
-    <value>La Modalità sviluppatore abilita sideloading e funzionalità diagnostiche essenziali per sviluppo e debug app.</value>
+    <value>La Modalità sviluppatore abilita il sideloading e funzionalità diagnostiche essenziali per lo sviluppo e il debug delle app.</value>
   </data>
 
   
@@ -1611,7 +1611,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Consente alle app Windows attendibili di installarsi senza richiedere la Modalità sviluppatore.</value>
   </data>
   <data name="Customize.SystemFeatures.AllowAllTrustedApps.Recommendation.Reason" xml:space="preserve">
-    <value>Consentire tutte le app attendibili abilita sideloading senza Modalità sviluppatore; disabilitando si limitano le installazioni al Microsoft Store.</value>
+    <value>Consentire tutte le app attendibili abilita il sideloading senza Modalità sviluppatore; disabilitando si limitano le installazioni al Microsoft Store.</value>
   </data>
 
   
@@ -1622,7 +1622,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Consente alle app compatibili di lavorare con percorsi file più lunghi del tradizionale limite di 260 caratteri.</value>
   </data>
   <data name="Customize.SystemFeatures.LongPathsEnabled.Recommendation.Reason" xml:space="preserve">
-    <value>Il supporto percorsi lunghi previene errori di accesso file quando si lavora con directory molto annidate o progetti con nomi lunghi.</value>
+    <value>Il supporto percorsi lunghi previene errori di accesso ai file quando si lavora con directory molto annidate o progetti con nomi lunghi.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Name" xml:space="preserve">
     <value>Visualizzazione casella di ricerca</value>
@@ -1631,7 +1631,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Scegli se la barra delle applicazioni mostra una casella di ricerca, un'icona di ricerca o nessun controllo di ricerca.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
-    <value>Nascosto</value>
+    <value>Nascosta</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Icon" xml:space="preserve">
     <value>Solo icona</value>
@@ -1643,7 +1643,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Casella di ricerca</value>
   </data>
   <data name="Customize.Preferences.TaskbarLastActiveClick.Name" xml:space="preserve">
-    <value>Ultimo clic attivo</value>
+    <value>Clic apre ultima finestra attiva</value>
   </data>
   <data name="Customize.Preferences.TaskbarLastActiveClick.Description" xml:space="preserve">
     <value>Fa sì che un clic sulla barra delle applicazioni apra la finestra usata più di recente per quell'app.</value>
@@ -1652,7 +1652,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Percentuale batteria</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>Mostra la percentuale attuale della batteria accanto all'icona batteria nella system tray.</value>
+    <value>Mostra la percentuale attuale della batteria accanto all'icona batteria nell'area di notifica.</value>
   </data>
   <data name="Customize.CustomOption" xml:space="preserve">
     <value>Personalizzato</value>
@@ -1685,10 +1685,10 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Disabilita Windows Recall</value>
   </data>
   <data name="Optimizer.AI.DisableRecall.ShortDescription" xml:space="preserve">
-    <value>Disattiva gli snapshot di Windows Recall tramite Criteri di gruppo, cancella gli snapshot salvati e ne blocca l'attivazione dopo il riavvio.</value>
+    <value>Disattiva gli snapshot di Windows Recall tramite Criteri di gruppo, cancella gli snapshot salvati e blocca l'attivazione di Recall dopo il riavvio.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.Name" xml:space="preserve">
-    <value>Disattiva Delivery Optimization (P2P)</value>
+    <value>Disattiva Ottimizzazione recapito (P2P)</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
     <value>Interrompe la condivisione P2P degli aggiornamenti tra PC scaricando solo dai server Microsoft.</value>
@@ -1871,7 +1871,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Caricamento impostazioni in corso...</value>
   </data>
   <data name="BloatwareDialog.UnusualWarning.Title" xml:space="preserve">
-    <value>Avviso:Nome pacchetto insolito</value>
+    <value>Avviso: Nome pacchetto insolito</value>
   </data>
   <data name="BloatwareDialog.UnusualWarning.Description" xml:space="preserve">
     <value>Il/i seguente/i pacchetto/i ha/hanno identificatori insoliti o formati di nome non verificati. La rimozione di pacchetti con nomi insoliti potrebbe causare errori o rimuovere file indesiderati. Si prega di rivedere attentamente prima di procedere.</value>
@@ -2171,7 +2171,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Rifiutato da Windows</value>
   </data>
   <data name="Optimizer.Details.Step.Irreversible" xml:space="preserve">
-    <value>Senza ritorno</value>
+    <value>Irreversibile</value>
   </data>
   <data name="Optimizer.Details.Step.Failed" xml:space="preserve">
     <value>Non riuscito</value>
@@ -2186,7 +2186,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Modifica componenti centrali o criteri di sistema Windows; controlla i dettagli prima di applicare.</value>
   </data>
   <data name="Optimizer.UI.Tags.Performance.Tooltip" xml:space="preserve">
-    <value>Migliora reattività di sistema, pianificazione CPU o carico in background.</value>
+    <value>Agisce su reattività di sistema, pianificazione CPU o carico in background.</value>
   </data>
   <data name="Optimizer.UI.Tags.Latency.Tooltip" xml:space="preserve">
     <value>Riduce ritardi di input, audio o tempi di rendering dei fotogrammi.</value>
@@ -2213,7 +2213,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Influisce su consumo elettrico, durata batteria, calore e ventole.</value>
   </data>
   <data name="Optimizer.UI.Tags.Network.Tooltip" xml:space="preserve">
-    <value>Modifica scheda di rete, trasferimenti o traffico in background.</value>
+    <value>Modifica il comportamento di scheda di rete, trasferimenti o traffico in background.</value>
   </data>
   <data name="Optimizer.UI.Tags.NetworkRequired.Tooltip" xml:space="preserve">
     <value>Richiede una connessione Internet attiva per scaricare i file necessari.</value>
@@ -2285,7 +2285,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Cambia l'impostazione di alimentazione {0}</value>
   </data>
   <data name="Optimizer.Details.Op.Hibernation" xml:space="preserve">
-    <value>Disattiva sospensione e avvio rapido</value>
+    <value>Disattiva ibernazione e avvio rapido</value>
   </data>
   <data name="Optimizer.Details.Op.UsbPower" xml:space="preserve">
     <value>Disattiva il risparmio energia USB</value>
@@ -2342,10 +2342,10 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Ripristina l'impostazione di alimentazione {0}</value>
   </data>
   <data name="Optimizer.Details.Op.HibernationRestore" xml:space="preserve">
-    <value>Ripristina sospensione e avvio rapido</value>
+    <value>Ripristina ibernazione e avvio rapido</value>
   </data>
   <data name="Optimizer.Details.Op.HibernationEnable" xml:space="preserve">
-    <value>Riattiva sospensione e avvio rapido</value>
+    <value>Riattiva ibernazione e avvio rapido</value>
   </data>
   <data name="Optimizer.Details.Op.UsbPowerRestore" xml:space="preserve">
     <value>Riattiva il risparmio energia USB</value>
@@ -2357,7 +2357,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Stato dell'attività</value>
   </data>
   <data name="Optimizer.Details.Field.HibernationState" xml:space="preserve">
-    <value>Stato della sospensione</value>
+    <value>Stato dell'ibernazione</value>
   </data>
   <data name="Optimizer.Details.Field.Value" xml:space="preserve">
     <value>Valore</value>
@@ -2381,7 +2381,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Piano di alimentazione</value>
   </data>
   <data name="Optimizer.Details.Provider.Hibernation" xml:space="preserve">
-    <value>Sospensione</value>
+    <value>Ibernazione</value>
   </data>
   <data name="Optimizer.Details.Provider.UsbPower" xml:space="preserve">
     <value>Risparmio energia USB</value>
@@ -2465,7 +2465,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Integrità della memoria non disponibile</value>
   </data>
   <data name="Condition.MemoryIntegrity.Description" xml:space="preserve">
-    <value>Memory Integrity (HVCI) non rilevata o non supportata su questo dispositivo.</value>
+    <value>Integrità della memoria (HVCI) non rilevata o non supportata su questo dispositivo.</value>
   </data>
   <data name="Condition.PhysicalNic.Title" xml:space="preserve">
     <value>Nessuna scheda di rete fisica trovata</value>
@@ -2489,22 +2489,22 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Animazioni barra delle applicazioni</value>
   </data>
   <data name="Customize.Preferences.TaskbarAnimations.Description" xml:space="preserve">
-    <value>Anima le icone della barra delle applicazioni all'apertura o al cambio finestra.</value>
+    <value>Anima le icone della barra delle applicazioni quando apri, cambi o raggruppi le finestre.</value>
   </data>
   <data name="Customize.Gaming.MultiPlaneOverlay.Name" xml:space="preserve">
     <value>Multi-Plane Overlay (MPO)</value>
   </data>
   <data name="Customize.Gaming.MultiPlaneOverlay.Description" xml:space="preserve">
-    <value>Consente ai Driver GPU di comporre direttamente i piani desktop e gioco in hardware. Disattiva solo in caso di sfarfallio.</value>
+    <value>Consente ai driver GPU compatibili di comporre i piani di desktop e gioco in hardware. Disattivarlo può aggirare sfarfallio o bug dei driver multimonitor.</value>
   </data>
   <data name="Customize.Gaming.MultiPlaneOverlay.Recommendation.Reason" xml:space="preserve">
-    <value>Le GPU moderne gestiscono bene MPO con latenza ridotta; disattiva solo in caso di sfarfallio o schermo nero.</value>
+    <value>Le GPU moderne gestiscono bene MPO, con minore latenza nei giochi senza bordi; disattiva solo in caso di sfarfallio, schermo nero o difetti di composizione del desktop.</value>
   </data>
   <data name="Optimizer.Details.Reason.ServiceAlreadyStricter" xml:space="preserve">
     <value>Ignorato perché il tipo di avvio del servizio è già più restrittivo dell'obiettivo</value>
   </data>
   <data name="Optimizer.UI.Restart.Explorer" xml:space="preserve">
-    <value>Richiede riavvio di Explorer</value>
+    <value>Richiede riavvio di Esplora file</value>
   </data>
   <data name="Optimizer.UI.Restart.SignOut" xml:space="preserve">
     <value>Richiede disconnessione</value>
@@ -2516,16 +2516,16 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Opzioni configurabili prima dell'applicazione</value>
   </data>
   <data name="Optimizer.UI.Badge.GroupPolicy" xml:space="preserve">
-    <value>Group Policy</value>
+    <value>Criteri di gruppo</value>
   </data>
   <data name="Optimizer.UI.Badge.GroupPolicy.Tooltip" xml:space="preserve">
-    <value>Usa impostazioni Windows Group Policy. Impostazioni di Windows può mostrare 'Alcune impostazioni sono gestite dall'organizzazione' mentre attivo.</value>
+    <value>Usa i Criteri di gruppo di Windows. Impostazioni di Windows può mostrare 'Alcune impostazioni sono gestite dall'organizzazione' mentre è attivo.</value>
   </data>
   <data name="Optimizer.UI.State.Drifted" xml:space="preserve">
     <value>Modificato esternamente</value>
   </data>
   <data name="Optimizer.UI.State.Drifted.Tooltip" xml:space="preserve">
-    <value>È presente un backup salvato, ma le impostazioni Windows attuali non corrispondono più (ad esempio dopo Windows Update o modifica manuale).</value>
+    <value>È presente un backup salvato, ma le impostazioni Windows attuali non corrispondono più a questa ottimizzazione (ad esempio dopo Windows Update o modifica manuale).</value>
   </data>
   <data name="Optimizer.Menu.Reconfigure" xml:space="preserve">
     <value>Riconfigura opzioni</value>
@@ -2600,7 +2600,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Riconfigura</value>
   </data>
   <data name="OptimizationDetailsDialog.GroupPolicyNotice" xml:space="preserve">
-    <value>Applica criteri standard Windows Group Policy. Alcune pagine di Impostazioni possono mostrare 'Alcune impostazioni sono gestite dall'organizzazione' mentre è attivo.</value>
+    <value>Applica impostazioni standard dei Criteri di gruppo di Windows. Alcune pagine di Impostazioni possono mostrare 'Alcune impostazioni sono gestite dall'organizzazione' mentre è attivo.</value>
   </data>
   <data name="Optimizer.AI.DisableAiServiceAutoStart.Name" xml:space="preserve">
     <value>Imposta AI Fabric Service su Manuale</value>
@@ -2612,7 +2612,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Le funzioni IA di Windows che dipendono da questo servizio potrebbero impiegare qualche secondo in più al primo avvio.</value>
   </data>
   <data name="Optimizer.AI.DisableEdgeAI.Name" xml:space="preserve">
-    <value>Disattiva AI in Microsoft Edge</value>
+    <value>Disattiva IA in Microsoft Edge</value>
   </data>
   <data name="Optimizer.AI.DisableEdgeAI.ShortDescription" xml:space="preserve">
     <value>Disabilita la barra laterale Copilot, i suggerimenti di scrittura in linea, la ricerca IA nella cronologia e i modelli locali in Microsoft Edge.</value>
@@ -2627,7 +2627,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Disattiva servizi obsoleti o aziendali rari sui PC personali come Fax, Registro di sistema remoto, Retail Demo, App-V e Routing e Accesso remoto, impostando File offline su manuale.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableUnusedLegacyServices.TradeOff" xml:space="preserve">
-    <value>Fax legacy, Registro remoto, Routing e Accesso remoto e App-V restano disattivi finché non li ripristini; File offline parte solo manualmente.</value>
+    <value>Fax legacy, Registro di sistema remoto, Routing e Accesso remoto e App-V restano disattivi finché non li ripristini; File offline parte solo manualmente.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableOptionalFeatureServices.Name" xml:space="preserve">
     <value>Disattiva servizi di funzioni opzionali</value>
@@ -2636,7 +2636,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Disattiva i gruppi di servizi opzionali Windows che non usi come Stampa, Bluetooth, Xbox, Condivisione LAN, Biometria o Desktop remoto.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableOptionalFeatureServices.TradeOff" xml:space="preserve">
-    <value>Solo le funzioni hardware o di rete selezionate restano inutilizzabili finché non le riconfiguri o ripristini.</value>
+    <value>Le funzioni hardware o di rete selezionate restano inutilizzabili finché non riconfiguri o ripristini questa ottimizzazione.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableOptionalFeatureServices.NoSelection" xml:space="preserve">
     <value>Nessun gruppo di servizi selezionato</value>
@@ -2675,7 +2675,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Arresta i servizi di condivisione cartelle locali e rilevamento dispositivi UPnP in rete.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableOptionalFeatureServices.Option.DisableLanSharing.TradeOff" xml:space="preserve">
-    <value>La condivisione cartelle in LAN e la ricerca dispositivi di trasmissione verranno disattivate.</value>
+    <value>La condivisione di cartelle in LAN, le condivisioni SMB e il rilevamento per la trasmissione multimediale smetteranno di funzionare.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableOptionalFeatureServices.Option.DisableBiometrics.Label" xml:space="preserve">
     <value>Biometria Windows Hello</value>
@@ -2693,7 +2693,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Arresta i servizi per connessioni Desktop remoto in ingresso e reindirizzamento.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableOptionalFeatureServices.Option.DisableRemoteDesktop.TradeOff" xml:space="preserve">
-    <value>Altri PC non potranno connettersi a questo computer tramite Remote Desktop (RDP).</value>
+    <value>Altri PC non potranno connettersi a questo computer tramite Desktop remoto (RDP).</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.Name" xml:space="preserve">
     <value>Disattiva indicizzazione Windows Search</value>
@@ -2705,7 +2705,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>La ricerca nel contenuto dei file in Esplora file e la ricerca immediata in Outlook risultano più lente perché Windows deve scansionare le cartelle su richiesta.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableEdgeBackground.Name" xml:space="preserve">
-    <value>Disattiva Edge in background e avvio rapido</value>
+    <value>Disattiva Edge in background e Startup Boost</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableEdgeBackground.ShortDescription" xml:space="preserve">
     <value>Chiude completamente Microsoft Edge quando chiudi tutte le finestre ed evita il precaricamento Startup Boost all'accesso.</value>
@@ -2717,7 +2717,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Schede video inattive e portatili multi-GPU consumano più energia a riposo.</value>
   </data>
   <data name="Optimizer.Gpu.AmdDisablePowerGating.TradeOff" xml:space="preserve">
-    <value>Aumenta consumi a riposo, temperature e velocità delle ventole GPU riducendo la batteria sui portatili.</value>
+    <value>Aumenta consumi a riposo, temperature e velocità delle ventole GPU riducendo l'autonomia dei portatili.</value>
   </data>
   <data name="Optimizer.Gpu.AmdDisableAspm.TradeOff" xml:space="preserve">
     <value>Impedisce al collegamento PCIe della GPU di entrare negli stati di basso consumo, alzando i consumi a riposo e sulla batteria.</value>
@@ -2729,7 +2729,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Aumenta i consumi a riposo sulle GPU NVIDIA.</value>
   </data>
   <data name="Optimizer.Gpu.IntelDisableAdaptiveVsync.TradeOff" xml:space="preserve">
-    <value>I giochi che scendono sotto la frequenza di aggiornamento possono mostrare occasionali scatti o screen tearing.</value>
+    <value>Giochi o app che scendono sotto la frequenza del monitor possono mostrare occasionali scatti o screen tearing.</value>
   </data>
   <data name="Optimizer.Performance.DisableBackgroundApps.TradeOff" xml:space="preserve">
     <value>Le app Microsoft Store non sincronizzano posta, sveglie o notifiche live finché non vengono aperte manualmente.</value>
@@ -2741,13 +2741,13 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Un ritardo molto breve può causare lettere duplicate involontarie se trattieni i tasti scrivendo.</value>
   </data>
   <data name="Optimizer.Performance.DisableAccessibilityKeyboardHotkeys.TradeOff" xml:space="preserve">
-    <value>Premere Shift 5 volte o tenere NumLock non aprirà avvisi di accessibilità; restano attivabili dalle Impostazioni Windows.</value>
+    <value>Premere MAIUSC 5 volte o tenere premuto BLOC NUM non aprirà avvisi di accessibilità; restano attivabili dalle Impostazioni di Windows.</value>
   </data>
   <data name="Optimizer.Performance.DisableExplorerFolderDiscovery.Name" xml:space="preserve">
     <value>Disattiva rilevamento tipo cartelle</value>
   </data>
   <data name="Optimizer.Performance.DisableExplorerFolderDiscovery.ShortDescription" xml:space="preserve">
-    <value>Impedisce a File Explorer di analizzare il contenuto delle cartelle per indovinare layout Immagini o Musica a ogni apertura.</value>
+    <value>Impedisce a Esplora file di analizzare il contenuto delle cartelle per indovinare layout Immagini o Musica a ogni apertura.</value>
   </data>
   <data name="Optimizer.Performance.DisableExplorerFolderDiscovery.TradeOff" xml:space="preserve">
     <value>Le grandi cartelle di immagini o musica usano la vista Dettagli predefinita finché non la personalizzi.</value>
@@ -2759,7 +2759,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Impedisce a Ricerca di Windows 11 di avviare processi integrati Microsoft Edge WebView2 riducendo RAM e carico CPU.</value>
   </data>
   <data name="Optimizer.Performance.DisableSearchWebView2.TradeOff" xml:space="preserve">
-    <value>Usa un override interno di Windows che disattiva le schede web nella ricerca e può ripristinarsi con aggiornamenti maggiori.</value>
+    <value>Usa un override interno di Windows che disattiva le schede web nella Ricerca e può essere reimpostato dai principali aggiornamenti di Windows.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.Name" xml:space="preserve">
     <value>Disattiva Integrità della memoria (HVCI)</value>
@@ -2807,25 +2807,25 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Scollega il Wi-Fi e blocca i risvegli di rete in background durante la sospensione in Modern Standby.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>Durante la sospensione, e-mail, aggiornamenti e notifiche attendono il risveglio dello schermo.</value>
+    <value>Durante la sospensione, le app sincronizzano e-mail, aggiornamenti e notifiche solo al risveglio del dispositivo.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>Hub USB e periferiche collegate restano alimentati invece di usare la sospensione selettiva, riducendo leggermente la batteria.</value>
+    <value>Hub USB e periferiche collegate restano alimentati invece di usare la sospensione selettiva, riducendo leggermente l'autonomia.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
-    <value>Mantenere i core CPU attivi aumenta calore, ventole e consumi; Task Manager può mostrare un utilizzo più alto del reale.</value>
+    <value>Mantenere i core CPU attivi aumenta calore, ventole e consumi; su alcuni PC Gestione attività può mostrare un utilizzo più alto del reale.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisablePowerSaving.TradeOff" xml:space="preserve">
     <value>I processi in background possono usare tutta la velocità CPU anche a batteria aumentando calore e consumi.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableTelemetry.TradeOff" xml:space="preserve">
-    <value>Diagnostica d'uso Microsoft, Windows Insider e suggerimenti diagnostici personalizzati vengono disattivati.</value>
+    <value>La diagnostica Microsoft, le build di anteprima Windows Insider e i suggerimenti personalizzati per la risoluzione dei problemi vengono disattivati.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableErrorReporting.TradeOff" xml:space="preserve">
     <value>Gli arresti anomali delle applicazioni non generano né inviano più rapporti diagnostici a Microsoft.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableAutoLogger.TradeOff" xml:space="preserve">
-    <value>Disattiva tracce di basso livello usate dal supporto Microsoft; alcune suite di sicurezza possono segnalare modifiche all'avvio.</value>
+    <value>Disattiva tracce di basso livello usate dal supporto Microsoft; alcune suite di sicurezza possono segnalare modifiche alle tracce di avvio.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>Non potrai localizzare o bloccare questo PC da remoto tramite il tuo account Microsoft in caso di smarrimento o furto.</value>
@@ -2909,7 +2909,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Impostazione avvio di {0} su {1}...</value>
   </data>
   <data name="Optimizer.AI.DisableEdgeAI.TradeOff" xml:space="preserve">
-    <value>La barra laterale di Copilot, l'assistenza alla scrittura IA e la ricerca nella cronologia IA non sono disponibili in Microsoft Edge.</value>
+    <value>La barra laterale di Copilot, l'assistenza alla scrittura IA e la ricerca IA nella cronologia non sono disponibili in Microsoft Edge.</value>
   </data>
   <data name="Optimizer.Legacy.Tab" xml:space="preserve">
     <value>Backup precedenti</value>
@@ -2978,7 +2978,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Gli avvisi automatici di compatibilità e le correzioni per vecchi programmi e installer non verranno più applicati.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableTypingAndInkingPersonalization.Name" xml:space="preserve">
-    <value>Disabilita personalizzazione scrittura e input</value>
+    <value>Disabilita personalizzazione penna e digitazione</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableTypingAndInkingPersonalization.ShortDescription" xml:space="preserve">
     <value>Impedisce a Windows di raccogliere scrittura manuale, abitudini di digitazione, contatti locali e preferenze linguistiche.</value>
@@ -3008,7 +3008,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Rimuovi ritardo avvio app all'accesso</value>
   </data>
   <data name="Optimizer.UserExperience.DisableExplorerStartupDelay.ShortDescription" xml:space="preserve">
-    <value>Elimina il ritardo integrato di Esplora file dopo l'accesso e l'attesa CPU inattiva così i programmi in avvio automatico partono subito.</value>
+    <value>Elimina il ritardo integrato di Esplora file dopo l'accesso e l'attesa di inattività della CPU, così i programmi in avvio automatico partono subito.</value>
   </data>
   <data name="Optimizer.UserExperience.ReduceMenuShowDelay.Name" xml:space="preserve">
     <value>Rimuovi ritardo apertura sottomenu</value>
@@ -3020,7 +3020,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Disabilita effetti visivi</value>
   </data>
   <data name="Optimizer.UserExperience.DisableVisualEffects.ShortDescription" xml:space="preserve">
-    <value>Disabilita animazioni barra delle applicazioni, ombre listview, trasparenza finestre e Aero Peek per liberare risorse GPU/CPU e migliorare le prestazioni.</value>
+    <value>Disabilita animazioni barra delle applicazioni, ombre degli elenchi, trasparenza finestre e Aero Peek per liberare risorse GPU/CPU e migliorare le prestazioni.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.Name" xml:space="preserve">
     <value>Disabilita ricerca web nel menu Start</value>
@@ -3083,7 +3083,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Le GPU AMD consumano più energia durante la riproduzione video e la codifica hardware.</value>
   </data>
   <data name="Optimizer.Gpu.IntelDisableAsyncFlips.TradeOff" xml:space="preserve">
-    <value>Può limitare il framerate sbloccato o modificare il frame pacing in alcuni giochi su Intel GPU.</value>
+    <value>Può limitare il framerate sbloccato o modificare il frame pacing in alcuni giochi sulle GPU Intel.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDiagnosticAutoLoggers.Name" xml:space="preserve">
     <value>Disattiva registrazione diagnostica WDI</value>
@@ -3092,7 +3092,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Disattiva all'avvio le sessioni di traccia in tempo reale di Windows Diagnostics Infrastructure (DiagLog e WdiContextLog) per ridurre il carico diagnostico in background.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDiagnosticAutoLoggers.TradeOff" xml:space="preserve">
-    <value>Impedisce al servizio Diagnostic Policy Service di caricare SRUM, facendo mostrare 0 Mbps nella colonna Rete per singolo processo di Task Manager e bloccando App History, statistiche Data Usage, report batteria e Windows Troubleshooters fino al ripristino e riavvio.</value>
+    <value>Impedisce al servizio Criteri di diagnostica di caricare SRUM: la colonna Rete per processo in Gestione attività mostra 0 Mbps e Cronologia app, statistiche di utilizzo dati, report batteria e risoluzione problemi di Windows non funzionano fino al ripristino e riavvio.</value>
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Title" xml:space="preserve">
     <value>Impossibile applicare l'impostazione</value>
@@ -3113,10 +3113,10 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Questo elemento richiede Windows 10 versione 2004 (build 19041) o versione successiva.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.Name" xml:space="preserve">
-    <value>Disattiva suggerimenti di ricerca di File Explorer</value>
+    <value>Disattiva suggerimenti di ricerca di Esplora file</value>
   </data>
   <data name="Optimizer.UserExperience.DisableExplorerSearchHistory.ShortDescription" xml:space="preserve">
-    <value>Impedisce a File Explorer di salvare e mostrare le ricerche recenti nella casella di ricerca.</value>
+    <value>Impedisce a Esplora file di salvare e mostrare le ricerche recenti nella casella di ricerca.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.Name" xml:space="preserve">
     <value>Rimuovi Microsoft Store da Apri con</value>

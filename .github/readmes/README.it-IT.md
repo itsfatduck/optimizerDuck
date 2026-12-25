@@ -113,45 +113,45 @@ Allo stesso tempo, molte impostazioni che possono migliorare le prestazioni, rid
 
 optimizerDuck riunisce tutto in un unico posto. Ti aiuta a ottimizzare Windows, rimuovere componenti non necessari, personalizzare le impostazioni di sistema e gestire le funzionalità comuni di Windows senza dover frugare nel Registro di sistema, nei Criteri di gruppo o in PowerShell.
 
-Include anche strumenti di gestione integrati, che ti permettono di vedere cosa è in esecuzione, rimuovere ciò di cui non hai bisogno e ripristinare le modifiche ogni volta che è necessario.
+Include anche strumenti di gestione integrati, per controllare le voci di avvio e le attività pianificate, rimuovere app selezionate e pulire file selezionati.
 
 **[Perché ottimizzare Windows?](#perché-ottimizzare-windows-invece-di-aggiornare-solo-lhardware)**
 
 ### Ottimizzazioni di Sistema
 
-62 ottimizzazioni in 7 categorie, ognuna con una descrizione chiara e un livello di rischio, così sai esattamente cosa fa ogni modifica prima di applicarla.
+62 ottimizzazioni in 7 categorie, ognuna con una descrizione chiara e un livello di rischio, così sai esattamente cosa fa ogni modifica prima di applicarla. La pagina Ottimizza mostra lo stato attuale di Windows, i compromessi e le opzioni sulle schede che lo supportano.
 
 | Categoria | Cosa copre |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Prestazioni** | Ottimizzazione dell'host dei servizi in base alla tua RAM, regolazioni delle priorità dei processi, riduzione della latenza della tastiera e modifiche allo scheduler multimediale per un gaming più fluido |
-| **Privacy** | Disabilitazione della telemetria di Windows, segnalazione errori, ID pubblicitario, tracciamento posizione, Cortana e suggerimenti per la consegna dei contenuti |
+| **Sicurezza e Privacy** | Disabilitazione della telemetria di Windows, segnalazione errori, ID pubblicitario, tracciamento posizione, Cortana e suggerimenti per la consegna dei contenuti |
 | **GPU** | Modifiche al registro specifiche per vendor AMD, NVIDIA e Intel, che coprono stati di alimentazione, clock gating e latenza di visualizzazione |
 | **Alimentazione** | Disabilitazione di ibernazione e avvio rapido, disattivazione della sospensione selettiva USB, installazione di un piano di alimentazione personalizzato ad alte prestazioni e disabilitazione del throttling energetico |
 | **Bloatware e Servizi** | Gestione della reinstallazione delle app preinstallate, di alcuni servizi, dell’indicizzazione e dell’avvio di Edge in background |
-| **Esperienza Utente** | Rimozione dei ritardi di visualizzazione dei menu, disabilitazione di effetti visivi come animazioni della barra delle applicazioni e trasparenza per una sensazione più reattiva |
+| **Esperienza Utente** | Regolazione del ritardo al passaggio del mouse sui menu, degli effetti visivi, della ricerca web nel menu Start e dei suggerimenti di ricerca di Esplora file |
 | **IA** | Impostazioni di Recall, Click To Do, Copilot, avvio di AI Fabric e funzioni IA in Edge, Paint e Notepad |
 
 > [!NOTE]
-> L’effetto dipende dall’hardware, dalla versione di Windows e dal carico di lavoro. Nei dettagli di ogni ottimizzazione trovi l’obiettivo e le fonti.
+> Apri **Dettagli** per le fonti e i compromessi di ogni ottimizzazione.
 
 ### Personalizzazione
 
 47 impostazioni. Non c'è bisogno di frugare nel registro, solo interruttori e menu a tendina presentati in un unico posto. Organizzato in quattro categorie:
 
 - **Desktop**: Mostra o nascondi icone (Questo PC, Cestino, Rete, File utente, Pannello di controllo, tutte le icone del desktop), rimuovi l'overlay della freccia dei collegamenti
-- **Preferenze**: Allineamento della barra delle applicazioni, widget, pulsanti Visualizzazione attività, Termina attività e ultimo clic attivo, visualizzazione casella di ricerca, secondi dell'orologio, modalità scura, estensioni dei file, file nascosti, cronologia appunti, visualizzazione compatta, assistenza allo snap, caselle di controllo elementi, menu contestuale classico, ricerca Bing, notifiche toast e di sincronizzazione, suggerimenti di sistema, agita finestra e posizione avvio Esplora file
-- **Gaming**: Modalità Gioco, Barra dei giochi, registrazione in background, accelerazione del mouse, ottimizzazioni schermo intero, pianificazione GPU con accelerazione hardware
-- **Sistema**: Abilita Bloc Num all'avvio, Modalità sviluppatore, app attendibili, supporto percorsi lunghi e percentuale batteria
+- **Preferenze**: Allineamento della barra delle applicazioni, widget, pulsanti Visualizzazione attività, Termina attività e ultimo clic attivo, visualizzazione casella di ricerca, secondi dell'orologio, modalità scura, estensioni dei file, file nascosti, cronologia appunti, visualizzazione compatta, assistenza allo snap, caselle di controllo elementi, menu contestuale classico, ricerca Bing, notifiche toast e di sincronizzazione, suggerimenti di sistema, agita finestra, apertura di Esplora file su Questo PC, effetti di trasparenza e animazioni della barra delle applicazioni
+- **Gaming**: Modalità Gioco, Barra dei giochi, registrazione in background, accelerazione del mouse, ottimizzazioni schermo intero, pianificazione GPU con accelerazione hardware, Multi-Plane Overlay e l'indicatore NVIDIA DLSS
+- **Sistema**: Bloc Num all'avvio, Modalità sviluppatore, sideload di app attendibili, percorsi lunghi, percentuale batteria, messaggi di stato dettagliati, orologio hardware in UTC e risoluzione intelligente dei nomi
 
 ### Strumenti Integrati
 
 | Strumento | Cosa fa |
 | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Dashboard di Sistema** | Visualizza CPU, RAM, GPU, unità di archiviazione e dettagli del sistema operativo in un unico pannello |
-| **Gestore Avvio** | Vedi ogni app e attività che si avvia all'avvio, attivale/disattivale e apri la loro posizione file |
+| **Gestore Avvio** | Controlla le app di avvio e le attività eseguite all'accesso, attivale o disattivale e apri il percorso del file |
 | **Attività Pianificate** | Sfoglia, esegui, arresta, abilita, disabilita o elimina le attività pianificate di Windows |
 | **Pulizia Disco** | Scansiona e cancella file temporanei, cache di sistema, residui di Windows Update, prefetch, miniature, cestino, dump di arresto anomalo e vecchie installazioni di Windows |
-| **Rimozione Bloatware** | Elenca tutti i pacchetti AppX rimovibili con badge di rischio (Sicuro, Attenzione, Sconosciuto), così puoi scegliere cosa rimuovere |
+| **Rimozione Bloatware** | Elenca i pacchetti AppX e mostra i badge Sicuro o Attenzione per quelli classificati, così puoi scegliere cosa rimuovere |
 
 ### Perché ottimizzare Windows invece di aggiornare solo l'hardware?
 
@@ -161,13 +161,13 @@ Ma l'hardware è solo una parte del quadro.
 
 Windows è progettato per centinaia di milioni di PC con hardware, carichi di lavoro e utenti diversi. Per questo, Microsoft distribuisce Windows con impostazioni che privilegiano compatibilità, stabilità, durata della batteria e facilità d'uso invece delle massime prestazioni.
 
-Di conseguenza, un'installazione predefinita di Windows include molti servizi in background, attività pianificate, telemetria, funzionalità di risparmio energetico e app preinstallate che molti utenti potrebbero non aver mai bisogno.
+Di conseguenza, un'installazione predefinita di Windows include molti servizi in background, attività pianificate, telemetria, funzionalità di risparmio energetico e app preinstallate di cui molti utenti potrebbero non avere mai bisogno.
 
 Questo è particolarmente vero dopo aver reinstallato Windows. Anche dopo aver installato tutti i driver e gli aggiornamenti, molte impostazioni utili legate alle prestazioni rimangono intoccate, mentre componenti di background non necessari continuano a funzionare.
 
 Ottimizzare Windows significa semplicemente ridurre l'overhead non necessario in modo che il tuo PC possa dedicare più risorse a ciò che conta davvero, che sia il gaming, la programmazione, la creazione di contenuti o il lavoro quotidiano.
 
-Non raddoppierà magicamente i tuoi FPS, ma può ridurre l'attività in background, abbassare la latenza del sistema, migliorare la reattività e aiutare il tuo hardware a funzionare in modo più coerente.
+La modifica di un'impostazione può ridurre l'attività in background che essa controlla. L'eventuale effetto su FPS, latenza o reattività dipende dal tuo sistema e dal carico di lavoro.
 
 Questo è anche uno dei motivi per cui molte persone consigliano Linux per migliori prestazioni e un overhead di sistema inferiore. Se preferisci rimanere su Windows per la sua compatibilità software e la sua esperienza familiare, optimizerDuck ti aiuta a ottenere la migliore esperienza possibile senza cambiare sistema operativo.
 
@@ -202,8 +202,8 @@ La modifica delle impostazioni di sistema comporta dei rischi. optimizerDuck è 
 
 Vedi la [Privacy Policy](../../PRIVACY.md) per i dettagli sulle nostre pratiche relative ai dati.
 
-- **Backup automatici**. Se è disponibile un backup, usa Ripristina per tentare di recuperare i valori registrati.
-- **Classificazione del rischio**: Ogni modifica è etichettata come Sicura, Moderata o Rischiosa in base al suo potenziale impatto
+- **I backup di ripristino** consentono di tentare il recupero delle impostazioni registrate. I backup delle ottimizzazioni ritirate compaiono in **Ottimizza > Backup precedenti**.
+- **Classificazione del rischio**: Ogni modifica è etichettata come Sicuro, Attenzione o Esperto in base al suo potenziale impatto
 - **Nessuna impostazione predefinita applicata**: Nulla viene eseguito finché non lo selezioni. Lo strumento non abilita nulla da solo
 - **Promemoria punto di ripristino**: Prima della tua prima ottimizzazione, l'app suggerisce di creare un punto di ripristino di Windows
 
@@ -222,7 +222,7 @@ L'app **non** raccoglie alcuna telemetria, dati di utilizzo o informazioni perso
 
 ### optimizerDuck migliora davvero le prestazioni, riduce la latenza o velocizza la mia rete?
 
-L’effetto dipende dall’hardware, dalla versione di Windows e dal carico di lavoro. Nei dettagli di ogni ottimizzazione trovi l’obiettivo e le fonti.
+L’effetto di un'impostazione dipende dall’hardware, dalla versione di Windows e dal carico di lavoro. Consulta le fonti in **Dettagli** e, se vuoi misurarne l'effetto, confronta lo stesso carico di lavoro prima e dopo la modifica.
 
 ### Perché Windows SmartScreen / Defender segnala il download?
 
@@ -235,11 +235,11 @@ Per aggirare l'avviso, clicca su **"Ulteriori informazioni" > "Esegui comunque"*
 
 ### Posso annullare le modifiche se qualcosa va storto?
 
-Se è disponibile un backup, usa Ripristina per tentare di recuperare i valori registrati.
+Se è disponibile un backup, disattiva un'ottimizzazione applicata oppure controlla le azioni disponibili in **Dettagli**. Verifica il risultato riportato.
 
 ### Funziona su Windows 10 e Windows 11?
 
-Sì. optimizerDuck supporta **Windows 10/11 (x64 e ARM64)**.
+optimizerDuck fornisce eseguibili **x64 e ARM64** per **Windows 10 e Windows 11**. La disponibilità delle funzionalità dipende dalla versione di Windows, dall'hardware e dai componenti installati.
 
 ### Ho bisogno dei diritti di amministratore?
 
@@ -251,7 +251,7 @@ No. L'app non contiene telemetria, analisi o funzionalità di chiamata a server 
 
 ### Perché Gestione Attività mostra il 100% di CPU dopo aver applicato il piano di alimentazione? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-Un bug noto di visualizzazione di Gestione Attività attivato da piani di alimentazione non predefiniti, riporta erroneamente il 100% di CPU su alcuni sistemi mentre il carico effettivo è normale. Solo visivo, **non** influisce sulle prestazioni reali né causa surriscaldamento. Se non desiderato, disattiva semplicemente questa ottimizzazione.
+La segnalazione #29 riporta una lettura del 100% dopo l'applicazione del piano di alimentazione. Controlla l'utilizzo della CPU con un altro strumento di monitoraggio. Se vuoi annullare la modifica del piano, disattiva l'ottimizzazione quando è disponibile un backup.
 
 ---
 
