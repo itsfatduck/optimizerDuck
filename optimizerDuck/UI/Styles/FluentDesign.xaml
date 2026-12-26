@@ -4,6 +4,7 @@
     xmlns:behaviors="clr-namespace:optimizerDuck.UI.Behaviors"
     xmlns:controls="clr-namespace:optimizerDuck.UI.Controls"
     xmlns:converters="clr-namespace:optimizerDuck.Common.Converters"
+    xmlns:ext="clr-namespace:optimizerDuck.Common.Extensions"
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
@@ -201,6 +202,23 @@
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
+
+    <Style BasedOn="{StaticResource {x:Type ui:TitleBarButton}}" TargetType="ui:TitleBarButton">
+        <Style.Triggers>
+            <Trigger Property="ButtonType" Value="Minimize">
+                <Setter Property="AutomationProperties.Name" Value="{ext:Loc TitleBar.Minimize}" />
+            </Trigger>
+            <Trigger Property="ButtonType" Value="Maximize">
+                <Setter Property="AutomationProperties.Name" Value="{ext:Loc TitleBar.Maximize}" />
+            </Trigger>
+            <Trigger Property="ButtonType" Value="Restore">
+                <Setter Property="AutomationProperties.Name" Value="{ext:Loc TitleBar.Restore}" />
+            </Trigger>
+            <Trigger Property="ButtonType" Value="Close">
+                <Setter Property="AutomationProperties.Name" Value="{ext:Loc Button.Close}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
 
     <Style BasedOn="{StaticResource NavigationViewItemDefaultStyle}" TargetType="controls:FilledNavigationViewItem" />
 

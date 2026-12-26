@@ -1,7 +1,10 @@
+using System.Globalization;
 using System.IO.Packaging;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Media;
 using System.Windows.Threading;
+using optimizerDuck.Services.Configuration;
 using Wpf.Ui.Controls;
 using Wpf.Ui.Markup;
 using static optimizerDuck.Test.UI.StaThread;
@@ -53,6 +56,69 @@ public sealed class WindowChromeTests
             {
                 second.Close();
                 first.Close();
+            }
+        });
+
+    [Fact]
+    public Task CaptionButtons_AnnounceTheCurrentActionInTheSelectedLanguage() =>
+        RunInStaThreadAsync(async () =>
+        {
+            _ = Application.Current;
+            _ = PackUriHelper.UriSchemePack;
+            var originalCulture = Loc.CurrentCulture;
+            var title = new TitleBar();
+            var window = CreateWindow();
+            try
+            {
+                Loc.Instance.ChangeCulture(CultureInfo.GetCultureInfo("en-US"));
+                window.Resources.MergedDictionaries.Add(
+                    new ResourceDictionary
+                    {
+                        Source = new Uri(
+                            "pack://application:,,,/optimizerDuck;component/UI/Styles/FluentDesign.xaml"
+                        ),
+                    }
+                );
+                window.Content = title;
+                window.Show();
+                await IdleAsync();
+
+                AutomationPeer ButtonPeer(string part)
+                {
+                    var button = Assert.IsType<TitleBarButton>(
+                        title.Template.FindName(part, title)
+                    );
+                    var peer = UIElementAutomationPeer.CreatePeerForElement(button);
+                    Assert.NotNull(peer);
+                    Assert.NotNull(peer.GetPattern(PatternInterface.Invoke));
+                    return peer;
+                }
+
+                var minimize = ButtonPeer("PART_MinimizeButton");
+                var maximize = ButtonPeer("PART_MaximizeButton");
+                var close = ButtonPeer("PART_CloseButton");
+                Assert.Equal("Minimize", minimize.GetName());
+                Assert.Equal("Maximize", maximize.GetName());
+                Assert.Equal("Close", close.GetName());
+
+                window.WindowState = WindowState.Maximized;
+                await IdleAsync();
+                Assert.Equal("Restore", maximize.GetName());
+
+                Loc.Instance.ChangeCulture(CultureInfo.GetCultureInfo("vi-VN"));
+                await IdleAsync();
+                Assert.Equal("Thu nhỏ", minimize.GetName());
+                Assert.Equal("Khôi phục kích thước", maximize.GetName());
+                Assert.Equal("Đóng", close.GetName());
+
+                window.WindowState = WindowState.Normal;
+                await IdleAsync();
+                Assert.Equal("Phóng to", maximize.GetName());
+            }
+            finally
+            {
+                window.Close();
+                Loc.Instance.ChangeCulture(originalCulture);
             }
         });
 

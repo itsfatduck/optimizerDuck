@@ -3186,4 +3186,13 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
   <data name="Sidebar.TogglePane" xml:space="preserve">
     <value>Navigationsbereich ein- oder ausklappen</value>
   </data>
+  <data name="TitleBar.Minimize" xml:space="preserve">
+    <value>Minimieren</value>
+  </data>
+  <data name="TitleBar.Maximize" xml:space="preserve">
+    <value>Maximieren</value>
+  </data>
+  <data name="TitleBar.Restore" xml:space="preserve">
+    <value>Wiederherstellen</value>
+  </data>
 </root>

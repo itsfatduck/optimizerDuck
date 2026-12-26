@@ -3191,4 +3191,13 @@
   <data name="Sidebar.TogglePane" xml:space="preserve">
     <value>הרחבה או כיווץ של חלונית הניווט</value>
   </data>
+  <data name="TitleBar.Minimize" xml:space="preserve">
+    <value>מזער</value>
+  </data>
+  <data name="TitleBar.Maximize" xml:space="preserve">
+    <value>הגדל</value>
+  </data>
+  <data name="TitleBar.Restore" xml:space="preserve">
+    <value>שחזר</value>
+  </data>
 </root>

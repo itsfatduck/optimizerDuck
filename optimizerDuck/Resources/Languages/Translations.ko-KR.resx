@@ -3125,4 +3125,13 @@
   <data name="Sidebar.TogglePane" xml:space="preserve">
     <value>탐색 창 펼치기 또는 접기</value>
   </data>
+  <data name="TitleBar.Minimize" xml:space="preserve">
+    <value>최소화</value>
+  </data>
+  <data name="TitleBar.Maximize" xml:space="preserve">
+    <value>최대화</value>
+  </data>
+  <data name="TitleBar.Restore" xml:space="preserve">
+    <value>이전 크기로 복원</value>
+  </data>
 </root>

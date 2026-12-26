@@ -8908,6 +8908,33 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Maximize.
+        /// </summary>
+        internal static string TitleBar_Maximize {
+            get {
+                return ResourceManager.GetString("TitleBar.Maximize", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Minimize.
+        /// </summary>
+        internal static string TitleBar_Minimize {
+            get {
+                return ResourceManager.GetString("TitleBar.Minimize", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Restore.
+        /// </summary>
+        internal static string TitleBar_Restore {
+            get {
+                return ResourceManager.GetString("TitleBar.Restore", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Support the Project.
         /// </summary>
         internal static string TitleBar_Support {

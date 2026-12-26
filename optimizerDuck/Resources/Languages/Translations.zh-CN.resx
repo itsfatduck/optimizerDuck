@@ -3142,4 +3142,13 @@
   <data name="Sidebar.TogglePane" xml:space="preserve">
     <value>展开或折叠导航窗格</value>
   </data>
+  <data name="TitleBar.Minimize" xml:space="preserve">
+    <value>最小化</value>
+  </data>
+  <data name="TitleBar.Maximize" xml:space="preserve">
+    <value>最大化</value>
+  </data>
+  <data name="TitleBar.Restore" xml:space="preserve">
+    <value>还原</value>
+  </data>
 </root>

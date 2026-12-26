@@ -3191,4 +3191,13 @@
   <data name="Sidebar.TogglePane" xml:space="preserve">
     <value>باز یا جمع کردن پنل پیمایش</value>
   </data>
+  <data name="TitleBar.Minimize" xml:space="preserve">
+    <value>کمینه کردن</value>
+  </data>
+  <data name="TitleBar.Maximize" xml:space="preserve">
+    <value>بیشینه کردن</value>
+  </data>
+  <data name="TitleBar.Restore" xml:space="preserve">
+    <value>بازگرداندن</value>
+  </data>
 </root>

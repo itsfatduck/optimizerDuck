@@ -3142,4 +3142,13 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
   <data name="Sidebar.TogglePane" xml:space="preserve">
     <value>Espandi o comprimi il riquadro di spostamento</value>
   </data>
+  <data name="TitleBar.Minimize" xml:space="preserve">
+    <value>Riduci a icona</value>
+  </data>
+  <data name="TitleBar.Maximize" xml:space="preserve">
+    <value>Ingrandisci</value>
+  </data>
+  <data name="TitleBar.Restore" xml:space="preserve">
+    <value>Ripristina</value>
+  </data>
 </root>
