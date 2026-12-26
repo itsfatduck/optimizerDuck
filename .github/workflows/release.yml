@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to attach the asset to. Empty = latest release.
+        description: Published release tag to rebuild (v2.29.0 or later). Empty = latest release.
         required: false
         type: string
       skip_notify:
@@ -25,10 +25,88 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout
+      - name: Resolve release tag
+        id: get_version
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLISHED_TAG: ${{ github.event.release.tag_name }}
+          PUBLISHED_ID: ${{ github.event.release.id }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $tag = $env:PUBLISHED_TAG
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $tag = $env:INPUT_TAG
+            if (-not $tag) {
+              $tag = gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName
+              if ($LASTEXITCODE -ne 0) { throw 'Could not resolve the latest release' }
+            }
+          }
+          if ($tag -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._-]*\z') { throw 'Invalid release tag' }
+          git check-ref-format "refs/tags/$tag"
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid release tag' }
+
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.tag_name -cne $tag -or !$release.id -or
+              $release.draft -ne $false -or !$release.published_at) {
+            throw 'Expected a published release for this exact tag'
+          }
+          if ($env:GITHUB_EVENT_NAME -eq 'release' -and $release.id -ne $env:PUBLISHED_ID) {
+            throw 'Published release ID changed'
+          }
+          $version = $tag -replace '^v(?=[0-9])', ''
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "release_id=$($release.id)" >> $env:GITHUB_OUTPUT
+
+      - name: Checkout release tag
         uses: actions/checkout@v7
         with:
+          ref: refs/tags/${{ steps.get_version.outputs.tag }}
           submodules: recursive
+
+      - name: Verify checkout and archive release source
+        id: source
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.get_version.outputs.tag }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $tagObject = git rev-parse --verify "refs/tags/$env:RELEASE_TAG"
+          $commit = git rev-parse --verify "$tagObject^{commit}"
+          if ((git rev-parse --verify HEAD) -cne $commit) { throw 'Checkout does not match the release tag' }
+          if ($env:GITHUB_EVENT_NAME -eq 'release' -and $env:GITHUB_SHA -cnotin @($commit, $tagObject)) {
+            throw 'Release tag moved since publication'
+          }
+
+          $staging = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+          $source = Join-Path $staging "optimizerDuck-$env:VERSION"
+          $archive = "$staging.zip"
+          git -c core.autocrlf=false -c core.eol=lf archive --format=zip --output=$archive $commit
+          [IO.Compression.ZipFile]::ExtractToDirectory($archive, $source)
+
+          # Earlier tags used WPF UI packages instead of a submodule.
+          $links = @(git ls-tree -r $commit | Where-Object { $_ -match '^160000 ' })
+          if ($links.Count) {
+            if ($links.Count -ne 1 -or $links[0] -cnotmatch '^160000 commit ([0-9a-f]{40})\tupstream/wpfui$') {
+              throw 'Unexpected release submodule'
+            }
+            $pin = $Matches[1]
+            if ((git -C upstream/wpfui rev-parse --verify HEAD) -cne $pin) { throw 'WPF UI checkout differs from the pin' }
+            if (git -C upstream/wpfui ls-tree -r $pin | Where-Object { $_ -match '^160000 ' }) {
+              throw 'Unexpected nested WPF UI submodule'
+            }
+            git -C upstream/wpfui -c core.autocrlf=false -c core.eol=lf archive --format=zip --output=$archive $pin
+            [IO.Compression.ZipFile]::ExtractToDirectory($archive, "$source/upstream/wpfui")
+            Get-Item -LiteralPath "$source/upstream/wpfui/LICENSE.md", "$source/upstream/wpfui/ThirdPartyNotices.txt"
+            Write-Host "WPF UI $pin"
+          }
+          Get-Item -LiteralPath "$source/LICENSE", "$source/THIRD-PARTY-NOTICES.md"
+          $asset = Join-Path $env:GITHUB_WORKSPACE "optimizerDuck-Source-$env:VERSION.zip"
+          [IO.Compression.ZipFile]::CreateFromDirectory($staging, $asset)
+          "tag_object=$tagObject" >> $env:GITHUB_OUTPUT
+          Write-Host "Archived $env:RELEASE_TAG at $commit"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -50,76 +128,98 @@ jobs:
           dotnet publish optimizerDuck/optimizerDuck.csproj -c Release -r win-arm64 --nologo /p:PublishProfile=Single
         shell: pwsh
 
-      - name: Resolve release tag
-        id: get_version
-        shell: pwsh
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          $tag = "${{ inputs.tag }}"
-          if (-not $tag) { $tag = "${{ github.event.release.tag_name }}" }
-          if (-not $tag) {
-            $tag = gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName
-          }
-          if (-not $tag) {
-            Write-Host "::error::No release tag resolved"
-            exit 1
-          }
-          $version = $tag -replace '^v', ''
-          echo "tag=$tag" >> $env:GITHUB_OUTPUT
-          echo "version=$version" >> $env:GITHUB_OUTPUT
-          Write-Host "Attaching assets to release $tag (version $version)"
-
       - name: Rename output files
-        run: |
-          $version = "${{ steps.get_version.outputs.version }}"
-          Move-Item -Path "optimizerDuck/bin/Release/Single/net10.0/publish/win-x64/optimizerDuck.exe" -Destination "optimizerDuck-Windows-x64-$version.exe"
-          Move-Item -Path "optimizerDuck/bin/Release/Single/net10.0/publish/win-arm64/optimizerDuck.exe" -Destination "optimizerDuck-Windows-arm64-$version.exe"
         shell: pwsh
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          Move-Item -LiteralPath "optimizerDuck/bin/Release/Single/net10.0/publish/win-x64/optimizerDuck.exe" -Destination "optimizerDuck-Windows-x64-$env:VERSION.exe"
+          Move-Item -LiteralPath "optimizerDuck/bin/Release/Single/net10.0/publish/win-arm64/optimizerDuck.exe" -Destination "optimizerDuck-Windows-arm64-$env:VERSION.exe"
 
-      - name: Upload Release Asset
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ steps.get_version.outputs.tag }}
-          files: |
-            ./optimizerDuck-Windows-x64-${{ steps.get_version.outputs.version }}.exe
-            ./optimizerDuck-Windows-arm64-${{ steps.get_version.outputs.version }}.exe
+      - name: Upload source before binaries to the published release
+        id: upload
+        shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.get_version.outputs.tag }}
+          RELEASE_ID: ${{ steps.get_version.outputs.release_id }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+          TAG_OBJECT: ${{ steps.source.outputs.tag_object }}
+        run: |
+          function Get-PublishedRelease {
+            $ref = "refs/tags/$env:RELEASE_TAG"
+            $remote = git ls-remote --exit-code --refs origin $ref
+            if ($LASTEXITCODE -ne 0 -or $remote -cne "$env:TAG_OBJECT`t$ref") { throw 'Release tag changed before upload' }
 
-      - name: Wait for asset to be ready
+            $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$env:RELEASE_TAG" | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0 -or $release.id -ne $env:RELEASE_ID -or
+                $release.tag_name -cne $env:RELEASE_TAG -or $release.draft -ne $false -or !$release.published_at) {
+              throw 'Published release changed before upload'
+            }
+            return $release
+          }
+
+          # --clobber deletes the existing asset before a replacement has been uploaded.
+          $source = "optimizerDuck-Source-$env:VERSION.zip"
+          $published = (Get-PublishedRelease).assets | Where-Object name -eq $source
+          if (!$published) {
+            gh release upload $env:RELEASE_TAG $source --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { throw 'Source asset upload failed' }
+            $published = (Get-PublishedRelease).assets | Where-Object name -eq $source
+          }
+          $digest = "sha256:$((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash)"
+          if ($published.state -ne 'uploaded' -or $published.digest -ne $digest) {
+            throw 'Published source differs or is incomplete. Check the release before rebuilding.'
+          }
+
+          $binaries = "optimizerDuck-Windows-x64-$env:VERSION.exe", "optimizerDuck-Windows-arm64-$env:VERSION.exe"
+          gh release upload $env:RELEASE_TAG @binaries --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Binary asset upload failed' }
+
+      - name: Verify uploaded assets
         id: verify_asset
         env:
-            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.get_version.outputs.tag }}
+          RELEASE_ID: ${{ steps.get_version.outputs.release_id }}
+          VERSION: ${{ steps.get_version.outputs.version }}
         shell: pwsh
         run: |
-          $tag = "${{ steps.get_version.outputs.tag }}"
-          $owner = "${{ github.repository_owner }}"
-          $repo = "optimizerDuck"
           $targetAssets = @(
-            "optimizerDuck-Windows-x64-${{ steps.get_version.outputs.version }}.exe",
-            "optimizerDuck-Windows-arm64-${{ steps.get_version.outputs.version }}.exe"
+            "optimizerDuck-Windows-x64-$env:VERSION.exe",
+            "optimizerDuck-Windows-arm64-$env:VERSION.exe",
+            "optimizerDuck-Source-$env:VERSION.zip"
           )
+          $digests = @{}
+          foreach ($name in $targetAssets) {
+            $digests[$name] = "sha256:$((Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash)"
+          }
 
           $maxRetries = 60
           $retryDelay = 2
 
           for ($i = 0; $i -lt $maxRetries; $i++) {
             try {
-              $response = Invoke-RestMethod -Uri "https://api.github.com/repos/$owner/$repo/releases/tags/$tag" `
+              $response = Invoke-RestMethod -Uri "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/releases/tags/$env:RELEASE_TAG" `
                 -Headers @{
                   "Authorization" = "Bearer $env:GITHUB_TOKEN"
                   "Accept"        = "application/vnd.github+json"
                 }
 
+              if ($response.id -ne $env:RELEASE_ID -or $response.tag_name -cne $env:RELEASE_TAG -or
+                  $response.draft -ne $false -or !$response.published_at) {
+                throw 'Published release changed during verification'
+              }
               $missing = @($targetAssets | Where-Object {
                 $name = $_
-                -not ($response.assets | Where-Object { $_.name -eq $name })
+                -not ($response.assets | Where-Object {
+                  $_.name -ceq $name -and $_.state -eq 'uploaded' -and $_.digest -eq $digests[$name]
+                })
               })
 
               if ($missing.Count -eq 0) {
                 Write-Host "::notice::Assets '$($targetAssets -join ', ')' found and ready!"
-                echo "verified=true" >> $env:GITHUB_OUTPUT
+                "verified=true" >> $env:GITHUB_OUTPUT
                 exit 0
               }
             } catch {
@@ -136,12 +236,16 @@ jobs:
       - name: Send webhook notify
         if: steps.verify_asset.outputs.verified == 'true' && inputs.skip_notify != true
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.get_version.outputs.tag }}
+          WEBHOOK_EVENT_ID: ${{ secrets.BOTGHOST_WEBHOOK_RELEASE_EVENT_ID }}
+          WEBHOOK_API_KEY: ${{ secrets.BOTGHOST_WEBHOOK_API_KEY }}
         run: |
-          $webhookUrl = "https://api.botghost.com/webhook/1124234779194298438/${{ secrets.BOTGHOST_WEBHOOK_RELEASE_EVENT_ID }}"
+          $webhookUrl = "https://api.botghost.com/webhook/1124234779194298438/$env:WEBHOOK_EVENT_ID"
           $body = @{
             variables = @(
-              @{ name = "Release Tag";    variable = "{release_tag}";   value = "${{ steps.get_version.outputs.tag }}" }
-              @{ name = "Release Owner";  variable = "{release_owner}"; value = "${{ github.repository_owner }}" }
+              @{ name = "Release Tag";    variable = "{release_tag}";   value = $env:RELEASE_TAG }
+              @{ name = "Release Owner";  variable = "{release_owner}"; value = $env:GITHUB_REPOSITORY_OWNER }
               @{ name = "Release Repo";   variable = "{release_repo}";  value = "optimizerDuck" }
             )
           } | ConvertTo-Json
@@ -150,7 +254,7 @@ jobs:
           Invoke-RestMethod -Uri $webhookUrl `
             -Method POST `
             -Headers @{
-              "Authorization" = "${{ secrets.BOTGHOST_WEBHOOK_API_KEY }}"
+              "Authorization" = $env:WEBHOOK_API_KEY
               "Content-Type"  = "application/json"
             } `
             -Body $body

@@ -104,7 +104,6 @@ public partial class LegalDialogViewModel(
                 "GitHub" => Shared.GitHubRepoURL,
                 "Documentation" or "Docs" => Shared.WebsiteURL + "docs/guides/getting-started",
                 "Discord" => Shared.DiscordInviteURL,
-                "Acknowledgements" => Shared.AcknowledgementsURL,
                 _ => null,
             };
             if (url == null)

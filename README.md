@@ -216,7 +216,7 @@ See the [Privacy Policy](./PRIVACY.md) for details on our data practices.
 
 ### Is optimizerDuck safe to use?
 
-Yes. optimizerDuck is fully **open-source** (GPL v3), meaning anyone can inspect, audit, or build the source code themselves. Every release is built automatically by **GitHub Actions** from the public source; no hidden modifications, no unsigned binaries injected after build. If you prefer, you can clone the repo and build the `.exe` yourself with a single `dotnet build`.
+Yes. optimizerDuck is **open source** under GPL v3. You can inspect the code and [build the app with its control library](upstream/README.md). When downloading the source for a release, choose the `optimizerDuck-Source-<version>.zip` asset if available. GitHub's automatic archives leave out submodules.
 
 The app does **not** collect any telemetry, usage data, or personal information. See the [Privacy Policy](./PRIVACY.md).
 
@@ -284,7 +284,7 @@ Open an [issue](https://github.com/itsfatduck/optimizerDuck/issues) on GitHub wi
 
 ## Technical Details
 
-- **Framework**: WPF on .NET 10, using the WPF UI library for Fluent design
+- **Framework**: WPF on .NET 10 with [optimizerDuck Controls](upstream/README.md), an independent fork of [WPF UI](https://github.com/lepoco/wpfui)
 - **Revert system**: Four revert step types (Registry, Service, Scheduled Task, Shell) with JSON-persisted state and thread-safe file I/O
 - **Theming**: Dark (default), Light, and High Contrast modes with Mica backdrop support
 - **No installer**: Runs as a single .exe, no installation required
@@ -357,6 +357,8 @@ Always create a **restore point** before applying changes.
 </a>
 
 **[GPL v3 License](https://www.gnu.org/licenses/gpl-3.0.en.html)**<br>See [LICENSE](./LICENSE).
+
+You can read the [third-party notices](THIRD-PARTY-NOTICES.md) in Settings, even while offline.
 
 </div>
 

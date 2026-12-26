@@ -210,8 +210,8 @@
                     <ui:CardAction
                         Margin="4,0,0,0"
                         Padding="12,10"
-                        Command="{Binding OpenWebsiteCommand}"
-                        CommandParameter="Acknowledgements"
+                        AutomationProperties.Name="{ext:Loc LegalDialog.Extras.Acknowledgements.Title}"
+                        Click="ShowLicenses"
                         Cursor="Hand"
                         Icon="{ui:SymbolIcon Heart24}"
                         IsChevronVisible="False">

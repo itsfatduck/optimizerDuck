@@ -416,8 +416,7 @@
                                     Padding="16,14"
                                     VerticalAlignment="Stretch"
                                     AutomationProperties.Name="{ext:Loc Settings.About.Acknowledgements.Title}"
-                                    Command="{Binding ViewModel.OpenWebsiteCommand}"
-                                    CommandParameter="Acknowledgements"
+                                    Click="ShowLicenses"
                                     Cursor="Hand"
                                     IsChevronVisible="False">
                                     <ui:CardAction.Icon>
@@ -440,7 +439,7 @@
                                         <ui:SymbolIcon
                                             Grid.Column="1"
                                             FontSize="20"
-                                            Symbol="Open24" />
+                                            Symbol="DocumentText24" />
                                     </Grid>
                                 </ui:CardAction>
                             </StackPanel>

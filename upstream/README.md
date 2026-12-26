@@ -1,6 +1,6 @@
-# Working on WPF UI
+# optimizerDuck Controls
 
-[itsfatduck/wpfui](https://github.com/itsfatduck/wpfui/tree/optimizerduck) is a fork of [lepoco/wpfui](https://github.com/lepoco/wpfui). The `optimizerduck` branch starts at [4.3.0](https://github.com/lepoco/wpfui/commit/153baadeaf475875a81a4605881ca5c2dbe53972). The gitlink at `upstream/wpfui` pins the exact revision used by this checkout. The first fork commits carry `Original-Commit` trailers linking them to the earlier changes in this repository.
+[optimizerDuck Controls](https://github.com/itsfatduck/wpfui/tree/optimizerduck) is an independent fork of [WPF UI](https://github.com/lepoco/wpfui) by Leszek Pomianowski and the WPF UI contributors. The `optimizerduck` branch starts at [4.3.0](https://github.com/lepoco/wpfui/commit/153baadeaf475875a81a4605881ca5c2dbe53972). The gitlink at `upstream/wpfui` pins the exact revision used by this checkout. The first fork commits carry `Original-Commit` trailers linking them to the earlier changes in this repository.
 
 ## Clone and build
 
@@ -14,7 +14,9 @@ For an existing clone, first check `git status` and, if initialized, `git -C ups
 
 Open `optimizerDuck.slnx` and edit C# or XAML in `upstream/wpfui/src`. The app references Wpf.Ui and Wpf.Ui.DependencyInjection. Both reference Wpf.Ui.Abstractions. The tests follow the same graph. Rebuild the solution to pick up changes directly.
 
-In this checkout the three projects target .NET 10, use assembly names as project IDs and skip NuGet packaging, signing and the upstream SourceLink package. The app embeds the [MIT license](https://github.com/lepoco/wpfui/blob/4.3.0/LICENSE.md) and [third-party notices](https://github.com/lepoco/wpfui/blob/4.3.0/ThirdPartyNotices.txt) from the pinned checkout.
+In this checkout the three projects target .NET 10, use assembly names as project IDs and skip NuGet packaging, signing and the upstream SourceLink package. The file properties identify the fork as optimizerDuck Controls. Existing `Wpf.Ui` assembly names and XAML namespaces stay compatible.
+
+The app embeds the fork's `LICENSE.md` (MIT) and `ThirdPartyNotices.txt` from [the pinned source](wpfui). The source tree also contains `SourceNotices.txt` for documentation and examples. The release workflow packages both repositories in `optimizerDuck-Source-<version>.zip`. With that archive, extract the files and run `dotnet build optimizerDuck.slnx` from the extracted app directory. No Git checkout is required.
 
 ## Change the library
 

@@ -35,10 +35,6 @@ public static class Shared
     /// <summary>The contribution guide on the documentation site.</summary>
     public const string ContributeURL = "https://optimizerduck.app/docs/contribute/overview";
 
-    /// <summary>The third-party notices file on GitHub.</summary>
-    public const string AcknowledgementsURL =
-        "https://github.com/itsfatduck/optimizerDuck/blob/master/THIRD-PARTY-NOTICES.md";
-
     /// <summary>The name given to the restore point created before an apply.</summary>
     public const string RestorePointName = "optimizerDuck Restore Point";
 

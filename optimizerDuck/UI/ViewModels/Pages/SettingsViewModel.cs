@@ -256,17 +256,6 @@ public partial class SettingsViewModel(
                     );
                     break;
 
-                case "Acknowledgements":
-                    logger.LogInformation("Opening page: {Url}", Shared.AcknowledgementsURL);
-                    Process.Start(
-                        new ProcessStartInfo
-                        {
-                            FileName = Shared.AcknowledgementsURL,
-                            UseShellExecute = true,
-                        }
-                    );
-                    break;
-
                 case "Help":
                     logger.LogInformation("Opening page: {Url}", Shared.CommunityURL);
                     Process.Start(

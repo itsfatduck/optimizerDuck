@@ -49,14 +49,14 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" GeneratePathProperty="true" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
-        <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" GeneratePathProperty="true" />
         <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.1" />
         <PackageReference Include="Serilog" Version="4.4.2" />
         <PackageReference Include="Serilog.Extensions.Hosting" Version="11.0.1" />
         <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
-        <PackageReference Include="System.Management" Version="11.0.0" />
+        <PackageReference Include="System.Management" Version="11.0.0" GeneratePathProperty="true" />
         <PackageReference Include="TaskScheduler" Version="2.12.2" />
     </ItemGroup>
 
@@ -89,12 +89,29 @@
     <ItemGroup>
         <EmbeddedResource Include="Resources\Embedded\Icons\blank.ico" />
         <EmbeddedResource Include="Resources\Embedded\PowerPlans\optimizerDuck.pow" />
+        <EmbeddedResource Include="..\LICENSE" LogicalName="optimizerDuck.LICENSE" />
+        <EmbeddedResource Include="..\THIRD-PARTY-NOTICES.md" LogicalName="optimizerDuck.THIRD-PARTY-NOTICES.md" />
+        <EmbeddedResource Include="$(PkgCommunityToolkit_Mvvm)\ThirdPartyNotices.txt" LogicalName="CommunityToolkit.Mvvm.Notices" />
+        <EmbeddedResource Include="$(PkgMicrosoft_Extensions_Hosting)\THIRD-PARTY-NOTICES.TXT" LogicalName="Microsoft.Extensions.Notices" />
+        <EmbeddedResource Include="$(PkgSystem_Management)\THIRD-PARTY-NOTICES.TXT" LogicalName="System.Management.Notices" />
         <EmbeddedResource Include="..\upstream\wpfui\LICENSE.md" LogicalName="Wpf.Ui.LICENSE.md" />
         <EmbeddedResource
             Include="..\upstream\wpfui\ThirdPartyNotices.txt"
             LogicalName="Wpf.Ui.ThirdPartyNotices.txt"
         />
     </ItemGroup>
+
+    <Target Name="IncludeBundledRuntimeNotices"
+            BeforeTargets="AssignTargetPaths"
+            DependsOnTargets="ResolveFrameworkReferences"
+            Condition="'$(SelfContained)' == 'true'">
+        <ItemGroup>
+            <_CorePack Include="@(ResolvedRuntimePack)" Condition="'%(FrameworkName)' == 'Microsoft.NETCore.App'" />
+            <EmbeddedResource Include="@(_CorePack->'%(PackageDirectory)\THIRD-PARTY-NOTICES.TXT')"
+                              LogicalName="Microsoft.NETCore.App.Notices" />
+        </ItemGroup>
+        <Error Condition="'@(_CorePack)' == ''" Text="The bundled .NET runtime pack is missing." />
+    </Target>
 
     <ItemGroup>
         <Resource Include="Resources\Images\Duck.png" />

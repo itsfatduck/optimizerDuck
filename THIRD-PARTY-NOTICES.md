@@ -1,26 +1,16 @@
-<div align="center">
-  <img src="./.github/assets/optimizerDuck.png" alt="optimizerDuck Banner" title="optimizerDuck" width="600"/>
-</div>
-
 # Third-Party Software Notices
 
-**optimizerDuck** is built upon the shoulders of the amazing open-source community. To deliver the best experience, I rely on several third-party libraries and resources. Please note that while these components are integrated into the software, they remain the property of their respective owners and are governed by their own specific licenses.
+optimizerDuck – A free and open-source Windows optimization tool
 
-> [!TIP]
-> **Help me stay transparent!**
-> If you notice a missing attribution or an incorrect license credit, please let me know. I'll fix it as soon as possible.
->
-> 📬 **Get in touch:** Open an [Issue](https://github.com/itsfatduck/optimizerDuck/issues) or reach me at: [itsfatduck@gmail.com](mailto:itsfatduck@gmail.com)
+Copyright (C) 2025–2026 fatDuck (itsfatduck)
 
----
+See [LICENSE](LICENSE) for the GNU General Public License, version 3.
 
-## Runtime Dependencies
+## optimizerDuck Controls and WPF UI
 
----
+optimizerDuck Controls is an independent fork of [WPF UI 4.3.0](https://github.com/lepoco/wpfui/tree/4.3.0). optimizerDuck builds Wpf.Ui, Wpf.Ui.Abstractions and Wpf.Ui.DependencyInjection from the [pinned source](upstream/README.md). The app includes the MIT license and ThirdPartyNotices.txt from that revision.
 
-## [WPF UI](https://github.com/lepoco/wpfui) (Wpf.Ui, Wpf.Ui.Abstractions and Wpf.Ui.DependencyInjection)
-
-optimizerDuck builds these libraries locally from [WPF UI 4.3.0](https://github.com/lepoco/wpfui/releases/tag/4.3.0). See the [source and local changes](upstream/README.md), [MIT license](https://github.com/lepoco/wpfui/blob/4.3.0/LICENSE.md) and [third-party notices](https://github.com/lepoco/wpfui/blob/4.3.0/ThirdPartyNotices.txt).
+Modifications (c) 2026 itsfatduck and contributors, distributed under the same MIT license.
 
 ```text
 MIT License
@@ -46,45 +36,72 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
----
+## Design and trademarks
 
-## License notice for [.NET Community Toolkit](https://github.com/CommunityToolkit/dotnet)
+The control library adapts resources from [WinUI](https://github.com/microsoft/microsoft-ui-xaml) and uses [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons). See the WPF UI notices included in the app for their MIT licenses. The app uses Segoe fonts installed with Windows.
+
+The [GitHub](https://github.com/logos) and [Discord](https://discord.com/branding) marks identify links to the project and its community. They belong to their respective owners. optimizerDuck is an independent project.
+
+## .NET Community Toolkit
+
+The app uses [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet).
 
 ```text
-Copyright (c) .NET Foundation and Contributors
+# .NET Community Toolkit
+
+Copyright © .NET Foundation and Contributors
 
 All rights reserved.
 
-MIT License (MIT)
+## MIT License (MIT)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+THE SOFTWARE IS PROVIDED *AS IS*, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
----
+## .NET runtime and libraries
 
-## License notice for [Microsoft.Extensions.*](https://github.com/dotnet/extensions)
+Both self-contained builds (Portable and Single) include the [.NET runtime](https://github.com/dotnet/runtime) and the [.NET Desktop Runtime](https://github.com/dotnet/wpf).
 
-This covers the following packages:
-- `Microsoft.Extensions.DependencyInjection`
-- `Microsoft.Extensions.Hosting`
-- `Microsoft.Extensions.Hosting.Abstractions`
-- `Microsoft.Extensions.Logging.Abstractions`
+The app uses these [.NET packages](https://github.com/dotnet/dotnet) directly or through other dependencies.
+
+- Microsoft.Extensions.Configuration
+- Microsoft.Extensions.Configuration.Abstractions
+- Microsoft.Extensions.Configuration.Binder
+- Microsoft.Extensions.Configuration.CommandLine
+- Microsoft.Extensions.Configuration.EnvironmentVariables
+- Microsoft.Extensions.Configuration.FileExtensions
+- Microsoft.Extensions.Configuration.Json
+- Microsoft.Extensions.Configuration.UserSecrets
+- Microsoft.Extensions.DependencyInjection
+- Microsoft.Extensions.DependencyInjection.Abstractions
+- Microsoft.Extensions.Diagnostics
+- Microsoft.Extensions.Diagnostics.Abstractions
+- Microsoft.Extensions.FileProviders.Abstractions
+- Microsoft.Extensions.FileProviders.Physical
+- Microsoft.Extensions.FileSystemGlobbing
+- Microsoft.Extensions.Hosting
+- Microsoft.Extensions.Hosting.Abstractions
+- Microsoft.Extensions.Logging
+- Microsoft.Extensions.Logging.Abstractions
+- Microsoft.Extensions.Logging.Configuration
+- Microsoft.Extensions.Logging.Console
+- Microsoft.Extensions.Logging.Debug
+- Microsoft.Extensions.Logging.EventLog
+- Microsoft.Extensions.Logging.EventSource
+- Microsoft.Extensions.Options
+- Microsoft.Extensions.Options.ConfigurationExtensions
+- Microsoft.Extensions.Primitives
+- System.CodeDom
+- System.Diagnostics.DiagnosticSource
+- System.Diagnostics.EventLog
+- System.IO.Pipelines
+- System.Management
+- System.Text.Encodings.Web
+- System.Text.Json
 
 ```text
 The MIT License (MIT)
@@ -112,36 +129,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
----
+## Serilog
 
-## License notice for [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json)
+The app uses [Serilog](https://github.com/serilog/serilog), Serilog.Extensions.Hosting, Serilog.Extensions.Logging and Serilog.Sinks.File.
 
-```text
-The MIT License (MIT)
-
-Copyright (c) 2007 James Newton-King
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
----
-
-## License notice for [Serilog](https://github.com/serilog/serilog), [Serilog.Extensions.Hosting](https://github.com/serilog/serilog-extensions-hosting), and [Serilog.Sinks.File](https://github.com/serilog/serilog-sinks-file)
+Copyright © Serilog Contributors
 
 ```text
 Apache License
@@ -337,96 +329,86 @@ third-party archives.
    limitations under the License.
 ```
 
----
+## TaskScheduler
 
-## License notice for [TaskScheduler](https://github.com/dahall/TaskScheduler)
+[TaskScheduler](https://github.com/dahall/TaskScheduler) provides access to Windows Task Scheduler. See the [TaskScheduler 2.12.2 license](https://github.com/dahall/TaskScheduler/blob/8f4803cf060b35f8299db26b45bfd6ff0f599c3c/license.md).
 
 ```text
 MIT
 Copyright (c) 2003-2010 David Hall
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
----
+## Test dependencies
 
-## License notice for [System.Management.Automation](https://github.com/PowerShell/PowerShell)
+The [test project](optimizerDuck.Test/optimizerDuck.Test.csproj) runs separately from the app. It uses Microsoft.Extensions.Logging.Abstractions and System.Security.Cryptography.Pkcs under the .NET license above. Its other .NET dependencies include Microsoft.Bcl.AsyncInterfaces, Microsoft.Win32.Registry, System.Formats.Asn1 and System.Security.AccessControl.
 
-```text
-Copyright (c) Microsoft Corporation.
+### xUnit.net
 
-MIT License
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED *AS IS*, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
----
-
-## Development & Testing Dependencies
-
----
-
-## License notice for [xUnit.net](https://github.com/xunit/xunit) and [xunit.runner.visualstudio](https://github.com/xunit/visualstudio.xunit)
+The tests use [xunit.v3](https://github.com/xunit/xunit) and [xunit.analyzers](https://github.com/xunit/xunit.analyzers). The xUnit.net packages include xunit.v3.assert, xunit.v3.common, xunit.v3.core.mtp-v2, xunit.v3.extensibility.core, xunit.v3.mtp-v2, xunit.v3.runner.common and xunit.v3.runner.inproc.console. The full Apache License 2.0 appears in the Serilog section.
 
 ```text
 Unless otherwise noted, the source code here is covered by the following license:
 
-    Copyright (c) .NET Foundation and Contributors
-    All Rights Reserved
+	Copyright (c) .NET Foundation and Contributors
+	All Rights Reserved
 
-    Licensed under the Apache License, Version 2.0 (the "License");
-    you may not use this file except in compliance with the License.
-    You may obtain a copy of the License at
+	Licensed under the Apache License, Version 2.0 (the "License");
+	you may not use this file except in compliance with the License.
+	You may obtain a copy of the License at
 
-        http://www.apache.org/licenses/LICENSE-2.0
+		http://www.apache.org/licenses/LICENSE-2.0
 
-    Unless required by applicable law or agreed to in writing, software
-    distributed under the License is distributed on an "AS IS" BASIS,
-    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-    See the License for the specific language governing permissions and
-    limitations under the License.
+	Unless required by applicable law or agreed to in writing, software
+	distributed under the License is distributed on an "AS IS" BASIS,
+	WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+	See the License for the specific language governing permissions and
+	limitations under the License.
+
+The source in src/xunit.v3.runner.common/Utility/ConsoleHelper.cs was adapted from code
+that is covered the following license (copied from
+https://github.com/Microsoft/msbuild/blob/ab090d1255caa87e742cbdbc6d7fe904ecebd975/LICENSE):
+
+	MSBuild
+
+	The MIT License (MIT)
+
+	Copyright (c) .NET Foundation and contributors
+
+	Permission is hereby granted, free of charge, to any person obtaining a copy
+	of this software and associated documentation files (the "Software"), to deal
+	in the Software without restriction, including without limitation the rights
+	to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+	copies of the Software, and to permit persons to whom the Software is
+	furnished to do so, subject to the following conditions:
+
+	The above copyright notice and this permission notice shall be included in all
+	copies or substantial portions of the Software.
+
+	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+	IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+	FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+	AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+	LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+	OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+	SOFTWARE.
 ```
 
----
+### Microsoft.Testing.Platform
 
-## License notice for [coverlet.collector](https://github.com/coverlet-coverage/coverlet)
+The [Microsoft test platform](https://github.com/microsoft/testfx) packages include Microsoft.Testing.Platform, Microsoft.Testing.Platform.MSBuild, Microsoft.Testing.Extensions.Telemetry and Microsoft.Testing.Extensions.TrxReport.Abstractions.
 
 ```text
 The MIT License (MIT)
 
-Copyright (c) 2018 Toni Solarin-Sodara
+Copyright (c) Microsoft Corporation
+
+All rights reserved.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -447,16 +429,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
----
+### Microsoft.ApplicationInsights
 
-## License notice for [Microsoft.NET.Test.Sdk](https://github.com/dotnet/sdk)
+The test project's dependencies include [Microsoft.ApplicationInsights](https://github.com/microsoft/ApplicationInsights-dotnet).
 
 ```text
 The MIT License (MIT)
 
-Copyright (c) .NET Foundation and Contributors
-
-All rights reserved.
+Copyright (c) 2015 Microsoft
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

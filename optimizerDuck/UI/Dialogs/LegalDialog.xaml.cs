@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using optimizerDuck.UI.ViewModels.Dialogs;
+using optimizerDuck.UI.Windows;
 
 namespace optimizerDuck.UI.Dialogs
 {
@@ -19,6 +20,9 @@ namespace optimizerDuck.UI.Dialogs
         {
             DataContext = viewModel;
         }
+
+        private void ShowLicenses(object sender, RoutedEventArgs e) =>
+            new LicensesWindow(this).ShowDialog();
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
