@@ -103,41 +103,23 @@ public partial class DiskCleanupViewModel(
     {
         await base.OnNavigatedToAsync();
 
-        if (!IsAllScanned && !IsScanning)
-        {
-            _ = ScanAsync();
-        }
-
         ApplySort();
+        DeselectEmptyItems(CleanupItems);
+        UpdateProperties();
 
-        foreach (var item in CleanupItems)
+        if (!IsAllScanned && !IsScanning)
+            _ = ScanAsync();
+    }
+
+    private static void DeselectEmptyItems(IEnumerable<CleanupItem> items)
+    {
+        foreach (var item in items)
             if (item.SizeBytes == 0)
                 item.IsSelected = false;
-
-        UpdateProperties();
     }
 
     [RelayCommand]
-    private async Task ScanAsync()
-    {
-        if (IsScanning || IsCleaning)
-            return;
-
-        IsScanning = true;
-        try
-        {
-            await diskCleanupService.ScanAllAsync(CleanupItems);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to scan cleanup items");
-        }
-        finally
-        {
-            IsScanning = false;
-            UpdateProperties();
-        }
-    }
+    private Task ScanAsync() => IsScanning || IsCleaning ? Task.CompletedTask : RescanItemsAsync();
 
     [RelayCommand]
     private async Task CleanItemAsync(CleanupItem? item, CancellationToken cancellationToken)
@@ -243,7 +225,7 @@ public partial class DiskCleanupViewModel(
         {
             foreach (var item in items)
                 item.IsCleaning = false;
-            await RescanItemsAsync();
+            await RescanItemsAsync(items);
         }
     }
 
@@ -363,12 +345,14 @@ public partial class DiskCleanupViewModel(
         }
     }
 
-    private async Task RescanItemsAsync()
+    private async Task RescanItemsAsync(params CleanupItem[] cleanupTargets)
     {
         IsScanning = true;
         try
         {
-            await diskCleanupService.ScanAllAsync(CleanupItems);
+            await diskCleanupService.ScanAllAsync(CleanupItems.ToArray());
+            // Cleanup results decide selection for targets. A failed probe can also report zero bytes.
+            DeselectEmptyItems(CleanupItems.Except(cleanupTargets));
         }
         catch (Exception ex)
         {
