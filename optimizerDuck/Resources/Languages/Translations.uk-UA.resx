@@ -176,7 +176,7 @@
     <value>Параметри графіки, введення та запису для ігор.</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
-    <value>+ ще {0} відеокарт(и)</value>
+    <value>+ ще {0} відеокарт</value>
   </data>
   <data name="Dashboard.Actions.Discord.Title" xml:space="preserve">
     <value>Спільнота Discord</value>
@@ -188,16 +188,16 @@
     <value>Репозиторій GitHub</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Description" xml:space="preserve">
-    <value>Переглядайте код, залишайте відгуки та беріть участь у розробці проекту</value>
+    <value>Переглядайте код, залишайте відгуки та долучайтеся до розробки проєкту.</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Title" xml:space="preserve">
-    <value>Підтримати проект</value>
+    <value>Підтримати проєкт</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>Поставте зірочку на GitHub, розкажіть друзям або зробіть донат - це допомагає проекту розвиватися!</value>
+    <value>Поставте зірку репозиторію на GitHub, розкажіть про нього друзям або зробіть внесок — це допоможе проєкту розвиватися!</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
-    <value>OK</value>
+    <value>Гаразд</value>
   </data>
   <data name="Settings.Header.Title" xml:space="preserve">
     <value>Налаштування</value>
@@ -248,7 +248,7 @@
     <value>Безпечно</value>
   </data>
   <data name="Optimizer.UI.Risk.Moderate" xml:space="preserve">
-    <value>Помірно</value>
+    <value>Обережно</value>
   </data>
   <data name="Optimizer.UI.Risk.Risky" xml:space="preserve">
     <value>Для експертів</value>
@@ -257,7 +257,7 @@
     <value>Детальний опис</value>
   </data>
   <data name="Optimizer.Performance.ConsolidateServiceHosts.ShortDescription" xml:space="preserve">
-    <value>Підвищує поріг розділення Service Host до обсягу встановленої RAM на ПК з 12 ГБ або менше, об'єднуючи служби у спільні процеси для економії пам'яті.</value>
+    <value>Підвищує поріг розділення процесів Service Host до обсягу встановленої оперативної пам’яті на ПК із 12 ГБ ОЗП або менше, об’єднуючи служби в спільні процеси для економії пам’яті.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Error.DetectActivePlanFailed" xml:space="preserve">
     <value>Не вдалося визначити поточну схему живлення.</value>
@@ -272,7 +272,7 @@
     <value>Система</value>
   </data>
   <data name="Optimizer.UI.Tags.Ram" xml:space="preserve">
-    <value>RAM</value>
+    <value>ОЗП</value>
   </data>
   <data name="Optimizer.UI.Tags.Disk" xml:space="preserve">
     <value>Диск</value>
@@ -312,7 +312,7 @@
     <value>{0} відкочено.</value>
   </data>
   <data name="Optimization.Revert.Error.FailedWithSteps" xml:space="preserve">
-    <value>Відкочено {0} із помилками на {1} крок(ах).</value>
+    <value>Виконано відкат для {0}, але на {1} кроках виникли помилки.</value>
   </data>
   <data name="Optimization.Revert.ExecutingStep" xml:space="preserve">
     <value>Виконання кроку відкату: {0}/{1} ({2})</value>
@@ -376,7 +376,7 @@
     <value>Успішно застосовано: {0}.</value>
   </data>
   <data name="Optimization.Apply.Error.FailedWithSteps" xml:space="preserve">
-    <value>Застосовано {0} із помилками на {1} крок(ах).</value>
+    <value>Застосовано {0}, але на {1} кроках виникли помилки.</value>
   </data>
   <data name="Optimization.Apply.Error.Failed" xml:space="preserve">
     <value>Не вдалося застосувати {0}.</value>
@@ -415,7 +415,7 @@
     <value>Оптимізація</value>
   </data>
   <data name="Settings.Optimize.ShellTimeout.Title" xml:space="preserve">
-    <value>Таймаут командного рядка</value>
+    <value>Час очікування виконання команд оболонки</value>
   </data>
   <data name="Settings.Optimize.ShellTimeout.Description" xml:space="preserve">
     <value>Максимальний час виконання кожної команди оболонки (в мілісекундах).</value>
@@ -427,7 +427,7 @@
     <value>Видалити всі файли, завантажені під час процесу оптимізації.</value>
   </data>
   <data name="Settings.Advanced.ClearRevertDatas.Title" xml:space="preserve">
-    <value>Очистити всі дані відкату</value>
+    <value>Очистити всі дані для відкату</value>
   </data>
   <data name="Settings.Advanced.ClearRevertDatas.Description" xml:space="preserve">
     <value>Видалити всі точки повернення та резервні копії оптимізацій.</value>
@@ -439,7 +439,7 @@
     <value>Відкрити кореневу папку</value>
   </data>
   <data name="Settings.Advanced.OpenRootDir.Description" xml:space="preserve">
-    <value>Відкрити робочу директорію програми, де зберігаються всі налаштування та журнали.</value>
+    <value>Відкрити кореневу папку програми, у якій зберігаються всі необхідні файли.</value>
   </data>
   <data name="Settings.Appearance.SmoothScrolling.Title" xml:space="preserve">
     <value>Плавне прокручування</value>
@@ -532,7 +532,7 @@
     <value>Продуктивність</value>
   </data>
   <data name="Optimizer.UI.Tags.Latency" xml:space="preserve">
-    <value>Затримка (Input Lag)</value>
+    <value>Затримка введення</value>
   </data>
   <data name="Optimizer.Performance" xml:space="preserve">
     <value>Продуктивність</value>
@@ -544,19 +544,19 @@
     <value>Безпека та конфіденційність</value>
   </data>
   <data name="Optimizer.BloatwareAndServices" xml:space="preserve">
-    <value>Служби та додатки</value>
+    <value>Непотрібні програми та служби</value>
   </data>
   <data name="Optimizer.Performance.DisableBackgroundApps.Name" xml:space="preserve">
-    <value>Вимкнути фонові додатки</value>
+    <value>Вимкнути роботу програм у фоновому режимі</value>
   </data>
   <data name="Optimizer.Performance.DisableBackgroundApps.ShortDescription" xml:space="preserve">
-    <value>Блокує фонові завдання програм Microsoft Store, зменшуючи використання RAM у простої та зайві пробудження CPU.</value>
+    <value>Блокує фонові завдання програм Microsoft Store, зменшуючи використання оперативної пам’яті під час простою та кількість пробуджень процесора.</value>
   </data>
   <data name="Optimizer.Performance.ConsolidateServiceHosts.Name" xml:space="preserve">
     <value>Об'єднання вузлів служб (Service Host)</value>
   </data>
   <data name="Optimizer.Performance.ConsolidateServiceHosts.Error.InvalidRAM" xml:space="preserve">
-    <value>Некоректний обсяг RAM: {0}</value>
+    <value>Некоректний обсяг оперативної пам’яті: {0}</value>
   </data>
   <data name="Optimizer.Performance.LiftWebDavFileSizeLimit.Name" xml:space="preserve">
     <value>Зняти ліміт 50 МБ для WebDAV</value>
@@ -810,10 +810,10 @@
     <value>Системні пропозиції та поради</value>
   </data>
   <data name="Customize.Preferences.SystemSuggestions.Description" xml:space="preserve">
-    <value>Показує або приховує поради Windows та рекомендації додатків у додатку "Параметри".</value>
+    <value>Показує або приховує поради Windows і пропозиції щодо програм у розділі «Параметри».</value>
   </data>
   <data name="Customize.Preferences.SystemSuggestions.Recommendation.Reason" xml:space="preserve">
-    <value>Вимикає рекламні пропозиції щодо додатків і сервісів у вікні параметрів Windows.</value>
+    <value>Ця функція керує рекомендаціями Windows щодо програм і параметрів.</value>
   </data>
   <data name="Customize.Preferences.ToastNotifications.Name" xml:space="preserve">
     <value>Спливаючі сповіщення (Toast)</value>
@@ -834,10 +834,10 @@
     <value>Приховані файли та папки</value>
   </data>
   <data name="Customize.Preferences.ShowHiddenFiles.Description" xml:space="preserve">
-    <value>Показує або приховує приховані системні файли та папки у Провіднику.</value>
+    <value>Показує або приховує приховані файли та папки у Провіднику.</value>
   </data>
   <data name="Customize.Preferences.ShowHiddenFiles.Recommendation.Reason" xml:space="preserve">
-    <value>Приховані папки містять важливі конфігураційні дані, які часто потрібні для налаштування та усунення несправностей.</value>
+    <value>Приховані файли містять системні дані та параметри конфігурації, які можуть знадобитися для адміністрування й усунення несправностей.</value>
   </data>
   <data name="Customize.Preferences.ClipboardHistory.Name" xml:space="preserve">
     <value>Журнал буфера обміну</value>
@@ -885,7 +885,7 @@
     <value>Надає іграм максимальний пріоритет у доступі до системних ресурсів та призупиняє оновлення Windows під час гри.</value>
   </data>
   <data name="Customize.Gaming.GameMode.Recommendation.Reason" xml:space="preserve">
-    <value>Ігровий режим автоматично виділяє ресурси процесора і відеокарти для поточної гри, забезпечуючи більш плавний фреймрейт.</value>
+    <value>Ігровий режим автоматично надає пріоритет процесам гри та призупиняє сповіщення Windows Update під час гри, щоб забезпечити плавнішу роботу.</value>
   </data>
   <data name="Customize.Gaming.GameBar.Name" xml:space="preserve">
     <value>Xbox Game Bar</value>
@@ -903,7 +903,7 @@
     <value>Записує ігровий процес та екранну активність у фоновому режимі за допомогою Game DVR.</value>
   </data>
   <data name="Customize.Gaming.BackgroundRecording.Recommendation.Reason" xml:space="preserve">
-    <value>Фоновий запис гри безперервно навантажує процесор, відеокарту та створює зайве навантаження на диск.</value>
+    <value>Фонова функція запису захоплює ігровий процес, що може використовувати ресурси процесора та створювати додаткові записи на диск.</value>
   </data>
   <data name="Customize.Gaming.MouseAcceleration.Name" xml:space="preserve">
     <value>Прискорення миші</value>
@@ -927,13 +927,13 @@
     <value>Апаратне планування відеокарти (HAGS)</value>
   </data>
   <data name="Customize.Gaming.HardwareAcceleratedGpuScheduling.Description" xml:space="preserve">
-    <value>Дозволяє відеокарті самостійно керувати виділенням своєї відеопам'яті (потрібен сумісний драйвер відеокарти).</value>
+    <value>Дозволяє графічному процесору виконувати більше роботи з планування використання відеопам’яті. Потрібен сумісний драйвер.</value>
   </data>
   <data name="Customize.Gaming.HardwareAcceleratedGpuScheduling.Recommendation.Reason" xml:space="preserve">
     <value>HAGS перекладає керування кадрами з центрального процесора безпосередньо на відеокарту, зменшуючи затримку виводу зображення.</value>
   </data>
   <data name="Customize.Gaming.DlssIndicator.Name" xml:space="preserve">
-    <value>Індикатор оверлею DLSS</value>
+    <value>Екранний індикатор DLSS</value>
   </data>
   <data name="Customize.Gaming.DlssIndicator.Description" xml:space="preserve">
     <value>Керує показом екранного індикатора версії DLSS для перевірки того, яка саме версія бібліотеки використовується в грі.</value>
@@ -1260,7 +1260,7 @@
     <value>UEFI</value>
   </data>
   <data name="Enum.FirmwareMode.Legacy" xml:space="preserve">
-    <value>Legacy BIOS</value>
+    <value>Застарілий BIOS</value>
   </data>
   <data name="Enum.SecureBootState.Enabled" xml:space="preserve">
     <value>Увімкнено</value>
@@ -1754,7 +1754,7 @@
     <value>Оберіть тему оформлення</value>
   </data>
   <data name="LegalDialog.Preferences.Header" xml:space="preserve">
-    <value>Уподобання</value>
+    <value>Налаштування</value>
   </data>
   <data name="LegalDialog.Extras.Header" xml:space="preserve">
     <value>Додатково</value>
@@ -1787,7 +1787,7 @@
     <value>Використовуйте на власний ризик</value>
   </data>
   <data name="LegalDialog.Warning.Message" xml:space="preserve">
-    <value>Ми наполегливо рекомендуємо створити точку відновлення системи перед внесенням будь-яких змін.</value>
+    <value>Рекомендуємо створити резервну копію перед застосуванням будь-яких змін.</value>
   </data>
   <data name="Dialog.PendingChanges.Title" xml:space="preserve">
     <value>Застосувати зміни</value>
@@ -1811,7 +1811,7 @@
     <value>Переглянути документацію, інструкції користувача та часті запитання (FAQ).</value>
   </data>
   <data name="TitleBar.Support" xml:space="preserve">
-    <value>Підтримати проект</value>
+    <value>Підтримати проєкт</value>
   </data>
   <data name="TitleBar.Discord" xml:space="preserve">
     <value>Приєднатися до спільноти Discord</value>
@@ -1827,7 +1827,7 @@
     <value>Режим розробника</value>
   </data>
   <data name="Customize.SystemFeatures.DeveloperMode.Description" xml:space="preserve">
-    <value>Надає доступ до інструментів встановлення сторонніх додатків (sideloading), Device Portal, SSH та налагодження.</value>
+    <value>Надає інструменти для встановлення програм поза Microsoft Store, роботи з Device Portal і SSH, а також для інших завдань розробки.</value>
   </data>
   <data name="Customize.SystemFeatures.DeveloperMode.Recommendation.Reason" xml:space="preserve">
     <value>Режим розробника дозволяє тестувати власні програми та використовувати розширені засоби діагностики.</value>
@@ -1835,13 +1835,13 @@
 
   <!-- Allow All Trusted Apps -->
   <data name="Customize.SystemFeatures.AllowAllTrustedApps.Name" xml:space="preserve">
-    <value>Встановлення довірених додатків</value>
+    <value>Довірені програми</value>
   </data>
   <data name="Customize.SystemFeatures.AllowAllTrustedApps.Description" xml:space="preserve">
-    <value>Дозволяє встановлювати підписані довірені додатки без обов'язкового увімкнення повного режиму розробника.</value>
+    <value>Дозволяє встановлювати довірені програми Windows без увімкнення режиму розробника.</value>
   </data>
   <data name="Customize.SystemFeatures.AllowAllTrustedApps.Recommendation.Reason" xml:space="preserve">
-    <value>Дозволяє встановлювати програми з перевірених джерел без обмеження лише магазином Microsoft Store.</value>
+    <value>Дозвіл на встановлення всіх довірених програм дає змогу встановлювати їх поза Microsoft Store без режиму розробника. Після вимкнення цієї функції програми можна буде встановлювати лише з Microsoft Store.</value>
   </data>
 
   <!-- Long Paths -->
@@ -1852,7 +1852,7 @@
     <value>Дозволяє програмам працювати зі шляхами до файлів, довжина яких перевищує стандартне обмеження у 260 символів.</value>
   </data>
   <data name="Customize.SystemFeatures.LongPathsEnabled.Recommendation.Reason" xml:space="preserve">
-    <value>Запобігає помилкам доступу до файлів у глибоко вкладених каталогах або в проектах розробки з довгими іменами.</value>
+    <value>Підтримка довгих шляхів запобігає помилкам доступу до файлів у глибоко вкладених папках або проєктах розробки з довгими іменами.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Name" xml:space="preserve">
     <value>Відображення пошуку на панелі</value>
@@ -1900,7 +1900,7 @@
     <value>Вимикає знімки екрана Windows Recall через групову політику, очищає збережені знімки й блокує увімкнення Recall після перезавантаження.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.Name" xml:space="preserve">
-    <value>Вимкнути Delivery Optimization (P2P)</value>
+    <value>Вимкнути «Оптимізацію доставки» (P2P)</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
     <value>Зупиняє обмін оновленнями P2P між ПК, завантажуючи оновлення лише безпосередньо із серверів Microsoft.</value>
@@ -1915,7 +1915,7 @@
     <value>Приховати рекламу Microsoft 365 у Параметрах</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>Видаляє рекламні банери Microsoft 365 і облікового запису з головної сторінки Налаштувань Windows.</value>
+    <value>Прибирає рекламні банери Microsoft 365 і пропозиції для облікового запису з головної сторінки розділу «Параметри» Windows.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>Приховати розділ "Рекомендоване" у "Пуск"</value>
@@ -2005,7 +2005,7 @@
     <value>Що це означає?</value>
   </data>
   <data name="Optimizer.Condition.WhatIsThis.Tooltip" xml:space="preserve">
-    <value>Умови перевіряють, чи сумісний елемент із вашою системою (наприклад, версія Windows або модель відеокарти). Якщо умова не виконана, оптимізація приховується для захисту від збоїв.</value>
+    <value>Умови сумісності перевіряють, чи підтримується цей елемент у вашій системі (наприклад, версію Windows або встановлену відеокарту). Якщо умова не виконується, елемент за замовчуванням приховується, оскільки він може не працювати. Якщо ви знаєте, що робите, можете приховати це попередження й усе одно застосувати елемент.</value>
   </data>
   <data name="Customize.UI.UnsupportedSettings.Header" xml:space="preserve">
     <value>Непідтримувані налаштування ({0})</value>
@@ -2041,7 +2041,7 @@
     <value>Папка автозавантаження (Спільна)</value>
   </data>
   <data name="Startup.Location.UwpStartupTask" xml:space="preserve">
-    <value>Додаток Microsoft Store</value>
+    <value>Програма Microsoft Store</value>
   </data>
   <data name="ScheduledTasks.Dialog.Settings" xml:space="preserve">
     <value>Параметри</value>
@@ -2098,7 +2098,7 @@
     <value>Під час входу в систему</value>
   </data>
   <data name="ScheduledTasks.Trigger.SessionStateChange" xml:space="preserve">
-    <value>При зміні сеансу</value>
+    <value>Під час зміни сеансу</value>
   </data>
   <data name="ScheduledTasks.Trigger.Other" xml:space="preserve">
     <value>Тригер</value>
@@ -2236,16 +2236,16 @@
     <value>Змінює основні компоненти Windows або системні політики; перегляньте деталі перед застосуванням.</value>
   </data>
   <data name="Optimizer.UI.Tags.Performance.Tooltip" xml:space="preserve">
-    <value>Поліпшує чутливість системи, планування CPU або зменшує фонове навантаження.</value>
+    <value>Спрямовано на підвищення швидкості відгуку системи, оптимізацію планування процесора або зменшення фонового навантаження.</value>
   </data>
   <data name="Optimizer.UI.Tags.Latency.Tooltip" xml:space="preserve">
-    <value>Зменшує затримки відгуку вводу, звуку або часу кадру.</value>
+    <value>Зменшує затримки введення, відтворення звуку або формування кадрів.</value>
   </data>
   <data name="Optimizer.UI.Tags.Disk.Tooltip" xml:space="preserve">
     <value>Змінює спосіб читання, запису або індексації дисків у Windows.</value>
   </data>
   <data name="Optimizer.UI.Tags.Ram.Tooltip" xml:space="preserve">
-    <value>Зменшує фонове споживання RAM і навантаження на пам'ять.</value>
+    <value>Зменшує обсяг оперативної пам’яті, зайнятий фоновими процесами, і загальне навантаження на пам’ять.</value>
   </data>
   <data name="Optimizer.UI.Tags.Display.Tooltip" xml:space="preserve">
     <value>Налаштовує виведення екрана, частоту оновлення або дисплейні функції GPU.</value>
@@ -2542,13 +2542,13 @@
     <value>Керує анімацією значків панелі завдань під час відкриття та перемикання вікон.</value>
   </data>
   <data name="Customize.Gaming.MultiPlaneOverlay.Name" xml:space="preserve">
-    <value>Multi-Plane Overlay (MPO)</value>
+    <value>Багатоплощинне накладання (MPO)</value>
   </data>
   <data name="Customize.Gaming.MultiPlaneOverlay.Description" xml:space="preserve">
-    <value>Дозволяє сумісним GPU Driver апаратно об'єднувати шари робочого столу й ігор. Вимикайте лише за мерехтіння.</value>
+    <value>Дозволяє сумісним драйверам графічного процесора компонувати площини робочого столу та гри безпосередньо апаратними засобами. Вимкнення цієї функції може допомогти усунути мерехтіння або проблеми драйверів із кількома моніторами.</value>
   </data>
   <data name="Customize.Gaming.MultiPlaneOverlay.Recommendation.Reason" xml:space="preserve">
-    <value>Сучасні GPU ефективно використовують MPO для нижчої затримки; вимикайте лише за багів зображення.</value>
+    <value>Сучасні графічні процесори ефективно обробляють MPO, зменшуючи затримку в іграх у режимі без рамки. Вимикайте функцію лише за появи мерехтіння екрана, чорних екранів або помилок компонування робочого столу.</value>
   </data>
   <data name="Optimizer.Details.Reason.ServiceAlreadyStricter" xml:space="preserve">
     <value>Пропущено, оскільки тип запуску служби вже суворіший за цільовий</value>
@@ -2566,10 +2566,10 @@
     <value>Можна налаштувати перед застосуванням</value>
   </data>
   <data name="Optimizer.UI.Badge.GroupPolicy" xml:space="preserve">
-    <value>Group Policy</value>
+    <value>Групова політика</value>
   </data>
   <data name="Optimizer.UI.Badge.GroupPolicy.Tooltip" xml:space="preserve">
-    <value>Використовує політики Windows Group Policy. У Параметрах Windows може показуватися напис про керування організацією.</value>
+    <value>Використовує параметри групової політики Windows. Поки функцію ввімкнено, у розділі «Параметри» Windows може з’являтися повідомлення «Деякими параметрами керує ваша організація».</value>
   </data>
   <data name="Optimizer.UI.State.Drifted" xml:space="preserve">
     <value>Змінено ззовні</value>
@@ -2650,7 +2650,7 @@
     <value>Переналаштувати</value>
   </data>
   <data name="OptimizationDetailsDialog.GroupPolicyNotice" xml:space="preserve">
-    <value>Застосовує стандартні налаштування Windows Group Policy. Деякі сторінки Параметрів Windows можуть показувати повідомлення про керування організацією.</value>
+    <value>Застосовує стандартні параметри групової політики Windows. Поки функція активна, на деяких сторінках розділу «Параметри» Windows може з’являтися повідомлення «Деякими параметрами керує ваша організація».</value>
   </data>
   <data name="Optimizer.AI.DisableAiServiceAutoStart.Name" xml:space="preserve">
     <value>Перевести AI Fabric Service у Ручний режим</value>
@@ -2833,7 +2833,7 @@
     <value>Настроюваних фізичних мережевих адаптерів не знайдено</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.TradeOff" xml:space="preserve">
-    <value>Вимкнення гібернації прибирає автоматичний запис RAM за критичного заряду; вимкнення Швидкого запуску трохи уповільнює холодний старт.</value>
+    <value>Вимкнення гібернації прибирає автоматичне збереження вмісту оперативної пам’яті на диск у разі критично низького заряду батареї; вимкнення швидкого запуску трохи сповільнює запуск ПК.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Option.Mode.Label" xml:space="preserve">
     <value>Режим вимкнення та гібернації</value>
@@ -2845,7 +2845,7 @@
     <value>Забороняє зберігати знімок ядра під час вимкнення, зберігаючи звичайну гібернацію працездатною.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Option.Mode.DisableAll.Label" xml:space="preserve">
-    <value>Повністю вимкнути гібернацію та Fast Startup</value>
+    <value>Повністю вимкнути гібернацію та швидкий запуск</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Option.Mode.DisableAll.Description" xml:space="preserve">
     <value>Повністю вимикає гібернацію та видаляє файл глибокого сну, повертаючи кілька гігабайтів на диску.</value>
@@ -2857,25 +2857,25 @@
     <value>Від'єднує Wi-Fi і зупиняє фонові мережеві пробудження під час сну ноутбука в режимі Modern Standby.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>Під час сну пошта, оновлення та сповіщення зачекають до пробудження екрана.</value>
+    <value>Поки пристрій перебуває в режимі сну, програми не синхронізуватимуть пошту, не завантажуватимуть оновлення та не отримуватимуть push-сповіщення до пробудження пристрою.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>USB-концентратори та під'єднані пристрої залишаються під живленням замість вибіркового призупинення, трохи зменшуючи час від батареї.</value>
+    <value>USB-концентратори та під’єднані пристрої залишаються під живленням замість переходу в режим вибіркового призупинення, що трохи скорочує час автономної роботи ноутбука.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
-    <value>Активні ядра CPU збільшують нагрів, шум вентиляторів і енергоспоживання; Диспетчер завдань може завищувати завантаження CPU.</value>
+    <value>Якщо ядра процесора не переводяться в режим паркування, зростають нагрівання, швидкість обертання вентиляторів і енергоспоживання. У деяких системах Диспетчер завдань може показувати завищене завантаження процесора.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisablePowerSaving.TradeOff" xml:space="preserve">
-    <value>Фонові завдання можуть працювати на повній швидкості CPU навіть від батареї, збільшуючи нагрів і витрату заряду.</value>
+    <value>Фонові завдання можуть працювати на повній швидкості процесора навіть під час живлення від акумулятора, що збільшує нагрівання та витрату заряду.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableTelemetry.TradeOff" xml:space="preserve">
-    <value>Вимикає діагностику використання Microsoft, збірки Windows Insider і персоналізовані поради щодо несправностей.</value>
+    <value>Вимикаються діагностичні дані Microsoft, отримання тестових збірок Windows Insider і персоналізоване надсилання відгуків для усунення несправностей.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableErrorReporting.TradeOff" xml:space="preserve">
     <value>У разі збою програм діагностичні звіти більше не створюватимуться та не надсилатимуться до Microsoft.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableAutoLogger.TradeOff" xml:space="preserve">
-    <value>Вимикає низькорівневі журнали трасування для підтримки Microsoft; деякі антивіруси можуть попереджати про зміну стартових сеансів.</value>
+    <value>Вимикає низькорівневе діагностичне трасування, потрібне Microsoft для усунення несправностей; деякі комплекси засобів безпеки можуть попереджати про зміни трасування під час завантаження системи.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.TradeOff" xml:space="preserve">
     <value>У разі втрати або крадіжки ви не зможете віддалено знайти чи заблокувати цей ПК через обліковий запис Microsoft.</value>
@@ -2902,10 +2902,10 @@
     <value>Може додати затримку</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>Менше витрати RAM</value>
+    <value>Менше використання оперативної пам’яті</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
-    <value>Більше витрати RAM</value>
+    <value>Збільшує використання оперативної пам’яті</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
     <value>Економить місце</value>
@@ -2917,13 +2917,13 @@
     <value>Менше споживання енергії</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
-    <value>Вище споживання</value>
+    <value>Більше споживання енергії</value>
   </data>
   <data name="Optimizer.UI.Impact.Privacy.Improves" xml:space="preserve">
-    <value>Більше приватності</value>
+    <value>Вища конфіденційність</value>
   </data>
   <data name="Optimizer.UI.Impact.Privacy.TradeOff" xml:space="preserve">
-    <value>Зменшує приватність</value>
+    <value>Нижчий рівень конфіденційності</value>
   </data>
   <data name="Optimizer.UI.Impact.Security.Improves" xml:space="preserve">
     <value>Сильніший захист</value>
@@ -2932,10 +2932,10 @@
     <value>Послаблює захист</value>
   </data>
   <data name="Optimizer.UI.Impact.Network.Improves" xml:space="preserve">
-    <value>Краща мережа</value>
+    <value>Покращує роботу мережі</value>
   </data>
   <data name="Optimizer.UI.Impact.Network.TradeOff" xml:space="preserve">
-    <value>Обмежує мережу</value>
+    <value>Обмежує роботу мережі</value>
   </data>
   <data name="Optimizer.UI.Impact.Stability.Improves" xml:space="preserve">
     <value>Вища стабільність</value>
@@ -2944,10 +2944,10 @@
     <value>Може впливати на стабільність</value>
   </data>
   <data name="Optimizer.UI.Impact.Clutter.Improves" xml:space="preserve">
-    <value>Менше зайвого в UI</value>
+    <value>Менше візуального захаращення</value>
   </data>
   <data name="Optimizer.UI.Impact.Clutter.TradeOff" xml:space="preserve">
-    <value>Додає елементи UI</value>
+    <value>Додає елементи інтерфейсу</value>
   </data>
   <data name="Optimizer.UI.Impact.Features.Improves" xml:space="preserve">
     <value>Більше функцій</value>
@@ -2962,10 +2962,10 @@
     <value>Бічна панель Copilot, ШІ-допомога з текстом і ШІ-пошук в історії стануть недоступні в Microsoft Edge.</value>
   </data>
   <data name="Optimizer.Legacy.Tab" xml:space="preserve">
-    <value>Старі резерви</value>
+    <value>Застарілі резервні копії</value>
   </data>
   <data name="Optimizer.Legacy.CountSummary" xml:space="preserve">
-    <value>Знайдено старих копій: {0}</value>
+    <value>Знайдено застарілих резервних копій: {0}</value>
   </data>
   <data name="Optimizer.Legacy.ClearRecord" xml:space="preserve">
     <value>Видалити копію</value>
@@ -3058,7 +3058,7 @@
     <value>Прибрати затримку запуску програм автозапуску</value>
   </data>
   <data name="Optimizer.UserExperience.DisableExplorerStartupDelay.ShortDescription" xml:space="preserve">
-    <value>Усуває вбудовану затримку Провідника після входу та очікування простою CPU, щоб програми автозапуску стартували одразу.</value>
+    <value>Усуває вбудовану затримку після входу в систему та очікування простою процесора в Провіднику, завдяки чому програми автозапуску запускаються одразу.</value>
   </data>
   <data name="Optimizer.UserExperience.ReduceMenuShowDelay.Name" xml:space="preserve">
     <value>Прибрати затримку відкриття підменю</value>
@@ -3070,13 +3070,13 @@
     <value>Вимкнути зайві візуальні ефекти</value>
   </data>
   <data name="Optimizer.UserExperience.DisableVisualEffects.ShortDescription" xml:space="preserve">
-    <value>Вимикає анімацію вікон, прозорість, тіні списків та Aero Peek для розвантаження відеокарти й процесора.</value>
+    <value>Вимикає анімацію панелі завдань, тіні елементів списку, прозорість вікон і Aero Peek, щоб зменшити навантаження на відеокарту та процесор.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.Name" xml:space="preserve">
     <value>Вимкнути інтернет-пошук у "Пуск"</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>Вимикає онлайн-пошук у меню "Пуск", завдяки чому локальні файли та програми знаходяться миттєво.</value>
+    <value>Вимикає вебпошук у меню «Пуск» Windows, щоб пришвидшити відображення локальних результатів пошуку.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>Максимальний термін призупинення оновлень</value>
@@ -3085,31 +3085,31 @@
     <value>Вимкнути "Новини та інтереси" (Віджети)</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableNewsAndInterests.ShortDescription" xml:space="preserve">
-    <value>Вимикає стрічку новин та віджет погоди на панелі завдань Windows 10 та Windows 11.</value>
+    <value>Вимикає стрічку «Новини та інтереси» й приховує її кнопку на панелі завдань у Windows 10, а у Windows 11 вимикає панель віджетів.</value>
   </data>
   <data name="Optimizer.Performance.ProcessPriority.Name" xml:space="preserve">
     <value>Пріоритет активних програм</value>
   </data>
   <data name="Optimizer.Performance.ProcessPriority.ShortDescription" xml:space="preserve">
-    <value>Виділяє більше квантів часу процесора активному вікну для швидшого відгуку та плавної роботи додатків.</value>
+    <value>Підвищує пріоритет активної програми, надаючи їй більше процесорного часу для швидшого відгуку.</value>
   </data>
   <data name="Optimizer.Performance.OptimizeMultimediaScheduler.Name" xml:space="preserve">
     <value>Оптимізація планувальника мультимедіа (MMCSS)</value>
   </data>
   <data name="Optimizer.Performance.OptimizeMultimediaScheduler.ShortDescription" xml:space="preserve">
-    <value>Налаштовує планувальник MMCSS для ігор: вимикає мережеве дроселювання та надає пріоритет обробці звуку й графіки.</value>
+    <value>Налаштовує службу Multimedia Class Scheduler Service (MMCSS) для ігор і зменшення затримок: надає пріоритет мультимедійним завданням і вимикає обмеження пропускної здатності мережі.</value>
   </data>
   <data name="Optimizer.Gpu.AmdDisableVideoClockGating.Name" xml:space="preserve">
-    <value>Вимкнути стробування тактової частоти відео AMD</value>
+    <value>Вимкнути керування тактовим сигналом відеоблоків AMD</value>
   </data>
   <data name="Optimizer.Gpu.IntelDisableAsyncFlips.Name" xml:space="preserve">
-    <value>Вимкнути асинхронний фліп Intel</value>
+    <value>Вимкнути асинхронне перемикання буферів Intel</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.ShortDescription" xml:space="preserve">
     <value>Збільшує ліміт призупинення Windows Update у Параметрах Windows до 10 років (520 тижнів).</value>
   </data>
   <data name="Optimizer.Gpu.AmdDisableVideoClockGating.ShortDescription" xml:space="preserve">
-    <value>Вимикає керування живленням і тактуванням відеорушіїв AMD (VCE/UVD) для стабільнішого відтворення та запису відео.</value>
+    <value>Вимикає керування живленням і тактовим сигналом блоків кодування та декодування відео AMD (VCE/UVD), щоб підвищити стабільність відтворення й запису відео.</value>
   </data>
   <data name="Optimizer.Gpu.IntelDisableAsyncFlips.ShortDescription" xml:space="preserve">
     <value>Примусово вмикає синхронне перемикання буферів на вбудованій графіці Intel для зменшення затримки введення та розривів зображення.</value>
@@ -3133,7 +3133,7 @@
     <value>Відеокарти AMD споживають більше енергії під час відтворення відео та апаратного кодування.</value>
   </data>
   <data name="Optimizer.Gpu.IntelDisableAsyncFlips.TradeOff" xml:space="preserve">
-    <value>Може обмежувати необмежену частоту кадрів або змінювати стабільність кадрів у деяких іграх на Intel GPU.</value>
+    <value>Може обмежити частоту кадрів у деяких іграх на графічних процесорах Intel або спричинити нерівномірне відображення кадрів.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDiagnosticAutoLoggers.Name" xml:space="preserve">
     <value>Вимкнути діагностичне журналювання WDI</value>
@@ -3142,7 +3142,7 @@
     <value>Вимикає під час завантаження сеанси трасування в реальному часі Windows Diagnostics Infrastructure (DiagLog та WdiContextLog) для зменшення фонового діагностичного навантаження.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDiagnosticAutoLoggers.TradeOff" xml:space="preserve">
-    <value>Заважає службі Diagnostic Policy Service завантажити SRUM, через що стовпець «Мережа» для процесів у Task Manager показує 0 Mbps, а також припиняють роботу App History, статистика Data Usage, звіти про батарею та Windows Troubleshooters до відкату й перезавантаження.</value>
+    <value>Перешкоджає службі Diagnostic Policy Service завантажувати SRUM. Унаслідок цього в Диспетчері завдань у стовпці «Мережа» для окремих процесів відображатиметься 0 Мбіт/с; також до скасування змін і перезавантаження не працюватимуть історія програм, статистика використання даних, звіти про акумулятор і засоби усунення неполадок Windows.</value>
   </data>
   <data name="Customize.Snackbar.ApplyFailed.Title" xml:space="preserve">
     <value>Не вдалося застосувати налаштування</value>
@@ -3175,7 +3175,7 @@
     <value>Видаляє пункт пошуку програми в Microsoft Store під час відкриття невідомих типів файлів.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStoreOpenWith.TradeOff" xml:space="preserve">
-    <value>Windows більше не пропонуватиме шукати програму в Microsoft Store для непов'язаних файлів.</value>
+    <value>Windows більше не пропонуватиме шукати програму в Microsoft Store для відкриття файлів, тип яких не пов’язано з жодною програмою.</value>
   </data>
   <data name="Settings.Appearance.Motion.Title" xml:space="preserve">
     <value>Анімація</value>
