@@ -526,7 +526,8 @@
             <controls:InitialCardList
                 x:Name="Cards"
                 Grid.Row="1"
-                CardTemplate="{StaticResource CardTemplate}">
+                CardTemplate="{StaticResource CardTemplate}"
+                IsDataLoading="{Binding ViewModel.IsLoading}">
                 <ui:VirtualizingItemsControl
                     IsTabStop="False"
                     ItemsSource="{Binding ViewModel.Optimizations}"
@@ -569,7 +570,6 @@
             Title="{ext:Loc Optimizations.Loading}">
             <controls:LoadingStateOverlay.Style>
                 <Style TargetType="controls:LoadingStateOverlay">
-                    <Setter Property="IsLoading" Value="{Binding ViewModel.IsLoading}" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Visibility, ElementName=Cards}" Value="Hidden">
                             <Setter Property="IsLoading" Value="True" />

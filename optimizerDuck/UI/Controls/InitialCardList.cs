@@ -10,12 +10,20 @@ namespace optimizerDuck.UI.Controls;
 /// </summary>
 internal sealed class InitialCardList : Decorator
 {
+    public static readonly DependencyProperty IsDataLoadingProperty = DependencyProperty.Register(
+        nameof(IsDataLoading),
+        typeof(bool),
+        typeof(InitialCardList),
+        new PropertyMetadata(false, static (d, _) => ((InitialCardList)d).UpdateBuild())
+    );
+
     private readonly Queue<ContentPresenter> _pending = new();
     private DispatcherOperation? _next;
     private bool _ready;
 
     public InitialCardList()
     {
+        Loaded += (_, _) => UpdateBuild();
         Unloaded += (_, _) =>
         {
             _next?.Abort();
@@ -23,6 +31,12 @@ internal sealed class InitialCardList : Decorator
             _pending.Clear();
             Visibility = Visibility.Visible;
         };
+    }
+
+    public bool IsDataLoading
+    {
+        get => (bool)GetValue(IsDataLoadingProperty);
+        set => SetValue(IsDataLoadingProperty, value);
     }
 
     public DataTemplate? CardTemplate { get; set; }
@@ -44,15 +58,27 @@ internal sealed class InitialCardList : Decorator
 
     private void QueueCard(object sender, RoutedEventArgs e)
     {
-        var card = (ContentPresenter)sender;
-        Visibility = Visibility.Hidden;
-        _pending.Enqueue(card);
-        _next ??= Dispatcher.InvokeAsync(BuildNext, DispatcherPriority.Background);
+        _pending.Enqueue((ContentPresenter)sender);
+        UpdateBuild();
+    }
+
+    private void UpdateBuild()
+    {
+        var loading = IsDataLoading;
+        if (loading || _pending.Count > 0)
+            Visibility = Visibility.Hidden;
+
+        // A collapsed parent may not generate its first presenters until the next layout pass.
+        if (!loading && IsLoaded && Visibility == Visibility.Hidden)
+            _next ??= Dispatcher.InvokeAsync(BuildNext, DispatcherPriority.Background);
     }
 
     private void BuildNext()
     {
         _next = null;
+        if (IsDataLoading)
+            return;
+
         while (_pending.TryDequeue(out var card))
         {
             // A search or category change can remove a container before its turn.

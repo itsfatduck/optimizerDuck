@@ -8,6 +8,72 @@ namespace optimizerDuck.Test.UI;
 
 public sealed class InitialCardListTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task DataReady_KeepsListHiddenUntilFirstLayoutFinishes(bool navigateAway) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var panel = new StackPanel();
+            var list = CreateLoadingList(panel);
+            var window = Show(list);
+            try
+            {
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                if (navigateAway)
+                {
+                    window.Content = null;
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    window.Content = list;
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                }
+
+                Assert.False(list.IsVisible);
+                var visibility = new List<bool>();
+                list.IsVisibleChanged += (_, e) => visibility.Add((bool)e.NewValue);
+
+                list.IsDataLoading = false;
+                var first = AddCard(list, panel);
+                await Dispatcher.Yield(DispatcherPriority.Input);
+                Assert.Empty(visibility);
+                Assert.Null(first.ContentTemplate);
+
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal([true], visibility);
+                Assert.Same(list.CardTemplate, first.ContentTemplate);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Fact]
+    public Task EmptyResult_ReleasesLoadingAndStillStagesTheFirstMatchingCard() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var panel = new StackPanel();
+            var list = CreateLoadingList(panel);
+            var window = Show(list);
+            try
+            {
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                list.IsDataLoading = false;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.True(list.IsVisible);
+
+                var first = AddCard(list, panel);
+                Assert.Null(first.ContentTemplate);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Same(list.CardTemplate, first.ContentTemplate);
+                Assert.True(first.IsVisible);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
     [Fact]
     public Task FirstLayout_YieldsToInputAndResumesAfterReattachment() =>
         RunInStaThreadAsync(async () =>
@@ -135,6 +201,14 @@ public sealed class InitialCardListTests
                 window.Close();
             }
         });
+
+    private static InitialCardList CreateLoadingList(StackPanel panel) =>
+        new()
+        {
+            CardTemplate = new DataTemplate(),
+            Child = panel,
+            IsDataLoading = true,
+        };
 
     private static ContentPresenter AddCard(InitialCardList list, StackPanel panel)
     {
