@@ -44,7 +44,10 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
                 CornerRadius="{StaticResource CornerRadiusMedium}">
-                <ScrollViewer MaxHeight="350" VerticalScrollBarVisibility="Auto">
+                <ui:PassiveScrollViewer
+                    MaxHeight="350"
+                    Style="{StaticResource {x:Type ScrollViewer}}"
+                    VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding FailedSteps}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -196,12 +199,18 @@
                                                     Padding="4,0,0,0"
                                                     Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                                                     CornerRadius="{StaticResource CornerRadiusSmall}">
-                                                    <ui:TextBlock
+                                                    <TextBox
                                                         Padding="6,4"
+                                                        AcceptsReturn="True"
+                                                        AutomationProperties.Name="{ext:Loc OptimizationResultDialog.Details}"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
                                                         FontFamily="Consolas"
-                                                        FontTypography="Caption"
+                                                        FontSize="12"
                                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                        Text="{Binding ErrorDetail}"
+                                                        IsReadOnly="True"
+                                                        KeyDown="PreventRetryFromErrorDetail"
+                                                        Text="{Binding ErrorDetail, Mode=OneWay}"
                                                         TextWrapping="Wrap" />
                                                 </Border>
                                             </Expander>
@@ -211,7 +220,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </ScrollViewer>
+                </ui:PassiveScrollViewer>
             </Border>
         </StackPanel>
     </Grid>
