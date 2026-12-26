@@ -35,9 +35,10 @@
             Text="{ext:Loc BloatwareDialog.UnusualWarning.SelectedList}"
             TextWrapping="Wrap" />
 
-        <ScrollViewer
+        <ui:PassiveScrollViewer
             Grid.Row="2"
             MaxHeight="420"
+            Style="{StaticResource {x:Type ScrollViewer}}"
             VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding Items}" Visibility="{Binding Items.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
                 <ItemsControl.ItemsPanel>
@@ -101,29 +102,26 @@
                                     <ui:TextBlock
                                         Margin="0,2,0,0"
                                         FontTypography="Body"
-                                        Foreground="{DynamicResource TextFillColorDisabledBrush}"
-                                        Text="{Binding Package.Publisher}"
-                                        TextTrimming="CharacterEllipsis" />
+                                        Style="{StaticResource SecondaryTextStyle}"
+                                        Text="{Binding Package.Publisher}" />
 
                                     <ui:TextBlock
                                         Margin="0,2,0,0"
+                                        FlowDirection="LeftToRight"
                                         FontTypography="Body"
-                                        Foreground="{DynamicResource TextFillColorDisabledBrush}"
-                                        Text="{Binding Package.InstallLocation}"
-                                        TextTrimming="CharacterEllipsis" />
+                                        Style="{StaticResource SecondaryTextStyle}"
+                                        Text="{Binding Package.InstallLocation}" />
 
                                     <ui:TextBlock
                                         Margin="0,4,0,0"
-                                        FontTypography="Caption"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Text="{Binding Package.PackageFullName}"
-                                        TextTrimming="CharacterEllipsis" />
+                                        Style="{StaticResource CaptionTextStyle}"
+                                        Text="{Binding Package.PackageFullName}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-        </ScrollViewer>
+        </ui:PassiveScrollViewer>
     </Grid>
 </UserControl>

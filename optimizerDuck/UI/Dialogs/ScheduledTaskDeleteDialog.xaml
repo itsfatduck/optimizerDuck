@@ -72,10 +72,9 @@
 
                     <ui:TextBlock
                         Margin="0,2,0,0"
-                        FontTypography="Caption"
-                        Foreground="{DynamicResource TextFillColorDisabledBrush}"
-                        Text="{Binding FullPath}"
-                        TextTrimming="CharacterEllipsis" />
+                        FlowDirection="LeftToRight"
+                        Style="{StaticResource CaptionTextStyle}"
+                        Text="{Binding FullPath}" />
                 </StackPanel>
             </Grid>
         </Border>

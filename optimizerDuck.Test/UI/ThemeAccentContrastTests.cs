@@ -77,6 +77,45 @@ public class ThemeAccentContrastTests
             return Task.CompletedTask;
         });
 
+    [Fact]
+    public Task SecondaryText_FollowsThemeChangesWithoutRecreatingTheLabel() =>
+        RunInStaThreadAsync(() =>
+        {
+            _ = Application.Current;
+            _ = PackUriHelper.UriSchemePack;
+
+            var theme = new ThemesDictionary { Theme = ApplicationTheme.Dark };
+            var label = new Wpf.Ui.Controls.TextBlock { Text = "Publisher" };
+            var dictionaries = label.Resources.MergedDictionaries;
+            dictionaries.Add(theme);
+            dictionaries.Add(new ControlsDictionary());
+            dictionaries.Add(
+                new ResourceDictionary
+                {
+                    Source = new Uri(
+                        "pack://application:,,,/optimizerDuck;component/UI/Styles/FluentDesign.xaml"
+                    ),
+                }
+            );
+            label.Style = (Style)label.FindResource("SecondaryTextStyle");
+
+            Color Foreground() => Assert.IsType<SolidColorBrush>(label.Foreground).Color;
+            Color Secondary() =>
+                Assert
+                    .IsType<SolidColorBrush>(label.FindResource("TextFillColorSecondaryBrush"))
+                    .Color;
+
+            var dark = Secondary();
+            Assert.Equal(dark, Foreground());
+            theme.Theme = ApplicationTheme.Light;
+            Assert.NotEqual(dark, Secondary());
+            Assert.Equal(Secondary(), Foreground());
+            theme.Theme = ApplicationTheme.Dark;
+            Assert.Equal(dark, Foreground());
+
+            return Task.CompletedTask;
+        });
+
     [Theory]
     [InlineData("HC1")]
     [InlineData("HC2")]

@@ -37,9 +37,10 @@
             TextWrapping="Wrap" />
 
         <!--  Item list  -->
-        <ScrollViewer
+        <ui:PassiveScrollViewer
             Grid.Row="2"
             MaxHeight="380"
+            Style="{StaticResource {x:Type ScrollViewer}}"
             VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding Items}" Visibility="{Binding Items.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
                 <ItemsControl.ItemsPanel>
@@ -79,10 +80,9 @@
                                         TextWrapping="Wrap" />
                                     <ui:TextBlock
                                         Margin="0,2,0,0"
-                                        FontTypography="Caption"
-                                        Foreground="{DynamicResource TextFillColorDisabledBrush}"
-                                        Text="{Binding Path}"
-                                        TextTrimming="CharacterEllipsis" />
+                                        FlowDirection="LeftToRight"
+                                        Style="{StaticResource CaptionTextStyle}"
+                                        Text="{Binding Path}" />
                                 </StackPanel>
 
                                 <!--  Size badge  -->
@@ -116,6 +116,6 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-        </ScrollViewer>
+        </ui:PassiveScrollViewer>
     </Grid>
 </UserControl>

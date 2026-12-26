@@ -70,10 +70,9 @@
                     <controls:EmptyBadge Margin="0,2,0,0" Visibility="{Binding IsDescriptionEmpty, Converter={StaticResource BoolToVis}}" />
                     <ui:TextBlock
                         Margin="0,2,0,0"
-                        Appearance="Disabled"
-                        FontTypography="Caption"
-                        Text="{Binding FullPath}"
-                        TextTrimming="CharacterEllipsis" />
+                        FlowDirection="LeftToRight"
+                        Style="{StaticResource CaptionTextStyle}"
+                        Text="{Binding FullPath}" />
 
                     <controls:TriggerBadgeList Margin="0,6,0,0" ItemsSource="{Binding TriggerBadges}" />
                 </StackPanel>
