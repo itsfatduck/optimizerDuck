@@ -12,6 +12,8 @@ namespace optimizerDuck.Test.UI;
 
 public sealed class SmoothScrollBehaviorTests
 {
+    private const double RowHeight = 60;
+
     [Theory]
     [InlineData(ScrollUnit.Item)]
     [InlineData(ScrollUnit.Pixel)]
@@ -150,6 +152,212 @@ public sealed class SmoothScrollBehaviorTests
             await WaitForOffsetAsync(outer, 48);
         });
 
+    [Theory]
+    [InlineData(1, -480)]
+    [InlineData(4, -120)]
+    [InlineData(16, -30)]
+    public Task Wheel_DifferentMessageSizes_AcceleratesByDistance(int count, int delta) =>
+        WithWindowAsync(async window =>
+        {
+            var viewer = new ScrollViewer { Content = new Border { Height = 1800 } };
+            SmoothScrollBehavior.SetIsEnabled(viewer, true);
+            SmoothScrollBehavior.SetMultiplier(viewer, 1.3);
+            window.Content = viewer;
+            await IdleAsync();
+
+            for (var i = 0; i < count; i++)
+                Assert.True(Wheel(viewer, delta));
+
+            await WaitForOffsetAsync(viewer, 206.4);
+        });
+
+    [Fact]
+    public Task Wheel_AfterDirectionChange_FirstNotchHasNormalSpeed() =>
+        WithWindowAsync(async window =>
+        {
+            var viewer = new ScrollViewer { Content = new Border { Height = 1800 } };
+            SmoothScrollBehavior.SetIsEnabled(viewer, true);
+            SmoothScrollBehavior.SetMultiplier(viewer, 1.3);
+            window.Content = viewer;
+            await IdleAsync();
+            viewer.ScrollToVerticalOffset(240);
+            await IdleAsync();
+
+            for (var i = 0; i < 3; i++)
+                Assert.True(Wheel(viewer));
+            Assert.True(Wheel(viewer, 120));
+
+            await WaitForOffsetAsync(viewer, 192);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Wheel_AfterReversingAtAnEdge_HandsTheNextNotchToTheParent(bool bottom) =>
+        WithWindowAsync(async window =>
+        {
+            var child = new Border { Height = 900 };
+            var inner = new Wpf.Ui.Controls.PassiveScrollViewer
+            {
+                Height = 120,
+                Margin = new Thickness(0, 300, 0, 0),
+                Content = child,
+            };
+            var outer = new ScrollViewer
+            {
+                Content = new StackPanel { Height = 900, Children = { inner } },
+            };
+            SmoothScrollBehavior.SetIsEnabled(inner, true);
+            window.Content = outer;
+            await IdleAsync();
+            outer.ScrollToVerticalOffset(240);
+            if (bottom)
+                inner.ScrollToBottom();
+            await IdleAsync();
+
+            var outward = bottom ? -120 : 120;
+            var start = outer.VerticalOffset;
+            Assert.True(Wheel(child, -outward));
+            Assert.True(Wheel(child, outward));
+            Assert.False(Wheel(child, outward));
+            child.RaiseEvent(
+                new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, outward)
+                {
+                    RoutedEvent = UIElement.MouseWheelEvent,
+                }
+            );
+            await IdleAsync();
+
+            Assert.Equal(bottom ? inner.ScrollableHeight : 0, inner.VerticalOffset);
+            Assert.True(bottom ? outer.VerticalOffset > start : outer.VerticalOffset < start);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Wheel_AtVirtualEnd_FollowsMeasuredRowHeights(bool continueScrolling) =>
+        WithWindowAsync(async window =>
+        {
+            var (list, viewer) = await ShowRowsAsync(window);
+            var limit = viewer.ScrollableHeight;
+            Assert.True(Wheel(viewer, -1200));
+
+            var first = Assert.IsType<ListBoxItem>(
+                list.ItemContainerGenerator.ContainerFromIndex(0)
+            );
+            first.Height += RowHeight;
+            window.UpdateLayout();
+            Assert.True(viewer.ScrollableHeight > limit);
+            if (continueScrolling)
+                Assert.True(Wheel(viewer));
+
+            // The first extent is an estimate until the panel measures the last row.
+            await WaitForOffsetAsync(viewer, limit + RowHeight);
+            await IdleAsync();
+            Assert.Equal(viewer.ScrollableHeight, viewer.VerticalOffset, 0.5);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Wheel_ItemsChangeDuringScroll_KeepsOriginalEnd(bool replace) =>
+        WithWindowAsync(async window =>
+        {
+            var (list, viewer) = await ShowRowsAsync(window);
+            var limit = viewer.ScrollableHeight;
+            Assert.True(Wheel(viewer, -1200));
+
+            if (replace)
+                list.Items[0] = new Size(0, RowHeight * 2);
+            else
+                list.Items.Add(new Size(6, RowHeight));
+            window.UpdateLayout();
+            Assert.True(viewer.ScrollableHeight > limit);
+            await WaitForOffsetAsync(viewer, limit);
+            await IdleAsync();
+            Assert.Equal(RowHeight, viewer.ScrollableHeight - viewer.VerticalOffset, 0.5);
+        });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task Wheel_BeforeLayout_RespectsNewItemsOrOffset(bool append) =>
+        WithWindowAsync(async window =>
+        {
+            var (list, viewer) = await ShowRowsAsync(window);
+            var limit = viewer.ScrollableHeight;
+            viewer.ScrollToVerticalOffset(limit - 1);
+            await IdleAsync();
+            SmoothScrollBehavior.SetSmoothing(viewer, 1);
+
+            void Change(object? sender, EventArgs e)
+            {
+                CompositionTarget.Rendering -= Change;
+                if (append)
+                    list.Items.Add(new Size(6, RowHeight));
+                else
+                    viewer.ScrollToVerticalOffset(0);
+            }
+
+            Assert.True(Wheel(viewer));
+            CompositionTarget.Rendering += Change;
+            try
+            {
+                await FrameAsync();
+                await IdleAsync();
+                await FrameAsync();
+                await IdleAsync();
+                Assert.Equal(append ? 7 : 6, list.Items.Count);
+                Assert.Equal(append ? limit : 0, viewer.VerticalOffset, 0.5);
+            }
+            finally
+            {
+                CompositionTarget.Rendering -= Change;
+            }
+        });
+
+    [Fact]
+    public Task Wheel_ViewportShrinks_KeepsOriginalEnd() =>
+        WithWindowAsync(async window =>
+        {
+            var (list, viewer) = await ShowRowsAsync(window);
+            var limit = viewer.ScrollableHeight;
+            var height = viewer.ViewportHeight;
+            Assert.True(Wheel(viewer, -1200));
+
+            ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Visible);
+            window.UpdateLayout();
+            Assert.True(viewer.ViewportHeight < height);
+            await WaitForOffsetAsync(viewer, limit);
+            await IdleAsync();
+            Assert.Equal(limit, viewer.VerticalOffset, 0.5);
+        });
+
+    private static async Task<(ListBox List, ScrollViewer Viewer)> ShowRowsAsync(Window window)
+    {
+        var list = new ListBox
+        {
+            ItemContainerStyle = new Style(typeof(ListBoxItem))
+            {
+                Setters =
+                {
+                    new Setter(FrameworkElement.HeightProperty, new Binding(nameof(Size.Height))),
+                },
+            },
+        };
+        for (var i = 0; i < 6; i++)
+            list.Items.Add(new Size(i, RowHeight));
+        VirtualizingPanel.SetScrollUnit(list, ScrollUnit.Pixel);
+        window.Content = list;
+        await IdleAsync();
+
+        var first = list.ItemContainerGenerator.ContainerFromIndex(0);
+        var panel = Assert.IsType<VirtualizingStackPanel>(VisualTreeHelper.GetParent(first));
+        var viewer = Assert.IsType<ScrollViewer>(panel.ScrollOwner);
+        SmoothScrollBehavior.SetIsEnabled(viewer, true);
+        return (list, viewer);
+    }
+
     [Fact]
     public Task ShrinkAndDetach_ReleaseOnlyTheAffectedAnimation() =>
         WithWindowAsync(async window =>
@@ -185,9 +393,9 @@ public sealed class SmoothScrollBehaviorTests
             Assert.Equal(0, first.VerticalOffset);
         });
 
-    private static bool Wheel(UIElement element)
+    private static bool Wheel(UIElement element, int delta = -120)
     {
-        var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, -120)
+        var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, delta)
         {
             RoutedEvent = UIElement.PreviewMouseWheelEvent,
         };

@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -37,10 +38,66 @@ public static class SmoothScrollBehavior
         public Axis Horizontal;
         public Axis Vertical;
         public long LastInput;
-        public int RapidScrollCount;
-        public long LastFrame;
+        public bool LastHorizontal;
+        public double Burst;
         public TimeSpan? RenderingTime;
         public double Smoothing;
+
+        private INotifyCollectionChanged? _endItems;
+        private Size _endViewport;
+        private double _endLimit;
+
+        private Size Viewport => new(Viewer.ViewportWidth, Viewer.ViewportHeight);
+
+        public bool IsTrackingEndOf(ItemsControl? items) =>
+            _endItems is not null
+            && ReferenceEquals(_endItems, items?.Items)
+            && Viewport == _endViewport;
+
+        public void TrackEnd(ItemsControl? items)
+        {
+            if (items is not null)
+                _endViewport = Viewport;
+
+            var collection = items?.Items;
+            if (ReferenceEquals(collection, _endItems))
+                return;
+
+            if (_endItems is not null)
+                _endItems.CollectionChanged -= CancelEnd;
+
+            _endItems = collection;
+            if (_endItems is not null)
+                _endItems.CollectionChanged += CancelEnd;
+        }
+
+        private void CancelEnd(object? sender, NotifyCollectionChangedEventArgs e) =>
+            TrackEnd(null);
+
+        public bool IsDone =>
+            Horizontal.Target is null && Vertical.Target is null && _endItems is null;
+
+        public double? AdvanceVertical(ItemsControl? items, long now)
+        {
+            if (_endItems is not null && !IsTrackingEndOf(items))
+                TrackEnd(null);
+
+            var offset = Viewer.VerticalOffset;
+            var limit = Viewer.ScrollableHeight;
+            if (_endItems is null)
+                return Vertical.Advance(offset, limit, now, Smoothing);
+
+            if (Vertical.Target.HasValue)
+            {
+                _endLimit = limit;
+                return Vertical.Advance(offset, limit, now, Smoothing, atEnd: true);
+            }
+
+            // One last measurement may push the bottom down. Only follow if the previous
+            // request actually reached its target and no other scroll took its place.
+            TrackEnd(null);
+            return limit > _endLimit && offset >= _endLimit - 0.5 && offset < limit ? limit : null;
+        }
     }
 
     private struct Axis
@@ -48,31 +105,47 @@ public static class SmoothScrollBehavior
         // WPF may apply offsets a layout later and round them to device pixels. Integrate
         // the unrounded position so even a subpixel step makes progress towards the target.
         private double _position;
+        private long _lastUpdate;
         public double? Target { get; private set; }
 
-        public bool Move(double offset, double limit, double delta)
+        public bool Move(double offset, double limit, double delta, long now, double smoothing)
         {
             if (Target is not { } target || (target - offset) * delta <= 0)
+            {
                 _position = target = offset;
+                _lastUpdate = now;
+            }
+            else
+            {
+                // Time spent waiting for input belongs to the previous target.
+                target = Math.Min(target, limit);
+                Integrate(target, limit, now, smoothing);
+            }
 
             var next = Math.Clamp(target + delta, 0, limit);
-            if (next == offset && Target is null)
+            if (next == offset && (Target is null || Target == offset))
                 return false;
 
             Target = next;
             return true;
         }
 
-        public double? Advance(double offset, double limit, double fraction, double maxStep)
+        public double? Advance(
+            double offset,
+            double limit,
+            long now,
+            double smoothing,
+            bool atEnd = false
+        )
         {
-            if (Target is not { } target)
+            if (Target is not { } target || now <= _lastUpdate)
                 return null;
 
-            target = Math.Min(target, limit);
-            _position = Math.Min(_position, limit);
-            var step = Math.Clamp((target - _position) * fraction, -maxStep, maxStep);
-            var next = _position + step;
-            if (Math.Abs(target - next) <= 0.5 || next == _position)
+            // Virtualizing panels revise their extent as they measure rows of different heights.
+            target = atEnd ? limit : Math.Min(target, limit);
+            var previous = _position;
+            Integrate(target, limit, now, smoothing);
+            if (Math.Abs(target - _position) <= 0.5 || _position == previous)
             {
                 // Issue the final request once, even if the panel cannot represent it exactly.
                 Target = null;
@@ -80,8 +153,17 @@ public static class SmoothScrollBehavior
             }
 
             Target = target;
-            _position = next;
-            return Math.Abs(next - offset) < 0.5 ? null : next;
+            return Math.Abs(_position - offset) < 0.5 ? null : _position;
+        }
+
+        private void Integrate(double target, double limit, long now, double smoothing)
+        {
+            var frames = Stopwatch.GetElapsedTime(_lastUpdate, now).TotalSeconds * 60;
+            _lastUpdate = now;
+            _position = Math.Min(_position, limit);
+            var fraction = 1 - Math.Pow(1 - smoothing, frames);
+            var maxStep = 80 * frames;
+            _position += Math.Clamp((target - _position) * fraction, -maxStep, maxStep);
         }
     }
 
@@ -157,8 +239,9 @@ public static class SmoothScrollBehavior
                 Stop(Active[i]);
     }
 
-    private static bool UsesPixelOffsets(ScrollViewer viewer)
+    private static bool UsesPixelOffsets(ScrollViewer viewer, out ItemsControl? items)
     {
+        items = null;
         if (!viewer.CanContentScroll)
             return true;
 
@@ -172,12 +255,18 @@ public static class SmoothScrollBehavior
             content = VisualTreeHelper.GetChild(presenter, 0);
         }
 
-        return content is not IScrollInfo
-            || (
-                content is VirtualizingStackPanel panel
-                && ItemsControl.GetItemsOwner(panel) is { } owner
-                && VirtualizingPanel.GetScrollUnit(owner) == ScrollUnit.Pixel
-            );
+        if (content is not IScrollInfo)
+            return true;
+        if (
+            content is not VirtualizingStackPanel panel
+            || ItemsControl.GetItemsOwner(panel) is not { } owner
+            || VirtualizingPanel.GetScrollUnit(owner) != ScrollUnit.Pixel
+        )
+            return false;
+
+        if (panel.Orientation == Orientation.Vertical)
+            items = owner;
+        return true;
     }
 
     private static void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
@@ -186,21 +275,22 @@ public static class SmoothScrollBehavior
             return;
 
         var viewer = owner as ScrollViewer ?? FindScrollViewer(owner);
-        if (viewer is not { IsLoaded: true } || !UsesPixelOffsets(viewer))
+        if (viewer is not { IsLoaded: true } || !UsesPixelOffsets(viewer, out var items))
             return;
 
         var horizontal = Keyboard.Modifiers == ModifierKeys.Shift;
         if (IsNestedScrollViewer(e.OriginalSource as DependencyObject, viewer, horizontal))
             return;
 
-        e.Handled = TryScroll(owner, viewer, e.Delta, horizontal);
+        e.Handled = TryScroll(owner, viewer, e.Delta, horizontal, items);
     }
 
     private static bool TryScroll(
         FrameworkElement owner,
         ScrollViewer viewer,
         int delta,
-        bool horizontal
+        bool horizontal,
+        ItemsControl? items
     )
     {
         var limit = horizontal ? viewer.ScrollableWidth : viewer.ScrollableHeight;
@@ -209,32 +299,47 @@ public static class SmoothScrollBehavior
 
         var state = States.GetValue(viewer, static sv => new ScrollState(sv));
         var now = Stopwatch.GetTimestamp();
-        var rapid =
-            Stopwatch.GetElapsedTime(state.LastInput, now).TotalMilliseconds < 400
-                ? state.RapidScrollCount + 1
+
+        // Only the part beyond three notches is accelerated, even for a combined wheel message.
+        var notches = -(double)delta / Mouse.MouseWheelDeltaForOneLine;
+        var previous =
+            state.LastHorizontal == horizontal
+            && Math.Sign(state.Burst) == Math.Sign(notches)
+            && Stopwatch.GetElapsedTime(state.LastInput, now).TotalMilliseconds < 400
+                ? state.Burst
                 : 0;
-        var distance = delta / -120.0 * GetScrollDelta(viewer);
+        var burst = Math.Clamp(previous + notches, -3, 3);
+        var extra = previous + notches - burst;
         var multiplier = GetMultiplier(viewer);
-        if (rapid >= 3 && multiplier > 1)
-            distance *= multiplier;
+        if (extra != 0 && multiplier > 1)
+            notches += extra * (multiplier - 1);
+
+        var distance = notches * GetScrollDelta(viewer);
         if (!double.IsFinite(distance) || distance == 0)
             return false;
 
         var moved = horizontal
-            ? state.Horizontal.Move(viewer.HorizontalOffset, limit, distance)
-            : state.Vertical.Move(viewer.VerticalOffset, limit, distance);
+            ? state.Horizontal.Move(viewer.HorizontalOffset, limit, distance, now, state.Smoothing)
+            : state.Vertical.Move(viewer.VerticalOffset, limit, distance, now, state.Smoothing);
         if (!moved)
             return false;
 
+        if (!horizontal)
+        {
+            var toEnd =
+                distance > 0 && (state.Vertical.Target == limit || state.IsTrackingEndOf(items));
+            state.TrackEnd(toEnd ? items : null);
+        }
+
         state.LastInput = now;
-        state.RapidScrollCount = rapid;
+        state.LastHorizontal = horizontal;
+        state.Burst = burst;
         var smoothing = GetSmoothing(viewer);
         state.Smoothing = smoothing is > 0 and <= 1 ? smoothing : 0.2;
         if (state.Owner is not null)
             return true;
 
         state.Owner = owner;
-        state.LastFrame = now;
         viewer.Unloaded += OnInterrupted;
         viewer.PreviewMouseDown += OnInterrupted;
         viewer.PreviewKeyDown += OnPreviewKeyDown;
@@ -272,6 +377,7 @@ public static class SmoothScrollBehavior
         viewer.Unloaded -= OnInterrupted;
         viewer.PreviewMouseDown -= OnInterrupted;
         viewer.PreviewKeyDown -= OnPreviewKeyDown;
+        state.TrackEnd(null);
         state.Owner = null;
         state.Horizontal = default;
         state.Vertical = default;
@@ -291,7 +397,7 @@ public static class SmoothScrollBehavior
         {
             var state = Active[i];
             var viewer = state.Viewer;
-            if (!viewer.IsLoaded || !UsesPixelOffsets(viewer))
+            if (!viewer.IsLoaded || !UsesPixelOffsets(viewer, out var items))
             {
                 Stop(state);
                 continue;
@@ -299,32 +405,20 @@ public static class SmoothScrollBehavior
             if (state.RenderingTime == time)
                 continue;
 
-            // Preserve the old easing and speed cap at 60 Hz, independent of callback rate.
-            var frames = Stopwatch.GetElapsedTime(state.LastFrame, now).TotalSeconds * 60;
-            if (frames <= 0)
-                continue;
-            state.LastFrame = now;
             state.RenderingTime = time;
-            var fraction = 1 - Math.Pow(1 - state.Smoothing, frames);
-            var maxStep = 80 * frames;
-            var y = state.Vertical.Advance(
-                viewer.VerticalOffset,
-                viewer.ScrollableHeight,
-                fraction,
-                maxStep
-            );
+            var y = state.AdvanceVertical(items, now);
             var x = state.Horizontal.Advance(
                 viewer.HorizontalOffset,
                 viewer.ScrollableWidth,
-                fraction,
-                maxStep
+                now,
+                state.Smoothing
             );
             if (y.HasValue)
                 viewer.ScrollToVerticalOffset(y.Value);
             if (x.HasValue)
                 viewer.ScrollToHorizontalOffset(x.Value);
 
-            if (state.Vertical.Target is null && state.Horizontal.Target is null)
+            if (state.IsDone)
                 Stop(state, interrupted: false);
         }
     }
