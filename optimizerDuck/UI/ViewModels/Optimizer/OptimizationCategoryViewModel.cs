@@ -636,7 +636,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
     private Task ReEvaluateConditionsAsync() =>
         UiThread.InvokeAsync(() =>
         {
-            if (!_active)
+            if (!_active || !IsInitialized)
                 return;
 
             EvaluateConditions(_systemInfoService.Snapshot);

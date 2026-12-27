@@ -26,6 +26,38 @@ namespace optimizerDuck.Test.UI.ViewModels;
 public sealed class OptimizationCategoryViewModelTests
 {
     [Fact]
+    public Task OnNavigatedToAsync_ColdSnapshot_PublishesAfterStateProbe() =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var systemInfo = TestSystemInfo.Create();
+            using var provider = CreateProvider(systemInfo);
+            var item = new ObservableOptimization { AtTarget = true };
+            var vm = ActivatorUtilities.CreateInstance<OptimizationCategoryViewModel>(
+                provider,
+                new Performance { Optimizations = [item] }
+            );
+            bool? atTargetWhenShown = null;
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(vm.Optimizations))
+                    atTargetWhenShown ??= item.State.IsAlreadyOptimal;
+            };
+
+            try
+            {
+                await vm.OnNavigatedToAsync();
+
+                Assert.True(atTargetWhenShown);
+                Assert.Same(item, Assert.Single(vm.Optimizations));
+                Assert.Equal(1, item.Probes);
+            }
+            finally
+            {
+                await vm.OnNavigatedFromAsync();
+            }
+        });
+
+    [Fact]
     public Task Revisit_ProbesOnceAndKeepsUnchangedItemsWithoutReset() =>
         RunInStaThreadAsync(async () =>
         {

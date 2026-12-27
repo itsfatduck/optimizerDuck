@@ -65,7 +65,6 @@ public partial class CustomizeCategoryViewModel : ViewModel
     #region Lifecycle
 
     private readonly List<CustomizeItemViewModel> _allSettings = [];
-    private readonly List<CustomizeItemViewModel> _unsupportedSettings = [];
     private readonly ICustomizeCategory? _currentCategory;
     private readonly ILogger<CustomizeCategoryViewModel> _logger;
     private readonly SystemInfoService _systemInfoService;
@@ -110,17 +109,12 @@ public partial class CustomizeCategoryViewModel : ViewModel
                 "System snapshot is unavailable; conditions fail open for this session"
             );
 
-        // All collection and UI mutation stays on the UI thread.
         await UiThread.InvokeAsync(async () =>
         {
-            EvaluateConditions(_systemInfoService.Snapshot);
-            PartitionUnsupportedSettings();
-
             await LoadUnreadSettingsAsync();
-            ApplyFilters();
-            BuildUnsupportedSections();
+            RefreshSections();
+            IsLoading = false;
         });
-        IsLoading = false;
     }
 
     /// <summary>
@@ -137,24 +131,17 @@ public partial class CustomizeCategoryViewModel : ViewModel
         );
     }
 
-    /// <summary>
-    ///     Recomputes the unsupported partition from the master list so settings that fail their
-    ///     condition show under the expander. Idempotent: safe to call as conditions change.
-    /// </summary>
-    private void PartitionUnsupportedSettings()
+    private void RefreshSections()
     {
-        _unsupportedSettings.Clear();
-        _unsupportedSettings.AddRange(_allSettings.Where(static s => s.IsUnsupported));
-    }
-
-    /// <summary>
-    ///     Builds the unsupported sections so the expander reuses the main card templates.
-    /// </summary>
-    private void BuildUnsupportedSections()
-    {
-        UnsupportedSections = GroupIntoSections(_unsupportedSettings);
-        UnsupportedSettingsCount = _unsupportedSettings.Count;
-        HasUnsupportedSettings = _unsupportedSettings.Count > 0;
+        EvaluateConditions(_systemInfoService.Snapshot);
+        ApplyFilters();
+        UnsupportedSections = GroupIntoSections(
+            _allSettings.Where(static item => item.IsUnsupported)
+        );
+        UnsupportedSettingsCount = UnsupportedSections.Sum(static section =>
+            section.Features.Count
+        );
+        HasUnsupportedSettings = UnsupportedSettingsCount > 0;
     }
 
     /// <summary>
@@ -245,13 +232,8 @@ public partial class CustomizeCategoryViewModel : ViewModel
     private Task ReEvaluateConditionsAsync() =>
         UiThread.InvokeAsync(() =>
         {
-            if (!_active)
-                return;
-
-            EvaluateConditions(_systemInfoService.Snapshot);
-            PartitionUnsupportedSettings();
-            BuildUnsupportedSections();
-            ApplyFilters();
+            if (_active && IsInitialized)
+                RefreshSections();
         });
 
     #endregion
@@ -260,7 +242,11 @@ public partial class CustomizeCategoryViewModel : ViewModel
 
     private CancellationTokenSource? _searchCts;
 
-    partial void OnSearchTextChanged(string value) => ScheduleApplyFilter();
+    partial void OnSearchTextChanged(string value)
+    {
+        if (!IsLoading)
+            ScheduleApplyFilter();
+    }
 
     private void ScheduleApplyFilter()
     {
@@ -286,7 +272,8 @@ public partial class CustomizeCategoryViewModel : ViewModel
 
     partial void OnSelectedSortByIndexChanged(int value)
     {
-        ApplyFilters();
+        if (!IsLoading)
+            ApplyFilters();
     }
 
     private void ApplyFilters()

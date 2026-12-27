@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Attributes;
+using optimizerDuck.Domain.Conditions;
 using optimizerDuck.Domain.Customize.Models;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.UI;
@@ -55,19 +56,96 @@ public sealed class CustomizeCategoryViewModelTests
         public void Dispose() { }
     }
 
+    private static CustomizeCategoryViewModel CreateViewModel(
+        SystemInfoService service,
+        IRegistryWatcher watcher,
+        ObservableCollection<ICustomizeSetting> settings
+    ) =>
+        new(
+            new FakeCategory { Features = settings },
+            NullLoggerFactory.Instance,
+            watcher,
+            service,
+            TestRunner.New()
+        );
+
+    [Fact]
+    public Task OnNavigatedToAsync_ColdSnapshot_PublishesOnlyLoadedSettings() =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            using var service = TestSystemInfo.Create();
+            using var watcher = new FakeRegistryWatcher();
+            var setting = new TestSetting { ToggleState = true };
+            var vm = CreateViewModel(service, watcher, [setting]);
+            bool? enabledAtFirstPublication = null;
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(vm.Sections))
+                    enabledAtFirstPublication ??= vm.Sections[0].Features[0].IsEnabled;
+            };
+
+            try
+            {
+                await vm.OnNavigatedToAsync();
+
+                Assert.True(enabledAtFirstPublication);
+                Assert.Equal(1, setting.Reads);
+                Assert.Equal(0, setting.Applies);
+            }
+            finally
+            {
+                await vm.OnNavigatedFromAsync();
+                foreach (var item in vm.Sections.SelectMany(section => section.Features))
+                    item.Dispose();
+            }
+        });
+
+    [Fact]
+    public Task OnNavigatedToAsync_ReentryDuringFirstRead_UsesLatestConditions() =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            var power = PowerInfo.Unknown with { SchemeName = "Test plan" };
+            using var service = TestSystemInfo.Create(power: () => power);
+            await service.EnsureSnapshotAsync(TestContext.Current.CancellationToken);
+            using var watcher = new FakeRegistryWatcher();
+            var setting = new PendingSetting { OwnerType = typeof(FakeCategory) };
+            var vm = CreateViewModel(service, watcher, [setting]);
+            try
+            {
+                var first = vm.OnNavigatedToAsync();
+                vm.SelectedSortByIndex = 1;
+                var duringLoad = vm.Sections;
+                await vm.OnNavigatedFromAsync();
+                power = PowerInfo.Unknown;
+                await service.RefreshAsync(TestContext.Current.CancellationToken);
+                var second = vm.OnNavigatedToAsync();
+                setting.Read.SetResult(true);
+                await Task.WhenAll(first, second);
+
+                Assert.Empty(duringLoad);
+                Assert.Empty(vm.Sections);
+                var item = Assert.Single(Assert.Single(vm.UnsupportedSections).Features);
+                Assert.Same(setting, item.Setting);
+                Assert.True(item.IsUnsupported);
+                Assert.True(item.HasLoaded);
+            }
+            finally
+            {
+                setting.Read.TrySetResult(false);
+                await vm.OnNavigatedFromAsync();
+                foreach (var section in vm.Sections.Concat(vm.UnsupportedSections))
+                foreach (var item in section.Features)
+                    item.Dispose();
+            }
+        });
+
     [Fact]
     public Task Reentry_DoesNotLeaveASnapshotListenerOnTheInactivePage() =>
         StaThread.RunInStaThreadAsync(async () =>
         {
             using var service = TestSystemInfo.Create();
             using var watcher = new FakeRegistryWatcher();
-            var vm = new CustomizeCategoryViewModel(
-                new FakeCategory(),
-                NullLoggerFactory.Instance,
-                watcher,
-                service,
-                TestRunner.New()
-            );
+            var vm = CreateViewModel(service, watcher, []);
             try
             {
                 await vm.OnNavigatedToAsync();
@@ -92,13 +170,7 @@ public sealed class CustomizeCategoryViewModelTests
         {
             using var service = TestSystemInfo.Create();
             using var watcher = new FakeRegistryWatcher();
-            var vm = new CustomizeCategoryViewModel(
-                new FakeCategory { Features = [new TestSetting(), new TestSetting()] },
-                NullLoggerFactory.Instance,
-                watcher,
-                service,
-                TestRunner.New()
-            );
+            var vm = CreateViewModel(service, watcher, [new TestSetting(), new TestSetting()]);
             try
             {
                 await vm.OnNavigatedToAsync();
@@ -128,13 +200,7 @@ public sealed class CustomizeCategoryViewModelTests
             using var watcher = new FakeRegistryWatcher();
             var failed = new TestSetting { FailRead = true };
             var loaded = new TestSetting();
-            var vm = new CustomizeCategoryViewModel(
-                new FakeCategory { Features = [failed, loaded] },
-                NullLoggerFactory.Instance,
-                watcher,
-                service,
-                TestRunner.New()
-            );
+            var vm = CreateViewModel(service, watcher, [failed, loaded]);
             try
             {
                 await vm.OnNavigatedToAsync();
@@ -477,6 +543,23 @@ public sealed class CustomizeCategoryViewModelTests
                 "pack://application:,,,/optimizerDuck;component/UI/Pages/Customize/Categories/SettingEditors.xaml"
             ),
         };
+    }
+
+    [CustomizeSetting(Icon = SymbolRegular.Settings24, Condition = typeof(RequiresPowerPlan))]
+    private sealed class PendingSetting : BaseCustomizeSetting
+    {
+        public TaskCompletionSource<bool> Read { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override Task<bool> GetStateAsync() => Read.Task;
+    }
+
+    private sealed class RequiresPowerPlan : ICondition
+    {
+        public ConditionResult Evaluate(SystemInfo snapshot) =>
+            snapshot.Power.SchemeName is null
+                ? ConditionResult.Unsupported(() => "Power plan", () => "No active plan")
+                : ConditionResult.Available;
     }
 
     [CustomizeSetting(Icon = SymbolRegular.Settings24)]
