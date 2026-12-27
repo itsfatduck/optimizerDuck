@@ -390,7 +390,6 @@
             <Border Grid.Row="0" Style="{StaticResource ToolbarSurfaceStyle}">
                 <controls:ToolbarPanel>
                     <ui:TextBox
-                        MinWidth="160"
                         Icon="{ui:SymbolIcon Search24}"
                         PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                         Style="{StaticResource SearchBoxStyle}"

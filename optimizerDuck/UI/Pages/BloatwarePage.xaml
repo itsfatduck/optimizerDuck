@@ -75,7 +75,6 @@
             <Border Style="{StaticResource ToolbarSurfaceStyle}">
                 <controls:ToolbarPanel>
                     <ui:TextBox
-                        MinWidth="160"
                         Icon="{ui:SymbolIcon Search24}"
                         PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                         Style="{StaticResource SearchBoxStyle}"
@@ -195,7 +194,7 @@
                                     Stretch="Uniform" />
 
                                 <StackPanel Grid.Column="2">
-                                    <Grid MinHeight="32" ColumnDefinitions="*,Auto">
+                                    <Grid MinHeight="32">
                                         <WrapPanel VerticalAlignment="Center">
                                             <ui:TextBlock
                                                 Margin="{StaticResource ControlGap}"
@@ -203,19 +202,20 @@
                                                 FontTypography="BodyStrong"
                                                 Text="{Binding Name}"
                                                 TextWrapping="Wrap" />
-                                            <ui:TextBlock
-                                                VerticalAlignment="Center"
-                                                FontTypography="Caption"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Text="{Binding Version}" />
+                                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                                                <ui:TextBlock
+                                                    VerticalAlignment="Center"
+                                                    FontTypography="Caption"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding Version}" />
+                                                <controls:RiskBadge
+                                                    Margin="8,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Risk="{Binding Risk}"
+                                                    RiskVisual="{Binding RiskVisual}"
+                                                    Visibility="{Binding ShouldVisibleRisk, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                            </StackPanel>
                                         </WrapPanel>
-                                        <controls:RiskBadge
-                                            Grid.Column="1"
-                                            Margin="8,0,0,0"
-                                            VerticalAlignment="Center"
-                                            Risk="{Binding Risk}"
-                                            RiskVisual="{Binding RiskVisual}"
-                                            Visibility="{Binding ShouldVisibleRisk, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                     </Grid>
                                     <ui:TextBlock
                                         FontTypography="Body"

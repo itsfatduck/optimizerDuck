@@ -25,7 +25,7 @@
             RowDefinitions="Auto * Auto">
             <ComboBox
                 x:Name="Documents"
-                HorizontalContentAlignment="Stretch"
+                HorizontalAlignment="Left"
                 AutomationProperties.Name="{ext:Loc Settings.About.Acknowledgements.Title}"
                 DisplayMemberPath="Name"
                 SelectionChanged="ReadDocument" />

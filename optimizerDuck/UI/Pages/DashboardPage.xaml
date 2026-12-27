@@ -62,6 +62,7 @@
 
         <ScrollViewer
             Grid.Row="1"
+            Margin="-4,-4,-4,0"
             Padding="0"
             AutomationProperties.Name="{ext:Loc Dashboard.Header.Title}"
             HorizontalScrollBarVisibility="Disabled"
@@ -75,17 +76,90 @@
                     </Style.Triggers>
                 </Style>
             </ScrollViewer.Style>
-            <StackPanel Margin="0,0,0,16">
+            <StackPanel Margin="4,4,4,16">
                 <StackPanel.Resources>
                     <Style x:Key="DashboardGrid" TargetType="UniformGrid">
                         <Setter Property="Columns" Value="2" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource WidthToColumnConverter}}" Value="1">
+                            <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}, Converter={StaticResource WidthToColumnConverter}}" Value="1">
                                 <Setter Property="Columns" Value="1" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </StackPanel.Resources>
+
+                <UniformGrid Margin="-4,-4,-4,12">
+                    <UniformGrid.Style>
+                        <Style BasedOn="{StaticResource DashboardGrid}" TargetType="UniformGrid">
+                            <Setter Property="Columns" Value="3" />
+                        </Style>
+                    </UniformGrid.Style>
+                    <ui:CardAction
+                        Margin="4"
+                        VerticalAlignment="Stretch"
+                        AutomationProperties.Name="{ext:Loc Dashboard.Actions.Discord.Title}"
+                        Command="{Binding ViewModel.OpenActionCommand}"
+                        CommandParameter="Discord"
+                        Cursor="Hand">
+                        <ui:CardAction.Icon>
+                            <ui:ImageIcon Height="21" Source="pack://application:,,,/Resources/Images/DiscordLogo.png" />
+                        </ui:CardAction.Icon>
+                        <StackPanel>
+                            <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.Actions.Discord.Title}" TextWrapping="Wrap" />
+                            <ui:TextBlock
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{ext:Loc Dashboard.Actions.Discord.Description}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ui:CardAction>
+
+                    <ui:CardAction
+                        Margin="4"
+                        VerticalAlignment="Stretch"
+                        AutomationProperties.Name="{ext:Loc Dashboard.Actions.GitHub.Title}"
+                        Command="{Binding ViewModel.OpenActionCommand}"
+                        CommandParameter="GitHub"
+                        Cursor="Hand">
+                        <ui:CardAction.Icon>
+                            <ui:ImageIcon Height="26" Source="{Binding ViewModel.CurrentApplicationTheme, Converter={StaticResource ThemeToGitHubIconConverter}}" />
+                        </ui:CardAction.Icon>
+                        <StackPanel>
+                            <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.Actions.GitHub.Title}" TextWrapping="Wrap" />
+                            <ui:TextBlock
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{ext:Loc Dashboard.Actions.GitHub.Description}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ui:CardAction>
+
+                    <ui:CardAction
+                        Margin="4"
+                        VerticalAlignment="Stretch"
+                        BorderThickness="1"
+                        AutomationProperties.Name="{ext:Loc Dashboard.Actions.SupportMe.Title}"
+                        Command="{Binding ViewModel.OpenActionCommand}"
+                        CommandParameter="Contribute"
+                        Cursor="Hand">
+                        <ui:CardAction.Icon>
+                            <ui:SymbolIcon
+                                Filled="True"
+                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                Symbol="Star24" />
+                        </ui:CardAction.Icon>
+
+                        <StackPanel>
+                            <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.Actions.SupportMe.Title}" TextWrapping="Wrap" />
+                            <ui:TextBlock
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{ext:Loc Dashboard.Actions.SupportMe.Description}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ui:CardAction>
+                </UniformGrid>
+
                 <UniformGrid Margin="-4" Style="{StaticResource DashboardGrid}">
                     <!--  Operating System  -->
                     <ui:CardControl
@@ -540,78 +614,6 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-
-                <UniformGrid Margin="-4,12,-4,-4">
-                    <UniformGrid.Style>
-                        <Style BasedOn="{StaticResource DashboardGrid}" TargetType="UniformGrid">
-                            <Setter Property="Columns" Value="3" />
-                        </Style>
-                    </UniformGrid.Style>
-                    <ui:CardAction
-                        Margin="4"
-                        VerticalAlignment="Stretch"
-                        AutomationProperties.Name="{ext:Loc Dashboard.Actions.Discord.Title}"
-                        Command="{Binding ViewModel.OpenActionCommand}"
-                        CommandParameter="Discord"
-                        Cursor="Hand">
-                        <ui:CardAction.Icon>
-                            <ui:ImageIcon Height="21" Source="pack://application:,,,/Resources/Images/DiscordLogo.png" />
-                        </ui:CardAction.Icon>
-                        <StackPanel>
-                            <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.Actions.Discord.Title}" TextWrapping="Wrap" />
-                            <ui:TextBlock
-                                FontTypography="Caption"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="{ext:Loc Dashboard.Actions.Discord.Description}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </ui:CardAction>
-
-                    <ui:CardAction
-                        Margin="4"
-                        VerticalAlignment="Stretch"
-                        AutomationProperties.Name="{ext:Loc Dashboard.Actions.GitHub.Title}"
-                        Command="{Binding ViewModel.OpenActionCommand}"
-                        CommandParameter="GitHub"
-                        Cursor="Hand">
-                        <ui:CardAction.Icon>
-                            <ui:ImageIcon Height="26" Source="{Binding ViewModel.CurrentApplicationTheme, Converter={StaticResource ThemeToGitHubIconConverter}}" />
-                        </ui:CardAction.Icon>
-                        <StackPanel>
-                            <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.Actions.GitHub.Title}" TextWrapping="Wrap" />
-                            <ui:TextBlock
-                                FontTypography="Caption"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="{ext:Loc Dashboard.Actions.GitHub.Description}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </ui:CardAction>
-
-                    <ui:CardAction
-                        Margin="4"
-                        VerticalAlignment="Stretch"
-                        BorderThickness="1"
-                        AutomationProperties.Name="{ext:Loc Dashboard.Actions.SupportMe.Title}"
-                        Command="{Binding ViewModel.OpenActionCommand}"
-                        CommandParameter="Contribute"
-                        Cursor="Hand">
-                        <ui:CardAction.Icon>
-                            <ui:SymbolIcon
-                                Filled="True"
-                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                Symbol="Star24" />
-                        </ui:CardAction.Icon>
-
-                        <StackPanel>
-                            <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.Actions.SupportMe.Title}" TextWrapping="Wrap" />
-                            <ui:TextBlock
-                                FontTypography="Caption"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="{ext:Loc Dashboard.Actions.SupportMe.Description}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </ui:CardAction>
-                </UniformGrid>
             </StackPanel>
         </ScrollViewer>
     </Grid>

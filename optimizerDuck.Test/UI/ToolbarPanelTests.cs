@@ -62,6 +62,32 @@ public class ToolbarPanelTests
             await CheckLabelAsync("An toàn");
         });
 
+    [Fact]
+    public Task Arrange_WrappedFilter_KeepsItsContentWidth() =>
+        RunInStaThreadAsync(() =>
+        {
+            var search = new TextBox
+            {
+                MinWidth = 160,
+                MaxWidth = 240,
+                Height = 32,
+            };
+            var filter = new ComboBox
+            {
+                Items = { "Name" },
+                SelectedIndex = 0,
+                MinWidth = 120,
+            };
+            var bar = new ToolbarPanel { Children = { search, filter } };
+            bar.Measure(new Size(260, double.PositiveInfinity));
+            bar.Arrange(new Rect(0, 0, 260, bar.DesiredSize.Height));
+
+            Assert.True(filter.TranslatePoint(default, bar).Y > search.ActualHeight);
+            Assert.Equal(filter.DesiredSize.Width, filter.ActualWidth);
+            Assert.Equal(0, search.TranslatePoint(default, bar).X);
+            return Task.CompletedTask;
+        });
+
     [Theory]
     [InlineData(FlowDirection.LeftToRight)]
     [InlineData(FlowDirection.RightToLeft)]
@@ -71,6 +97,7 @@ public class ToolbarPanelTests
             var search = new TextBox
             {
                 MinWidth = 160,
+                MaxWidth = 240,
                 Height = 32,
                 Margin = new Thickness(0, 0, 8, 0),
             };
@@ -88,8 +115,12 @@ public class ToolbarPanelTests
                 bar.Arrange(new Rect(0, 0, width, bar.DesiredSize.Height));
             }
 
+            Layout(1100);
+            Assert.Equal(240, search.ActualWidth);
+            Assert.Equal(248, filter.TranslatePoint(default, bar).X);
+
             Layout(570);
-            Assert.Equal(252, search.ActualWidth);
+            Assert.Equal(240, search.ActualWidth);
             Assert.Equal(0, filter.TranslatePoint(default, bar).Y);
             Assert.True(toggle.TranslatePoint(default, bar).Y > search.ActualHeight);
 
@@ -104,7 +135,7 @@ public class ToolbarPanelTests
             toggle.Visibility = Visibility.Collapsed;
             Layout(570);
             Assert.Equal(32, bar.ActualHeight);
-            Assert.Equal(252, search.ActualWidth);
+            Assert.Equal(240, search.ActualWidth);
             return Task.CompletedTask;
         });
 }

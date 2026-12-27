@@ -60,8 +60,13 @@ internal sealed class ToolbarPanel : Panel
                 {
                     var child = children[i];
                     double slot = child.DesiredSize.Width;
-                    if (i == start)
-                        slot += Math.Max(0, width - rowWidth);
+                    if (i == start && child is TextBox search)
+                        slot += Math.Max(
+                            0,
+                            Math.Min(width - rowWidth, search.MaxWidth - search.MinWidth)
+                        );
+                    else if (i == end - 1 && child is Panel)
+                        slot = Math.Max(slot, width - x);
 
                     child.Arrange(new Rect(x, top, slot, rowHeight));
                     x += slot;

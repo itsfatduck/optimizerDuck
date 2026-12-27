@@ -60,7 +60,6 @@
                 <ComboBox
                     AutomationProperties.HelpText="{ext:Loc LegalDialog.Language.Description}"
                     AutomationProperties.Name="{ext:Loc LegalDialog.Language.Title}"
-                    MinWidth="170"
                     DisplayMemberPath="DisplayName"
                     ItemsSource="{Binding Languages}"
                     SelectedValue="{Binding SelectedCultureName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"

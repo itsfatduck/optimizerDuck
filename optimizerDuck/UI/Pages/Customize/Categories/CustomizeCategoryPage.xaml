@@ -223,7 +223,7 @@
         </StackPanel>
 
         <Border Grid.Row="1" Style="{StaticResource ToolbarSurfaceStyle}">
-            <Grid ColumnDefinitions="*,Auto">
+            <controls:ToolbarPanel>
                 <ui:TextBox
                     MinWidth="120"
                     Icon="{ui:SymbolIcon Search24}"
@@ -232,7 +232,6 @@
                     Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
 
                 <ComboBox
-                    Grid.Column="1"
                     Margin="0"
                     AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                     SelectedIndex="{Binding ViewModel.SelectedSortByIndex}"
@@ -243,7 +242,7 @@
                     <controls:ToolbarChoice Icon="TextSortAscending24" Label="{ext:Loc Common.SortBy.Name}" />
                     <controls:ToolbarChoice Icon="ToggleRight24" Label="{ext:Loc Common.SortBy.Status}" />
                 </ComboBox>
-            </Grid>
+            </controls:ToolbarPanel>
         </Border>
 
         <controls:InitialCardList

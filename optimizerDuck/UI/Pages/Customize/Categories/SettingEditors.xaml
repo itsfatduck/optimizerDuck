@@ -23,7 +23,6 @@
          options before ItemsSource changes. Give each selection its own template. -->
     <DataTemplate x:Key="{x:Static models:CustomizeControlType.Dropdown}" x:Shared="False">
         <ComboBox
-            MinWidth="140"
             VerticalAlignment="Center"
             AutomationProperties.Name="{Binding Name, Mode=OneWay}"
             Cursor="Hand"
@@ -55,7 +54,6 @@
 
     <DataTemplate x:Key="{x:Static models:CustomizeControlType.NumberInt}">
         <ui:NumberBox
-            MinWidth="160"
             VerticalAlignment="Center"
             AutomationProperties.Name="{Binding Name, Mode=OneWay}"
             IsEnabled="{Binding HasLoaded}"
@@ -64,7 +62,6 @@
 
     <DataTemplate x:Key="{x:Static models:CustomizeControlType.NumberFloat}">
         <ui:NumberBox
-            MinWidth="160"
             VerticalAlignment="Center"
             AutomationProperties.Name="{Binding Name, Mode=OneWay}"
             IsEnabled="{Binding HasLoaded}"
@@ -74,6 +71,7 @@
     <DataTemplate x:Key="{x:Static models:CustomizeControlType.String}">
         <TextBox
             MinWidth="160"
+            MaxWidth="240"
             VerticalAlignment="Center"
             AutomationProperties.Name="{Binding Name, Mode=OneWay}"
             IsEnabled="{Binding HasLoaded}"

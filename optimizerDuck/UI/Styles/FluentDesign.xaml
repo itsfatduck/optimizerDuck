@@ -227,7 +227,8 @@
         x:Key="SearchBoxStyle"
         BasedOn="{StaticResource DefaultUiTextBoxStyle}"
         TargetType="ui:TextBox">
-        <Setter Property="MinWidth" Value="240" />
+        <Setter Property="MinWidth" Value="160" />
+        <Setter Property="MaxWidth" Value="240" />
         <Setter Property="Margin" Value="{StaticResource ControlGap}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="AutomationProperties.Name" Value="{Binding PlaceholderText, RelativeSource={RelativeSource Self}}" />
@@ -276,6 +277,11 @@
         <Setter Property="Margin" Value="{StaticResource ControlGap}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style BasedOn="{StaticResource DefaultUiNumberBoxStyle}" TargetType="ui:NumberBox">
+        <Setter Property="MinWidth" Value="128" />
+        <Setter Property="MaxWidth" Value="224" />
     </Style>
 
     <Style BasedOn="{StaticResource DefaultComboBoxStyle}" TargetType="ComboBox">
