@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -279,40 +280,100 @@ public sealed class SmoothScrollBehaviorTests
         });
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public Task Wheel_BeforeLayout_RespectsNewItemsOrOffset(bool append) =>
+    [InlineData(7, false, 1.0)]
+    [InlineData(6, true, 1.0)]
+    [InlineData(6, true, 0.0001)]
+    [InlineData(7, true, 0.0001)]
+    [InlineData(5, true, 0.0001)]
+    public Task Wheel_BeforeLayout_RespectsNewItemsOrOffset(
+        int rowCount,
+        bool scrollToTop,
+        double smoothing
+    ) =>
         WithWindowAsync(async window =>
         {
             var (list, viewer) = await ShowRowsAsync(window);
             var limit = viewer.ScrollableHeight;
             viewer.ScrollToVerticalOffset(limit - 1);
             await IdleAsync();
-            SmoothScrollBehavior.SetSmoothing(viewer, 1);
-
-            void Change(object? sender, EventArgs e)
-            {
-                CompositionTarget.Rendering -= Change;
-                if (append)
-                    list.Items.Add(new Size(6, RowHeight));
-                else
-                    viewer.ScrollToVerticalOffset(0);
-            }
+            SmoothScrollBehavior.SetSmoothing(viewer, smoothing);
 
             Assert.True(Wheel(viewer));
-            CompositionTarget.Rendering += Change;
+            await ChangeBeforeLayoutAsync(() =>
+            {
+                if (rowCount > list.Items.Count)
+                    list.Items.Add(new Size(6, RowHeight));
+                else if (rowCount < list.Items.Count)
+                    list.Items.RemoveAt(list.Items.Count - 1);
+
+                if (scrollToTop)
+                    viewer.ScrollToVerticalOffset(0);
+            });
+            Assert.Equal(rowCount, list.Items.Count);
+            Assert.Equal(scrollToTop ? 0 : limit, viewer.VerticalOffset, 0.5);
+        });
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public Task Wheel_FilterFromMiddle_RespectsJumpToTop(bool replace, bool wheelFirst) =>
+        WithWindowAsync(async window =>
+        {
+            var (list, viewer) = await ShowRowsAsync(window);
+            viewer.ScrollToVerticalOffset(40);
+            await IdleAsync();
+            SmoothScrollBehavior.SetSmoothing(viewer, 0.0001);
+
+            if (wheelFirst)
+                Assert.True(Wheel(viewer));
+            var layout = ChangeBeforeLayoutAsync(() =>
+            {
+                if (replace)
+                    list.Items[0] = new Size(0, 10);
+                else
+                    list.Items.RemoveAt(list.Items.Count - 1);
+
+                viewer.ScrollToVerticalOffset(0);
+            });
+            if (!wheelFirst)
+                Assert.True(Wheel(viewer));
+            await layout;
+
+            Assert.True(viewer.ScrollableHeight > 0);
+            Assert.Equal(0, viewer.VerticalOffset, 0.5);
+        });
+
+    [Fact]
+    public Task Wheel_AfterReturningToTop_DoesNotInheritThePreviousEnd() =>
+        WithWindowAsync(async window =>
+        {
+            var (_, viewer) = await ShowRowsAsync(window);
+            SmoothScrollBehavior.SetSmoothing(viewer, 1);
+            viewer.ScrollToVerticalOffset(viewer.ScrollableHeight - 1);
+            await IdleAsync();
+
+            var accepted = false;
+            void OnScrollChanged(object sender, ScrollChangedEventArgs e)
+            {
+                if (viewer.VerticalOffset != 0)
+                    return;
+
+                viewer.ScrollChanged -= OnScrollChanged;
+                accepted = Wheel(viewer);
+            }
+
+            viewer.ScrollChanged += OnScrollChanged;
             try
             {
-                await FrameAsync();
-                await IdleAsync();
-                await FrameAsync();
-                await IdleAsync();
-                Assert.Equal(append ? 7 : 6, list.Items.Count);
-                Assert.Equal(append ? limit : 0, viewer.VerticalOffset, 0.5);
+                Assert.True(Wheel(viewer));
+                await FrameAsync(() => viewer.ScrollToVerticalOffset(0));
+                await WaitForOffsetAsync(viewer, 48);
+                Assert.True(accepted);
             }
             finally
             {
-                CompositionTarget.Rendering -= Change;
+                viewer.ScrollChanged -= OnScrollChanged;
             }
         });
 
@@ -393,8 +454,14 @@ public sealed class SmoothScrollBehaviorTests
             Assert.Equal(0, first.VerticalOffset);
         });
 
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern bool SetKeyboardState(byte[] state);
+
     private static bool Wheel(UIElement element, int delta = -120)
     {
+        // A routed wheel event reads Shift from the test's own STA input queue.
+        Assert.True(SetKeyboardState(new byte[256]));
+        Assert.Equal(ModifierKeys.None, Keyboard.Modifiers);
         var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, delta)
         {
             RoutedEvent = UIElement.PreviewMouseWheelEvent,
@@ -432,10 +499,22 @@ public sealed class SmoothScrollBehaviorTests
     private static async Task IdleAsync() =>
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
 
-    private static async Task FrameAsync()
+    private static async Task ChangeBeforeLayoutAsync(Action change)
+    {
+        await FrameAsync(change);
+        await IdleAsync();
+        await FrameAsync();
+        await IdleAsync();
+    }
+
+    private static async Task FrameAsync(Action? beforeLayout = null)
     {
         var frame = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        void OnRender(object? sender, EventArgs e) => frame.TrySetResult();
+        void OnRender(object? sender, EventArgs e)
+        {
+            if (frame.TrySetResult())
+                beforeLayout?.Invoke();
+        }
         CompositionTarget.Rendering += OnRender;
         try
         {

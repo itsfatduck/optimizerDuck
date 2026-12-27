@@ -43,48 +43,68 @@ public static class SmoothScrollBehavior
         public TimeSpan? RenderingTime;
         public double Smoothing;
 
-        private INotifyCollectionChanged? _endItems;
-        private Size _endViewport;
+        private INotifyCollectionChanged? _rows;
+        private Size? _viewport;
+        private double _lastExtent;
         private double _endLimit;
 
-        private Size Viewport => new(Viewer.ViewportWidth, Viewer.ViewportHeight);
+        public bool IsTrackingEnd { get; private set; }
 
-        public bool IsTrackingEndOf(ItemsControl? items) =>
-            _endItems is not null
-            && ReferenceEquals(_endItems, items?.Items)
-            && Viewport == _endViewport;
-
-        public void TrackEnd(ItemsControl? items)
+        public void TrackRows(ItemsControl? items, bool toEnd = false)
         {
-            if (items is not null)
-                _endViewport = Viewport;
-
             var collection = items?.Items;
-            if (ReferenceEquals(collection, _endItems))
+            IsTrackingEnd = toEnd && collection is not null;
+            if (ReferenceEquals(collection, _rows))
                 return;
 
-            if (_endItems is not null)
-                _endItems.CollectionChanged -= CancelEnd;
+            if (_rows is not null)
+                _rows.CollectionChanged -= OnRowsChanged;
 
-            _endItems = collection;
-            if (_endItems is not null)
-                _endItems.CollectionChanged += CancelEnd;
+            _rows = collection;
+            if (_rows is not null)
+                _rows.CollectionChanged += OnRowsChanged;
         }
 
-        private void CancelEnd(object? sender, NotifyCollectionChangedEventArgs e) =>
-            TrackEnd(null);
+        private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            _viewport = null;
+            IsTrackingEnd = false;
+        }
 
         public bool IsDone =>
-            Horizontal.Target is null && Vertical.Target is null && _endItems is null;
+            Horizontal.Target is null && Vertical.Target is null && !IsTrackingEnd;
 
-        public double? AdvanceVertical(ItemsControl? items, long now)
+        public void ObserveOffsets(ItemsControl? items)
         {
-            if (_endItems is not null && !IsTrackingEndOf(items))
-                TrackEnd(null);
+            Horizontal.CancelIfRedirected(Viewer.HorizontalOffset, Viewer.ScrollableWidth);
+            if (_rows is not null && !ReferenceEquals(_rows, items?.Items))
+                TrackRows(null);
 
+            var viewport = new Size(Viewer.ViewportWidth, Viewer.ViewportHeight);
+            var sameLayout = _rows is not null && viewport == _viewport;
+            var extent = Viewer.ExtentHeight;
+
+            // Measuring newly visible rows can move the anchor without a scroll command.
+            var anchorShift = sameLayout ? extent - _lastExtent : 0;
+            var offset = Viewer.VerticalOffset;
+            var redirected = Vertical.CancelIfRedirected(
+                offset,
+                Viewer.ScrollableHeight,
+                anchorShift
+            );
+            _viewport = viewport;
+            _lastExtent = extent;
+
+            // Once the last step was sent, follow only a bottom we actually reached.
+            if (!sameLayout || redirected || (Vertical.Target is null && offset < _endLimit - 0.5))
+                IsTrackingEnd = false;
+        }
+
+        public double? AdvanceVertical(long now)
+        {
             var offset = Viewer.VerticalOffset;
             var limit = Viewer.ScrollableHeight;
-            if (_endItems is null)
+            if (!IsTrackingEnd)
                 return Vertical.Advance(offset, limit, now, Smoothing);
 
             if (Vertical.Target.HasValue)
@@ -93,10 +113,9 @@ public static class SmoothScrollBehavior
                 return Vertical.Advance(offset, limit, now, Smoothing, atEnd: true);
             }
 
-            // One last measurement may push the bottom down. Only follow if the previous
-            // request actually reached its target and no other scroll took its place.
-            TrackEnd(null);
-            return limit > _endLimit && offset >= _endLimit - 0.5 && offset < limit ? limit : null;
+            // One last measurement may push the bottom down.
+            TrackRows(null);
+            return limit > _endLimit && offset < limit ? limit : null;
         }
     }
 
@@ -105,8 +124,24 @@ public static class SmoothScrollBehavior
         // WPF may apply offsets a layout later and round them to device pixels. Integrate
         // the unrounded position so even a subpixel step makes progress towards the target.
         private double _position;
+        private double _lastOffset;
+        private double _requestedOffset;
         private long _lastUpdate;
         public double? Target { get; private set; }
+
+        public bool CancelIfRedirected(double offset, double limit, double anchorShift = 0)
+        {
+            var lower = Math.Min(_lastOffset, _requestedOffset) + Math.Min(anchorShift, 0);
+            var upper = Math.Max(_lastOffset, _requestedOffset) + Math.Max(anchorShift, 0);
+            var redirected =
+                Target.HasValue && (offset < Math.Min(lower, limit) - 0.5 || offset > upper + 0.5);
+            if (redirected)
+                Target = null;
+
+            _lastOffset = offset;
+            _requestedOffset = Target.HasValue ? Math.Min(_requestedOffset, limit) : offset;
+            return redirected;
+        }
 
         public bool Move(double offset, double limit, double delta, long now, double smoothing)
         {
@@ -153,7 +188,11 @@ public static class SmoothScrollBehavior
             }
 
             Target = target;
-            return Math.Abs(_position - offset) < 0.5 ? null : _position;
+            if (Math.Abs(_position - offset) < 0.5)
+                return null;
+
+            _requestedOffset = _position;
+            return _position;
         }
 
         private void Integrate(double target, double limit, long now, double smoothing)
@@ -318,6 +357,7 @@ public static class SmoothScrollBehavior
         if (!double.IsFinite(distance) || distance == 0)
             return false;
 
+        state.ObserveOffsets(items);
         var moved = horizontal
             ? state.Horizontal.Move(viewer.HorizontalOffset, limit, distance, now, state.Smoothing)
             : state.Vertical.Move(viewer.VerticalOffset, limit, distance, now, state.Smoothing);
@@ -326,9 +366,8 @@ public static class SmoothScrollBehavior
 
         if (!horizontal)
         {
-            var toEnd =
-                distance > 0 && (state.Vertical.Target == limit || state.IsTrackingEndOf(items));
-            state.TrackEnd(toEnd ? items : null);
+            var toEnd = distance > 0 && (state.Vertical.Target == limit || state.IsTrackingEnd);
+            state.TrackRows(items, toEnd);
         }
 
         state.LastInput = now;
@@ -377,7 +416,7 @@ public static class SmoothScrollBehavior
         viewer.Unloaded -= OnInterrupted;
         viewer.PreviewMouseDown -= OnInterrupted;
         viewer.PreviewKeyDown -= OnPreviewKeyDown;
-        state.TrackEnd(null);
+        state.TrackRows(null);
         state.Owner = null;
         state.Horizontal = default;
         state.Vertical = default;
@@ -397,16 +436,19 @@ public static class SmoothScrollBehavior
         {
             var state = Active[i];
             var viewer = state.Viewer;
-            if (!viewer.IsLoaded || !UsesPixelOffsets(viewer, out var items))
+            if (!viewer.IsLoaded || !viewer.IsVisible || !UsesPixelOffsets(viewer, out var items))
             {
                 Stop(state);
                 continue;
             }
-            if (state.RenderingTime == time)
+
+            // ScrollViewer invalidates arrange when queuing an offset. Read it after layout.
+            if (!viewer.IsArrangeValid || state.RenderingTime == time)
                 continue;
 
             state.RenderingTime = time;
-            var y = state.AdvanceVertical(items, now);
+            state.ObserveOffsets(items);
+            var y = state.AdvanceVertical(now);
             var x = state.Horizontal.Advance(
                 viewer.HorizontalOffset,
                 viewer.ScrollableWidth,
