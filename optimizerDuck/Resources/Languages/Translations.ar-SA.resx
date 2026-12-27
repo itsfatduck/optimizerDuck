@@ -774,7 +774,7 @@
     <value>تنظيف</value>
   </data>
   <data name="DiskCleanup.Button.CleanSelected" xml:space="preserve">
-    <value>تنظيف المحدد ({0})</value>
+    <value>تنظيف المحدد (‎{0}‏)</value>
   </data>
   <data name="DiskCleanup.Button.DeselectAll" xml:space="preserve">
     <value>إلغاء تحديد الكل</value>
@@ -867,7 +867,7 @@
     <value>ملفات تحديثات ويندوز المُنزَّلة التي لم تعد هناك حاجة إليها</value>
   </data>
   <data name="DiskCleanup.ItemsAndFilesSelected" xml:space="preserve">
-    <value>محدد {0}‎ • {1} عنصر • {2} ملف</value>
+    <value>محدد ‎{0}‏ • {1} عنصر • {2} ملف</value>
   </data>
   <data name="DiskCleanup.Loading" xml:space="preserve">
     <value>جارٍ تحميل عناصر التنظيف...</value>

@@ -107,33 +107,34 @@
                 <StackPanel
                     Margin="12,0,0,0"
                     VerticalAlignment="Center"
+                    IsHitTestVisible="False"
                     Orientation="Horizontal">
                     <ui:SymbolIcon
-                        FontSize="15"
-                        Foreground="{DynamicResource TextFillColorDisabledBrush}"
+                        FontSize="16"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                         Symbol="Shield24" />
                     <ui:ImageIcon
-                        Height="25"
-                        Margin="8,0,6,0"
+                        Height="24"
+                        Margin="8,0"
                         VerticalAlignment="Center"
                         Source="pack://application:,,,/Resources/Images/Duck.png" />
                     <ui:TextBlock
                         x:Name="AppTitleText"
-                        Margin="0,0,6,0"
+                        Margin="0,0,8,0"
                         VerticalAlignment="Center"
-                        FontTypography="Body"
+                        FontTypography="Caption"
                         Text="optimizerDuck" />
                     <ui:TextBlock
                         VerticalAlignment="Center"
-                        FontTypography="Body"
-                        Foreground="{DynamicResource TextFillColorDisabledBrush}"
+                        FontTypography="Caption"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                         Text="{Binding Version, Mode=OneWay}" />
                 </StackPanel>
             </ui:TitleBar.Header>
 
             <ui:TitleBar.TrailingContent>
                 <StackPanel
-                    Margin="0,0,8,0"
+                    Margin="0,0,48,0"
                     VerticalAlignment="Center"
                     Orientation="Horizontal">
                     <ui:Button

@@ -18,75 +18,64 @@
     ui:Design.Foreground="White"
     Style="{StaticResource PageRootStyle}"
     mc:Ignorable="d">
-    <Page.Resources>
-        <!--  Clickable Name Style  -->
-        <Style
-            x:Key="ClickableNameStyle"
-            BasedOn="{StaticResource DefaultUiHyperlinkButtonStyle}"
-            TargetType="ui:HyperlinkButton">
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
 
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding CanOpenFolder}" Value="False">
-                    <Setter Property="Opacity" Value="0.5" />
-                </DataTrigger>
+    <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Style="{StaticResource PageHeaderStyle}">
+                <ui:TextBlock Style="{StaticResource PageTitleStyle}" Text="{ext:Loc DiskCleanup.Header.Title}" />
+                <ui:TextBlock Style="{StaticResource PageDescriptionStyle}" Text="{ext:Loc DiskCleanup.Header.Description}" />
+            </StackPanel>
+            <Grid
+                Grid.Column="1"
+                Margin="16,0,0,0"
+                VerticalAlignment="Top"
+                Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <ui:Button
+                    Appearance="Primary"
+                    Command="{Binding ViewModel.ScanCommand}"
+                    Content="{ext:Loc DiskCleanup.Button.Scan}"
+                    Cursor="Hand"
+                    Icon="{ui:SymbolIcon Search24,
+                                         FontSize=16}">
+                    <ui:Button.Style>
+                        <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ViewModel.IsScanning}" Value="True">
+                                    <Setter Property="Visibility" Value="Hidden" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ui:Button.Style>
+                </ui:Button>
+                <ui:ProgressRing
+                    Width="20"
+                    Height="20"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    IsIndeterminate="True"
+                    Visibility="{Binding ViewModel.IsScanning, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            </Grid>
+        </Grid>
 
-                <DataTrigger Binding="{Binding CanOpenFolder}" Value="True">
-                    <Setter Property="Opacity" Value="1" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-    </Page.Resources>
-
-    <Grid VerticalAlignment="Stretch" RowDefinitions="Auto,*">
-        <!--  Header  -->
-        <StackPanel Style="{StaticResource PageHeaderStyle}">
-            <ui:TextBlock Style="{StaticResource PageTitleStyle}" Text="{ext:Loc DiskCleanup.Header.Title}" />
-            <ui:TextBlock Style="{StaticResource PageDescriptionStyle}" Text="{ext:Loc DiskCleanup.Header.Description}" />
-        </StackPanel>
-
-        <!--  Loading State  -->
         <controls:LoadingStateOverlay
             Grid.Row="1"
             IsLoading="{Binding ViewModel.IsLoading}"
             Subtitle="{ext:Loc DiskCleanup.Header.Description}"
             Title="{ext:Loc DiskCleanup.Loading}" />
 
-        <!--  Main Content  -->
         <Grid
             Grid.Row="1"
             RowDefinitions="Auto,*"
             Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <!--  Toolbar Card  -->
             <Border Style="{StaticResource ToolbarSurfaceStyle}">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                    <!--  Summary Info  -->
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc DiskCleanup.TotalSpace}" />
-                        <ui:TextBlock
-                            Margin="0,2,0,0"
-                            FontTypography="Caption"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{ext:Loc DiskCleanup.ItemsAndFilesSelected,
-                                           {Binding ViewModel.TotalSelectedSizeFormatted},
-                                           {Binding ViewModel.SelectedCount},
-                                           {Binding ViewModel.TotalSelectedFileCount}}" />
-                    </StackPanel>
-
-                    <!--  Actions  -->
-                    <WrapPanel
-                        Grid.Column="2"
-                        VerticalAlignment="Center"
-                        Orientation="Horizontal">
-                        <!--  Select All / Deselect All  -->
-                        <ui:Button Command="{Binding ViewModel.ToggleSelectAllCommand}" Cursor="Hand">
+                <controls:ToolbarPanel>
+                    <StackPanel Margin="{StaticResource ControlGap}" VerticalAlignment="Center" Orientation="Horizontal">
+                        <ui:Button
+                            Margin="{StaticResource ControlGap}"
+                            Command="{Binding ViewModel.ToggleSelectAllCommand}"
+                            Cursor="Hand">
                             <ui:Button.Style>
                                 <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
-                                    <Setter Property="Appearance" Value="Success" />
                                     <Setter Property="Content" Value="{ext:Loc DiskCleanup.Button.SelectAll}" />
                                     <Setter Property="Icon">
                                         <Setter.Value>
@@ -94,8 +83,10 @@
                                         </Setter.Value>
                                     </Setter>
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ViewModel.TotalSizeBytes}" Value="0">
+                                            <Setter Property="IsEnabled" Value="False" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding ViewModel.IsAllSelected}" Value="True">
-                                            <Setter Property="Appearance" Value="Danger" />
                                             <Setter Property="Content" Value="{ext:Loc DiskCleanup.Button.DeselectAll}" />
                                             <Setter Property="Icon">
                                                 <Setter.Value>
@@ -108,36 +99,57 @@
                             </ui:Button.Style>
                         </ui:Button>
 
-                        <Separator Margin="4,0,4,0" />
-
-                        <!--  Sort Dropdown  -->
                         <ComboBox
+                            Margin="0"
                             AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                             Cursor="Hand"
                             SelectedIndex="{Binding ViewModel.SelectedSortByIndex}"
+                            Style="{StaticResource ToolbarComboBoxStyle}"
                             ToolTip="{ext:Loc Common.SortBy}">
-                            <ComboBoxItem HorizontalContentAlignment="Left">
-                                <StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
-                                    <ui:SymbolIcon Margin="0,0,6,0" Symbol="Storage24" />
-                                    <TextBlock Text="{ext:Loc Common.SortBy.Size}" />
-                                </StackPanel>
-                            </ComboBoxItem>
-                            <ComboBoxItem HorizontalContentAlignment="Left">
-                                <StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
-                                    <ui:SymbolIcon Margin="0,0,6,0" Symbol="TextSortAscending24" />
-                                    <TextBlock Text="{ext:Loc Common.SortBy.Name}" />
-                                </StackPanel>
-                            </ComboBoxItem>
-                            <ComboBoxItem HorizontalContentAlignment="Left">
-                                <StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
-                                    <ui:SymbolIcon Margin="0,0,6,0" Symbol="Folder24" />
-                                    <TextBlock Text="{ext:Loc Common.SortBy.Path}" />
-                                </StackPanel>
-                            </ComboBoxItem>
+                            <controls:ToolbarChoice Icon="Storage24" Label="{ext:Loc Common.SortBy.Size}" />
+                            <controls:ToolbarChoice Icon="TextSortAscending24" Label="{ext:Loc Common.SortBy.Name}" />
+                            <controls:ToolbarChoice Icon="Folder24" Label="{ext:Loc Common.SortBy.Path}" />
                         </ComboBox>
+                    </StackPanel>
 
-                        <!--  Clean Button  -->
+                    <Grid MinWidth="456" ColumnDefinitions="*,Auto">
+                        <StackPanel
+                            Margin="0,0,8,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                            <WrapPanel HorizontalAlignment="Right">
+                                <WrapPanel.Style>
+                                    <Style TargetType="WrapPanel">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ViewModel.IsScanning}" Value="True">
+                                                <Setter Property="Visibility" Value="Hidden" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </WrapPanel.Style>
+                                <ui:TextBlock
+                                    Margin="{StaticResource ControlGap}"
+                                    Style="{StaticResource CaptionTextStyle}"
+                                    Text="{ext:Loc DiskCleanup.TotalSpace}" />
+                                <ui:TextBlock
+                                    FlowDirection="LeftToRight"
+                                    FontTypography="Caption"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding ViewModel.TotalSizeFormatted}" />
+                            </WrapPanel>
+                            <ui:TextBlock
+                                Margin="0,2,0,0"
+                                FontTypography="Body"
+                                Text="{ext:Loc DiskCleanup.ItemsAndFilesSelected,
+                                               {Binding ViewModel.TotalSelectedSizeFormatted},
+                                               {Binding ViewModel.SelectedCount},
+                                               {Binding ViewModel.TotalSelectedFileCount}}"
+                                TextAlignment="Right"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
                         <ui:Button
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
                             Appearance="Danger"
                             AutomationProperties.Name="{Binding Text, ElementName=CleanSelectionLabel}"
                             Command="{Binding ViewModel.CleanSelectedCommand}"
@@ -151,31 +163,10 @@
                                 <TextBlock x:Name="CleanSelectionLabel" Text="{ext:Loc DiskCleanup.Button.CleanSelected, {Binding ViewModel.TotalSelectedSizeFormatted}}" />
                             </StackPanel>
                         </ui:Button>
-
-                        <Separator Margin="8,0,8,0" />
-
-                        <!--  Scan Button  -->
-                        <Grid>
-                            <ui:Button
-                                Appearance="Primary"
-                                Command="{Binding ViewModel.ScanCommand}"
-                                Content="{ext:Loc DiskCleanup.Button.Scan}"
-                                Cursor="Hand"
-                                Icon="{ui:SymbolIcon Search24,
-                                                     FontSize=16}"
-                                Visibility="{Binding ViewModel.IsScanning, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                            <ui:ProgressRing
-                                Width="20"
-                                Height="20"
-                                Margin="8"
-                                IsIndeterminate="True"
-                                Visibility="{Binding ViewModel.IsScanning, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                        </Grid>
-                    </WrapPanel>
-                </Grid>
+                    </Grid>
+                </controls:ToolbarPanel>
             </Border>
 
-            <!--  Items List  -->
             <ItemsControl IsTabStop="False" Grid.Row="1" ItemsSource="{Binding ViewModel.CleanupItems}">
                 <ItemsControl.Template>
                     <ControlTemplate TargetType="ItemsControl">
@@ -188,18 +179,10 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type cleanup1:CleanupItem}">
                         <Border Style="{StaticResource ListRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-
-                                <!--  Checkbox  -->
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                                 <CheckBox
                                     Grid.Column="0"
-                                    Margin="0,0,12,0"
+                                    Margin="{StaticResource ControlGap}"
                                     VerticalAlignment="Center"
                                     AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                                     IsChecked="{Binding IsSelected, Mode=TwoWay}">
@@ -208,153 +191,93 @@
                                             <Setter Property="IsEnabled" Value="True" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding SizeBytes}" Value="0">
-                                                    <Setter Property="IsEnabled" Value="False" />
+                                                    <Setter Property="IsEnabled" Value="{Binding IsSelected}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </CheckBox.Style>
                                 </CheckBox>
-
-                                <!--  Icon  -->
-                                <Border
+                                <ui:SymbolIcon
                                     Grid.Column="1"
-                                    Width="40"
-                                    Height="40"
-                                    Margin="0,0,14,0"
+                                    Width="32"
+                                    Margin="0,0,12,0"
                                     VerticalAlignment="Center"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                    CornerRadius="10">
-                                    <ui:SymbolIcon
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        FontSize="30"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Symbol="{Binding Icon}" />
-                                </Border>
+                                    FontSize="24"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Symbol="{Binding Icon}" />
 
-                                <!--  Info Section  -->
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                    <!--  Clickable Name  -->
                                     <ui:HyperlinkButton
+                                        Padding="0"
+                                        HorizontalAlignment="Left"
                                         AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                                         Command="{Binding DataContext.ViewModel.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         CommandParameter="{Binding}"
-                                        IsEnabled="{Binding CanOpenFolder}"
-                                        Style="{StaticResource ClickableNameStyle}">
-
-
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock
-                                                Margin="0,0,8,0"
+                                        IsEnabled="{Binding CanOpenFolder}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <ui:TextBlock
                                                 VerticalAlignment="Center"
-                                                Text="{Binding Name}" />
+                                                FontTypography="BodyStrong"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                Text="{Binding Name}"
+                                                TextWrapping="Wrap" />
                                             <ui:SymbolIcon
+                                                Grid.Column="1"
+                                                Margin="8,0,0,0"
                                                 VerticalAlignment="Center"
                                                 Symbol="Open24"
                                                 Visibility="{Binding CanOpenFolder, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                        </StackPanel>
-
-
+                                        </Grid>
                                     </ui:HyperlinkButton>
-
-                                    <!--  Description  -->
+                                    <ui:TextBlock
+                                        Margin="0,2,0,0"
+                                        Style="{StaticResource PageDescriptionStyle}"
+                                        Text="{Binding Description}" />
                                     <ui:TextBlock
                                         Margin="0,2,0,0"
                                         FontTypography="Caption"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Text="{Binding Description}"
-                                        TextWrapping="Wrap" />
-
-                                    <!--  Path (truncated)  -->
-                                    <ui:TextBlock
-                                        Margin="0,2,0,0"
-                                        FontTypography="Caption"
-                                        Foreground="{DynamicResource TextFillColorDisabledBrush}"
-                                        Text="{Binding Path}"
                                         TextTrimming="CharacterEllipsis"
                                         ToolTip="{Binding Path}"
-                                        Visibility="{Binding Path, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
-
-                                    <!--  Size Badge  -->
-                                    <Border
-                                        Margin="0,6,0,0"
-                                        HorizontalAlignment="Left"
-                                        CornerRadius="{StaticResource CornerRadiusSmall}">
-                                        <Border.Style>
-                                            <Style BasedOn="{StaticResource SizeBadgeStyle}" TargetType="Border">
-                                                <Setter Property="Padding" Value="8,3" />
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsScanned}" Value="True">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Border.Style>
-                                        <Grid>
-                                            <!--  Normal size display  -->
-                                            <StackPanel Orientation="Horizontal">
-                                                <StackPanel.Style>
-                                                    <Style TargetType="StackPanel">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding FormattedSize}" Value="0 B">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </StackPanel.Style>
-                                                <ui:TextBlock
-                                                    FontTypography="Caption"
-                                                    FontWeight="SemiBold"
-                                                    Foreground="{DynamicResource TextFillColorInverseBrush}"
-                                                    Text="{Binding FormattedSize}" />
-                                                <ui:TextBlock
-                                                    Margin="6,0"
-                                                    FontTypography="Caption"
-                                                    Foreground="{DynamicResource TextFillColorInverseBrush}"
-                                                    Opacity="0.7"
-                                                    Text="•" />
-                                                <ui:TextBlock
-                                                    FontTypography="Caption"
-                                                    Foreground="{DynamicResource TextFillColorInverseBrush}"
-                                                    Text="{ext:Loc DiskCleanup.FilesCount,
-                                                                   {Binding FileCount}}" />
-                                            </StackPanel>
-                                            <!--  Empty state  -->
+                                        Visibility="{Binding Path, Converter={StaticResource NotEmptyToVisibilityConverter}}">
+                                        <Run FlowDirection="LeftToRight" Text="{Binding Path, Mode=OneWay}" />
+                                    </ui:TextBlock>
+                                    <WrapPanel x:Name="SizeSummary" Margin="0,4,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border
+                                                x:Name="SizeMarker"
+                                                Width="8"
+                                                Height="8"
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center"
+                                                CornerRadius="4"
+                                                Style="{StaticResource SizeBadgeStyle}" />
                                             <ui:TextBlock
+                                                x:Name="ItemSize"
+                                                FlowDirection="LeftToRight"
                                                 FontTypography="Caption"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Text="{ext:Loc DiskCleanup.EmptySize}">
-                                                <ui:TextBlock.Style>
-                                                    <Style TargetType="ui:TextBlock">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding FormattedSize}" Value="0 B">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </ui:TextBlock.Style>
-                                            </ui:TextBlock>
-                                        </Grid>
-                                    </Border>
+                                                FontWeight="SemiBold"
+                                                Text="{Binding FormattedSize}" />
+                                        </StackPanel>
+                                        <ui:TextBlock
+                                            x:Name="ItemFileCount"
+                                            Margin="12,0,0,0"
+                                            Style="{StaticResource CaptionTextStyle}"
+                                            Text="{ext:Loc DiskCleanup.FilesCount,
+                                                           {Binding FileCount}}" />
+                                    </WrapPanel>
                                 </StackPanel>
 
-                                <!--  Actions: SplitButton + Progress  -->
                                 <Grid
                                     Grid.Column="3"
                                     Margin="12,0,0,0"
                                     VerticalAlignment="Center">
-
-                                    <!--  Scanning indicator  -->
                                     <ui:ProgressRing
                                         Width="20"
                                         Height="20"
                                         IsIndeterminate="True"
                                         Visibility="{Binding IsScanning, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-                                    <!--  Cleaning indicator  -->
                                     <ui:ProgressRing
                                         Width="20"
                                         Height="20"
@@ -362,15 +285,15 @@
                                         Visibility="{Binding IsCleaning, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                                     <ui:SplitButton
+                                        x:Name="CleanAction"
                                         Command="{Binding DataContext.ViewModel.CleanItemCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         CommandParameter="{Binding}"
                                         Cursor="Hand"
-                                        IsEnabled="{Binding IsScanned}"
-                                        Visibility="{Binding ShowActions, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        IsEnabled="{Binding IsScanned}">
                                         <StackPanel Orientation="Horizontal">
                                             <ui:SymbolIcon
                                                 Margin="0,0,4,0"
-                                                FontSize="20"
+                                                FontSize="16"
                                                 Symbol="Delete24" />
                                             <TextBlock
                                                 x:Name="CleanLabel"
@@ -406,6 +329,19 @@
                                 </Grid>
                             </Grid>
                         </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsScanned}" Value="False">
+                                <Setter TargetName="SizeSummary" Property="Visibility" Value="Hidden" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding ShowActions}" Value="False">
+                                <Setter TargetName="CleanAction" Property="Visibility" Value="Hidden" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding SizeBytes}" Value="0">
+                                <Setter TargetName="SizeMarker" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="ItemSize" Property="Text" Value="{ext:Loc DiskCleanup.EmptySize}" />
+                                <Setter TargetName="ItemFileCount" Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

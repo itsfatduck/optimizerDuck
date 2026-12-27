@@ -55,7 +55,7 @@
 
     <DataTemplate x:Key="{x:Static models:CustomizeControlType.NumberInt}">
         <ui:NumberBox
-            MinWidth="120"
+            MinWidth="160"
             VerticalAlignment="Center"
             AutomationProperties.Name="{Binding Name, Mode=OneWay}"
             IsEnabled="{Binding HasLoaded}"
@@ -64,7 +64,7 @@
 
     <DataTemplate x:Key="{x:Static models:CustomizeControlType.NumberFloat}">
         <ui:NumberBox
-            MinWidth="120"
+            MinWidth="160"
             VerticalAlignment="Center"
             AutomationProperties.Name="{Binding Name, Mode=OneWay}"
             IsEnabled="{Binding HasLoaded}"

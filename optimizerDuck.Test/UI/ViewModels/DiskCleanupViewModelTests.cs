@@ -40,6 +40,77 @@ public class DiskCleanupViewModelTests
     }
 
     [Fact]
+    public async Task ScanCommand_RefreshesSizeOrderAndDropsEmptySelections()
+    {
+        var root = Directory.CreateTempSubdirectory("optimizerDuck_Scan_");
+        try
+        {
+            var vm = NewViewModel();
+            var empty = new CleanupItem
+            {
+                Id = "Empty",
+                Path = root.CreateSubdirectory("Empty").FullName,
+                Icon = SymbolRegular.Document24,
+                SizeBytes = 9,
+                IsSelected = true,
+            };
+            var files = new CleanupItem
+            {
+                Id = "Files",
+                Path = root.CreateSubdirectory("Files").FullName,
+                Icon = SymbolRegular.Document24,
+                IsSelected = true,
+            };
+            await File.WriteAllTextAsync(
+                Path.Combine(files.Path, "sample"),
+                "abc",
+                TestContext.Current.CancellationToken
+            );
+            vm.CleanupItems.Add(empty);
+            vm.CleanupItems.Add(files);
+
+            await vm.ScanCommand.ExecuteAsync(null);
+
+            Assert.True(vm.IsAllScanned);
+            Assert.Equal(3, vm.TotalSelectedSizeBytes);
+            Assert.False(empty.IsSelected);
+            Assert.Equal(1, vm.SelectedCount);
+            Assert.True(vm.IsAllSelected);
+            Assert.Same(files, vm.CleanupItems[0]);
+            Assert.True(vm.CanClean);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task RefreshItemCommand_PreservesSelectionOfAnUnrelatedFailedItem()
+    {
+        var vm = NewViewModel();
+        var empty = new CleanupItem
+        {
+            Id = "Empty",
+            Path = Path.Combine(Path.GetTempPath(), $"optimizerDuck_Missing_{Guid.NewGuid():N}"),
+            Icon = SymbolRegular.Document24,
+            IsSelected = true,
+        };
+        var failed = DiskCleanupService.GetCleanupItems().Single(item => item.Id == "RecycleBin");
+        failed.IsScanned = true;
+        failed.IsSelected = true;
+        vm.CleanupItems.Add(failed);
+        vm.CleanupItems.Add(empty);
+
+        await vm.RefreshItemCommand.ExecuteAsync(empty);
+
+        Assert.False(empty.IsSelected);
+        Assert.True(failed.IsSelected);
+        Assert.Equal(0, vm.SelectedCount);
+        Assert.False(vm.IsAllSelected);
+    }
+
+    [Fact]
     public async Task CleanItemCommand_IgnoresNullZeroSizeAndBusyStates()
     {
         var snackbar = new StubSnackbarService();
@@ -256,6 +327,7 @@ public class DiskCleanupViewModelTests
                 Assert.Equal(after.GetValueOrDefault() * 600L, item.SizeBytes);
                 Assert.False(await RevertManager.IsAppliedAsync(id));
                 Assert.Equal(outcome is "Failed" or "PartialSuccess", item.IsSelected);
+                Assert.Equal(item.IsSelected && after > 0 ? 1 : 0, vm.SelectedCount);
 
                 if (outcome == "NothingToDo")
                     Assert.Equal(ChangeKind.Skip, Assert.Single(record.Steps).Kind);

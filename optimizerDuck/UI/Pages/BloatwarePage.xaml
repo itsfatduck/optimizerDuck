@@ -18,11 +18,24 @@
     Style="{StaticResource PageRootStyle}"
     mc:Ignorable="d">
 
-    <Grid RowDefinitions="Auto *">
-        <StackPanel Style="{StaticResource PageHeaderStyle}">
-            <ui:TextBlock Style="{StaticResource PageTitleStyle}" Text="{ext:Loc Bloatware.Header.Title}" />
-            <ui:TextBlock Style="{StaticResource PageDescriptionStyle}" Text="{ext:Loc Bloatware.Header.Description}" />
-        </StackPanel>
+    <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Style="{StaticResource PageHeaderStyle}">
+                <ui:TextBlock Style="{StaticResource PageTitleStyle}" Text="{ext:Loc Bloatware.Header.Title}" />
+                <ui:TextBlock Style="{StaticResource PageDescriptionStyle}" Text="{ext:Loc Bloatware.Header.Description}" />
+            </StackPanel>
+            <ui:Button
+                Grid.Column="1"
+                Margin="16,0,0,0"
+                VerticalAlignment="Top"
+                Appearance="Primary"
+                Command="{Binding ViewModel.RefreshCommand}"
+                Content="{ext:Loc Bloatware.Menu.Refresh}"
+                Cursor="Hand"
+                Icon="{ui:SymbolIcon ArrowClockwise24,
+                                     FontSize=16}"
+                Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}" />
+        </Grid>
 
         <!--  Empty (truly no packages installed)  -->
         <controls:EmptyStateView
@@ -55,278 +68,183 @@
             Subtitle="{ext:Loc Bloatware.Loading.Hint}"
             Title="{ext:Loc Bloatware.Loading}" />
 
-        <Border Grid.Row="1" Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <Grid RowDefinitions="Auto,Auto,*">
-                <!--  Search / Filter / Sort toolbar  -->
-                <Border Grid.Row="0" Style="{StaticResource ToolbarSurfaceStyle}">
-                    <WrapPanel Orientation="Horizontal">
-                        <!--  Search  -->
-                        <ui:TextBox
-                            Icon="{ui:SymbolIcon Search24}"
-                            PlaceholderText="{ext:Loc Common.Search.Placeholder}"
-                            Style="{StaticResource SearchBoxStyle}"
-                            Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+        <Grid
+            Grid.Row="1"
+            RowDefinitions="Auto,*"
+            Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Border Style="{StaticResource ToolbarSurfaceStyle}">
+                <controls:ToolbarPanel>
+                    <ui:TextBox
+                        MinWidth="160"
+                        Icon="{ui:SymbolIcon Search24}"
+                        PlaceholderText="{ext:Loc Common.Search.Placeholder}"
+                        Style="{StaticResource SearchBoxStyle}"
+                        Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
 
-                        <!--  Filter by Risk  -->
-                        <ComboBox
-                            AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
-                            SelectedIndex="{Binding ViewModel.SelectedRiskFilterIndex}"
-                            ToolTip="{ext:Loc Common.Filter}"
-                            ToolTipService.BetweenShowDelay="160"
-                            ToolTipService.Placement="Top">
-                            <ComboBoxItem HorizontalContentAlignment="Left">
-                                <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                    <ui:SymbolIcon
-                                        Margin="0,0,6,0"
-                                        HorizontalAlignment="Left"
-                                        Symbol="Filter24" />
-                                    <TextBlock
-                                        Grid.Column="1"
-                                        HorizontalAlignment="Left"
-                                        Text="{ext:Loc Common.Filter.All}" />
-                                </Grid>
-                            </ComboBoxItem>
-                            <ComboBoxItem HorizontalContentAlignment="Left">
-                                <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                    <ui:SymbolIcon
-                                        Margin="0,0,6,0"
-                                        HorizontalAlignment="Left"
-                                        Foreground="{DynamicResource SystemFillColorSuccessBrush}"
-                                        Symbol="ShieldCheckmark24" />
-                                    <TextBlock Grid.Column="1" Text="{ext:Loc Optimizer.UI.Risk.Safe}" />
-                                </Grid>
-                            </ComboBoxItem>
-                            <ComboBoxItem HorizontalContentAlignment="Left">
-                                <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                    <ui:SymbolIcon
-                                        Margin="0,0,6,0"
-                                        HorizontalAlignment="Left"
-                                        Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                        Symbol="Warning24" />
-                                    <TextBlock Grid.Column="1" Text="{ext:Loc Optimizer.UI.Risk.Moderate}" />
-                                </Grid>
-                            </ComboBoxItem>
-                        </ComboBox>
-                        <!--  Sort By  -->
-                        <ComboBox
-                            AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
-                            SelectedIndex="{Binding ViewModel.SelectedSortByIndex}"
-                            ToolTip="{ext:Loc Common.SortBy}"
-                            ToolTipService.BetweenShowDelay="160"
-                            ToolTipService.Placement="Top">
-                            <ComboBoxItem HorizontalContentAlignment="Left">
-                                <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                    <ui:SymbolIcon
-                                        Margin="0,0,6,0"
-                                        HorizontalAlignment="Left"
-                                        Symbol="TextSortAscending24" />
-                                    <TextBlock
-                                        Grid.Column="1"
-                                        HorizontalAlignment="Left"
-                                        Text="{ext:Loc Common.SortBy.Name}" />
-                                </Grid>
-                            </ComboBoxItem>
-                            <ComboBoxItem HorizontalContentAlignment="Left">
-                                <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                    <ui:SymbolIcon
-                                        Margin="0,0,6,0"
-                                        HorizontalAlignment="Left"
-                                        Symbol="Certificate24" />
-                                    <TextBlock
-                                        Grid.Column="1"
-                                        HorizontalAlignment="Left"
-                                        Text="{ext:Loc Common.SortBy.Publisher}" />
-                                </Grid>
-                            </ComboBoxItem>
-                            <ComboBoxItem HorizontalContentAlignment="Left">
-                                <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                    <ui:SymbolIcon
-                                        Margin="0,0,6,0"
-                                        HorizontalAlignment="Left"
-                                        Symbol="Shield24" />
-                                    <TextBlock
-                                        Grid.Column="1"
-                                        HorizontalAlignment="Left"
-                                        Text="{ext:Loc Common.SortBy.Risk}" />
-                                </Grid>
-                            </ComboBoxItem>
-                        </ComboBox>
-                    </WrapPanel>
-                </Border>
+                    <ComboBox
+                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                        SelectedIndex="{Binding ViewModel.SelectedRiskFilterIndex}"
+                        Style="{StaticResource ToolbarComboBoxStyle}"
+                        ToolTip="{ext:Loc Common.Filter}"
+                        ToolTipService.BetweenShowDelay="160"
+                        ToolTipService.Placement="Top">
+                        <controls:ToolbarChoice Icon="Filter24" Label="{ext:Loc Common.Filter.All}" />
+                        <controls:ToolbarChoice Icon="ShieldCheckmark24" Label="{ext:Loc Optimizer.UI.Risk.Safe}" />
+                        <controls:ToolbarChoice Icon="Warning24" Label="{ext:Loc Optimizer.UI.Risk.Moderate}" />
+                    </ComboBox>
 
-                <!--  Action buttons  -->
-                <StackPanel
-                    Grid.Row="1"
-                    Margin="0,0,0,12"
-                    Orientation="Horizontal">
-                    <ui:Button
-                        Appearance="Danger"
-                        Command="{Binding ViewModel.RemoveSelectedCommand}"
-                        Content="{ext:Loc Bloatware.Menu.Remove,
-                                          {Binding ViewModel.SelectedCount}}"
-                        Cursor="Hand"
-                        Icon="{ui:SymbolIcon Delete24,
-                                             FontSize=18}" />
+                    <ComboBox
+                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                        SelectedIndex="{Binding ViewModel.SelectedSortByIndex}"
+                        Style="{StaticResource ToolbarComboBoxStyle}"
+                        ToolTip="{ext:Loc Common.SortBy}"
+                        ToolTipService.BetweenShowDelay="160"
+                        ToolTipService.Placement="Top">
+                        <controls:ToolbarChoice Icon="TextSortAscending24" Label="{ext:Loc Common.SortBy.Name}" />
+                        <controls:ToolbarChoice Icon="Certificate24" Label="{ext:Loc Common.SortBy.Publisher}" />
+                        <controls:ToolbarChoice Icon="Shield24" Label="{ext:Loc Common.SortBy.Risk}" />
+                    </ComboBox>
 
-                    <Separator Margin="4,0,4,0" Visibility="{Binding ViewModel.HasSafePackages, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <ui:Button
+                            HorizontalAlignment="Left"
+                            Command="{Binding ViewModel.SelectAllSafeCommand}"
+                            Cursor="Hand"
+                            Visibility="{Binding ViewModel.HasSafePackages, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <ui:Button.Style>
+                                <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+                                    <Setter Property="Content" Value="{ext:Loc Bloatware.Menu.SelectAllSafe}" />
+                                    <Setter Property="Icon">
+                                        <Setter.Value>
+                                            <ui:SymbolIcon FontSize="16" Symbol="ShieldCheckmark24" />
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ViewModel.IsAllSafeSelected}" Value="True">
+                                            <Setter Property="Content" Value="{ext:Loc Bloatware.Menu.DeselectAllSafe}" />
+                                            <Setter Property="Icon">
+                                                <Setter.Value>
+                                                    <ui:SymbolIcon FontSize="16" Symbol="CheckboxUnchecked24" />
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ui:Button.Style>
+                        </ui:Button>
+                        <ui:Button
+                            Grid.Column="1"
+                            Margin="16,0,0,0"
+                            Appearance="Danger"
+                            Command="{Binding ViewModel.RemoveSelectedCommand}"
+                            Content="{ext:Loc Bloatware.Menu.Remove,
+                                              {Binding ViewModel.SelectedCount}}"
+                            Cursor="Hand"
+                            Icon="{ui:SymbolIcon Delete24,
+                                                 FontSize=16}" />
+                    </Grid>
+                </controls:ToolbarPanel>
+            </Border>
 
-                    <ui:Button
-                        Command="{Binding ViewModel.SelectAllSafeCommand}"
-                        Cursor="Hand"
-                        Visibility="{Binding ViewModel.HasSafePackages, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <ui:Button.Style>
-                            <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
-                                <Setter Property="Appearance" Value="Success" />
-                                <Setter Property="Content" Value="{ext:Loc Bloatware.Menu.SelectAllSafe}" />
-                                <Setter Property="Icon">
-                                    <Setter.Value>
-                                        <ui:SymbolIcon FontSize="18" Symbol="ShieldCheckmark24" />
-                                    </Setter.Value>
-                                </Setter>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ViewModel.IsAllSafeSelected}" Value="True">
-                                        <Setter Property="Appearance" Value="Danger" />
-                                        <Setter Property="Content" Value="{ext:Loc Bloatware.Menu.DeselectAllSafe}" />
-                                        <Setter Property="Icon">
-                                            <Setter.Value>
-                                                <ui:SymbolIcon FontSize="18" Symbol="CheckboxUnchecked24" />
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ui:Button.Style>
-                    </ui:Button>
+            <controls:EmptyStateView
+                Grid.Row="1"
+                Description="{ext:Loc Bloatware.Search.NoResults}"
+                Symbol="SearchInfo24"
+                Visibility="{Binding ViewModel.AppxPackages.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
 
-                    <Separator Margin="4,0,4,0" />
+            <ItemsControl
+                IsTabStop="False"
+                Grid.Row="1"
+                ItemsSource="{Binding ViewModel.AppxPackages}"
+                ScrollViewer.CanContentScroll="True"
+                VirtualizingPanel.CacheLength="1,1"
+                VirtualizingPanel.CacheLengthUnit="Page"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.ScrollUnit="Pixel"
+                VirtualizingPanel.VirtualizationMode="Recycling"
+                Visibility="{Binding ViewModel.AppxPackages.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
+                <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsPresenter />
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
 
-                    <ui:Button
-                        Appearance="Primary"
-                        Command="{Binding ViewModel.RefreshCommand}"
-                        Content="{ext:Loc Bloatware.Menu.Refresh}"
-                        Cursor="Hand"
-                        Icon="{ui:SymbolIcon ArrowClockwise24,
-                                             FontSize=18}" />
-                </StackPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type bloatware1:AppXPackage}">
+                        <Border Style="{StaticResource ListRowStyle}">
+                            <Grid ColumnDefinitions="Auto,Auto,*">
+                                <CheckBox
+                                    Margin="{StaticResource ControlGap}"
+                                    VerticalAlignment="Top"
+                                    AutomationProperties.Name="{Binding Name, Mode=OneWay}"
+                                    IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                <Image
+                                    Grid.Column="1"
+                                    Width="32"
+                                    Height="32"
+                                    Margin="0,0,12,0"
+                                    VerticalAlignment="Top"
+                                    Source="{Binding LogoImage}"
+                                    Stretch="Uniform" />
 
-                <!--  No search results  -->
-                <controls:EmptyStateView
-                    Grid.Row="2"
-                    Description="{ext:Loc Bloatware.Search.NoResults}"
-                    Symbol="SearchInfo24"
-                    Visibility="{Binding ViewModel.AppxPackages.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
-
-                <ItemsControl
-                    IsTabStop="False"
-                    Grid.Row="2"
-                    ItemsSource="{Binding ViewModel.AppxPackages}"
-                    ScrollViewer.CanContentScroll="True"
-                    VirtualizingPanel.CacheLength="1,1"
-                    VirtualizingPanel.CacheLengthUnit="Page"
-                    VirtualizingPanel.IsVirtualizing="True"
-                    VirtualizingPanel.ScrollUnit="Pixel"
-                    VirtualizingPanel.VirtualizationMode="Recycling"
-                    Visibility="{Binding ViewModel.AppxPackages.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
-                    <ItemsControl.Template>
-                        <ControlTemplate TargetType="ItemsControl">
-                            <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled">
-                                <ItemsPresenter />
-                            </ScrollViewer>
-                        </ControlTemplate>
-                    </ItemsControl.Template>
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <VirtualizingStackPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type bloatware1:AppXPackage}">
-                            <Border Style="{StaticResource ListRowStyle}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-
-                                    <!--  Checkbox  -->
-                                    <CheckBox
-                                        Grid.Column="0"
-                                        Margin="0,4,12,0"
-                                        VerticalAlignment="Top"
-                                        AutomationProperties.Name="{Binding Name, Mode=OneWay}"
-                                        IsChecked="{Binding IsSelected, Mode=TwoWay}" />
-
-                                    <!--  Logo Image  -->
-                                    <Image
-                                        Grid.Column="1"
-                                        Width="36"
-                                        Height="36"
-                                        Margin="0,0,12,0"
-                                        VerticalAlignment="Top"
-                                        Source="{Binding LogoImage}"
-                                        Stretch="UniformToFill" />
-
-                                    <!--  Content  -->
-                                    <StackPanel Grid.Column="2">
-                                        <!--  Top row  -->
-                                        <DockPanel LastChildFill="False">
-                                            <!--  App Name  -->
-                                            <ui:TextBlock FontTypography="BodyStrong" Text="{Binding Name}" />
-
-                                            <Border
-                                                Margin="8,0,0,0"
-                                                Padding="4,1"
-                                                HorizontalAlignment="Left"
+                                <StackPanel Grid.Column="2">
+                                    <Grid MinHeight="32" ColumnDefinitions="*,Auto">
+                                        <WrapPanel VerticalAlignment="Center">
+                                            <ui:TextBlock
+                                                Margin="{StaticResource ControlGap}"
                                                 VerticalAlignment="Center"
-                                                Style="{StaticResource SubtlePillStyle}">
-                                                <!--  Version  -->
-                                                <ui:TextBlock
-                                                    VerticalAlignment="Center"
-                                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                                    FontTypography="Body"
-                                                    Text="{Binding Version}" />
-                                            </Border>
-
-                                            <controls:RiskBadge
-                                                Margin="8,0,0,0"
-                                                Risk="{Binding Risk}"
-                                                RiskVisual="{Binding RiskVisual}"
-                                                Visibility="{Binding ShouldVisibleRisk, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                        </DockPanel>
-
-                                        <!--  Publisher  -->
-                                        <ui:TextBlock
-                                            Margin="0,2,0,0"
-                                            FontTypography="Body"
-                                            Foreground="{DynamicResource TextFillColorDisabledBrush}"
-                                            Text="{Binding Publisher}"
-                                            TextTrimming="CharacterEllipsis" />
-
-                                        <!--  Install location  -->
-                                        <ui:TextBlock
-                                            Margin="0,2,0,0"
-                                            FontTypography="Body"
-                                            Foreground="{DynamicResource TextFillColorDisabledBrush}"
-                                            Text="{Binding InstallLocation}"
-                                            TextTrimming="CharacterEllipsis" />
-
-                                        <!--  Package full name  -->
-                                        <ui:TextBlock
-                                            Margin="0,4,0,0"
-                                            FontTypography="Caption"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            Text="{Binding PackageFullName}"
-                                            TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Grid>
-        </Border>
+                                                FontTypography="BodyStrong"
+                                                Text="{Binding Name}"
+                                                TextWrapping="Wrap" />
+                                            <ui:TextBlock
+                                                VerticalAlignment="Center"
+                                                FontTypography="Caption"
+                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                Text="{Binding Version}" />
+                                        </WrapPanel>
+                                        <controls:RiskBadge
+                                            Grid.Column="1"
+                                            Margin="8,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Risk="{Binding Risk}"
+                                            RiskVisual="{Binding RiskVisual}"
+                                            Visibility="{Binding ShouldVisibleRisk, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    </Grid>
+                                    <ui:TextBlock
+                                        FontTypography="Body"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{Binding Publisher}"
+                                        TextTrimming="CharacterEllipsis"
+                                        ToolTip="{Binding Publisher}" />
+                                    <ui:TextBlock
+                                        Margin="0,2,0,0"
+                                        FontTypography="Caption"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        TextTrimming="CharacterEllipsis"
+                                        ToolTip="{Binding InstallLocation}">
+                                        <Run FlowDirection="LeftToRight" Text="{Binding InstallLocation, Mode=OneWay}" />
+                                    </ui:TextBlock>
+                                    <ui:TextBlock
+                                        Margin="0,2,0,0"
+                                        FontTypography="Caption"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        TextTrimming="CharacterEllipsis"
+                                        ToolTip="{Binding PackageFullName}">
+                                        <Run FlowDirection="LeftToRight" Text="{Binding PackageFullName, Mode=OneWay}" />
+                                    </ui:TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
     </Grid>
 </Page>

@@ -46,20 +46,23 @@ public partial class DiskCleanupViewModel(
 
     public bool HasData => CleanupItems.Count > 0 && !IsLoading;
     public bool IsAllScanned => CleanupItems.Count > 0 && CleanupItems.All(i => i.IsScanned);
-    public int SelectedCount => CleanupItems.Count(i => i.IsSelected);
+    public int SelectedCount => CleanupItems.Count(IsSelectedForCleanup);
     public long TotalSelectedSizeBytes =>
-        CleanupItems.Where(i => i.IsSelected).Sum(i => i.SizeBytes);
+        CleanupItems.Where(IsSelectedForCleanup).Sum(i => i.SizeBytes);
     public string TotalSelectedSizeFormatted => CleanupItem.FormatBytes(TotalSelectedSizeBytes);
     public long TotalSelectedFileCount =>
-        CleanupItems.Where(i => i.IsSelected).Sum(i => i.FileCount);
+        CleanupItems.Where(IsSelectedForCleanup).Sum(i => i.FileCount);
     public long TotalSizeBytes => CleanupItems.Sum(i => i.SizeBytes);
     public string TotalSizeFormatted => CleanupItem.FormatBytes(TotalSizeBytes);
     public long TotalFileCount => CleanupItems.Sum(i => i.FileCount);
     public bool CanClean =>
         SelectedCount > 0 && TotalSelectedSizeBytes > 0 && !IsCleaning && !IsScanning;
     public bool IsAllSelected =>
-        CleanupItems.Count > 0
+        CleanupItems.Any(IsSelectedForCleanup)
         && CleanupItems.All(i => !i.IsScanned || i.SizeBytes == 0 || i.IsSelected);
+
+    private static bool IsSelectedForCleanup(CleanupItem item) =>
+        item.IsSelected && item.SizeBytes > 0;
 
     partial void OnSelectedSortByIndexChanged(int value)
     {
@@ -103,41 +106,13 @@ public partial class DiskCleanupViewModel(
     {
         await base.OnNavigatedToAsync();
 
-        if (!IsAllScanned && !IsScanning)
-        {
+        UpdateScanResults(CleanupItems);
+        if (!IsAllScanned)
             _ = ScanAsync();
-        }
-
-        ApplySort();
-
-        foreach (var item in CleanupItems)
-            if (item.SizeBytes == 0)
-                item.IsSelected = false;
-
-        UpdateProperties();
     }
 
     [RelayCommand]
-    private async Task ScanAsync()
-    {
-        if (IsScanning || IsCleaning)
-            return;
-
-        IsScanning = true;
-        try
-        {
-            await diskCleanupService.ScanAllAsync(CleanupItems);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to scan cleanup items");
-        }
-        finally
-        {
-            IsScanning = false;
-            UpdateProperties();
-        }
-    }
+    private Task ScanAsync() => IsScanning || IsCleaning ? Task.CompletedTask : RescanItemsAsync();
 
     [RelayCommand]
     private async Task CleanItemAsync(CleanupItem? item, CancellationToken cancellationToken)
@@ -162,7 +137,7 @@ public partial class DiskCleanupViewModel(
         if (!CanClean)
             return;
 
-        var selected = CleanupItems.Where(item => item.IsSelected && item.SizeBytes > 0).ToArray();
+        var selected = CleanupItems.Where(IsSelectedForCleanup).ToArray();
         IsCleaning = true;
         try
         {
@@ -243,7 +218,7 @@ public partial class DiskCleanupViewModel(
         {
             foreach (var item in items)
                 item.IsCleaning = false;
-            await RescanItemsAsync();
+            await RescanItemsAsync(preserveSelection: true);
         }
     }
 
@@ -304,11 +279,7 @@ public partial class DiskCleanupViewModel(
 
         await diskCleanupService.ScanAsync(item);
 
-        if (item.SizeBytes == 0)
-            item.IsSelected = false;
-
-        UpdateProperties();
-        ApplySort();
+        UpdateScanResults([item]);
     }
 
     [RelayCommand]
@@ -363,7 +334,7 @@ public partial class DiskCleanupViewModel(
         }
     }
 
-    private async Task RescanItemsAsync()
+    private async Task RescanItemsAsync(bool preserveSelection = false)
     {
         IsScanning = true;
         try
@@ -377,9 +348,18 @@ public partial class DiskCleanupViewModel(
         finally
         {
             IsScanning = false;
-            UpdateProperties();
-            ApplySort();
+            UpdateScanResults(preserveSelection ? [] : CleanupItems);
         }
+    }
+
+    private void UpdateScanResults(IEnumerable<CleanupItem> itemsToCheck)
+    {
+        foreach (var item in itemsToCheck)
+            if (item.SizeBytes == 0)
+                item.IsSelected = false;
+
+        ApplySort();
+        UpdateProperties();
     }
 
     private void ApplySort()

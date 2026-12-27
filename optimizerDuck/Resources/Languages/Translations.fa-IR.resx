@@ -1322,7 +1322,7 @@
     <value>پاکسازی</value>
   </data>
   <data name="DiskCleanup.Button.CleanSelected" xml:space="preserve">
-    <value>پاکسازی موارد انتخاب‌شده ({0})</value>
+    <value>پاکسازی موارد انتخاب‌شده (‎{0}‏)</value>
   </data>
   <data name="DiskCleanup.EmptySize" xml:space="preserve">
     <value>حجم قابل آزاد شدن</value>
@@ -1331,7 +1331,7 @@
     <value>{0} فایل</value>
   </data>
   <data name="DiskCleanup.ItemsAndFilesSelected" xml:space="preserve">
-    <value>{0} انتخاب‌شده • {1} مورد • {2} فایل</value>
+    <value>‎{0}‏ انتخاب‌شده • {1} مورد • {2} فایل</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Warning" xml:space="preserve">
     <value>فایل‌ها به‌صورت دائمی حذف خواهند شد. این عملیات قابل بازگشت نیست.</value>

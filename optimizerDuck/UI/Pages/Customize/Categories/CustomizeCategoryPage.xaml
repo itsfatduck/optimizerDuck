@@ -80,7 +80,7 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <StackPanel Orientation="Horizontal">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
                         <ui:TextBlock
                             Margin="0,0,5,0"
                             HorizontalAlignment="Center"
@@ -90,36 +90,37 @@
                             Text="{Binding RecommendationStateDisplay}"
                             TextWrapping="Wrap" />
                         <ui:SymbolIcon
+                            Grid.Column="1"
                             Margin="0,0,4,0"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Style="{StaticResource RecommendationForegroundSymbolStyle}"
                             Symbol="{Binding RecommendationIcon}" />
                         <ui:SymbolIcon
+                            Grid.Column="2"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Style="{StaticResource RecommendationForegroundSymbolStyle}"
                             Symbol="QuestionCircle24" />
-                    </StackPanel>
+                    </Grid>
                 </Border>
             </DataTemplate>
 
             <DataTemplate x:Key="ConditionTemplate">
-                <StackPanel
-                    Margin="0,4,0,0"
-                    Orientation="Horizontal">
+                <Grid Margin="0,4,0,0" ColumnDefinitions="Auto,*">
                     <ui:SymbolIcon
                         Margin="0,0,6,0"
                         VerticalAlignment="Center"
                         Foreground="{DynamicResource SystemFillColorCautionBrush}"
                         Symbol="Warning24" />
                     <ui:TextBlock
+                        Grid.Column="1"
                         VerticalAlignment="Center"
                         FontTypography="Caption"
                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                         Text="{Binding ConditionDescription}"
                         TextWrapping="Wrap" />
-                </StackPanel>
+                </Grid>
             </DataTemplate>
 
             <!--  Shared setting card used by both the main category content and the Unsupported Settings expander  -->
@@ -130,23 +131,23 @@
                     </ui:CardControl.Icon>
                     <ui:CardControl.Header>
                         <StackPanel VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal">
+                            <WrapPanel>
                                 <ui:TextBlock
                                     Margin="0,0,10,0"
-                                    FontTypography="Body"
+                                    VerticalAlignment="Center"
+                                    FontTypography="BodyStrong"
                                     Text="{Binding Name}"
                                     TextWrapping="Wrap" />
                                 <ContentPresenter
                                     x:Name="Recommendation"
                                     Content="{Binding}"
                                     ContentTemplate="{StaticResource EmptyTemplate}" />
-                            </StackPanel>
+                            </WrapPanel>
                             <ui:TextBlock
-                                Margin="0,4,0,0"
+                                Margin="0,2,0,0"
                                 FontTypography="Caption"
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                 Text="{Binding Description}"
-                                TextTrimming="WordEllipsis"
                                 TextWrapping="Wrap" />
                             <ContentPresenter
                                 x:Name="Condition"
@@ -155,7 +156,6 @@
                         </StackPanel>
                     </ui:CardControl.Header>
                     <StackPanel
-                        Margin="0,0,0,0"
                         HorizontalAlignment="Right"
                         Orientation="Horizontal">
                         <ContentPresenter Content="{Binding}" ContentTemplateSelector="{StaticResource EditorSelector}" />
@@ -203,7 +203,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Style="{StaticResource PageHeaderStyle}">
-            <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+            <Grid Margin="0,0,0,4" ColumnDefinitions="Auto,*">
                 <ui:SymbolIcon
                     Margin="0,0,12,0"
                     VerticalAlignment="Center"
@@ -211,10 +211,11 @@
                     Foreground="{DynamicResource AccentYellowBrush}"
                     Symbol="{Binding ViewModel.CategoryIcon}" />
                 <ui:TextBlock
+                    Grid.Column="1"
                     VerticalAlignment="Center"
                     Style="{StaticResource PageTitleStyle}"
                     Text="{Binding ViewModel.CategoryName}" />
-            </StackPanel>
+            </Grid>
             <ui:TextBlock
                 Margin="0"
                 Style="{StaticResource PageDescriptionStyle}"
@@ -222,46 +223,27 @@
         </StackPanel>
 
         <Border Grid.Row="1" Style="{StaticResource ToolbarSurfaceStyle}">
-            <WrapPanel Orientation="Horizontal">
+            <Grid ColumnDefinitions="*,Auto">
                 <ui:TextBox
-                    HorizontalAlignment="Left"
+                    MinWidth="120"
                     Icon="{ui:SymbolIcon Search24}"
                     PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                     Style="{StaticResource SearchBoxStyle}"
                     Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
 
                 <ComboBox
+                    Grid.Column="1"
+                    Margin="0"
                     AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                     SelectedIndex="{Binding ViewModel.SelectedSortByIndex}"
+                    Style="{StaticResource ToolbarComboBoxStyle}"
                     ToolTip="{ext:Loc Common.SortBy}"
                     ToolTipService.BetweenShowDelay="160"
                     ToolTipService.Placement="Top">
-                    <ComboBoxItem HorizontalContentAlignment="Left">
-                        <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                            <ui:SymbolIcon
-                                Margin="0,0,6,0"
-                                HorizontalAlignment="Left"
-                                Symbol="TextSortAscending24" />
-                            <TextBlock
-                                Grid.Column="1"
-                                HorizontalAlignment="Left"
-                                Text="{ext:Loc Common.SortBy.Name}" />
-                        </Grid>
-                    </ComboBoxItem>
-                    <ComboBoxItem HorizontalContentAlignment="Left">
-                        <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                            <ui:SymbolIcon
-                                Margin="0,0,6,0"
-                                HorizontalAlignment="Left"
-                                Symbol="ToggleRight24" />
-                            <TextBlock
-                                Grid.Column="1"
-                                HorizontalAlignment="Left"
-                                Text="{ext:Loc Common.SortBy.Status}" />
-                        </Grid>
-                    </ComboBoxItem>
+                    <controls:ToolbarChoice Icon="TextSortAscending24" Label="{ext:Loc Common.SortBy.Name}" />
+                    <controls:ToolbarChoice Icon="ToggleRight24" Label="{ext:Loc Common.SortBy.Status}" />
                 </ComboBox>
-            </WrapPanel>
+            </Grid>
         </Border>
 
         <controls:InitialCardList
@@ -294,13 +276,13 @@
                         AutomationProperties.Name="{Binding ViewModel.UnsupportedSettingsHeader}"
                         Visibility="{Binding ViewModel.HasUnsupportedSettings, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <ui:CardExpander.Header>
-                            <StackPanel Orientation="Horizontal">
+                            <Grid ColumnDefinitions="Auto,*">
                                 <ui:SymbolIcon
                                     Margin="0,0,12,0"
                                     FontSize="24"
                                     Foreground="{DynamicResource SystemFillColorCautionBrush}"
                                     Symbol="Warning24" />
-                                <StackPanel VerticalAlignment="Center">
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <ui:TextBlock
                                         VerticalAlignment="Center"
                                         FontTypography="BodyStrong"
@@ -313,7 +295,7 @@
                                         Text="{ext:Loc Customize.UI.UnsupportedSettings.Description}"
                                         TextWrapping="Wrap" />
                                 </StackPanel>
-                            </StackPanel>
+                            </Grid>
                         </ui:CardExpander.Header>
                         <ui:VirtualizingItemsControl
                             IsTabStop="False"

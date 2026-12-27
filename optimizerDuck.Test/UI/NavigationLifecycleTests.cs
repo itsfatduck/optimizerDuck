@@ -112,6 +112,92 @@ public sealed class NavigationLifecycleTests
         });
 
     [Theory]
+    [InlineData(false, FlowDirection.LeftToRight)]
+    [InlineData(false, FlowDirection.RightToLeft)]
+    [InlineData(true, FlowDirection.LeftToRight)]
+    [InlineData(true, FlowDirection.RightToLeft)]
+    public Task AppTemplate_SelectionKeepsTheFullHitArea(bool top, FlowDirection flow) =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var nav = new TestNavigation(top) { FlowDirection = flow };
+            nav.Resources.MergedDictionaries.Add(LoadAppNavigationStyles());
+            nav.Style = (Style)
+                nav.FindResource(
+                    top ? "ScrollableTopNavigationViewStyle" : "AdaptivePaneNavigationViewStyle"
+                );
+            var item = Item<FirstPage>("Dashboard");
+            if (!top)
+                item.Icon = new WC.SymbolIcon(WC.SymbolRegular.Home24);
+            nav.MenuItems.Add(item);
+            WC.Motion.SetIsEnabled(nav, false);
+            await nav.LoadAsync();
+            Assert.True(nav.Navigate("Dashboard"));
+            await IdleAsync();
+
+            var background = Assert.IsType<Border>(item.Template.FindName("MainBorder", item));
+            var indicator = Assert.IsType<Rectangle>(
+                item.Template.FindName("PART_SelectionIndicator", item)
+            );
+            Assert.Equal(top ? 48 : 40, item.ActualHeight, 1d);
+            Assert.Equal(top ? 44 : 36, background.ActualHeight, 1d);
+            Assert.Equal(top ? 16 : 3, indicator.ActualWidth, 1d);
+            Assert.Equal(top ? 3 : 16, indicator.ActualHeight, 1d);
+            Assert.Equal(1, indicator.Opacity);
+
+            foreach (double y in new[] { 1, item.ActualHeight - 1 })
+            {
+                var point = item.TranslatePoint(new Point(item.ActualWidth / 2, y), nav);
+                var hit = Assert.IsAssignableFrom<DependencyObject>(nav.InputHitTest(point));
+                Assert.True(item.IsAncestorOf(hit));
+            }
+        });
+
+    [Theory]
+    [InlineData(FlowDirection.LeftToRight)]
+    [InlineData(FlowDirection.RightToLeft)]
+    public Task ScrollableTopPane_RevealsSelectionAfterResizeAndBack(FlowDirection flow) =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var nav = new TestNavigation(top: true)
+            {
+                FlowDirection = flow,
+                IsBackButtonVisible = WC.NavigationViewBackButtonVisible.Collapsed,
+                Width = 600,
+            };
+            nav.Resources.MergedDictionaries.Add(LoadAppNavigationStyles());
+            nav.Style = (Style)nav.FindResource("ScrollableTopNavigationViewStyle");
+            var first = Item<FirstPage>("first");
+            var last = Item<SecondPage>("last");
+            first.Width = 180;
+            last.Width = 180;
+            nav.MenuItemsSource = new[] { first, last };
+            await nav.LoadAsync();
+            Assert.True(nav.Navigate("first"));
+            Assert.True(nav.Navigate("last"));
+            await IdleAsync();
+
+            nav.Width = 240;
+            await IdleAsync();
+            var menu = Assert.IsAssignableFrom<ItemsControl>(
+                nav.Template.FindName("PART_MenuItemsItemsControl", nav)
+            );
+            var viewer = Assert.IsAssignableFrom<ScrollViewer>(menu.Parent);
+            Assert.True(viewer.ScrollableWidth > 0);
+            AssertVisible(last);
+            Assert.True(nav.GoBack());
+            await IdleAsync();
+            AssertVisible(first);
+
+            void AssertVisible(NavigationViewItem item)
+            {
+                Assert.Same(item, nav.SelectedItem);
+                var bounds = item.TransformToAncestor(viewer)
+                    .TransformBounds(new Rect(item.RenderSize));
+                Assert.InRange(bounds.Left, -1, viewer.ViewportWidth - bounds.Width + 1);
+            }
+        });
+
+    [Theory]
     [InlineData(FlowDirection.LeftToRight)]
     [InlineData(FlowDirection.RightToLeft)]
     public Task AdaptivePane_LeavesSpaceForKeyboardFocusAroundLongestLabel(FlowDirection flow) =>
@@ -129,7 +215,9 @@ public sealed class NavigationLifecycleTests
                 item.Template.FindName("ElementContentPresenter", item)
             );
             Assert.True(label.IsVisible);
-            Rect bounds = label.TransformToAncestor(item).TransformBounds(new Rect(label.RenderSize));
+            Rect bounds = label
+                .TransformToAncestor(item)
+                .TransformBounds(new Rect(label.RenderSize));
             Assert.True(item.ActualWidth - bounds.Right >= 6);
         });
 

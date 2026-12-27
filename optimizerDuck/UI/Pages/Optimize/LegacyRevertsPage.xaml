@@ -15,11 +15,11 @@
     d:DesignWidth="800"
     ui:Design.Background="Black"
     ui:Design.Foreground="White"
+    Margin="0,12,0,0"
     Style="{StaticResource PageRootStyle}"
     mc:Ignorable="d">
     <Grid>
         <Grid RowDefinitions="Auto,*" Visibility="{Binding ViewModel.HasItems, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <!--  Compact Fluent header matching OptimizationPage card spacing  -->
             <StackPanel Grid.Row="0" Margin="0,0,0,16">
                 <WrapPanel VerticalAlignment="Center" Orientation="Horizontal">
                     <ui:TextBlock

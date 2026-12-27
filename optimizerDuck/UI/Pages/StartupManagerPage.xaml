@@ -26,23 +26,20 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
+                <StackPanel Margin="0,0,12,0">
                     <ui:TextBlock Style="{StaticResource PageTitleStyle}" Text="{ext:Loc StartupManager.Header.Title}" />
                     <ui:TextBlock Style="{StaticResource PageDescriptionStyle}" Text="{ext:Loc StartupManager.Header.Description}" />
                 </StackPanel>
-                <WrapPanel
+                <ui:Button
                     Grid.Column="1"
                     VerticalAlignment="Center"
-                    Orientation="Horizontal">
-                    <ui:Button
-                        Appearance="Primary"
-                        Command="{Binding ViewModel.RefreshCommand}"
-                        Content="{ext:Loc StartupManager.Menu.Refresh}"
-                        Cursor="Hand"
-                        Icon="{ui:SymbolIcon ArrowClockwise24,
-                                             FontSize=18}"
-                        Visibility="{Binding ViewModel.ShowRefreshButton, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                </WrapPanel>
+                    Appearance="Primary"
+                    Command="{Binding ViewModel.RefreshCommand}"
+                    Content="{ext:Loc StartupManager.Menu.Refresh}"
+                    Cursor="Hand"
+                    Icon="{ui:SymbolIcon ArrowClockwise24,
+                                         FontSize=18}"
+                    Visibility="{Binding ViewModel.ShowRefreshButton, Converter={StaticResource BooleanToVisibilityConverter}}" />
             </Grid>
         </StackPanel>
 
@@ -78,420 +75,384 @@
         </controls:EmptyStateView>
 
         <!--  Main Content  -->
-        <Border Grid.Row="1" Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <ScrollViewer>
-                <StackPanel>
-                    <!--  ═══════════ Startup Apps Section ═══════════  -->
-                    <ui:CardExpander
-                        Margin="0,0,0,12"
-                        AutomationProperties.Name="{ext:Loc StartupManager.Apps.Title}"
-                        Icon="{ui:SymbolIcon Apps24}"
-                        IsExpanded="True"
-                        Visibility="{Binding ViewModel.HasApps, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <ui:CardExpander.Header>
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:TextBlock
-                                        VerticalAlignment="Center"
-                                        FontTypography="BodyStrong"
-                                        Text="{ext:Loc StartupManager.Apps.Title}" />
-                                    <Border
-                                        Margin="8,0,0,0"
-                                        Padding="8,2"
-                                        VerticalAlignment="Center"
-                                        Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                        CornerRadius="4">
-                                        <ui:TextBlock
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                            FontTypography="Caption"
-                                            Text="{ext:Loc StartupManager.Apps.CountSuffix,
-                                                           {Binding ViewModel.Apps.Count}}" />
-                                    </Border>
-                                </StackPanel>
+        <ScrollViewer Grid.Row="1" Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <StackPanel>
+                <!--  ═══════════ Startup Apps Section ═══════════  -->
+                <ui:CardExpander
+                    Margin="0,0,0,12"
+                    AutomationProperties.Name="{ext:Loc StartupManager.Apps.Title}"
+                    Icon="{ui:SymbolIcon Apps24}"
+                    IsExpanded="True"
+                    Visibility="{Binding ViewModel.HasApps, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ui:CardExpander.Header>
+                        <StackPanel>
+                            <Grid HorizontalAlignment="Left" ColumnDefinitions="*,Auto">
                                 <ui:TextBlock
-                                    Margin="0,4,0,0"
+                                    VerticalAlignment="Center"
+                                    FontTypography="BodyStrong"
+                                    Text="{ext:Loc StartupManager.Apps.Title}"
+                                    TextWrapping="Wrap" />
+                                <ui:TextBlock
+                                    Grid.Column="1"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
                                     FontTypography="Caption"
                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                    Text="{ext:Loc StartupManager.Apps.Description}"
-                                    TextWrapping="Wrap" />
-                            </StackPanel>
-                        </ui:CardExpander.Header>
-
-                        <StackPanel>
-                            <!--  Apps Toolbar  -->
-                            <Border Style="{StaticResource ToolbarSurfaceStyle}">
-                                <WrapPanel Orientation="Horizontal">
-                                    <ui:TextBox
-                                        AutomationProperties.HelpText="{ext:Loc StartupManager.Apps.Title}"
-                                        Icon="{ui:SymbolIcon Search24}"
-                                        PlaceholderText="{ext:Loc Common.Search.Placeholder}"
-                                        Style="{StaticResource SearchBoxStyle}"
-                                        Text="{Binding ViewModel.AppSearchText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <ComboBox
-                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
-                                        SelectedIndex="{Binding ViewModel.AppSortByIndex}"
-                                        ToolTip="{ext:Loc Common.SortBy}">
-                                        <ComboBoxItem HorizontalContentAlignment="Left">
-                                            <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                                <ui:SymbolIcon
-                                                    Margin="0,0,6,0"
-                                                    HorizontalAlignment="Left"
-                                                    Symbol="TextSortAscending24" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    HorizontalAlignment="Left"
-                                                    Text="{ext:Loc Common.SortBy.Name}" />
-                                            </Grid>
-                                        </ComboBoxItem>
-                                        <ComboBoxItem HorizontalContentAlignment="Left">
-                                            <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                                <ui:SymbolIcon
-                                                    Margin="0,0,6,0"
-                                                    HorizontalAlignment="Left"
-                                                    Symbol="ToggleRight24" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    HorizontalAlignment="Left"
-                                                    Text="{ext:Loc Common.SortBy.Status}" />
-                                            </Grid>
-                                        </ComboBoxItem>
-                                        <ComboBoxItem HorizontalContentAlignment="Left">
-                                            <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                                <ui:SymbolIcon
-                                                    Margin="0,0,6,0"
-                                                    HorizontalAlignment="Left"
-                                                    Symbol="Folder24" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    HorizontalAlignment="Left"
-                                                    Text="{ext:Loc Common.SortBy.Path}" />
-                                            </Grid>
-                                        </ComboBoxItem>
-                                    </ComboBox>
-                                    <ui:Button
-                                        Padding="8"
-                                        VerticalAlignment="Center"
-                                        Appearance="Secondary"
-                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
-                                        Command="{Binding ViewModel.OpenStartupSettingsCommand}"
-                                        Cursor="Hand"
-                                        Icon="{ui:SymbolIcon Settings24,
-                                                             FontSize=16}"
-                                        ToolTip="{ext:Loc StartupManager.Menu.OpenSettings}" />
-                                </WrapPanel>
-                            </Border>
-
-                            <!--  No search results (Apps)  -->
-                            <controls:EmptyStateView Description="{ext:Loc Bloatware.Search.NoResults}" Symbol="SearchInfo24">
-                                <controls:EmptyStateView.Visibility>
-                                    <MultiBinding Converter="{StaticResource EmptyWhileNotLoadingConverter}">
-                                        <Binding Path="ViewModel.Apps.Count" />
-                                        <Binding Path="ViewModel.IsLoading" />
-                                    </MultiBinding>
-                                </controls:EmptyStateView.Visibility>
-                            </controls:EmptyStateView>
-
-                            <!--  Apps List  -->
-                            <ui:VirtualizingItemsControl
-                                IsTabStop="False"
-                                ItemsSource="{Binding ViewModel.Apps}"
-                                Visibility="{Binding ViewModel.Apps.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
-                                <ui:VirtualizingItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <VirtualizingStackPanel IsVirtualizing="True" VirtualizationMode="Recycling" />
-                                    </ItemsPanelTemplate>
-                                </ui:VirtualizingItemsControl.ItemsPanel>
-                                <ui:VirtualizingItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type startupManager:StartupApp}">
-                                        <Grid>
-                                            <ui:CardAction
-                                                x:Name="ActionCard"
-                                                Margin="0,0,0,8"
-                                                Padding="16,12"
-                                                AutomationProperties.Name="{Binding Name, Mode=OneWay}"
-                                                Command="{Binding DataContext.ViewModel.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                CommandParameter="{Binding}"
-                                                IsChevronVisible="False">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <Image
-                                                        Grid.Column="0"
-                                                        Width="36"
-                                                        Height="36"
-                                                        Margin="0,0,12,0"
-                                                        VerticalAlignment="Center"
-                                                        Source="{Binding LogoImage}"
-                                                        Stretch="UniformToFill" />
-                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                        <DockPanel LastChildFill="False">
-                                                            <ui:TextBlock FontTypography="BodyStrong" Text="{Binding Name}" />
-                                                            <Border
-                                                                Margin="8,0,0,0"
-                                                                Padding="6,1"
-                                                                VerticalAlignment="Center"
-                                                                Style="{StaticResource SubtlePillStyle}">
-                                                                <ui:TextBlock
-                                                                    VerticalAlignment="Center"
-                                                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                                                    FontTypography="Caption"
-                                                                    Text="{Binding LocationDisplay}" />
-                                                            </Border>
-                                                        </DockPanel>
-                                                        <ui:TextBlock
-                                                            Margin="0,2,0,0"
-                                                            FontTypography="Caption"
-                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                            Text="{Binding Publisher}"
-                                                            Visibility="{Binding Publisher, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
-                                                        <ui:TextBlock
-                                                            Margin="0,2,0,0"
-                                                            FontTypography="Caption"
-                                                            Foreground="{DynamicResource TextFillColorDisabledBrush}"
-                                                            Text="{Binding Command}"
-                                                            TextTrimming="CharacterEllipsis"
-                                                            Visibility="{Binding Command, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
-                                                    </StackPanel>
-                                                    <StackPanel
-                                                        Grid.Column="2"
-                                                        MouseLeftButtonDown="OnAppSwitchAreaMouseDown"
-                                                        Orientation="Horizontal">
-                                                        <ui:ToggleSwitch
-                                                            AutomationProperties.Name="{Binding Name}"
-                                                            ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
-                                                            IsBusy="{Binding DataContext.ViewModel.IsTogglingApp, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                            IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                                            IsEnabled="{Binding DataContext.ViewModel.CanToggleApp, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                            OffContent="{ext:Loc Common.Toggle.Off}"
-                                                            OnContent="{ext:Loc Common.Toggle.On}" />
-                                                        <ui:SymbolIcon FontSize="16" Symbol="Open24" />
-                                                    </StackPanel>
-                                                </Grid>
-                                            </ui:CardAction>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ui:VirtualizingItemsControl.ItemTemplate>
-                            </ui:VirtualizingItemsControl>
+                                    Text="{ext:Loc StartupManager.Apps.CountSuffix,
+                                                   {Binding ViewModel.Apps.Count}}" />
+                            </Grid>
+                            <ui:TextBlock
+                                Margin="0,4,0,0"
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{ext:Loc StartupManager.Apps.Description}"
+                                TextWrapping="Wrap" />
                         </StackPanel>
-                    </ui:CardExpander>
+                    </ui:CardExpander.Header>
 
-                    <!--  ═══════════ Scheduled Tasks Section ═══════════  -->
-                    <ui:CardExpander
-                        Margin="0,0,0,12"
-                        AutomationProperties.Name="{ext:Loc StartupManager.Tasks.Title}"
-                        Icon="{ui:SymbolIcon TabDesktopArrowClockwise24}"
-                        IsExpanded="True"
-                        Visibility="{Binding ViewModel.HasTasks, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <ui:CardExpander.Header>
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:TextBlock
-                                        VerticalAlignment="Center"
-                                        FontTypography="BodyStrong"
-                                        Text="{ext:Loc StartupManager.Tasks.Title}" />
-                                    <Border
-                                        Margin="8,0,0,0"
-                                        Padding="8,2"
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource SubtlePillStyle}">
-                                        <ui:TextBlock
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                            FontTypography="Caption"
-                                            Text="{ext:Loc StartupManager.Tasks.CountSuffix,
-                                                           {Binding ViewModel.Tasks.Count}}" />
-                                    </Border>
-                                </StackPanel>
-                                <ui:TextBlock
-                                    Margin="0,4,0,0"
-                                    FontTypography="Caption"
-                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                    Text="{ext:Loc StartupManager.Tasks.Description}"
-                                    TextWrapping="Wrap" />
-                            </StackPanel>
-                        </ui:CardExpander.Header>
+                    <StackPanel>
+                        <!--  Apps Toolbar  -->
+                        <Grid Margin="0,0,0,12" ColumnDefinitions="*,Auto,Auto">
+                            <ui:TextBox
+                                MinWidth="120"
+                                AutomationProperties.HelpText="{ext:Loc StartupManager.Apps.Title}"
+                                Icon="{ui:SymbolIcon Search24}"
+                                PlaceholderText="{ext:Loc Common.Search.Placeholder}"
+                                Style="{StaticResource SearchBoxStyle}"
+                                Text="{Binding ViewModel.AppSearchText, UpdateSourceTrigger=PropertyChanged}" />
+                            <ComboBox
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                SelectedIndex="{Binding ViewModel.AppSortByIndex}"
+                                Style="{StaticResource ToolbarComboBoxStyle}"
+                                ToolTip="{ext:Loc Common.SortBy}">
+                                <controls:ToolbarChoice Icon="TextSortAscending24" Label="{ext:Loc Common.SortBy.Name}" />
+                                <controls:ToolbarChoice Icon="ToggleRight24" Label="{ext:Loc Common.SortBy.Status}" />
+                                <controls:ToolbarChoice Icon="Folder24" Label="{ext:Loc Common.SortBy.Path}" />
+                            </ComboBox>
+                            <ui:Button
+                                Grid.Column="2"
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                Appearance="Secondary"
+                                AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                Command="{Binding ViewModel.OpenStartupSettingsCommand}"
+                                Cursor="Hand"
+                                Icon="{ui:SymbolIcon Settings24,
+                                                     FontSize=16}"
+                                ToolTip="{ext:Loc StartupManager.Menu.OpenSettings}" />
+                        </Grid>
 
-                        <StackPanel>
-                            <!--  Tasks Toolbar  -->
-                            <Border Style="{StaticResource ToolbarSurfaceStyle}">
-                                <WrapPanel Orientation="Horizontal">
-                                    <ui:TextBox
-                                        AutomationProperties.HelpText="{ext:Loc StartupManager.Tasks.Title}"
-                                        Icon="{ui:SymbolIcon Search24}"
-                                        PlaceholderText="{ext:Loc Common.Search.Placeholder}"
-                                        Style="{StaticResource SearchBoxStyle}"
-                                        Text="{Binding ViewModel.TaskSearchText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <ComboBox
-                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
-                                        SelectedIndex="{Binding ViewModel.TaskSortByIndex}"
-                                        ToolTip="{ext:Loc Common.SortBy}">
-                                        <ComboBoxItem HorizontalContentAlignment="Left">
-                                            <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                                <ui:SymbolIcon
-                                                    Margin="0,0,6,0"
-                                                    HorizontalAlignment="Left"
-                                                    Symbol="TextSortAscending24" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    HorizontalAlignment="Left"
-                                                    Text="{ext:Loc Common.SortBy.Name}" />
-                                            </Grid>
-                                        </ComboBoxItem>
-                                        <ComboBoxItem HorizontalContentAlignment="Left">
-                                            <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                                <ui:SymbolIcon
-                                                    Margin="0,0,6,0"
-                                                    HorizontalAlignment="Left"
-                                                    Symbol="ToggleRight24" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    HorizontalAlignment="Left"
-                                                    Text="{ext:Loc Common.SortBy.Status}" />
-                                            </Grid>
-                                        </ComboBoxItem>
-                                        <ComboBoxItem HorizontalContentAlignment="Left">
-                                            <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto Auto">
-                                                <ui:SymbolIcon
-                                                    Margin="0,0,6,0"
-                                                    HorizontalAlignment="Left"
-                                                    Symbol="Folder24" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    HorizontalAlignment="Left"
-                                                    Text="{ext:Loc Common.SortBy.Path}" />
-                                            </Grid>
-                                        </ComboBoxItem>
-                                    </ComboBox>
-                                    <ui:ToggleSwitch
-                                        AutomationProperties.Name="{ext:Loc StartupManager.Tasks.HideMicrosoft}"
-                                        IsChecked="{Binding ViewModel.HideMicrosoftTasks, Mode=TwoWay}"
-                                        OffContent="{ext:Loc StartupManager.Tasks.HideMicrosoft}"
-                                        OnContent="{ext:Loc StartupManager.Tasks.HideMicrosoft}" />
-                                    <ui:Button
-                                        Padding="8"
-                                        VerticalAlignment="Center"
-                                        Appearance="Secondary"
-                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
-                                        Command="{Binding ViewModel.OpenTaskSchedulerCommand}"
-                                        Cursor="Hand"
-                                        Icon="{ui:SymbolIcon Settings24,
-                                                             FontSize=16}"
-                                        ToolTip="{ext:Loc ScheduledTasks.Menu.OpenSettings}" />
-                                </WrapPanel>
-                            </Border>
+                        <!--  No search results (Apps)  -->
+                        <controls:EmptyStateView Description="{ext:Loc Bloatware.Search.NoResults}" Symbol="SearchInfo24">
+                            <controls:EmptyStateView.Visibility>
+                                <MultiBinding Converter="{StaticResource EmptyWhileNotLoadingConverter}">
+                                    <Binding Path="ViewModel.Apps.Count" />
+                                    <Binding Path="ViewModel.IsLoading" />
+                                </MultiBinding>
+                            </controls:EmptyStateView.Visibility>
+                        </controls:EmptyStateView>
 
-                            <!--  No search results (Tasks)  -->
-                            <controls:EmptyStateView Description="{ext:Loc Bloatware.Search.NoResults}" Symbol="SearchInfo24">
-                                <controls:EmptyStateView.Visibility>
-                                    <MultiBinding Converter="{StaticResource EmptyWhileNotLoadingConverter}">
-                                        <Binding Path="ViewModel.Tasks.Count" />
-                                        <Binding Path="ViewModel.IsLoading" />
-                                    </MultiBinding>
-                                </controls:EmptyStateView.Visibility>
-                            </controls:EmptyStateView>
-
-                            <!--  Tasks List  -->
-                            <ui:VirtualizingItemsControl
-                                IsTabStop="False"
-                                ItemsSource="{Binding ViewModel.Tasks}"
-                                Visibility="{Binding ViewModel.Tasks.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
-                                <ui:VirtualizingItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <VirtualizingStackPanel IsVirtualizing="True" VirtualizationMode="Recycling" />
-                                    </ItemsPanelTemplate>
-                                </ui:VirtualizingItemsControl.ItemsPanel>
-                                <ui:VirtualizingItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type startupManager:StartupTask}">
-                                        <Border Style="{StaticResource ListRowStyle}">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-
-                                                <Image
-                                                    Grid.Column="0"
-                                                    Width="36"
-                                                    Height="36"
-                                                    Margin="0,0,12,0"
-                                                    VerticalAlignment="Center"
-                                                    Source="{Binding LogoImage}"
-                                                    Stretch="UniformToFill" />
-
-                                                <StackPanel
-                                                    Grid.Column="1"
-                                                    Margin="0,0,12,0"
-                                                    VerticalAlignment="Center">
-                                                    <ui:TextBlock FontTypography="BodyStrong" Text="{Binding TaskName}" />
+                        <!--  Apps List  -->
+                        <ui:VirtualizingItemsControl
+                            IsTabStop="False"
+                            ItemsSource="{Binding ViewModel.Apps}"
+                            Visibility="{Binding ViewModel.Apps.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
+                            <ui:VirtualizingItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel IsVirtualizing="True" VirtualizationMode="Recycling" />
+                                </ItemsPanelTemplate>
+                            </ui:VirtualizingItemsControl.ItemsPanel>
+                            <ui:VirtualizingItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type startupManager:StartupApp}">
+                                    <ui:CardAction
+                                        x:Name="ActionCard"
+                                        Margin="{StaticResource RowGap}"
+                                        Padding="{StaticResource ListRowPadding}"
+                                        AutomationProperties.Name="{Binding Name, Mode=OneWay}"
+                                        Command="{Binding DataContext.ViewModel.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        CommandParameter="{Binding}"
+                                        IsChevronVisible="False">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Image
+                                                Grid.Column="0"
+                                                Width="36"
+                                                Height="36"
+                                                Margin="0,0,12,0"
+                                                VerticalAlignment="Center"
+                                                Source="{Binding LogoImage}"
+                                                Stretch="UniformToFill" />
+                                            <StackPanel
+                                                Grid.Column="1"
+                                                Margin="0,0,12,0"
+                                                VerticalAlignment="Center">
+                                                <ui:TextBlock
+                                                    FontTypography="BodyStrong"
+                                                    Text="{Binding Name}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="NoWrap"
+                                                    ToolTip="{Binding Name}" />
+                                                <WrapPanel>
                                                     <ui:TextBlock
-                                                        Margin="0,4,0,0"
+                                                        Margin="0,2,12,0"
                                                         FontTypography="Caption"
                                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                        Text="{Binding Description}"
-                                                        TextWrapping="Wrap"
-                                                        Visibility="{Binding Description, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
-                                                    <ui:TextBlock
-                                                        Margin="0,2,0,0"
-                                                        FontTypography="Caption"
-                                                        Foreground="{DynamicResource TextFillColorDisabledBrush}"
-                                                        Text="{Binding TaskPath}"
-                                                        Visibility="{Binding TaskPath, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
-                                                    <controls:TriggerBadgeList
-                                                        Margin="0,4,0,0"
-                                                        ItemsSource="{Binding TriggerBadges}"
-                                                        Visibility="{Binding TriggerBadges.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}" />
-                                                    <ui:TextBlock
-                                                        Margin="0,2,0,0"
-                                                        FontTypography="Caption"
-                                                        Foreground="{DynamicResource TextFillColorDisabledBrush}"
-                                                        Text="{Binding ActionSummary}"
+                                                        Text="{Binding LocationDisplay}"
                                                         TextTrimming="CharacterEllipsis"
-                                                        Visibility="{Binding ActionSummary, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
-                                                </StackPanel>
+                                                        TextWrapping="NoWrap"
+                                                        ToolTip="{Binding LocationDisplay}" />
+                                                    <ui:TextBlock
+                                                        Margin="0,2,0,0"
+                                                        FontTypography="Caption"
+                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                        Text="{Binding Publisher}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        TextWrapping="NoWrap"
+                                                        ToolTip="{Binding Publisher}"
+                                                        Visibility="{Binding Publisher, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
+                                                </WrapPanel>
+                                                <ui:TextBlock
+                                                    Margin="0,2,0,0"
+                                                    HorizontalAlignment="Left"
+                                                    FlowDirection="LeftToRight"
+                                                    FontTypography="Caption"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding Command}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="NoWrap"
+                                                    ToolTip="{Binding Command}"
+                                                    Visibility="{Binding Command, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
+                                            </StackPanel>
+                                            <StackPanel
+                                                Grid.Column="2"
+                                                MouseLeftButtonDown="OnAppSwitchAreaMouseDown"
+                                                Orientation="Horizontal">
+                                                <ui:ToggleSwitch
+                                                    Margin="0,0,12,0"
+                                                    AutomationProperties.Name="{Binding Name}"
+                                                    ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
+                                                    IsBusy="{Binding DataContext.ViewModel.IsTogglingApp, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                                    IsEnabled="{Binding DataContext.ViewModel.CanToggleApp, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    OffContent="{ext:Loc Common.Toggle.Off}"
+                                                    OnContent="{ext:Loc Common.Toggle.On}" />
+                                                <ui:SymbolIcon FontSize="16" Symbol="Open24" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </ui:CardAction>
+                                </DataTemplate>
+                            </ui:VirtualizingItemsControl.ItemTemplate>
+                        </ui:VirtualizingItemsControl>
+                    </StackPanel>
+                </ui:CardExpander>
 
-                                                <StackPanel
-                                                    Grid.Column="2"
-                                                    VerticalAlignment="Center"
-                                                    Orientation="Horizontal">
-                                                    <ui:ToggleSwitch
-                                                        AutomationProperties.Name="{Binding TaskName, Mode=OneWay}"
-                                                        ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
-                                                        IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                                        OffContent="{ext:Loc Common.Toggle.Off}"
-                                                        OnContent="{ext:Loc Common.Toggle.On}" />
-                                                    <ui:Button
-                                                        Margin="0,0,4,0"
-                                                        Padding="8"
-                                                        Appearance="Transparent"
-                                                        Command="{Binding DataContext.ViewModel.ViewTaskDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                        CommandParameter="{Binding}"
-                                                        Cursor="Hand"
-                                                        Icon="{ui:SymbolIcon Info24,
-                                                                             FontSize=16}"
-                                                        ToolTip="{ext:Loc ScheduledTasks.Action.Details}">
-                                                        <AutomationProperties.Name>
-                                                            <MultiBinding StringFormat="{}{0}, {1}">
-                                                                <Binding Path="ToolTip" RelativeSource="{RelativeSource Self}" />
-                                                                <Binding Path="TaskName" />
-                                                            </MultiBinding>
-                                                        </AutomationProperties.Name>
-                                                    </ui:Button>
-
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ui:VirtualizingItemsControl.ItemTemplate>
-                            </ui:VirtualizingItemsControl>
+                <!--  ═══════════ Scheduled Tasks Section ═══════════  -->
+                <ui:CardExpander
+                    Margin="0,0,0,12"
+                    AutomationProperties.Name="{ext:Loc StartupManager.Tasks.Title}"
+                    Icon="{ui:SymbolIcon TabDesktopArrowClockwise24}"
+                    IsExpanded="True"
+                    Visibility="{Binding ViewModel.HasTasks, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ui:CardExpander.Header>
+                        <StackPanel>
+                            <Grid HorizontalAlignment="Left" ColumnDefinitions="*,Auto">
+                                <ui:TextBlock
+                                    VerticalAlignment="Center"
+                                    FontTypography="BodyStrong"
+                                    Text="{ext:Loc StartupManager.Tasks.Title}"
+                                    TextWrapping="Wrap" />
+                                <ui:TextBlock
+                                    Grid.Column="1"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontTypography="Caption"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{ext:Loc StartupManager.Tasks.CountSuffix,
+                                                   {Binding ViewModel.Tasks.Count}}" />
+                            </Grid>
+                            <ui:TextBlock
+                                Margin="0,4,0,0"
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{ext:Loc StartupManager.Tasks.Description}"
+                                TextWrapping="Wrap" />
                         </StackPanel>
-                    </ui:CardExpander>
-                </StackPanel>
-            </ScrollViewer>
-        </Border>
+                    </ui:CardExpander.Header>
+
+                    <StackPanel>
+                        <!--  Tasks Toolbar  -->
+                        <controls:ToolbarPanel Margin="0,0,0,12">
+                            <ui:TextBox
+                                MinWidth="160"
+                                AutomationProperties.HelpText="{ext:Loc StartupManager.Tasks.Title}"
+                                Icon="{ui:SymbolIcon Search24}"
+                                PlaceholderText="{ext:Loc Common.Search.Placeholder}"
+                                Style="{StaticResource SearchBoxStyle}"
+                                Text="{Binding ViewModel.TaskSearchText, UpdateSourceTrigger=PropertyChanged}" />
+                            <ComboBox
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                SelectedIndex="{Binding ViewModel.TaskSortByIndex}"
+                                Style="{StaticResource ToolbarComboBoxStyle}"
+                                ToolTip="{ext:Loc Common.SortBy}">
+                                <controls:ToolbarChoice Icon="TextSortAscending24" Label="{ext:Loc Common.SortBy.Name}" />
+                                <controls:ToolbarChoice Icon="ToggleRight24" Label="{ext:Loc Common.SortBy.Status}" />
+                                <controls:ToolbarChoice Icon="Folder24" Label="{ext:Loc Common.SortBy.Path}" />
+                            </ComboBox>
+                            <StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
+                                <ui:ToggleSwitch
+                                    Margin="4,0,12,0"
+                                    AutomationProperties.Name="{ext:Loc StartupManager.Tasks.HideMicrosoft}"
+                                    IsChecked="{Binding ViewModel.HideMicrosoftTasks, Mode=TwoWay}"
+                                    OffContent="{ext:Loc StartupManager.Tasks.HideMicrosoft}"
+                                    OnContent="{ext:Loc StartupManager.Tasks.HideMicrosoft}" />
+                                <ui:Button
+                                    Width="32"
+                                    Height="32"
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    Appearance="Secondary"
+                                    AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                    Command="{Binding ViewModel.OpenTaskSchedulerCommand}"
+                                    Cursor="Hand"
+                                    Icon="{ui:SymbolIcon Settings24,
+                                                         FontSize=16}"
+                                    ToolTip="{ext:Loc ScheduledTasks.Menu.OpenSettings}" />
+                            </StackPanel>
+                        </controls:ToolbarPanel>
+
+                        <!--  No search results (Tasks)  -->
+                        <controls:EmptyStateView Description="{ext:Loc Bloatware.Search.NoResults}" Symbol="SearchInfo24">
+                            <controls:EmptyStateView.Visibility>
+                                <MultiBinding Converter="{StaticResource EmptyWhileNotLoadingConverter}">
+                                    <Binding Path="ViewModel.Tasks.Count" />
+                                    <Binding Path="ViewModel.IsLoading" />
+                                </MultiBinding>
+                            </controls:EmptyStateView.Visibility>
+                        </controls:EmptyStateView>
+
+                        <!--  Tasks List  -->
+                        <ui:VirtualizingItemsControl
+                            IsTabStop="False"
+                            ItemsSource="{Binding ViewModel.Tasks}"
+                            Visibility="{Binding ViewModel.Tasks.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
+                            <ui:VirtualizingItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel IsVirtualizing="True" VirtualizationMode="Recycling" />
+                                </ItemsPanelTemplate>
+                            </ui:VirtualizingItemsControl.ItemsPanel>
+                            <ui:VirtualizingItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type startupManager:StartupTask}">
+                                    <Border Style="{StaticResource ListRowStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <Image
+                                                Grid.Column="0"
+                                                Width="36"
+                                                Height="36"
+                                                Margin="0,0,12,0"
+                                                VerticalAlignment="Center"
+                                                Source="{Binding LogoImage}"
+                                                Stretch="UniformToFill" />
+
+                                            <StackPanel
+                                                Grid.Column="1"
+                                                Margin="0,0,12,0"
+                                                VerticalAlignment="Center">
+                                                <ui:TextBlock
+                                                    FontTypography="BodyStrong"
+                                                    Text="{Binding TaskName}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="NoWrap"
+                                                    ToolTip="{Binding TaskName}" />
+                                                <ui:TextBlock
+                                                    Margin="0,4,0,0"
+                                                    FontTypography="Caption"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding Description}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="NoWrap"
+                                                    ToolTip="{Binding Description}"
+                                                    Visibility="{Binding Description, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
+                                                <ui:TextBlock
+                                                    Margin="0,2,0,0"
+                                                    HorizontalAlignment="Left"
+                                                    FlowDirection="LeftToRight"
+                                                    FontTypography="Caption"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding TaskPath}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="NoWrap"
+                                                    ToolTip="{Binding TaskPath}"
+                                                    Visibility="{Binding TaskPath, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
+                                                <controls:TriggerBadgeList
+                                                    Margin="0,4,0,0"
+                                                    ItemsSource="{Binding TriggerBadges}"
+                                                    Visibility="{Binding TriggerBadges.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}" />
+                                                <ui:TextBlock
+                                                    Margin="0,2,0,0"
+                                                    HorizontalAlignment="Left"
+                                                    FlowDirection="LeftToRight"
+                                                    FontTypography="Caption"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding ActionSummary}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="NoWrap"
+                                                    ToolTip="{Binding ActionSummary}"
+                                                    Visibility="{Binding ActionSummary, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
+                                            </StackPanel>
+
+                                            <StackPanel
+                                                Grid.Column="2"
+                                                VerticalAlignment="Center"
+                                                Orientation="Horizontal">
+                                                <ui:ToggleSwitch
+                                                    Margin="0,0,12,0"
+                                                    AutomationProperties.Name="{Binding TaskName, Mode=OneWay}"
+                                                    ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
+                                                    IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                                    OffContent="{ext:Loc Common.Toggle.Off}"
+                                                    OnContent="{ext:Loc Common.Toggle.On}" />
+                                                <ui:Button
+                                                    Width="32"
+                                                    Height="32"
+                                                    Padding="0"
+                                                    Appearance="Transparent"
+                                                    Command="{Binding DataContext.ViewModel.ViewTaskDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
+                                                    Cursor="Hand"
+                                                    Icon="{ui:SymbolIcon Info24,
+                                                                         FontSize=16}"
+                                                    ToolTip="{ext:Loc ScheduledTasks.Action.Details}">
+                                                    <AutomationProperties.Name>
+                                                        <MultiBinding StringFormat="{}{0}, {1}">
+                                                            <Binding Path="ToolTip" RelativeSource="{RelativeSource Self}" />
+                                                            <Binding Path="TaskName" />
+                                                        </MultiBinding>
+                                                    </AutomationProperties.Name>
+                                                </ui:Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ui:VirtualizingItemsControl.ItemTemplate>
+                        </ui:VirtualizingItemsControl>
+                    </StackPanel>
+                </ui:CardExpander>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>

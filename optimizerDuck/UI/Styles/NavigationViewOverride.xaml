@@ -5,7 +5,7 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
     <ControlTemplate x:Key="AdaptiveLeftCompactNavigationViewItemTemplate" TargetType="{x:Type ui:NavigationViewItem}">
-        <Grid>
+        <Grid Background="Transparent">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -14,14 +14,14 @@
                 x:Name="MainBorder"
                 Grid.Row="0"
                 MinWidth="40"
-                MinHeight="40"
-                Margin="0"
+                MinHeight="36"
+                Margin="0,2"
                 Padding="0"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{DynamicResource NavigationViewItemThickness}"
                 Background="{TemplateBinding Background}"
                 CornerRadius="{TemplateBinding Border.CornerRadius}">
-                <Grid Background="Transparent">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="40" />
                         <ColumnDefinition Width="*" />
@@ -220,19 +220,20 @@
     </ControlTemplate>
 
     <ControlTemplate x:Key="ScrollableTopCompactNavigationViewItemTemplate" TargetType="{x:Type ui:NavigationViewItem}">
-        <Grid>
+        <Grid Background="Transparent">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Border
                 x:Name="MainBorder"
-                Padding="0,0,0,4"
+                MinHeight="44"
+                Margin="2,2"
                 Background="{TemplateBinding Background}"
                 CornerRadius="{TemplateBinding Border.CornerRadius}">
                 <Grid>
                     <Grid
-                        Margin="8,8,8,4"
+                        Margin="10,8"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch">
                         <Grid.ColumnDefinitions>
@@ -243,7 +244,7 @@
                         <ContentPresenter
                             x:Name="IconContentPresenter"
                             Grid.Column="0"
-                            Margin="0,0,6,0"
+                            Margin="0,0,8,0"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Content="{TemplateBinding Icon}"
@@ -280,7 +281,7 @@
                         RenderTransformOrigin="0.5,0.5"
                         Width="16"
                         Height="3"
-                        Margin="0"
+                        Margin="0,0,0,4"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Bottom"
                         Fill="{DynamicResource NavigationViewSelectionIndicatorForeground}"

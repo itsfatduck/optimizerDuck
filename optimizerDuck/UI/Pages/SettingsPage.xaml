@@ -45,6 +45,8 @@
                         </StackPanel>
                     </ui:CardControl.Header>
                     <ComboBox
+                        MinWidth="200"
+                        Margin="0"
                         AutomationProperties.HelpText="{ext:Loc Settings.Appearance.LanguageSelector.Description}"
                         AutomationProperties.Name="{ext:Loc Settings.Appearance.LanguageSelector.Title}"
                         DisplayMemberPath="DisplayName"
@@ -67,6 +69,8 @@
                         </StackPanel>
                     </ui:CardControl.Header>
                     <ComboBox
+                        MinWidth="200"
+                        Margin="0"
                         AutomationProperties.HelpText="{ext:Loc Settings.Appearance.ThemeSelector.Description}"
                         AutomationProperties.Name="{ext:Loc Settings.Appearance.ThemeSelector.Title}"
                         SelectedIndex="{Binding ViewModel.CurrentApplicationTheme, Converter={StaticResource ThemeToIndexConverter}, Mode=TwoWay}">
@@ -90,6 +94,8 @@
                         </StackPanel>
                     </ui:CardControl.Header>
                     <ComboBox
+                        MinWidth="200"
+                        Margin="0"
                         AutomationProperties.HelpText="{ext:Loc Settings.Appearance.Motion.Description}"
                         AutomationProperties.Name="{ext:Loc Settings.Appearance.Motion.Title}"
                         SelectedValue="{Binding ViewModel.SelectedMotion, Mode=TwoWay}"
@@ -152,6 +158,7 @@
                         </ui:CardControl.Header>
 
                         <ui:NumberBox
+                            MinWidth="200"
                             AutomationProperties.HelpText="{ext:Loc Settings.Optimize.ShellTimeout.Description}"
                             AutomationProperties.Name="{ext:Loc Settings.Optimize.ShellTimeout.Title}"
                             Minimum="1000"

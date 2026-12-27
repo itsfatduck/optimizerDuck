@@ -1160,7 +1160,7 @@
     <value>נקה</value>
   </data>
   <data name="DiskCleanup.Button.CleanSelected" xml:space="preserve">
-    <value>נקה נבחרים ({0})</value>
+    <value>נקה נבחרים (‎{0}‏)</value>
   </data>
   <data name="DiskCleanup.EmptySize" xml:space="preserve">
     <value>גודל ריק</value>
@@ -1169,7 +1169,7 @@
     <value>{0} קבצים</value>
   </data>
   <data name="DiskCleanup.ItemsAndFilesSelected" xml:space="preserve">
-    <value>{0} נבחרו • {1} פריטים • {2} קבצים</value>
+    <value>‎{0}‏ נבחרו • {1} פריטים • {2} קבצים</value>
   </data>
   <data name="Settings.About.NeedHelp.Title" xml:space="preserve">
       <value>צריך עזרה?</value>
