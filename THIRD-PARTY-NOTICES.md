@@ -346,7 +346,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Test dependencies
 
-The [test project](optimizerDuck.Test/optimizerDuck.Test.csproj) runs separately from the app. It uses Microsoft.Extensions.Logging.Abstractions and System.Security.Cryptography.Pkcs under the .NET license above. Its other .NET dependencies include Microsoft.Bcl.AsyncInterfaces, Microsoft.Win32.Registry, System.Formats.Asn1 and System.Security.AccessControl.
+The [test project](optimizerDuck.Test/optimizerDuck.Test.csproj) runs separately from the app. It uses Microsoft.Extensions.Logging.Abstractions, Microsoft.Bcl.AsyncInterfaces, Microsoft.Win32.Registry and System.Security.AccessControl under the .NET license above.
 
 ### xUnit.net
 
