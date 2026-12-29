@@ -2,7 +2,6 @@
     x:Class="optimizerDuck.UI.Dialogs.BloatwareConfirmationDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="clr-namespace:optimizerDuck.UI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dialogVm="clr-namespace:optimizerDuck.UI.ViewModels.Dialogs"
     xmlns:ext="clr-namespace:optimizerDuck.Common.Extensions"
@@ -12,6 +11,10 @@
     d:DesignHeight="520"
     d:DesignWidth="900"
     mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <ResourceDictionary Source="BloatwareDialogItems.xaml" />
+    </UserControl.Resources>
 
     <Grid MinWidth="720">
         <Grid.RowDefinitions>
@@ -34,93 +37,13 @@
             FontTypography="BodyStrong"
             Text="{ext:Loc BloatwareDialog.Confirmation.SelectedList}"
             TextWrapping="Wrap" />
-        <ui:PassiveScrollViewer
+
+        <ItemsControl
             Grid.Row="2"
             MaxHeight="420"
-            Style="{StaticResource {x:Type ScrollViewer}}"
-            VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Items}" Visibility="{Binding Items.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <VirtualizingStackPanel />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type dialogVm:BloatwareConfirmationItemViewModel}">
-                        <Border Style="{StaticResource ListRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-
-                                <Border Grid.Column="0" Style="{StaticResource IndexBadgeStyle}">
-                                    <ui:TextBlock
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        FontTypography="Caption"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Text="{Binding Index, StringFormat=#{0}}" />
-                                </Border>
-
-                                <Image
-                                    Grid.Column="1"
-                                    Width="36"
-                                    Height="36"
-                                    Margin="0,0,12,0"
-                                    VerticalAlignment="Top"
-                                    Source="{Binding Package.LogoImage}"
-                                    Stretch="UniformToFill" />
-
-                                <StackPanel Grid.Column="2">
-                                    <DockPanel LastChildFill="False">
-                                        <ui:TextBlock FontTypography="BodyStrong" Text="{Binding Package.Name}" />
-
-                                        <Border
-                                            Margin="8,0,0,0"
-                                            Padding="4,1"
-                                            HorizontalAlignment="Left"
-                                            VerticalAlignment="Center"
-                                            Style="{StaticResource SubtlePillStyle}">
-                                            <ui:TextBlock
-                                                VerticalAlignment="Center"
-                                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                                FontTypography="Body"
-                                                Text="{Binding Package.Version}" />
-                                        </Border>
-
-                                        <controls:RiskBadge
-                                            Margin="8,0,0,0"
-                                            Risk="{Binding Package.Risk}"
-                                            RiskVisual="{Binding Package.RiskVisual}"
-                                            Visibility="{Binding Package.ShouldVisibleRisk, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                    </DockPanel>
-
-                                    <ui:TextBlock
-                                        Margin="0,2,0,0"
-                                        FontTypography="Body"
-                                        Style="{StaticResource SecondaryTextStyle}"
-                                        Text="{Binding Package.Publisher}" />
-
-                                    <ui:TextBlock
-                                        Margin="0,2,0,0"
-                                        FlowDirection="LeftToRight"
-                                        FontTypography="Body"
-                                        Style="{StaticResource SecondaryTextStyle}"
-                                        Text="{Binding Package.InstallLocation}" />
-
-                                    <ui:TextBlock
-                                        Margin="0,4,0,0"
-                                        Style="{StaticResource CaptionTextStyle}"
-                                        Text="{Binding Package.PackageFullName}" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ui:PassiveScrollViewer>
+            ItemsSource="{Binding Items}"
+            ItemTemplate="{StaticResource BloatwareDialogItemTemplate}"
+            Style="{StaticResource DialogListStyle}"
+            Visibility="{Binding Items.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}" />
     </Grid>
 </UserControl>

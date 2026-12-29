@@ -374,4 +374,31 @@
         <Setter Property="behaviors:SmoothScrollBehavior.Multiplier" Value="1.3" />
     </Style>
 
+    <Style x:Key="DialogListStyle" TargetType="ItemsControl">
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+        <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ItemsControl">
+                    <ui:PassiveScrollViewer
+                        MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                        CanContentScroll="True"
+                        HorizontalScrollBarVisibility="Disabled"
+                        Style="{StaticResource {x:Type ScrollViewer}}"
+                        VerticalScrollBarVisibility="Auto">
+                        <ItemsPresenter />
+                    </ui:PassiveScrollViewer>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
 </ResourceDictionary>

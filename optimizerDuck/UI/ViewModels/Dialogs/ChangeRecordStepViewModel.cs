@@ -70,6 +70,8 @@ public sealed class ChangeRecordStepViewModel
     /// <summary>Gets a value that indicates whether there is raw failure text to show.</summary>
     public bool HasErrorDetail => !string.IsNullOrWhiteSpace(ErrorDetail);
 
+    public bool IsErrorDetailExpanded { get; set; }
+
     /// <summary>Gets the run this row belongs to, which decides the wording of the step.</summary>
     public ChangeRecordOperation Operation { get; }
 

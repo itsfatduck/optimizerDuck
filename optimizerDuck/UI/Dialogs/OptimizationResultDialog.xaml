@@ -44,183 +44,188 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
                 CornerRadius="{StaticResource CornerRadiusMedium}">
-                <ui:PassiveScrollViewer
+                <ItemsControl
                     MaxHeight="350"
-                    Style="{StaticResource {x:Type ScrollViewer}}"
-                    VerticalScrollBarVisibility="Auto">
-                    <ItemsControl ItemsSource="{Binding FailedSteps}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border
-                                    Padding="16,12"
-                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                                    BorderThickness="0,0,0,1">
-                                    <Grid ColumnDefinitions="Auto,*">
-                                        <ui:SymbolIcon
-                                            Margin="0,0,10,0"
-                                            VerticalAlignment="Top"
-                                            Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                            Symbol="{Binding Icon}" />
+                    ItemsSource="{Binding FailedSteps}"
+                    Style="{StaticResource DialogListStyle}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border
+                                Padding="16,12"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="0,0,0,1">
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <ui:SymbolIcon
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Top"
+                                        Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                        Symbol="{Binding Icon}" />
 
-                                        <StackPanel Grid.Column="1">
-                                            <!--  Which step it was, and what kind of step  -->
-                                            <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
-                                                <Border Margin="0,0,8,0" Style="{StaticResource SubtlePillStyle}">
-                                                    <ui:TextBlock
-                                                        VerticalAlignment="Center"
-                                                        Appearance="Disabled"
-                                                        FontTypography="Caption"
-                                                        Text="{Binding Index, StringFormat=# {0}}" />
-                                                </Border>
-                                                <Border
-                                                    Padding="6,2"
-                                                    Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
-                                                    CornerRadius="{StaticResource CornerRadiusSmall}">
-                                                    <ui:TextBlock
-                                                        VerticalAlignment="Center"
-                                                        FontTypography="Caption"
-                                                        FontWeight="SemiBold"
-                                                        Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                                        Text="{Binding KindLabel}" />
-                                                </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <!--  Which step it was, and what kind of step  -->
+                                        <Grid Margin="0,0,0,6" ColumnDefinitions="Auto,Auto,*">
+                                            <Border Margin="0,0,8,0" VerticalAlignment="Center" Style="{StaticResource SubtlePillStyle}">
                                                 <ui:TextBlock
-                                                    Margin="8,0,0,0"
                                                     VerticalAlignment="Center"
-                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    Appearance="Disabled"
                                                     FontTypography="Caption"
-                                                    Text="{Binding Name}"
-                                                    TextWrapping="Wrap" />
-                                            </StackPanel>
-
-                                            <!--  What the step tried to do, in the UI language  -->
-                                            <ui:TextBlock
-                                                Margin="0,0,0,4"
-                                                FontTypography="BodyStrong"
-                                                Text="{Binding OperationLabel}"
-                                                TextWrapping="Wrap"
-                                                Visibility="{Binding HasOperation, Converter={StaticResource BooleanToVisibilityConverter}}" />
-
-                                            <!--  The log text, only when the step carries nothing else  -->
-                                            <ui:TextBlock
-                                                Margin="0,0,0,4"
-                                                FontTypography="BodyStrong"
-                                                Text="{Binding Description}"
-                                                TextWrapping="Wrap"
-                                                Visibility="{Binding ShowDescription, Converter={StaticResource BooleanToVisibilityConverter}}" />
-
-                                            <!--  The facts of the step  -->
-                                            <ItemsControl
-                                                Margin="0,0,0,4"
-                                                ItemsSource="{Binding Fields}"
-                                                Visibility="{Binding HasFields, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <WrapPanel HorizontalAlignment="Left" />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Border
-                                                            Margin="0,0,6,6"
-                                                            Padding="6,2"
-                                                            Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                                            CornerRadius="{StaticResource CornerRadiusSmall}">
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <ui:SymbolIcon
-                                                                    Margin="0,0,6,0"
-                                                                    FontSize="14"
-                                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                    Symbol="{Binding Icon}" />
-                                                                <ui:TextBlock
-                                                                    VerticalAlignment="Center"
-                                                                    FontTypography="Caption"
-                                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                    Text="{Binding Label}" />
-                                                                <ui:TextBlock
-                                                                    Margin="6,0,0,0"
-                                                                    VerticalAlignment="Center"
-                                                                    FontFamily="Consolas"
-                                                                    FontTypography="Caption"
-                                                                    Text="{Binding Value}"
-                                                                    TextWrapping="Wrap" />
-                                                            </StackPanel>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-
-                                            <!--  Why it failed  -->
+                                                    Text="{Binding Index, StringFormat=# {0}}" />
+                                            </Border>
                                             <Border
-                                                Margin="0,4,0,0"
-                                                Padding="8,6"
-                                                HorizontalAlignment="Stretch"
+                                                Grid.Column="1"
+                                                Padding="6,2"
+                                                VerticalAlignment="Center"
                                                 Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
-                                                BorderBrush="{DynamicResource SystemFillColorCriticalBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="{StaticResource CornerRadiusSmall}"
-                                                Visibility="{Binding HasDetail, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                CornerRadius="{StaticResource CornerRadiusSmall}">
+                                                <ui:TextBlock
+                                                    VerticalAlignment="Center"
+                                                    FontTypography="Caption"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                    Text="{Binding KindLabel}" />
+                                            </Border>
+                                            <ui:TextBlock
+                                                Grid.Column="2"
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                FontTypography="Caption"
+                                                Text="{Binding Name}"
+                                                TextWrapping="Wrap" />
+                                        </Grid>
+
+                                        <!--  What the step tried to do, in the UI language  -->
+                                        <ui:TextBlock
+                                            Margin="0,0,0,4"
+                                            FontTypography="BodyStrong"
+                                            Text="{Binding OperationLabel}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{Binding HasOperation, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                                        <!--  The log text, only when the step carries nothing else  -->
+                                        <ui:TextBlock
+                                            Margin="0,0,0,4"
+                                            FontTypography="BodyStrong"
+                                            Text="{Binding Description}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{Binding ShowDescription, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                                        <!--  The facts of the step  -->
+                                        <ItemsControl
+                                            Margin="0,0,0,4"
+                                            ItemsSource="{Binding Fields}"
+                                            Visibility="{Binding HasFields, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel HorizontalAlignment="Left" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border
+                                                        Margin="0,0,6,6"
+                                                        Padding="6,2"
+                                                        Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                                                        CornerRadius="{StaticResource CornerRadiusSmall}">
+                                                        <Grid ColumnDefinitions="Auto,Auto,*">
+                                                            <ui:SymbolIcon
+                                                                Margin="0,0,6,0"
+                                                                FontSize="14"
+                                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                                Symbol="{Binding Icon}" />
+                                                            <ui:TextBlock
+                                                                Grid.Column="1"
+                                                                VerticalAlignment="Center"
+                                                                FontTypography="Caption"
+                                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                                Text="{Binding Label}" />
+                                                            <ui:TextBlock
+                                                                Grid.Column="2"
+                                                                Margin="6,0,0,0"
+                                                                VerticalAlignment="Center"
+                                                                FontFamily="Consolas"
+                                                                FontTypography="Caption"
+                                                                Text="{Binding Value}"
+                                                                TextWrapping="Wrap" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <!--  Why it failed  -->
+                                        <Border
+                                            Margin="0,4,0,0"
+                                            Padding="8,6"
+                                            HorizontalAlignment="Stretch"
+                                            Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                                            BorderBrush="{DynamicResource SystemFillColorCriticalBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{StaticResource CornerRadiusSmall}"
+                                            Visibility="{Binding HasDetail, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <ui:SymbolIcon
+                                                    Margin="0,0,6,0"
+                                                    VerticalAlignment="Center"
+                                                    Filled="True"
+                                                    Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                    Symbol="Warning24" />
+                                                <ui:TextBlock
+                                                    Grid.Column="1"
+                                                    HorizontalAlignment="Stretch"
+                                                    FontTypography="Caption"
+                                                    Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                    Text="{Binding Detail}"
+                                                    TextWrapping="Wrap" />
+                                            </Grid>
+                                        </Border>
+
+                                        <!--  The raw failure text, for a support report  -->
+                                        <Expander
+                                            Margin="0,4,0,0"
+                                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            IsExpanded="{Binding IsErrorDetailExpanded, Mode=TwoWay}"
+                                            Visibility="{Binding HasErrorDetail, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <Expander.Header>
                                                 <StackPanel Orientation="Horizontal">
                                                     <ui:SymbolIcon
                                                         Margin="0,0,6,0"
                                                         VerticalAlignment="Center"
                                                         Filled="True"
-                                                        Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                                        Symbol="Warning24" />
-                                                    <ui:TextBlock
-                                                        HorizontalAlignment="Stretch"
-                                                        FontTypography="Caption"
-                                                        Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                                        Text="{Binding Detail}"
-                                                        TextWrapping="Wrap" />
-                                                </StackPanel>
-                                            </Border>
-
-                                            <!--  The raw failure text, for a support report  -->
-                                            <Expander
-                                                Margin="0,4,0,0"
-                                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                                                BorderThickness="1"
-                                                Visibility="{Binding HasErrorDetail, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                <Expander.Header>
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <ui:SymbolIcon
-                                                            Margin="0,0,6,0"
-                                                            VerticalAlignment="Center"
-                                                            Filled="True"
-                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                            Symbol="Code24" />
-                                                        <ui:TextBlock
-                                                            FontTypography="Caption"
-                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                            Text="{ext:Loc OptimizationResultDialog.Details}" />
-                                                    </StackPanel>
-                                                </Expander.Header>
-                                                <Border
-                                                    Padding="4,0,0,0"
-                                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                                    CornerRadius="{StaticResource CornerRadiusSmall}">
-                                                    <TextBox
-                                                        Padding="6,4"
-                                                        AcceptsReturn="True"
-                                                        AutomationProperties.Name="{ext:Loc OptimizationResultDialog.Details}"
-                                                        Background="Transparent"
-                                                        BorderThickness="0"
-                                                        FontFamily="Consolas"
-                                                        FontSize="12"
                                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                        IsReadOnly="True"
-                                                        KeyDown="PreventRetryFromErrorDetail"
-                                                        Text="{Binding ErrorDetail, Mode=OneWay}"
-                                                        TextWrapping="Wrap" />
-                                                </Border>
-                                            </Expander>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ui:PassiveScrollViewer>
+                                                        Symbol="Code24" />
+                                                    <ui:TextBlock
+                                                        FontTypography="Caption"
+                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                        Text="{ext:Loc OptimizationResultDialog.Details}" />
+                                                </StackPanel>
+                                            </Expander.Header>
+                                            <Border
+                                                Padding="4,0,0,0"
+                                                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                                                CornerRadius="{StaticResource CornerRadiusSmall}">
+                                                <TextBox
+                                                    Padding="6,4"
+                                                    AcceptsReturn="True"
+                                                    AutomationProperties.Name="{ext:Loc OptimizationResultDialog.Details}"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    FontFamily="Consolas"
+                                                    FontSize="12"
+                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                    IsReadOnly="True"
+                                                    KeyDown="PreventRetryFromErrorDetail"
+                                                    Text="{Binding ErrorDetail, Mode=OneWay}"
+                                                    TextWrapping="Wrap" />
+                                            </Border>
+                                        </Expander>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </Border>
         </StackPanel>
     </Grid>
