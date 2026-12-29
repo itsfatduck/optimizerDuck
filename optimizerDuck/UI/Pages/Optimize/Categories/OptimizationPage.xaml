@@ -72,10 +72,12 @@
                 <Grid
                     Grid.Row="3"
                     Margin="0,12,0,0"
+                    MinHeight="40"
                     VerticalAlignment="Bottom"
                     ColumnDefinitions="Auto,*">
                     <ui:Button
                         Margin="0,0,8,0"
+                        VerticalAlignment="Center"
                         Command="{Binding DataContext.ViewModel.HideConditionCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                         CommandParameter="{Binding}"
                         Content="{ext:Loc Optimizer.Condition.Hide}"
@@ -141,7 +143,7 @@
 
         <DataTemplate x:Key="AppliedBadgeTemplate">
             <controls:StateBadge
-                Margin="0,6,0,0"
+                Margin="0,0,6,4"
                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                 Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                 CommandParameter="{Binding}"
@@ -264,52 +266,51 @@
                     Grid.Row="3"
                     Margin="0,12,0,0"
                     VerticalAlignment="Bottom"
-                    ColumnDefinitions="*,Auto">
-                    <Grid RowDefinitions="Auto,Auto">
-                        <WrapPanel
-                            Margin="0,0,0,-4"
-                            HorizontalAlignment="Left"
-                            Orientation="Horizontal">
-                            <controls:RiskBadge
-                                Margin="0,0,6,4"
-                                Risk="{Binding Risk}"
-                                RiskVisual="{Binding RiskVisual}" />
-                            <controls:StateBadge
-                                Margin="0,0,6,4"
-                                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                CommandParameter="{Binding}"
-                                Icon="Scales24"
-                                IconBrush="{DynamicResource SystemFillColorCautionBrush}"
-                                Text="{ext:Loc OptimizationDetailsDialog.TradeOff}"
-                                ToolTip="{Binding TradeOff}"
-                                ToolTipService.InitialShowDelay="150"
-                                ToolTipService.Placement="Top"
-                                ToolTipService.ShowDuration="15000"
-                                Visibility="{Binding HasTradeOff, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                            <ContentPresenter
-                                x:Name="AlreadyOptimalBadge"
-                                Content="{Binding}"
-                                ContentTemplate="{StaticResource NoBadgeTemplate}" />
-                            <ContentPresenter
-                                x:Name="DriftedBadge"
-                                Content="{Binding}"
-                                ContentTemplate="{StaticResource NoBadgeTemplate}" />
-                            <ContentPresenter
-                                x:Name="UnverifiedBadge"
-                                Content="{Binding}"
-                                ContentTemplate="{StaticResource NoBadgeTemplate}" />
-                        </WrapPanel>
-
+                    ColumnDefinitions="*,Auto"
+                    RowDefinitions="Auto,Auto">
+                    <WrapPanel Grid.ColumnSpan="2" HorizontalAlignment="Left">
+                        <controls:StateBadge
+                            Margin="0,0,6,4"
+                            Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                            Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                            CommandParameter="{Binding}"
+                            Icon="Scales24"
+                            IconBrush="{DynamicResource SystemFillColorCautionBrush}"
+                            Text="{ext:Loc OptimizationDetailsDialog.TradeOff}"
+                            ToolTip="{Binding TradeOff}"
+                            ToolTipService.InitialShowDelay="150"
+                            ToolTipService.Placement="Top"
+                            ToolTipService.ShowDuration="15000"
+                            Visibility="{Binding HasTradeOff, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <ContentPresenter
-                            x:Name="AppliedBadge"
-                            Grid.Row="1"
+                            x:Name="AlreadyOptimalBadge"
                             Content="{Binding}"
                             ContentTemplate="{StaticResource NoBadgeTemplate}" />
-                    </Grid>
+                        <ContentPresenter
+                            x:Name="DriftedBadge"
+                            Content="{Binding}"
+                            ContentTemplate="{StaticResource NoBadgeTemplate}" />
+                        <ContentPresenter
+                            x:Name="UnverifiedBadge"
+                            Content="{Binding}"
+                            ContentTemplate="{StaticResource NoBadgeTemplate}" />
+                        <ContentPresenter
+                            x:Name="AppliedBadge"
+                            Content="{Binding}"
+                            ContentTemplate="{StaticResource NoBadgeTemplate}" />
+                    </WrapPanel>
+
+                    <controls:RiskBadge
+                        Grid.Row="1"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Risk="{Binding Risk}"
+                        RiskVisual="{Binding RiskVisual}" />
 
                     <StackPanel
+                        Grid.Row="1"
                         Grid.Column="1"
+                        MinHeight="40"
                         Margin="10,0,0,0"
                         VerticalAlignment="Center"
                         Orientation="Horizontal">
