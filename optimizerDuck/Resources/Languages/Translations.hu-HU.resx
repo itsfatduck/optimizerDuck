@@ -3180,7 +3180,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Animációk</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>Válaszd ki, mikor jelenjenek meg a vezérlők és az oldalak animációi. A sima görgetést külön állíthatod be.</value>
+    <value>Válaszd ki, mikor jelenjenek meg a vezérlők és az oldalak animációi.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>A Windows szerint</value>

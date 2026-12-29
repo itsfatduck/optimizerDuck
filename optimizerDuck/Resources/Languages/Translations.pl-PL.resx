@@ -3123,7 +3123,7 @@ Zaktualizuj teraz, aby korzystać z najnowszych funkcji, ulepszeń i poprawek b�
     <value>Animacje</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>Wybierz, kiedy animować elementy sterujące i strony. Płynne przewijanie ma osobne ustawienie.</value>
+    <value>Wybierz, kiedy animować elementy sterujące i strony.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Jak w systemie Windows</value>

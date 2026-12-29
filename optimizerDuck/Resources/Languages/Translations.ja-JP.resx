@@ -3115,7 +3115,7 @@
     <value>アニメーション</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>コントロールやページのアニメーションを設定します。スムーズスクロールは別に設定できます。</value>
+    <value>コントロールやページのアニメーションを設定します。</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Windows の設定に従う</value>

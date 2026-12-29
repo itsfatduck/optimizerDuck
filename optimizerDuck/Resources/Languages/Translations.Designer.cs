@@ -8377,7 +8377,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Choose when controls and pages animate. Smooth scrolling has its own setting.
+        ///   Looks up a localized string similar to Choose when controls and pages animate.
         /// </summary>
         internal static string Settings_Appearance_Motion_Description {
             get {

@@ -3181,7 +3181,7 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Animations</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>Choose when controls and pages animate. Smooth scrolling has its own setting.</value>
+    <value>Choose when controls and pages animate.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Follow Windows</value>

@@ -3115,7 +3115,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Hiệu ứng chuyển động</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>Chọn khi nào dùng hiệu ứng cho các nút và trang. Bạn có thể bật hoặc tắt cuộn mượt riêng.</value>
+    <value>Chọn khi nào dùng hiệu ứng cho các nút và trang.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Theo Windows</value>

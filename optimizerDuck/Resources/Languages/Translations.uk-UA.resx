@@ -3181,7 +3181,7 @@
     <value>Анімація</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>Виберіть, коли показувати анімацію елементів керування та сторінок. Плавне прокручування налаштовується окремо.</value>
+    <value>Виберіть, коли показувати анімацію елементів керування та сторінок.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Як у Windows</value>

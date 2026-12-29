@@ -3180,7 +3180,7 @@
     <value>הנפשות</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>בחרו מתי להציג הנפשות בפקדים ובעמודים. לגלילה חלקה יש הגדרה נפרדת.</value>
+    <value>בחרו מתי להציג הנפשות בפקדים ובעמודים.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>לפי הגדרות Windows</value>

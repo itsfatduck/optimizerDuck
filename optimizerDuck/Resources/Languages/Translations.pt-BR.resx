@@ -3123,7 +3123,7 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>Animações</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>Escolha quando animar os controles e as páginas. A rolagem suave é configurada separadamente.</value>
+    <value>Escolha quando animar os controles e as páginas.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Seguir o Windows</value>

@@ -3123,7 +3123,7 @@ Mettez à jour pour profiter des dernières fonctionnalités, améliorations et 
     <value>Animations</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>Choisissez quand animer les commandes et les pages. Le défilement fluide se règle séparément.</value>
+    <value>Choisissez quand animer les commandes et les pages.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Comme dans Windows</value>

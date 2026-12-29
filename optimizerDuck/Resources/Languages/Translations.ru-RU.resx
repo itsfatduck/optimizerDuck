@@ -3123,7 +3123,7 @@
     <value>Анимация</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>Выберите, когда показывать анимацию элементов управления и страниц. Плавная прокрутка настраивается отдельно.</value>
+    <value>Выберите, когда показывать анимацию элементов управления и страниц.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Как в Windows</value>

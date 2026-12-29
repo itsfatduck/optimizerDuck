@@ -3114,7 +3114,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Animasyonlar</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>Denetim ve sayfa animasyonlarının ne zaman gösterileceğini seçin. Akıcı kaydırma ayrı ayarlanır.</value>
+    <value>Denetim ve sayfa animasyonlarının ne zaman gösterileceğini seçin.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Windows ayarını kullan</value>

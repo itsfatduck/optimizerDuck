@@ -3118,7 +3118,7 @@
     <value>動畫</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>選擇何時顯示控制項和頁面動畫。平滑捲動可另外設定。</value>
+    <value>選擇何時顯示控制項和頁面動畫。</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>跟隨 Windows</value>

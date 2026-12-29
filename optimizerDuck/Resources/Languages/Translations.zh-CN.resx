@@ -3131,7 +3131,7 @@
     <value>动画</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>选择何时显示控件和页面动画。平滑滚动可单独设置。</value>
+    <value>选择何时显示控件和页面动画。</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>跟随 Windows</value>

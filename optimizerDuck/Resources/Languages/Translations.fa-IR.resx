@@ -3180,7 +3180,7 @@
     <value>پویانمایی‌ها</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>انتخاب کنید چه زمانی کنترل‌ها و صفحه‌ها متحرک باشند. پیمایش روان تنظیم جداگانه‌ای دارد.</value>
+    <value>انتخاب کنید چه زمانی کنترل‌ها و صفحه‌ها متحرک باشند.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>مطابق تنظیم Windows</value>

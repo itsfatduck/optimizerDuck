@@ -3114,7 +3114,7 @@
     <value>애니메이션</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>컨트롤과 페이지의 애니메이션을 설정합니다. 부드러운 스크롤은 별도로 설정할 수 있습니다.</value>
+    <value>컨트롤과 페이지의 애니메이션을 설정합니다.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Windows 설정 따르기</value>

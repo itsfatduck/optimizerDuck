@@ -4874,7 +4874,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
     <value>Animaciones</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>Elige cuándo animar los controles y las páginas. El desplazamiento suave se configura por separado.</value>
+    <value>Elige cuándo animar los controles y las páginas.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>Usar ajuste de Windows</value>

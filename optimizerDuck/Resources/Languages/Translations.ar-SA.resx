@@ -3165,7 +3165,7 @@
     <value>الحركات</value>
   </data>
   <data name="Settings.Appearance.Motion.Description" xml:space="preserve">
-    <value>اختر متى تظهر الحركات في عناصر التحكم والصفحات. للتمرير السلس إعداد منفصل.</value>
+    <value>اختر متى تظهر الحركات في عناصر التحكم والصفحات.</value>
   </data>
   <data name="Settings.Appearance.Motion.FollowWindows" xml:space="preserve">
     <value>اتباع إعداد Windows</value>
