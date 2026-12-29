@@ -285,6 +285,11 @@
     </Style>
 
     <Style BasedOn="{StaticResource DefaultComboBoxStyle}" TargetType="ComboBox">
+        <Style.Resources>
+            <Style BasedOn="{StaticResource UiDynamicScrollViewer}" TargetType="ui:DynamicScrollViewer">
+                <Setter Property="behaviors:SmoothScrollBehavior.IsEnabled" Value="True" />
+            </Style>
+        </Style.Resources>
         <Setter Property="Margin" Value="{StaticResource ControlGap}" />
     </Style>
 
@@ -323,6 +328,18 @@
 
     <Style x:Key="SettingsRowHeaderStyle" TargetType="StackPanel">
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style BasedOn="{StaticResource {x:Type ui:ContentDialog}}" TargetType="ui:ContentDialog">
+        <Style.Resources>
+            <Style BasedOn="{StaticResource UiScrollViewer}" TargetType="ui:PassiveScrollViewer">
+                <Style.Triggers>
+                    <Trigger Property="Name" Value="PART_ContentScroll">
+                        <Setter Property="behaviors:SmoothScrollBehavior.IsEnabled" Value="True" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </Style.Resources>
     </Style>
 
     <Style x:Key="DialogRootStyle" TargetType="Grid">

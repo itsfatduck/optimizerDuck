@@ -1,19 +1,188 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
+using System.Xml.Linq;
 using optimizerDuck.UI.Behaviors;
 using optimizerDuck.UI.Pages;
 using static optimizerDuck.Test.UI.StaThread;
+using Ui = Wpf.Ui.Controls;
 
 namespace optimizerDuck.Test.UI;
 
 public sealed class SmoothScrollBehaviorTests
 {
     private const double RowHeight = 60;
+
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(false, 20)]
+    [InlineData(true, 20)]
+    public Task Wheel_ComboBoxIsOpen_StaysInTheList(bool editable, int count) =>
+        WithWindowAsync(async window =>
+        {
+            LoadAppStyles(window);
+            var combo = new ComboBox
+            {
+                IsEditable = editable,
+                ItemsSource = Enumerable.Range(0, count),
+                MaxDropDownHeight = 120,
+                SelectedIndex = 0,
+            };
+            var page = new ScrollViewer
+            {
+                Content = new StackPanel { Height = 900, Children = { combo } },
+            };
+            SmoothScrollBehavior.SetSmoothing(page, 1);
+            window.Content = page;
+            await IdleAsync();
+            var popup = Assert.IsType<Popup>(combo.Template.FindName("Popup", combo));
+            popup.Child.Opacity = 0;
+            combo.IsDropDownOpen = true;
+            await IdleAsync();
+
+            var item = Assert.IsType<ComboBoxItem>(
+                combo.ItemContainerGenerator.ContainerFromIndex(0)
+            );
+            DependencyObject parent = item;
+            while (parent is not ScrollViewer)
+                parent = VisualTreeHelper.GetParent(parent);
+            var list = Assert.IsType<Ui.DynamicScrollViewer>(parent);
+            Assert.True(page.ScrollableHeight > 48);
+            Assert.True(SmoothScrollBehavior.GetIsEnabled(page));
+            if (count == 3)
+            {
+                Assert.Equal(0, list.ScrollableHeight);
+                if (!Wheel(item))
+                    BubbleWheel(item, -120);
+                await FrameAsync();
+                await IdleAsync();
+            }
+            else
+            {
+                Assert.True(list.ScrollableHeight > 48);
+                Assert.True(Wheel(item));
+                await WaitForOffsetAsync(list, 48);
+            }
+            Assert.Equal(0, page.VerticalOffset);
+            Assert.Equal(0, combo.SelectedIndex);
+            SmoothScrollBehavior.GlobalEnabled = false;
+            Assert.False(Wheel(list));
+            combo.IsDropDownOpen = false;
+        });
+
+    [Fact]
+    public Task Wheel_InsideDialog_OnlyTheBodyHandlesSmoothInput() =>
+        WithWindowAsync(async window =>
+        {
+            LoadAppStyles(window);
+            var host = new Ui.ContentDialogHost();
+            window.Content = host;
+            var content = new Border { Height = 1000 };
+            var dialog = new Ui.ContentDialog(host)
+            {
+                Content = content,
+                CloseButtonText = "Close",
+            };
+            var open = dialog.ShowAsync(TestContext.Current.CancellationToken);
+            try
+            {
+                await IdleAsync();
+                var body = Assert.IsType<Ui.PassiveScrollViewer>(
+                    dialog.Template.FindName("PART_ContentScroll", dialog)
+                );
+                var footer = Assert.IsType<Ui.PassiveScrollViewer>(
+                    dialog.Template.FindName("PART_CommandScroll", dialog)
+                );
+                Assert.False(SmoothScrollBehavior.GetIsEnabled(footer));
+                Assert.True(Wheel(content));
+                await WaitForOffsetAsync(body, 48);
+            }
+            finally
+            {
+                dialog.Hide();
+                await open;
+            }
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Wheel_AtPartialStep_MovesChildBeforeParentTakesNextStep(bool bottom) =>
+        WithWindowAsync(async window =>
+        {
+            var child = new Border { Height = 900 };
+            var inner = new Ui.PassiveScrollViewer { Height = 120, Content = child };
+            var outer = new ScrollViewer
+            {
+                Content = new StackPanel { Height = 900, Children = { inner } },
+            };
+            SmoothScrollBehavior.SetIsEnabled(inner, true);
+            SmoothScrollBehavior.SetIsEnabled(outer, true);
+            window.Content = outer;
+            await IdleAsync();
+            var edge = bottom ? inner.ScrollableHeight : 0;
+            var delta = bottom ? -120 : 120;
+            inner.ScrollToVerticalOffset(bottom ? edge - 24 : 24);
+            outer.ScrollToVerticalOffset(64);
+            await IdleAsync();
+
+            Assert.True(Wheel(child, delta));
+            await WaitForOffsetAsync(inner, edge);
+            Assert.Equal(64, outer.VerticalOffset);
+            Assert.False(Wheel(child, delta));
+            BubbleWheel(child, delta);
+            SmoothScrollBehavior.GlobalEnabled = false;
+            await IdleAsync();
+            Assert.Equal(64, outer.VerticalOffset);
+
+            SmoothScrollBehavior.GlobalEnabled = true;
+            inner.IsScrollSpillEnabled = false;
+            BubbleWheel(child, delta);
+            await IdleAsync();
+            Assert.Equal(64, outer.VerticalOffset);
+            inner.IsScrollSpillEnabled = true;
+            BubbleWheel(child, delta);
+            await WaitForOffsetAsync(outer, bottom ? 112 : 16);
+            Assert.Equal(edge, inner.VerticalOffset);
+        });
+
+    private static void LoadAppStyles(Window window)
+    {
+        var styles = AppXaml.Load("UI/Styles/FluentDesign.xaml");
+        var key = styles.GetNamespaceOfPrefix("x")! + "Key";
+        styles
+            .Elements()
+            .Where(e =>
+                (string?)e.Attribute(key) != "ControlGap"
+                && (
+                    e.Attribute(key) is not null
+                    || (string?)e.Attribute("TargetType")
+                        is not ("ComboBox" or "ui:ContentDialog" or "ScrollViewer")
+                )
+            )
+            .Remove();
+        styles.SetAttributeValue(
+            XNamespace.Xmlns + "behaviors",
+            "clr-namespace:optimizerDuck.UI.Behaviors;assembly=optimizerDuck"
+        );
+        var ui = styles.GetNamespaceOfPrefix("ui")!;
+        styles.AddFirst(
+            new XElement(
+                styles.Name.Namespace + "ResourceDictionary.MergedDictionaries",
+                new XElement(ui + "ThemesDictionary"),
+                new XElement(ui + "ControlsDictionary")
+            )
+        );
+        window.Resources.MergedDictionaries.Add(
+            (ResourceDictionary)XamlReader.Parse(styles.ToString())
+        );
+    }
 
     [Theory]
     [InlineData(ScrollUnit.Item)]
@@ -456,6 +625,14 @@ public sealed class SmoothScrollBehaviorTests
 
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern bool SetKeyboardState(byte[] state);
+
+    private static void BubbleWheel(UIElement element, int delta) =>
+        element.RaiseEvent(
+            new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, delta)
+            {
+                RoutedEvent = UIElement.MouseWheelEvent,
+            }
+        );
 
     private static bool Wheel(UIElement element, int delta = -120)
     {

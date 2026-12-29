@@ -8,6 +8,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
+using Wpf.Ui.Controls;
 
 namespace optimizerDuck.UI.Behaviors;
 
@@ -269,10 +270,14 @@ public static class SmoothScrollBehavior
         if ((bool)e.NewValue)
         {
             element.PreviewMouseWheel += OnPreviewMouseWheel;
+            if (element is PassiveScrollViewer)
+                element.MouseWheel += OnSpilledWheel;
             return;
         }
 
         element.PreviewMouseWheel -= OnPreviewMouseWheel;
+        if (element is PassiveScrollViewer)
+            element.MouseWheel -= OnSpilledWheel;
         for (var i = Active.Count - 1; i >= 0; i--)
             if (Active[i].Owner == element)
                 Stop(Active[i]);
@@ -318,10 +323,32 @@ public static class SmoothScrollBehavior
             return;
 
         var horizontal = Keyboard.Modifiers == ModifierKeys.Shift;
-        if (IsNestedScrollViewer(e.OriginalSource as DependencyObject, viewer, horizontal))
+        if (!OwnsWheel(e.OriginalSource as DependencyObject, viewer, horizontal))
             return;
 
         e.Handled = TryScroll(owner, viewer, e.Delta, horizontal, items);
+    }
+
+    // The passive viewer leaves an outward notch unhandled at its edge. Its parent
+    // already skipped preview and would otherwise apply the whole step at once.
+    private static void OnSpilledWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (
+            !GlobalEnabled
+            || e.Delta == 0
+            || Keyboard.Modifiers == ModifierKeys.Shift
+            || sender is not PassiveScrollViewer { IsScrollSpillEnabled: true } child
+        )
+            return;
+
+        for (var current = GetParent(child); current is not null; current = GetParent(current))
+        {
+            if (current is not ScrollViewer parent)
+                continue;
+            if (parent.IsLoaded && GetIsEnabled(parent) && UsesPixelOffsets(parent, out var items))
+                e.Handled = TryScroll(parent, parent, e.Delta, false, items);
+            return;
+        }
     }
 
     private static bool TryScroll(
@@ -465,11 +492,7 @@ public static class SmoothScrollBehavior
         }
     }
 
-    private static bool IsNestedScrollViewer(
-        DependencyObject? element,
-        ScrollViewer parent,
-        bool horizontal
-    )
+    private static bool OwnsWheel(DependencyObject? element, ScrollViewer parent, bool horizontal)
     {
         while (element is not null && element != parent)
         {
@@ -477,10 +500,12 @@ public static class SmoothScrollBehavior
                 element is ScrollViewer inner
                 && (horizontal ? inner.ScrollableWidth : inner.ScrollableHeight) > 0
             )
-                return true;
+                return false;
             element = GetParent(element);
         }
-        return false;
+
+        // A popup can route input to the page without sharing its visual tree.
+        return element == parent;
     }
 
     // e.OriginalSource can be a ContentElement (Run, Span), which VisualTreeHelper.GetParent rejects.
