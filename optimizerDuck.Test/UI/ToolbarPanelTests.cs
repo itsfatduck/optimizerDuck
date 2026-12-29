@@ -14,6 +14,37 @@ namespace optimizerDuck.Test.UI;
 public class ToolbarPanelTests
 {
     [Fact]
+    public Task RightAlignedGroup_At125Percent_WrapsOnlyWhenAPixelIsMissing() =>
+        RunInStaThreadAsync(() =>
+        {
+            var summary = new Border { Width = 256.8, Height = 36 };
+            var action = new Border { Width = 186.4, Height = 32 };
+            var group = new ToolbarPanel
+            {
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Children = { summary, action },
+            };
+            var bar = new ToolbarPanel { UseLayoutRounding = true, Children = { group } };
+            VisualTreeHelper.SetRootDpi(bar, new DpiScale(1.25, 1.25));
+
+            void Layout(double width)
+            {
+                bar.Measure(new Size(width, double.PositiveInfinity));
+                bar.Arrange(new Rect(0, 0, width, bar.DesiredSize.Height));
+                var bottom = action.TranslatePoint(new Point(0, action.ActualHeight), bar).Y;
+                Assert.True(bottom <= bar.ActualHeight);
+            }
+
+            Layout(1064);
+            Assert.Equal(36, bar.ActualHeight);
+            Layout(442.4);
+            Assert.True(action.TranslatePoint(default, bar).Y > summary.ActualHeight);
+            Layout(443.2);
+            Assert.Equal(36, bar.ActualHeight);
+            return Task.CompletedTask;
+        });
+
+    [Fact]
     public Task RtlFilter_DisplaysTheSelectedLabelBeforeOpeningTheList() =>
         RunInStaThreadAsync(async () =>
         {

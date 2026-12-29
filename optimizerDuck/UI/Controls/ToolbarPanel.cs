@@ -6,6 +6,7 @@ namespace optimizerDuck.UI.Controls;
 internal sealed class ToolbarPanel : Panel
 {
     private const double RowGap = 8;
+    private const double WidthTolerance = 1e-6;
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -42,7 +43,7 @@ internal sealed class ToolbarPanel : Panel
             while (end < children.Count)
             {
                 var size = children[end].DesiredSize;
-                if (end > start && rowWidth + size.Width > width)
+                if (end > start && rowWidth + size.Width > width + WidthTolerance)
                     break;
 
                 rowWidth += size.Width;
