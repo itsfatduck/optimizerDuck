@@ -1,8 +1,10 @@
-using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.IO;
 using System.Resources;
 using System.Text;
 using System.Windows.Baml2006;
+using System.Windows.Data;
 using System.Windows.Threading;
 using System.Xaml;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -24,7 +26,6 @@ using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Test.TestDoubles;
-using optimizerDuck.UI.Behaviors;
 using optimizerDuck.UI.Dialogs;
 using optimizerDuck.UI.Pages;
 using optimizerDuck.UI.ViewModels.Dialogs;
@@ -49,6 +50,23 @@ public class OptimizationMetadataAndStateTests : IDisposable
             }
             catch { }
         }
+    }
+
+    [Theory]
+    [InlineData(90, "Common.AppliedOneMinuteAgo")]
+    [InlineData(5400, "Common.AppliedOneHourAgo")]
+    [InlineData(129600, "Common.AppliedOneDayAgo")]
+    [InlineData(3888000, "Common.AppliedOneMonthAgo")]
+    [InlineData(34560000, "Common.AppliedOneYearAgo")]
+    public void AppliedAt_SingleUnit_UsesLocalizedSingular(int seconds, string key)
+    {
+        var state = new OptimizationState { AppliedAt = DateTime.UtcNow.AddSeconds(-seconds) };
+
+        Assert.Equal(Loc.Instance[key], state.RelativeTime);
+        state.AppliedAt = DateTime.UtcNow.AddMinutes(-2.5);
+        Assert.Equal(Loc.Instance["Common.AppliedMinutesAgo", 2], state.RelativeTime);
+        state.AppliedAt = null;
+        Assert.Equal(string.Empty, state.RelativeTime);
     }
 
     private string TrackRevertFile(Guid id)
@@ -114,18 +132,128 @@ public class OptimizationMetadataAndStateTests : IDisposable
         await revertManager.SaveRevertDataAsync(changes, id, key, cancellationToken);
     }
 
-    private sealed class ProbeStubOptimization(Func<bool?> probeResult) : StubOptimization
+    private sealed class ProbeStubOptimization(Func<Task<bool?>> probeResult) : StubOptimization
     {
+        public ProbeStubOptimization(Func<bool?> probe)
+            : this(() => Task.FromResult(probe())) { }
+
         public override Task<bool?> IsSystemAtTargetAsync(
             SystemInfo snapshot,
             IReadOnlyDictionary<string, string>? appliedOptions = null,
             CancellationToken cancellationToken = default
-        ) => Task.FromResult(probeResult());
+        ) => probeResult();
 
         public override Task<ApplyResult> ApplyAsync(
             IProgress<ProcessingProgress> progress,
             OptimizationContext context
         ) => Task.FromResult(ApplyResult.True());
+    }
+
+    [Fact]
+    public Task UpdateOptimizationStateAsync_AppliedItem_NotifiesWithCompleteStateOnDispatcher() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            var probedOnDispatcher = true;
+            var item = new ProbeStubOptimization(() =>
+            {
+                probedOnDispatcher = dispatcher.CheckAccess();
+                return true;
+            });
+            TrackRevertFile(item.Id);
+            TrackHistoryFile(item.Id);
+            await WriteDummyRevertAsync(
+                NewRevertManager(),
+                item.Id,
+                item.OptimizationKey,
+                TestContext.Current.CancellationToken
+            );
+            ChangeRecordStore.TryWrite(
+                new ChangeRecord { Id = item.Id, Steps = [new() { Kind = ChangeKind.Change }] }
+            );
+
+            var state = item.State;
+            state.MarkSessionAlreadyOptimal();
+            var card = new NonPolicyRegistryStub { State = state };
+            var forwarded = 0;
+            card.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(card.State))
+                    forwarded++;
+            };
+            var changes = new List<string?>();
+            void Observe(object? sender, PropertyChangedEventArgs e)
+            {
+                Assert.True(dispatcher.CheckAccess());
+                Assert.Equal(OptimizationPresence.Applied, state.Presence);
+                Assert.True(state.IsApplied);
+                Assert.True(state.IsUndoSelected);
+                Assert.True(state.HasRevertData);
+                Assert.False(state.IsAlreadyOptimal);
+                Assert.NotNull(state.AppliedAt);
+                Assert.NotEmpty(state.RelativeTime!);
+                Assert.Equal(
+                    Loc.Instance["Optimizer.UI.State.Applied.Summary", 1, 0, 0, 0],
+                    state.AppliedSummary
+                );
+                changes.Add(e.PropertyName);
+            }
+
+            state.PropertyChanged += Observe;
+            try
+            {
+                await OptimizationService.UpdateOptimizationStateAsync(PopulatedSnapshot(), item);
+            }
+            finally
+            {
+                state.PropertyChanged -= Observe;
+            }
+
+            Assert.False(probedOnDispatcher);
+            Assert.Contains(nameof(state.Presence), changes);
+            Assert.Contains(nameof(state.IsUndoSelected), changes);
+            Assert.Distinct(changes);
+            Assert.Equal(1, forwarded);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UpdateOptimizationStateAsync_OverlappingUpdates_DiscardOnlySupersededItem(
+        bool markSession
+    )
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var first = new TaskCompletionSource<bool?>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var item = new ProbeStubOptimization(() =>
+            started.TrySetResult() ? first.Task : Task.FromResult<bool?>(true)
+        );
+        var other = new ProbeStubOptimization(() => true);
+        var snapshot = PopulatedSnapshot();
+        var timeout = TimeSpan.FromSeconds(10);
+        var token = TestContext.Current.CancellationToken;
+        var pending = OptimizationService.UpdateOptimizationStateAsync(snapshot, item, other);
+        try
+        {
+            await started.Task.WaitAsync(timeout, token);
+            if (markSession)
+                item.State.MarkSessionAlreadyOptimal();
+            else
+                await OptimizationService
+                    .UpdateOptimizationStateAsync(snapshot, item)
+                    .WaitAsync(timeout, token);
+            Assert.True(item.State.IsAlreadyOptimal);
+        }
+        finally
+        {
+            first.SetResult(false);
+            await pending;
+        }
+
+        Assert.True(item.State.IsAlreadyOptimal);
+        Assert.True(other.State.IsAlreadyOptimal);
     }
 
     [Fact]
@@ -879,6 +1007,75 @@ public class OptimizationMetadataAndStateTests : IDisposable
     }
 
     [Fact]
+    public Task OnNavigatedToAsync_LegacyReverts_ResetsItemsOncePerVisit() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var registry = new OptimizationRegistry(NullLoggerFactory.Instance);
+            var revertManager = NewRevertManager();
+            var id = Guid.NewGuid();
+            var path = TrackRevertFile(id);
+            await WriteDummyRevertAsync(
+                revertManager,
+                id,
+                "RetiredItem",
+                TestContext.Current.CancellationToken
+            );
+
+            var vm = new LegacyRevertsViewModel(
+                registry,
+                revertManager,
+                new ContentDialogService(),
+                new NoopSnackbarService(),
+                NullLogger<LegacyRevertsViewModel>.Instance
+            );
+            var changes = new List<NotifyCollectionChangedAction>();
+            vm.Items.CollectionChanged += (_, e) => changes.Add(e.Action);
+            await vm.OnNavigatedToAsync();
+            Assert.Equal(NotifyCollectionChangedAction.Reset, Assert.Single(changes));
+            Assert.Contains(vm.Items, item => item.Id == id);
+
+            await vm.OnNavigatedFromAsync();
+            changes.Clear();
+            File.Delete(path);
+            registry.RemoveLegacyRevertItem(id);
+            Assert.Empty(changes);
+
+            await vm.OnNavigatedToAsync();
+            Assert.Equal(NotifyCollectionChangedAction.Reset, Assert.Single(changes));
+            Assert.DoesNotContain(vm.Items, item => item.Id == id);
+            Assert.Equal(registry.LegacyRevertItems, vm.Items);
+        });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RefreshLegacyRevertsAsync_StaleRead_DoesNotRestoreOrNotify(bool remove)
+    {
+        var registry = new OptimizationRegistry(NullLoggerFactory.Instance);
+        var item = new LegacyRevertItem(Guid.NewGuid(), "Retired", "Retired", DateTime.Now, 1);
+        await registry.RefreshLegacyRevertsAsync(() =>
+            Task.FromResult<IReadOnlyList<LegacyRevertItem>>([item])
+        );
+        var notifications = 0;
+        registry.LegacyRevertsChanged += () => notifications++;
+        var scan = new TaskCompletionSource<IReadOnlyList<LegacyRevertItem>>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var pending = registry.RefreshLegacyRevertsAsync(() => scan.Task);
+        if (remove)
+            registry.RemoveLegacyRevertItem(item.Id);
+        else
+            await registry.RefreshLegacyRevertsAsync(() =>
+                Task.FromResult<IReadOnlyList<LegacyRevertItem>>([])
+            );
+        scan.SetResult([item]);
+        await pending;
+
+        Assert.Empty(registry.LegacyRevertItems);
+        Assert.Equal(1, notifications);
+    }
+
+    [Fact]
     public Task OptimizeViewModel_SyncLegacyTab_TracksBadgeAndFiresRemovalWhenEmpty() =>
         RunInStaThreadAsync(async () =>
         {
@@ -887,13 +1084,18 @@ public class OptimizationMetadataAndStateTests : IDisposable
 
             var baseLegacyCount = registry.LegacyRevertItems.Count;
             var vm = new OptimizeViewModel(registry);
-            var navView = new NavigationView();
-            NavigationViewMenuItemsBehavior.SetItemsSource(navView, vm.OptimizationCategories);
+            var page = new { ViewModel = vm };
+            var navView = new NavigationView { DataContext = page };
+            navView.SetBinding(
+                NavigationView.MenuItemsSourceProperty,
+                new Binding("ViewModel.OptimizationCategories")
+            );
 
             var removalEvents = 0;
             vm.LegacyTabRemoved += () => removalEvents++;
 
             await vm.OnNavigatedToAsync();
+            Assert.Equal(vm.OptimizationCategories, navView.MenuItems.Cast<NavigationViewItem>());
 
             var revertManager = NewRevertManager();
             var legacyIdA = Guid.NewGuid();
@@ -947,15 +1149,18 @@ public class OptimizationMetadataAndStateTests : IDisposable
                 Assert.Equal(baseLegacyCount.ToString(), ((InfoBadge)legacyTab.InfoBadge!).Value);
             }
 
-            // Always verify 1 -> 0 NavigationView removal independently of pre-existing host revert files.
-            var isolatedNav = new NavigationView();
-            var isolatedTabs = new ObservableCollection<NavigationViewItem>();
-            NavigationViewMenuItemsBehavior.SetItemsSource(isolatedNav, isolatedTabs);
-            var tempTab = new NavigationViewItem { Content = "Legacy" };
-            isolatedTabs.Add(tempTab);
-            Assert.Contains(tempTab, isolatedNav.MenuItems.Cast<object>());
-            isolatedTabs.Remove(tempTab);
-            Assert.DoesNotContain(tempTab, isolatedNav.MenuItems.Cast<object>());
+            var other = new OptimizeViewModel(registry);
+            navView.DataContext = new { ViewModel = other };
+            Assert.Empty(navView.MenuItems);
+            var replacement = new NavigationViewItem { Content = "Legacy" };
+            other.OptimizationCategories.Add(replacement);
+            Assert.Same(replacement, Assert.Single(navView.MenuItems.Cast<object>()));
+            other.OptimizationCategories.Remove(replacement);
+            Assert.Empty(navView.MenuItems);
+
+            navView.DataContext = page;
+            other.OptimizationCategories.Add(replacement);
+            Assert.Equal(vm.OptimizationCategories, navView.MenuItems.Cast<NavigationViewItem>());
         });
 
     [Fact]

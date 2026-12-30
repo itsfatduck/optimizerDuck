@@ -12,7 +12,6 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using System.Xml.Linq;
 using optimizerDuck.Services.Configuration;
-using optimizerDuck.UI.Behaviors;
 using optimizerDuck.UI.Pages;
 using Wpf.Ui.Markup;
 using static optimizerDuck.Test.UI.StaThread;
@@ -25,6 +24,23 @@ namespace optimizerDuck.Test.UI;
 
 public sealed class NavigationLifecycleTests
 {
+    [Fact]
+    public Task CompiledNavigationStyles_ExposeBothMenuLayouts() =>
+        RunInStaThreadAsync(() =>
+        {
+            _ = PackUriHelper.UriSchemePack;
+            var resources = new ResourceDictionary
+            {
+                Source = new Uri(
+                    "pack://application:,,,/optimizerDuck;component/UI/Styles/NavigationViewOverride.xaml"
+                ),
+            };
+
+            Assert.True(resources.Contains("AdaptivePaneNavigationViewStyle"));
+            Assert.True(resources.Contains("ScrollableTopNavigationViewStyle"));
+            return Task.CompletedTask;
+        });
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -384,25 +400,16 @@ public sealed class NavigationLifecycleTests
             Assert.Equal(1, nav.BackClicks);
         });
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public Task SourceChanges_UseCurrentItemsForIdTagAndType(bool behavior) =>
+    [Fact]
+    public Task SourceChanges_UseCurrentItemsForIdTagAndType() =>
         RunInStaThreadAsync(async () =>
         {
             using var nav = new TestNavigation(top: true);
             var a = Item<FirstPage>("a");
             var legacy = Item<LegacyRevertsPage>("legacy");
             var tabs = new ObservableCollection<NavigationViewItem> { a, legacy };
-            void SetSource(ObservableCollection<NavigationViewItem>? source)
-            {
-                if (behavior)
-                    NavigationViewMenuItemsBehavior.SetItemsSource(nav, source);
-                else
-                    nav.MenuItemsSource = source;
-            }
-
-            SetSource(tabs);
+            nav.SetBinding(NavigationView.MenuItemsSourceProperty, new Binding());
+            nav.DataContext = tabs;
             await nav.LoadAsync();
             Assert.True(nav.Navigate(typeof(FirstPage)));
             await IdleAsync();
@@ -444,13 +451,13 @@ public sealed class NavigationLifecycleTests
             Assert.False(nav.Navigate(replacement.Id));
 
             var final = Item<SecondPage>("final");
-            SetSource([final]);
+            nav.DataContext = new[] { final };
             tabs.Add(legacy);
             Assert.Same(final, Assert.Single(nav.MenuItems.Cast<object>()));
             Assert.True(nav.Navigate(final.Id));
             await IdleAsync();
             Assert.Same(final, nav.SelectedItem);
-            SetSource(null);
+            nav.DataContext = null;
             Assert.Empty(nav.MenuItems);
             Assert.False(nav.HasRoute(final));
         });

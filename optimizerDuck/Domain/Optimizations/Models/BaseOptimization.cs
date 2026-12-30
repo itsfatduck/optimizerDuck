@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using optimizerDuck.Common.Extensions;
@@ -25,7 +24,7 @@ public abstract partial class BaseOptimization : LocalizedObject, IOptimization
 {
     protected BaseOptimization()
     {
-        _state.PropertyChanged += OnStateChanged;
+        _state.StatusChanged += OnStateChanged;
     }
 
     #region Metadata
@@ -224,30 +223,15 @@ public abstract partial class BaseOptimization : LocalizedObject, IOptimization
             if (ReferenceEquals(_state, value))
                 return;
 
-            // Re-subscribe so IsConditionBlocked stays in sync even when State is replaced.
-            _state.PropertyChanged -= OnStateChanged;
+            _state.StatusChanged -= OnStateChanged;
             _state = value;
-            _state.PropertyChanged += OnStateChanged;
-            OnPropertyChanged(nameof(State));
-            OnPropertyChanged(nameof(IsConditionBlocked));
-            OnPropertyChanged(nameof(CanReconfigure));
+            _state.StatusChanged += OnStateChanged;
+            OnStateChanged();
         }
     }
 
-    private void OnStateChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnStateChanged()
     {
-        if (
-            e.PropertyName
-            is not (
-                nameof(OptimizationState.IsApplied)
-                or nameof(OptimizationState.Presence)
-                or nameof(OptimizationState.HasRevertData)
-            )
-        )
-            return;
-
-        // Forward state mutations as a State change so external subscribers that listen to
-        // the optimization stay in sync even when the State instance is swapped out later.
         OnPropertyChanged(nameof(State));
         OnPropertyChanged(nameof(IsConditionBlocked));
         OnPropertyChanged(nameof(CanReconfigure));

@@ -1,5 +1,3 @@
-using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -29,7 +27,9 @@ public partial class LegacyRevertsViewModel(
     ILogger<LegacyRevertsViewModel> logger
 ) : ViewModel
 {
-    public ObservableCollection<LegacyRevertItem> Items { get; } = [];
+    private bool _isActive;
+
+    public RangeObservableCollection<LegacyRevertItem> Items { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
@@ -41,29 +41,27 @@ public partial class LegacyRevertsViewModel(
 
     public string CountSummary => Loc.Instance["Optimizer.Legacy.CountSummary", Items.Count];
 
-    protected override async Task InitializeOnceAsync()
-    {
-        await optimizationRegistry.EnsurePreloadedAsync().ConfigureAwait(true);
-        SyncItems();
-    }
+    protected override Task InitializeOnceAsync() => optimizationRegistry.EnsurePreloadedAsync();
 
     public override async Task OnNavigatedToAsync()
     {
+        _isActive = true;
         var wasInitialized = IsInitialized;
+        await base.OnNavigatedToAsync();
+        if (!_isActive)
+            return;
+
         optimizationRegistry.LegacyRevertsChanged -= OnLegacyRevertsChanged;
         optimizationRegistry.LegacyRevertsChanged += OnLegacyRevertsChanged;
-
-        await base.OnNavigatedToAsync();
-
-        if (wasInitialized && optimizationRegistry.IsPreloaded)
-        {
+        if (wasInitialized)
             await optimizationRegistry.RefreshLegacyRevertsAsync().ConfigureAwait(true);
+        else
             SyncItems();
-        }
     }
 
     public override Task OnNavigatedFromAsync()
     {
+        _isActive = false;
         optimizationRegistry.LegacyRevertsChanged -= OnLegacyRevertsChanged;
         return base.OnNavigatedFromAsync();
     }
@@ -187,14 +185,7 @@ public partial class LegacyRevertsViewModel(
 
         try
         {
-            Process.Start(
-                new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = $"/select,\"{filePath}\"",
-                    UseShellExecute = true,
-                }
-            );
+            WindowsShell.RevealInExplorer(filePath);
         }
         catch (Exception ex)
         {
@@ -212,10 +203,11 @@ public partial class LegacyRevertsViewModel(
 
     private void SyncItems()
     {
-        Items.Clear();
-        foreach (var item in optimizationRegistry.LegacyRevertItems)
-            Items.Add(item);
+        var items = optimizationRegistry.LegacyRevertItems;
+        if (!_isActive || Items.SequenceEqual(items))
+            return;
 
+        Items.ReplaceAll(items);
         OnPropertyChanged(nameof(HasItems));
         OnPropertyChanged(nameof(CountSummary));
     }

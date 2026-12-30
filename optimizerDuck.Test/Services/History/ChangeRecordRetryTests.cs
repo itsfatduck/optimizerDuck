@@ -60,6 +60,33 @@ public class ChangeRecordRetryTests : IDisposable
         Assert.Equal("0", step.NewValue);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RetryingAnEarlierRun_LeavesTheLatestRecordIntact(bool succeeded)
+    {
+        var first = FailedStep();
+        Seed(first);
+        var later = first with
+        {
+            Description = "Other entry",
+            Ok = succeeded,
+            Error = succeeded ? null : first.Error,
+        };
+        Seed(later);
+
+        var result = await OptimizationService.RetryFailedStepsWithResultsAsync(
+            [first],
+            false,
+            NullLogger.Instance,
+            optimizationId: _id
+        );
+
+        Assert.Empty(result.FailedSteps);
+        var record = Assert.IsType<ChangeRecord>(Read());
+        Assert.Equal(ChangeRecord.StepOf(later), Assert.Single(record.Steps));
+    }
+
     [Fact]
     public async Task ARetryThatFailedAgainRecordsTheAttemptItReached()
     {

@@ -10,8 +10,6 @@ namespace optimizerDuck.Common.Helpers;
 /// </summary>
 public class RangeObservableCollection<T> : ObservableCollection<T>
 {
-    private bool _suppressNotification;
-
     /// <summary>
     ///     Replaces all elements in the collection with <paramref name="items" /> while raising a single reset notification.
     /// </summary>
@@ -20,28 +18,14 @@ public class RangeObservableCollection<T> : ObservableCollection<T>
         ArgumentNullException.ThrowIfNull(items);
 
         CheckReentrancy();
-        _suppressNotification = true;
-        try
-        {
-            Items.Clear();
-            foreach (var item in items)
-                Items.Add(item);
-        }
-        finally
-        {
-            _suppressNotification = false;
-        }
+        Items.Clear();
+        foreach (var item in items)
+            Items.Add(item);
 
-        OnPropertyChanged(new PropertyChangedEventArgs("Count"));
+        OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
         OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
         OnCollectionChanged(
             new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset)
         );
-    }
-
-    protected override void OnCollectionChanged(NotifyCollectionChangedEventArgs e)
-    {
-        if (!_suppressNotification)
-            base.OnCollectionChanged(e);
     }
 }

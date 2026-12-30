@@ -39,8 +39,7 @@ public class OptimizationService(
     private readonly SystemRestoreService _systemRestoreService = systemRestoreService;
 
     /// <summary>
-    ///     Gets or sets a value that indicates whether a system restore point was created before
-    ///     applying optimizations.
+    ///     True once a restore point was created or the user explicitly skipped it.
     /// </summary>
     public bool WasRequestedRestorePoint { get; set; } = false;
 
@@ -71,7 +70,7 @@ public class OptimizationService(
             IsFooterVisible = false,
         };
 
-        _ = contentDialogService.ShowAsync(dialog, CancellationToken.None);
+        var presentation = contentDialogService.ShowAsync(dialog, CancellationToken.None);
 
         try
         {
@@ -170,10 +169,8 @@ public class OptimizationService(
         }
         finally
         {
-            // Hide() raises a routed event, so it throws when called from another thread. This
-            // method deliberately does not drop the synchronization context, which keeps the
-            // continuation here on the UI thread.
-            dialog?.Hide();
+            dialog.Hide();
+            await presentation;
         }
     }
 
@@ -486,60 +483,68 @@ public class OptimizationService(
         if (optimizations.Length == 0)
             return;
 
-        var appliedIds = optimizations.Length > 1 ? RevertManager.SnapshotAppliedIds() : null;
+        var reads = Array.ConvertAll(optimizations, opt => opt.State.BeginRead());
+        var results = new OptimizationState.ProbeResult[optimizations.Length];
+        var appliedIds =
+            optimizations.Length > 1 ? await Task.Run(RevertManager.SnapshotAppliedIds) : null;
 
-        await Parallel
-            .ForEachAsync(
-                optimizations,
-                new ParallelOptions
+        await Parallel.ForAsync(
+            0,
+            optimizations.Length,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 8),
+            },
+            async (i, ct) =>
+            {
+                var opt = optimizations[i];
+                var hasRevert = appliedIds is not null
+                    ? appliedIds.Contains(opt.Id)
+                    : await RevertManager.IsAppliedAsync(opt.Id).ConfigureAwait(false);
+                var summary = OptimizationState.SummaryCounts.From(
+                    ChangeRecordStore.TryRead(opt.Id)
+                );
+                var revertData = hasRevert
+                    ? await RevertManager.GetRevertDataAsync(opt.Id).ConfigureAwait(false)
+                    : null;
+                var matchesSystem = await ProbeEffectiveTargetAsync(
+                        opt,
+                        snapshot,
+                        revertData,
+                        hasRevert,
+                        ct
+                    )
+                    .ConfigureAwait(false);
+
+                var presence = (hasRevert, matchesSystem) switch
                 {
-                    MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 8),
-                },
-                async (opt, ct) =>
-                {
-                    var hasRevert = appliedIds is not null
-                        ? appliedIds.Contains(opt.Id)
-                        : await RevertManager.IsAppliedAsync(opt.Id).ConfigureAwait(false);
-                    var record = ChangeRecordStore.TryRead(opt.Id);
+                    (true, false) => OptimizationPresence.Drifted,
+                    (true, null) when opt is IConfigurableOptimization =>
+                        OptimizationPresence.Unverified,
+                    (true, _) => OptimizationPresence.Applied,
+                    (false, true) => OptimizationPresence.AlreadyOptimal,
+                    (false, null) when reads[i].AlreadyOptimal =>
+                        OptimizationPresence.AlreadyOptimal,
+                    _ => OptimizationPresence.NotApplied,
+                };
+                results[i] = new(
+                    presence,
+                    hasRevert,
+                    revertData?.AppliedAt,
+                    opt is IConfigurableOptimization
+                        ? revertData?.Steps.MaxBy(s => s?.Index ?? 0)?.OptionBatch?.Options
+                        : null,
+                    summary
+                );
+            }
+        );
 
-                    var revertData = hasRevert
-                        ? await RevertManager.GetRevertDataAsync(opt.Id).ConfigureAwait(false)
-                        : null;
-                    var matchesSystem = await ProbeEffectiveTargetAsync(
-                            opt,
-                            snapshot,
-                            revertData,
-                            hasRevert,
-                            ct
-                        )
-                        .ConfigureAwait(false);
-
-                    var presence = (hasRevert, matchesSystem) switch
-                    {
-                        (true, false) => OptimizationPresence.Drifted,
-                        (true, null) when opt is IConfigurableOptimization =>
-                            OptimizationPresence.Unverified,
-                        (true, _) => OptimizationPresence.Applied,
-                        (false, true) => OptimizationPresence.AlreadyOptimal,
-                        (false, null)
-                            when opt.State.Presence == OptimizationPresence.AlreadyOptimal =>
-                            OptimizationPresence.AlreadyOptimal,
-                        _ => OptimizationPresence.NotApplied,
-                    };
-
-                    opt.State.HasRevertData = hasRevert;
-                    opt.State.Presence = presence;
-                    opt.State.LastAppliedOptions =
-                        opt is IConfigurableOptimization
-                            ? revertData?.Steps.MaxBy(s => s?.Index ?? 0)?.OptionBatch?.Options
-                            : null;
-                    opt.State.IsApplied = presence == OptimizationPresence.Applied;
-                    opt.State.IsAlreadyOptimal = presence == OptimizationPresence.AlreadyOptimal;
-                    opt.State.AppliedAt = revertData?.AppliedAt;
-                    opt.State.SetAppliedRecord(record);
-                }
-            )
-            .ConfigureAwait(false);
+        await UiThread.InvokeAsync(() =>
+        {
+            for (var i = 0; i < optimizations.Length; i++)
+                if (ReferenceEquals(optimizations[i].State, reads[i].State))
+                    reads[i].State.Publish(reads[i].Revision, results[i]);
+        });
     }
 
     /// <summary>
@@ -812,10 +817,14 @@ public class OptimizationService(
                 remainingFailedSteps.Add(attempt);
         }
 
-        // Best effort, like the record itself: what the retry reached is written back, and a record
-        // that cannot be written changes neither the retry result nor the outcome already reported.
         if (optimizationId.HasValue)
-            TryRecordRetry(optimizationId.Value, recoveredSteps, remainingFailedSteps, logger);
+            TryRecordRetry(
+                optimizationId.Value,
+                failedSteps,
+                recoveredSteps,
+                remainingFailedSteps,
+                logger
+            );
 
         return new RetryFailedStepsResult(remainingFailedSteps, recoveredSteps)
         {
@@ -824,11 +833,11 @@ public class OptimizationService(
     }
 
     /// <summary>
-    ///     Writes what a retry changed into the record of the run, never throwing: the record is a
-    ///     report, and a report that cannot be written is not a reason to fail the retry.
+    ///     Updates the original run's history if it is still current.
     /// </summary>
     private static void TryRecordRetry(
         Guid optimizationId,
+        IReadOnlyList<Change> original,
         IReadOnlyList<Change> recovered,
         IReadOnlyList<Change> stillFailed,
         ILogger logger
@@ -838,6 +847,10 @@ public class OptimizationService(
         {
             var record = ChangeRecordStore.TryRead(optimizationId, logger);
             if (record is null)
+                return;
+
+            // A second action on the same subject can finish while the retry dialog is open.
+            if (!original.Select(ChangeRecord.StepOf).ToHashSet().IsSubsetOf(record.Steps))
                 return;
 
             ChangeRecordStore.TryWrite(record.Retried(recovered, stillFailed), logger);

@@ -16,6 +16,8 @@ public class OptimizationRegistry(ILoggerFactory loggerFactory)
     private HashSet<Guid> _activeIds = [];
     private readonly Lock _preloadLock = new();
     private volatile Task? _preloadTask;
+    private readonly Lock _legacyLock = new();
+    private long _legacyRevision;
 
     /// <summary>Gets the optimization categories discovered by preloading.</summary>
     public IOptimizationCategory[] OptimizationCategories { get; private set; } = [];
@@ -90,16 +92,36 @@ public class OptimizationRegistry(ILoggerFactory loggerFactory)
     }
 
     /// <summary>Scans the revert directory for files belonging to retired optimization IDs.</summary>
-    public async Task RefreshLegacyRevertsAsync()
+    public Task RefreshLegacyRevertsAsync() =>
+        RefreshLegacyRevertsAsync(() => ScanLegacyRevertsAsync(_activeIds, _logger));
+
+    internal async Task RefreshLegacyRevertsAsync(Func<Task<IReadOnlyList<LegacyRevertItem>>> scan)
     {
-        LegacyRevertItems = await ScanLegacyRevertsAsync(_activeIds, _logger);
+        long revision;
+        lock (_legacyLock)
+            revision = ++_legacyRevision;
+
+        var items = await scan();
+        lock (_legacyLock)
+        {
+            if (revision != _legacyRevision)
+                return;
+
+            LegacyRevertItems = items;
+        }
+
         LegacyRevertsChanged?.Invoke();
     }
 
     /// <summary>Removes a reverted legacy item from the cached list.</summary>
     public void RemoveLegacyRevertItem(Guid id)
     {
-        LegacyRevertItems = [.. LegacyRevertItems.Where(item => item.Id != id)];
+        lock (_legacyLock)
+        {
+            _legacyRevision++;
+            LegacyRevertItems = [.. LegacyRevertItems.Where(item => item.Id != id)];
+        }
+
         LegacyRevertsChanged?.Invoke();
     }
 

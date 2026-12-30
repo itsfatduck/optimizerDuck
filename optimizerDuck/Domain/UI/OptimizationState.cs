@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using optimizerDuck.Domain.Execution;
@@ -15,7 +16,12 @@ public partial class OptimizationState : ObservableObject
     private static readonly List<WeakReference<OptimizationState>> _instances = [];
     private static readonly Lock _lock = new();
 
-    private int _lastBucket = -1;
+    private (string? Key, int Count) _lastPeriod;
+    private readonly Lock _readLock = new();
+    private long _readRevision;
+    private List<PropertyChangedEventArgs>? _pendingChanges;
+
+    internal event Action? StatusChanged;
 
     static OptimizationState()
     {
@@ -36,7 +42,7 @@ public partial class OptimizationState : ObservableObject
                     continue;
                 }
 
-                instance.ForceUpdateRelativeTime();
+                instance.UpdateRelativeTime(force: true);
                 if (instance._summaryCounts is not null)
                     instance.OnPropertyChanged(nameof(AppliedSummary));
                 instance.OnPropertyChanged(nameof(AppliedTooltip));
@@ -88,12 +94,85 @@ public partial class OptimizationState : ObservableObject
     ///     Marks the optimization as matching the machine for the current session after an apply
     ///     found nothing left to change on disk-less/unprobeable optimizations.
     /// </summary>
-    public void MarkSessionAlreadyOptimal()
+    public void MarkSessionAlreadyOptimal() => SetStatus(OptimizationPresence.AlreadyOptimal);
+
+    internal readonly record struct ProbeResult(
+        OptimizationPresence Presence,
+        bool HasRevertData,
+        DateTime? AppliedAt,
+        IReadOnlyDictionary<string, string>? Options,
+        SummaryCounts? Summary
+    );
+
+    internal (OptimizationState State, long Revision, bool AlreadyOptimal) BeginRead()
     {
-        Presence = OptimizationPresence.AlreadyOptimal;
-        IsApplied = false;
-        IsAlreadyOptimal = true;
+        lock (_readLock)
+            return (this, ++_readRevision, Presence == OptimizationPresence.AlreadyOptimal);
     }
+
+    internal void Publish(long revision, ProbeResult result) =>
+        SetStatus(result.Presence, revision, result);
+
+    private void SetStatus(
+        OptimizationPresence status,
+        long? revision = null,
+        ProbeResult? probe = null
+    )
+    {
+        List<PropertyChangedEventArgs> changes;
+        lock (_readLock)
+        {
+            if (revision is null)
+                _readRevision++;
+            else if (revision != _readRevision)
+                return;
+
+            // Generated setters also notify dependent bindings. Delay those until all values agree.
+            changes = [];
+            _pendingChanges = changes;
+            try
+            {
+                Presence = status;
+                IsApplied = status == OptimizationPresence.Applied;
+                IsAlreadyOptimal = status == OptimizationPresence.AlreadyOptimal;
+                if (probe is { } result)
+                {
+                    HasRevertData = result.HasRevertData;
+                    LastAppliedOptions = result.Options;
+                    AppliedAt = result.AppliedAt;
+                    SetSummary(string.Empty, result.Summary);
+                }
+            }
+            finally
+            {
+                _pendingChanges = null;
+            }
+        }
+
+        foreach (var change in changes)
+            base.OnPropertyChanged(change);
+        if (changes.Exists(AffectsStatus))
+            StatusChanged?.Invoke();
+    }
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        if (_pendingChanges is { } changes)
+        {
+            foreach (var change in changes)
+                if (change.PropertyName == e.PropertyName)
+                    return;
+            changes.Add(e);
+            return;
+        }
+
+        base.OnPropertyChanged(e);
+        if (AffectsStatus(e))
+            StatusChanged?.Invoke();
+    }
+
+    private static bool AffectsStatus(PropertyChangedEventArgs e) =>
+        e.PropertyName is nameof(Presence) or nameof(IsApplied) or nameof(HasRevertData);
 
     /// <summary>Re-raises the undo-toggle binding after a cancelled toggle.</summary>
     public void NotifyToggleVisualReset() => OnPropertyChanged(nameof(IsUndoSelected));
@@ -124,21 +203,21 @@ public partial class OptimizationState : ObservableObject
     private string _appliedSummary = string.Empty;
     private SummaryCounts? _summaryCounts;
 
-    private sealed record SummaryCounts(int Changed, int Optimal, int Skipped, int Refused);
-
-    internal void SetAppliedRecord(ChangeRecord? record)
+    internal sealed record SummaryCounts(int Changed, int Optimal, int Skipped, int Refused)
     {
-        // Keep just the counts so a culture switch can translate an existing card in place.
-        var counts = record is null
-            ? null
-            : new SummaryCounts(
-                record.ChangedCount,
-                record.CountOf(ChangeKind.Skip),
-                record.CountOf(ChangeKind.NotApplicable),
-                record.CountOf(ChangeKind.Refused)
-            );
-        SetSummary(string.Empty, counts);
+        internal static SummaryCounts? From(ChangeRecord? record) =>
+            record is null
+                ? null
+                : new SummaryCounts(
+                    record.ChangedCount,
+                    record.CountOf(ChangeKind.Skip),
+                    record.CountOf(ChangeKind.NotApplicable),
+                    record.CountOf(ChangeKind.Refused)
+                );
     }
+
+    internal void SetAppliedRecord(ChangeRecord? record) =>
+        SetSummary(string.Empty, SummaryCounts.From(record));
 
     private void SetSummary(string text, SummaryCounts? counts)
     {
@@ -226,77 +305,40 @@ public partial class OptimizationState : ObservableObject
         }
     }
 
-    private void UpdateRelativeTime()
+    private void UpdateRelativeTime(bool force = false)
     {
-        var newTime = ComputeRelativeTime();
-        if (RelativeTime != newTime)
-            RelativeTime = newTime;
-    }
-
-    private void ForceUpdateRelativeTime()
-    {
-        _lastBucket = -1;
-        UpdateRelativeTime();
-    }
-
-    private string ComputeRelativeTime()
-    {
-        if (AppliedAt == null)
-            return string.Empty;
-
-        var ts = DateTime.UtcNow - AppliedAt.Value.ToUniversalTime();
-        var totalSeconds = (int)Math.Floor(ts.TotalSeconds);
-        if (totalSeconds < 0)
-            totalSeconds = 0;
-
-        int bucket;
-        if (totalSeconds < 15)
-            bucket = 0;
-        else if (totalSeconds < 60)
-            bucket = totalSeconds;
-        else if (ts.TotalMinutes < 60)
-            bucket = 1000 + (int)Math.Floor(ts.TotalMinutes);
-        else if (ts.TotalHours < 24)
-            bucket = 10000 + (int)Math.Floor(ts.TotalHours);
-        else if (ts.TotalDays < 30)
-            bucket = 100000 + (int)Math.Floor(ts.TotalDays);
-        else if (ts.TotalDays < 365)
-            bucket = 1000000 + (int)(ts.TotalDays / 30);
-        else
-            bucket = 10000000 + (int)(ts.TotalDays / 365);
-
-        if (bucket == _lastBucket)
-            return RelativeTime ?? string.Empty;
-
-        _lastBucket = bucket;
-
-        return ts switch
+        if (AppliedAt is not { } applied)
         {
-            _ when totalSeconds < 15 => Loc.Instance["Common.AppliedJustNow"],
-            _ when totalSeconds < 60 => Loc.Instance["Common.AppliedSecondsAgo", totalSeconds],
-            _ when ts.TotalMinutes < 60 => Loc.Instance[
-                "Common.AppliedMinutesAgo",
-                (int)Math.Floor(ts.TotalMinutes)
-            ],
-            _ when ts.TotalHours < 24 => Loc.Instance[
-                "Common.AppliedHoursAgo",
-                (int)Math.Floor(ts.TotalHours)
-            ],
-            _ when ts.TotalDays < 30 => Loc.Instance[
-                "Common.AppliedDaysAgo",
-                (int)Math.Floor(ts.TotalDays)
-            ],
-            _ when ts.TotalDays < 365 => Loc.Instance[
-                "Common.AppliedMonthsAgo",
-                (int)(ts.TotalDays / 30)
-            ],
-            _ => Loc.Instance["Common.AppliedYearsAgo", (int)(ts.TotalDays / 365)],
-        };
+            _lastPeriod = default;
+            RelativeTime = string.Empty;
+            return;
+        }
+
+        var period = RelativePeriod(DateTime.UtcNow - applied.ToUniversalTime());
+        if (!force && period == _lastPeriod)
+            return;
+
+        _lastPeriod = period;
+        RelativeTime =
+            period.Count > 1 ? Loc.Instance[period.Key, period.Count] : Loc.Instance[period.Key];
     }
 
-    partial void OnAppliedAtChanged(DateTime? value)
-    {
-        _lastBucket = -1;
-        UpdateRelativeTime();
-    }
+    private static (string Key, int Count) RelativePeriod(TimeSpan age) =>
+        age switch
+        {
+            { TotalSeconds: < 15 } => ("Common.AppliedJustNow", 0),
+            { TotalSeconds: < 60 } => ("Common.AppliedSecondsAgo", age.Seconds),
+            { TotalMinutes: < 2 } => ("Common.AppliedOneMinuteAgo", 1),
+            { TotalMinutes: < 60 } => ("Common.AppliedMinutesAgo", age.Minutes),
+            { TotalHours: < 2 } => ("Common.AppliedOneHourAgo", 1),
+            { TotalHours: < 24 } => ("Common.AppliedHoursAgo", age.Hours),
+            { Days: 1 } => ("Common.AppliedOneDayAgo", 1),
+            { Days: < 30 } => ("Common.AppliedDaysAgo", age.Days),
+            { Days: < 60 } => ("Common.AppliedOneMonthAgo", 1),
+            { Days: < 365 } => ("Common.AppliedMonthsAgo", age.Days / 30),
+            { Days: < 730 } => ("Common.AppliedOneYearAgo", 1),
+            _ => ("Common.AppliedYearsAgo", age.Days / 365),
+        };
+
+    partial void OnAppliedAtChanged(DateTime? value) => UpdateRelativeTime();
 }
