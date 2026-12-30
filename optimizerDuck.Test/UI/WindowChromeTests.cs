@@ -2,8 +2,10 @@ using System.Globalization;
 using System.IO.Packaging;
 using System.Windows;
 using System.Windows.Automation.Peers;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
+using System.Xml.Linq;
 using optimizerDuck.Services.Configuration;
 using Wpf.Ui.Controls;
 using Wpf.Ui.Markup;
@@ -67,18 +69,15 @@ public sealed class WindowChromeTests
             _ = PackUriHelper.UriSchemePack;
             var originalCulture = Loc.CurrentCulture;
             var title = new TitleBar();
-            var window = CreateWindow();
+            var window = CreateWindow(LoadCaptionStyles());
             try
             {
                 Loc.Instance.ChangeCulture(CultureInfo.GetCultureInfo("en-US"));
-                window.Resources.MergedDictionaries.Add(
-                    new ResourceDictionary
-                    {
-                        Source = new Uri(
-                            "pack://application:,,,/optimizerDuck;component/UI/Styles/FluentDesign.xaml"
-                        ),
-                    }
-                );
+                var buttonType = typeof(TitleBarButton);
+                var styles = window.Resources;
+                var localizedStyle = Assert.IsType<Style>(styles[buttonType]);
+                var controls = styles.MergedDictionaries.OfType<ControlsDictionary>().Single();
+                Assert.Same(controls[buttonType], localizedStyle.BasedOn);
                 window.Content = title;
                 window.Show();
                 await IdleAsync();
@@ -88,6 +87,8 @@ public sealed class WindowChromeTests
                     var button = Assert.IsType<TitleBarButton>(
                         title.Template.FindName(part, title)
                     );
+                    Assert.Same(localizedStyle, button.Style);
+                    Assert.NotNull(button.Template);
                     var peer = UIElementAutomationPeer.CreatePeerForElement(button);
                     Assert.NotNull(peer);
                     Assert.NotNull(peer.GetPattern(PatternInterface.Invoke));
@@ -142,7 +143,31 @@ public sealed class WindowChromeTests
             return Task.CompletedTask;
         });
 
-    private static Window CreateWindow()
+    private static ResourceDictionary LoadCaptionStyles()
+    {
+        // The implicit style needs its base in scope during parsing, before it shadows that key.
+        var styles = AppXaml.Load("UI/Styles/FluentDesign.xaml");
+        var ui = styles.GetNamespaceOfPrefix("ui");
+        Assert.NotNull(ui);
+        var caption = styles
+            .Elements(styles.Name.Namespace + "Style")
+            .Single(style => (string?)style.Attribute("TargetType") == "ui:TitleBarButton");
+        styles.SetAttributeValue(
+            XNamespace.Xmlns + "ext",
+            "clr-namespace:optimizerDuck.Common.Extensions;assembly=optimizerDuck"
+        );
+        styles.ReplaceNodes(
+            new XElement(
+                styles.Name.Namespace + "ResourceDictionary.MergedDictionaries",
+                new XElement(ui + "ThemesDictionary"),
+                new XElement(ui + "ControlsDictionary")
+            ),
+            caption
+        );
+        return (ResourceDictionary)XamlReader.Parse(styles.ToString());
+    }
+
+    private static Window CreateWindow(ResourceDictionary? resources = null)
     {
         var window = new Window
         {
@@ -152,8 +177,13 @@ public sealed class WindowChromeTests
             ShowActivated = false,
             ShowInTaskbar = false,
         };
-        window.Resources.MergedDictionaries.Add(new ThemesDictionary());
-        window.Resources.MergedDictionaries.Add(new ControlsDictionary());
+        if (resources is not null)
+            window.Resources = resources;
+        else
+        {
+            window.Resources.MergedDictionaries.Add(new ThemesDictionary());
+            window.Resources.MergedDictionaries.Add(new ControlsDictionary());
+        }
         return window;
     }
 
