@@ -3,7 +3,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:converters="clr-namespace:optimizerDuck.Common.Converters">
 
-    <!--  Boolean to Visibility Converters  -->
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
     <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
@@ -12,7 +11,6 @@
     <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibilityConverter" />
     <converters:InverseBooleanConverter x:Key="InverseBooleanConverter" />
 
-    <!--  Numeric & Condition to Visibility Converters  -->
     <converters:NumericComparisonToVisibilityConverter
         x:Key="GreaterThanZeroToVisibilityConverter"
         ComparisonType="GreaterThan"
@@ -31,10 +29,8 @@
     <converters:ValueConditionToVisibilityConverter x:Key="NullToVisibilityConverter" ConditionType="IsNotNull" />
     <converters:EmptyWhileNotLoadingConverter x:Key="EmptyWhileNotLoadingConverter" />
 
-    <!--  Progress & Size Converters  -->
     <converters:ProgressBarVisibilityConverter x:Key="ProgressBarVisibilityConverter" />
 
-    <!--  Type & Layout Converters  -->
     <converters:ObjectToNullableDoubleConverter x:Key="ObjectToNullableDoubleConverter" />
     <converters:WidthToColumnConverter x:Key="WidthToColumnConverter" />
     <converters:MBToGBConverter x:Key="MBToGBConverter" />
@@ -45,9 +41,6 @@
     <converters:MinusNumberConverter x:Key="MinusOneConverter" NumberToMinus="1" />
     <converters:DeviceKindConverter x:Key="DeviceKindConverter" />
 
-    <!--  Theme & Recommendation Converters  -->
     <converters:ThemeToGitHubIconConverter x:Key="ThemeToGitHubIconConverter" />
-    <converters:ThemeToIndexConverter x:Key="ThemeToIndexConverter" />
-    <converters:RecommendationForegroundConverter x:Key="RecommendationForegroundConverter" />
 
 </ResourceDictionary>
