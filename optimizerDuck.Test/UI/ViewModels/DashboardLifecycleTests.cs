@@ -1,4 +1,6 @@
+using System.Windows.Data;
 using Microsoft.Extensions.Logging.Abstractions;
+using optimizerDuck.Common.Helpers;
 using optimizerDuck.Services.System;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.ViewModels;
@@ -237,9 +239,122 @@ public sealed class DashboardLifecycleTests
             }
         });
 
+    [Fact]
+    public Task UpdateRuntimeInfoAsync_RepeatedScans_PublishesOnlyStorageChanges() =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var service = TestSystemInfo.Create();
+            var volume = new StorageVolume
+            {
+                DriveLetter = "Q:",
+                TotalBytes = 200,
+                FreeBytes = 100,
+            };
+            var storage = new StorageInfo { Volumes = [volume] };
+            var vm = CreateDashboard(service, () => Task.FromResult((MemoryInfo.Unknown, storage)));
+            try
+            {
+                await vm.OnNavigatedToAsync();
+                await vm.UpdateRuntimeInfoAsync();
+                var original = vm.RuntimeStorage.Volumes;
+                var updates = new List<StorageInfo>();
+                vm.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(vm.RuntimeStorage))
+                        updates.Add(vm.RuntimeStorage);
+                };
+
+                storage = new StorageInfo { Volumes = [volume with { }] };
+                await vm.UpdateRuntimeInfoAsync();
+                Assert.Same(original, vm.RuntimeStorage.Volumes);
+                Assert.Empty(updates);
+
+                await service.RefreshAsync(TestContext.Current.CancellationToken);
+                var changed = volume with { FreeBytes = 60 };
+                storage = new StorageInfo { Volumes = [changed] };
+                await vm.UpdateRuntimeInfoAsync();
+                Assert.Same(storage, Assert.Single(updates));
+
+                var removable = new StorageVolume { DriveLetter = "R:", IsRemovable = true };
+                storage = new StorageInfo { Volumes = [changed, removable] };
+                await vm.UpdateRuntimeInfoAsync();
+                Assert.Same(storage, vm.RuntimeStorage);
+                storage = new StorageInfo { Volumes = [changed] };
+                await vm.UpdateRuntimeInfoAsync();
+                Assert.Same(storage, vm.RuntimeStorage);
+                Assert.Equal(3, updates.Count);
+            }
+            finally
+            {
+                await vm.OnNavigatedFromAsync();
+            }
+        });
+
+    [Fact]
+    public Task OnNavigatedToAsync_UpdateAvailable_OpensLinkOnlyOnReleaseCommand() =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var service = TestSystemInfo.Create();
+            var links = new List<string>();
+            var vm = CreateDashboard(service, launch: links.Add, updateVersion: "9.0.0");
+            var notice = new InfoBar();
+            notice.SetBinding(
+                InfoBar.IsOpenProperty,
+                new Binding(nameof(vm.IsUpdateInfoOpen)) { Source = vm, Mode = BindingMode.TwoWay }
+            );
+            try
+            {
+                await vm.OnNavigatedToAsync();
+                Assert.True(notice.IsOpen);
+                Assert.Empty(links);
+                vm.OpenLatestReleaseCommand.Execute(null);
+                Assert.Equal(UpdaterService.LatestReleaseUrl, Assert.Single(links));
+                notice.TemplateButtonCommand.Execute(null);
+                Assert.False(vm.IsUpdateInfoOpen);
+                await vm.OnNavigatedFromAsync();
+                await vm.OnNavigatedToAsync();
+                Assert.False(notice.IsOpen);
+                Assert.Single(links);
+            }
+            finally
+            {
+                await vm.OnNavigatedFromAsync();
+            }
+        });
+
+    [Fact]
+    public Task DashboardActions_OnlyOpenKnownDestinations() =>
+        RunInStaThreadAsync(() =>
+        {
+            using var service = TestSystemInfo.Create();
+            var targets = new List<string>();
+            var vm = CreateDashboard(service, launch: targets.Add);
+
+            foreach (var action in new[] { "Discord", "GitHub", "Support", "Contribute", "Other" })
+                vm.OpenActionCommand.Execute(action);
+            foreach (var action in new[] { "Settings", "TaskManager", "ControlPanel", "Other" })
+                vm.RunCommand.Execute(action);
+
+            Assert.Equal(
+                [
+                    Shared.DiscordInviteURL,
+                    Shared.GitHubRepoURL,
+                    Shared.ContributeURL,
+                    Shared.ContributeURL,
+                    "ms-settings:",
+                    "taskmgr",
+                    "control",
+                ],
+                targets
+            );
+            return Task.CompletedTask;
+        });
+
     private static DashboardViewModel CreateDashboard(
         SystemInfoService service,
-        Func<Task<(MemoryInfo, StorageInfo)>>? readRuntime = null
+        Func<Task<(MemoryInfo, StorageInfo)>>? readRuntime = null,
+        Action<string>? launch = null,
+        string? updateVersion = null
     )
     {
         var snackbar = new SnackbarService();
@@ -249,9 +364,12 @@ public sealed class DashboardLifecycleTests
             snackbar,
             NullLogger<DashboardViewModel>.Instance,
             new ContentDialogService(),
-            _ => Task.FromResult<string?>(null),
+            _ => Task.FromResult(updateVersion),
             readRuntime ?? (() => Task.FromResult((MemoryInfo.Unknown, StorageInfo.Unknown)))
-        );
+        )
+        {
+            Launch = launch ?? (_ => throw new InvalidOperationException("Unexpected launch")),
+        };
     }
 
     private sealed class PendingViewModel : ViewModel

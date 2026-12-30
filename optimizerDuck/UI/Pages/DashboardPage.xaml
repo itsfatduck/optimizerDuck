@@ -18,7 +18,6 @@
     mc:Ignorable="d">
 
     <Grid RowDefinitions="Auto,*">
-        <!--  Loading Overlay  -->
         <controls:LoadingStateOverlay
             Grid.RowSpan="2"
             Panel.ZIndex="1000"
@@ -26,14 +25,40 @@
             IsLoading="{Binding ViewModel.IsLoading}"
             Title="{ext:Loc Dashboard.SystemInfo.Loading}" />
 
-        <!--  Header  -->
         <StackPanel Style="{StaticResource PageHeaderStyle}">
-            <ui:InfoBar
+            <Border
                 Margin="0,0,0,12"
-                IsOpen="{Binding ViewModel.IsUpdateInfoOpen, Mode=TwoWay}"
-                Message="{ext:Loc Dashboard.UpdateInfoBar.Message,
-                                  {Binding ViewModel.LatestVersion}}"
-                Severity="Warning" />
+                Background="{DynamicResource InfoBarInformationalSeverityBackgroundBrush}"
+                BorderBrush="{DynamicResource InfoBarInformationalSeverityBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource CornerRadiusSmall}"
+                Visibility="{Binding ViewModel.IsUpdateInfoOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <ui:InfoBar
+                        x:Name="UpdateNotice"
+                        BorderThickness="0"
+                        IsClosable="False"
+                        IsOpen="{Binding ViewModel.IsUpdateInfoOpen, Mode=TwoWay}"
+                        Message="{ext:Loc Dashboard.UpdateInfoBar.Message,
+                                          {Binding ViewModel.LatestVersion}}"
+                        Severity="Informational" />
+                    <ui:Button
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Command="{Binding ViewModel.OpenLatestReleaseCommand}"
+                        Content="{ext:Loc Dashboard.UpdateInfoBar.ViewRelease}"
+                        Icon="{ui:SymbolIcon Open24}" />
+                    <ui:Button
+                        Grid.Column="2"
+                        Margin="8,4,4,4"
+                        VerticalAlignment="Center"
+                        Appearance="Transparent"
+                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                        Command="{Binding TemplateButtonCommand, ElementName=UpdateNotice}"
+                        Icon="{ui:SymbolIcon Dismiss24}"
+                        ToolTip="{ext:Loc Button.Close}" />
+                </Grid>
+            </Border>
             <Grid ColumnDefinitions="*,Auto">
                 <ui:TextBlock Style="{StaticResource PageTitleStyle}" Text="{ext:Loc Dashboard.Header.Title}" />
 
@@ -54,7 +79,6 @@
                         Command="{Binding ViewModel.RefreshCommand}"
                         Content="{ext:Loc Dashboard.Header.Menu.Refresh}"
                         Cursor="Hand"
-                        Foreground="{DynamicResource AccentButtonForeground}"
                         Icon="{ui:SymbolIcon ArrowClockwise24}" />
                 </WrapPanel>
             </Grid>
@@ -161,7 +185,6 @@
                 </UniformGrid>
 
                 <UniformGrid Margin="-4" Style="{StaticResource DashboardGrid}">
-                    <!--  Operating System  -->
                     <ui:CardControl
                         IsTabStop="False"
                         Margin="4"
@@ -215,7 +238,6 @@
                         </ui:CardControl.Header>
                     </ui:CardControl>
 
-                    <!--  CPU  -->
                     <ui:CardControl
                         IsTabStop="False"
                         Margin="4"
@@ -283,7 +305,6 @@
                         </ui:CardControl.Header>
                     </ui:CardControl>
 
-                    <!--  RAM  -->
                     <ui:CardControl
                         IsTabStop="False"
                         Margin="4"
@@ -349,7 +370,6 @@
                         </ui:CardControl.Header>
                     </ui:CardControl>
 
-                    <!--  GPU  -->
                     <ui:CardControl
                         IsTabStop="False"
                         Margin="4"
@@ -413,81 +433,101 @@
                     </ui:CardControl>
                 </UniformGrid>
 
-                <!--  Platform & Security  -->
-                <ui:CardControl
-                    IsTabStop="False"
-                    Margin="0,8,0,0"
-                    VerticalAlignment="Stretch"
-                    Icon="{ui:SymbolIcon ShieldCheckmark24}">
-                    <ui:CardControl.Header>
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <StackPanel Grid.Row="0">
-                                <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.SystemInfo.Platform.Header}" />
-                                <ui:TextBlock
-                                    FontTypography="Caption"
-                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                    Text="{Binding ViewModel.SystemInfo.Firmware.Motherboard, Mode=OneWay}"
-                                    TextWrapping="Wrap"
-                                    Visibility="{Binding ViewModel.SystemInfo.Firmware.Motherboard, Converter={StaticResource NullToVisibilityConverter}, Mode=OneWay}" />
-                            </StackPanel>
-
-                            <WrapPanel
+                <UniformGrid Margin="-4,4,-4,-4" Style="{StaticResource DashboardGrid}">
+                    <UniformGrid.Resources>
+                        <Style x:Key="InfoLabel" BasedOn="{StaticResource CaptionTextStyle}" TargetType="ui:TextBlock">
+                            <Setter Property="Margin" Value="0,8,12,0" />
+                            <Setter Property="VerticalAlignment" Value="Center" />
+                        </Style>
+                        <Style x:Key="InfoValue" TargetType="ui:TextBlock">
+                            <Setter Property="Margin" Value="0,8,0,0" />
+                            <Setter Property="TextAlignment" Value="Right" />
+                            <Setter Property="TextWrapping" Value="Wrap" />
+                        </Style>
+                    </UniformGrid.Resources>
+                    <Border Margin="4" Style="{StaticResource CardSurfaceStyle}">
+                        <Grid ColumnDefinitions="*,1.3*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                            <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,4">
+                                <ui:SymbolIcon Margin="0,0,10,0" FontSize="18" Symbol="Power24" />
+                                <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.SystemInfo.Platform.Header}" TextWrapping="Wrap" />
+                            </DockPanel>
+                            <ui:TextBlock
                                 Grid.Row="1"
-                                Margin="0,8,0,0"
-                                Orientation="Horizontal">
-                                <Border
-                                    Margin="0,0,4,4"
-                                    Padding="6,2"
-                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                    CornerRadius="{StaticResource CornerRadiusSmall}">
-                                    <ui:TextBlock FontTypography="Caption" Text="{ext:Loc Dashboard.SystemInfo.Firmware, {Binding ViewModel.SystemInfo.Firmware.Mode, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}}" />
-                                </Border>
-                                <Border
-                                    Margin="0,0,4,4"
-                                    Padding="6,2"
-                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                    CornerRadius="{StaticResource CornerRadiusSmall}">
-                                    <ui:TextBlock FontTypography="Caption" Text="{ext:Loc Dashboard.SystemInfo.SecureBoot, {Binding ViewModel.SystemInfo.Security.SecureBoot, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}}" />
-                                </Border>
-                                <Border
-                                    Margin="0,0,4,4"
-                                    Padding="6,2"
-                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                    CornerRadius="{StaticResource CornerRadiusSmall}">
-                                    <ui:TextBlock FontTypography="Caption" Text="{ext:Loc Dashboard.SystemInfo.Vbs, {Binding ViewModel.SystemInfo.Security.VirtualizationBasedSecurity, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}}" />
-                                </Border>
-                                <Border
-                                    Margin="0,0,4,4"
-                                    Padding="6,2"
-                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                    CornerRadius="{StaticResource CornerRadiusSmall}">
-                                    <ui:TextBlock FontTypography="Caption" Text="{ext:Loc Dashboard.SystemInfo.MemoryIntegrity, {Binding ViewModel.SystemInfo.Security.MemoryIntegrity, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}}" />
-                                </Border>
-                                <Border
-                                    Margin="0,0,4,4"
-                                    Padding="6,2"
-                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                    CornerRadius="{StaticResource CornerRadiusSmall}">
-                                    <ui:TextBlock FontTypography="Caption" Text="{Binding ViewModel.PowerPlanText, Mode=OneWay}" />
-                                </Border>
-                                <Border
-                                    Margin="0,0,4,4"
-                                    Padding="6,2"
-                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                    CornerRadius="{StaticResource CornerRadiusSmall}">
-                                    <ui:TextBlock FontTypography="Caption" Text="{Binding ViewModel.UptimeText, Mode=OneWay}" />
-                                </Border>
-                            </WrapPanel>
+                                Style="{StaticResource InfoLabel}"
+                                Text="{ext:Loc Dashboard.SystemInfo.Board.Label}"
+                                Visibility="{Binding ViewModel.SystemInfo.Firmware.Motherboard, Converter={StaticResource NullToVisibilityConverter}, Mode=OneWay}" />
+                            <ui:TextBlock
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Style="{StaticResource InfoValue}"
+                                Text="{Binding ViewModel.SystemInfo.Firmware.Motherboard, Mode=OneWay}"
+                                Visibility="{Binding ViewModel.SystemInfo.Firmware.Motherboard, Converter={StaticResource NullToVisibilityConverter}, Mode=OneWay}" />
+                            <ui:TextBlock
+                                Grid.Row="2"
+                                Style="{StaticResource InfoLabel}"
+                                Text="{ext:Loc Dashboard.SystemInfo.Firmware.Label}" />
+                            <ui:TextBlock
+                                Grid.Row="2"
+                                Grid.Column="1"
+                                Style="{StaticResource InfoValue}"
+                                Text="{Binding ViewModel.SystemInfo.Firmware.Mode, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}" />
+                            <ui:TextBlock
+                                Grid.Row="3"
+                                Style="{StaticResource InfoLabel}"
+                                Text="{ext:Loc Dashboard.SystemInfo.PowerPlan.Label}" />
+                            <ui:TextBlock
+                                Grid.Row="3"
+                                Grid.Column="1"
+                                Style="{StaticResource InfoValue}"
+                                Text="{Binding ViewModel.PowerPlanText, Mode=OneWay}" />
+                            <ui:TextBlock
+                                Grid.Row="4"
+                                Style="{StaticResource InfoLabel}"
+                                Text="{ext:Loc Dashboard.SystemInfo.Uptime.Label}" />
+                            <ui:TextBlock
+                                Grid.Row="4"
+                                Grid.Column="1"
+                                Style="{StaticResource InfoValue}"
+                                Text="{Binding ViewModel.UptimeText, Mode=OneWay}" />
                         </Grid>
-                    </ui:CardControl.Header>
-                </ui:CardControl>
+                    </Border>
+                    <Border Margin="4" Style="{StaticResource CardSurfaceStyle}">
+                        <Grid ColumnDefinitions="2*,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                            <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,4">
+                                <ui:SymbolIcon Margin="0,0,10,0" FontSize="18" Symbol="ShieldCheckmark24" />
+                                <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.SystemInfo.Security.Header}" TextWrapping="Wrap" />
+                            </DockPanel>
+                            <ui:TextBlock
+                                Grid.Row="1"
+                                Style="{StaticResource InfoLabel}"
+                                Text="{ext:Loc Dashboard.SystemInfo.SecureBoot.Label}" />
+                            <ui:TextBlock
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Style="{StaticResource InfoValue}"
+                                Text="{Binding ViewModel.SystemInfo.Security.SecureBoot, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}" />
+                            <ui:TextBlock
+                                Grid.Row="2"
+                                Style="{StaticResource InfoLabel}"
+                                Text="{ext:Loc Dashboard.SystemInfo.Vbs.Label}" />
+                            <ui:TextBlock
+                                Grid.Row="2"
+                                Grid.Column="1"
+                                Style="{StaticResource InfoValue}"
+                                Text="{Binding ViewModel.SystemInfo.Security.VirtualizationBasedSecurity, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}" />
+                            <ui:TextBlock
+                                Grid.Row="3"
+                                Style="{StaticResource InfoLabel}"
+                                Text="{ext:Loc Dashboard.SystemInfo.MemoryIntegrity.Label}" />
+                            <ui:TextBlock
+                                Grid.Row="3"
+                                Grid.Column="1"
+                                Style="{StaticResource InfoValue}"
+                                Text="{Binding ViewModel.SystemInfo.Security.MemoryIntegrity, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}" />
+                        </Grid>
+                    </Border>
+                </UniformGrid>
 
-                <!--  Storage Section  -->
                 <ui:TextBlock
                     Margin="0,20,0,8"
                     FontTypography="BodyStrong"
@@ -532,7 +572,6 @@
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
 
-                                    <!--  Drive Letter and Label  -->
                                     <StackPanel Grid.Row="0" Orientation="Horizontal">
                                         <ui:TextBlock
                                             Margin="0,0,8,0"
@@ -549,12 +588,12 @@
                                             Margin="0,0,4,0"
                                             Padding="5,2"
                                             VerticalAlignment="Center"
-                                            Background="{DynamicResource SystemFillColorAttentionBrush}"
+                                            Background="{DynamicResource AccentButtonBackground}"
                                             CornerRadius="{StaticResource CornerRadiusSmall}"
                                             Visibility="{Binding IsSystemDrive, Converter={StaticResource BooleanToVisibilityConverter}}">
                                             <ui:TextBlock
                                                 FontTypography="Caption"
-                                                Foreground="{DynamicResource TextFillColorInverseBrush}"
+                                                Foreground="{DynamicResource AccentButtonForeground}"
                                                 Text="{ext:Loc Dashboard.SystemInfo.Storage.System}" />
                                         </Border>
 
@@ -577,7 +616,6 @@
                                         </Border>
                                     </StackPanel>
 
-                                    <!--  Model Information  -->
                                     <ui:TextBlock
                                         Grid.Row="1"
                                         Margin="0,4,0,0"
@@ -587,7 +625,6 @@
                                         TextWrapping="Wrap"
                                         Visibility="{Binding Model, Converter={StaticResource NullToVisibilityConverter}}" />
 
-                                    <!--  Storage Stats  -->
                                     <StackPanel
                                         Grid.Row="2"
                                         Margin="0,4,0,0"
@@ -601,7 +638,6 @@
                                                            {Binding FreeBytes, Converter={StaticResource BytesToGBConverter}}}" />
                                     </StackPanel>
 
-                                    <!--  Progress Bar  -->
                                     <ProgressBar
                                         Grid.Row="3"
                                         Height="6"

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -31,6 +30,8 @@ public partial class DashboardViewModel : ViewModel
 
     internal bool IsPolling => _updateTimer.IsEnabled;
 
+    internal Action<string> Launch { get; init; } = WindowsShell.Open;
+
     [ObservableProperty]
     private ApplicationTheme _currentApplicationTheme = ApplicationTheme.Unknown;
 
@@ -39,6 +40,8 @@ public partial class DashboardViewModel : ViewModel
 
     [ObservableProperty]
     private bool _hasSystemInfoLoadFailed;
+
+    [ObservableProperty]
     private bool _isUpdateInfoOpen;
 
     [ObservableProperty]
@@ -113,22 +116,6 @@ public partial class DashboardViewModel : ViewModel
         _updateTimer.Tick += OnUpdateTick;
 
         CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
-    }
-
-    public bool IsUpdateInfoOpen
-    {
-        get => _isUpdateInfoOpen;
-        set
-        {
-            if (_isUpdateInfoOpen == value)
-                return;
-
-            _isUpdateInfoOpen = value;
-            OnPropertyChanged();
-
-            if (!_isUpdateInfoOpen && _updateNotified)
-                OpenLatestRelease();
-        }
     }
 
     protected override async Task InitializeOnceAsync()
@@ -217,106 +204,41 @@ public partial class DashboardViewModel : ViewModel
         if (diskVolume is null || string.IsNullOrWhiteSpace(diskVolume.DriveLetter))
             return;
 
-        try
-        {
-            var drivePath = $"{diskVolume.DriveLetter}\\";
-
-            Process.Start(new ProcessStartInfo { FileName = drivePath, UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            _snackbarService.Show(
-                Loc.Instance["Snackbar.OpenFailed.Title"],
-                Loc.Instance["Snackbar.OpenFailed.Message"],
-                ControlAppearance.Danger,
-                new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
-                TimeSpan.FromSeconds(5)
-            );
-            _logger.LogError(
-                ex,
-                "Failed to open disk volume {DriveLetter}",
-                diskVolume.DriveLetter
-            );
-        }
+        OpenTarget($"{diskVolume.DriveLetter}\\");
     }
 
     [RelayCommand]
-    private void OpenAction(string action)
-    {
-        try
-        {
-            switch (action)
+    private void OpenAction(string action) =>
+        OpenTarget(
+            action switch
             {
-                case "Discord":
-                    Process.Start(
-                        new ProcessStartInfo
-                        {
-                            FileName = Shared.DiscordInviteURL,
-                            UseShellExecute = true,
-                        }
-                    );
-                    break;
-
-                case "GitHub":
-                    Process.Start(
-                        new ProcessStartInfo
-                        {
-                            FileName = Shared.GitHubRepoURL,
-                            UseShellExecute = true,
-                        }
-                    );
-                    break;
-
-                case "Support":
-                case "Contribute":
-                    Process.Start(
-                        new ProcessStartInfo
-                        {
-                            FileName = Shared.ContributeURL,
-                            UseShellExecute = true,
-                        }
-                    );
-                    break;
+                "Discord" => Shared.DiscordInviteURL,
+                "GitHub" => Shared.GitHubRepoURL,
+                "Support" or "Contribute" => Shared.ContributeURL,
+                _ => null,
             }
-        }
-        catch (Exception ex)
-        {
-            _snackbarService.Show(
-                Loc.Instance["Snackbar.OpenFailed.Title"],
-                Loc.Instance["Snackbar.OpenFailed.Message"],
-                ControlAppearance.Danger,
-                new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
-                TimeSpan.FromSeconds(5)
-            );
-            _logger.LogError(ex, "Failed to open {Action} link", action);
-        }
-    }
+        );
 
     [RelayCommand]
-    private void Run(string action)
+    private void Run(string action) =>
+        OpenTarget(
+            action switch
+            {
+                "Settings" => "ms-settings:",
+                "TaskManager" => "taskmgr",
+                "ControlPanel" => "control",
+                _ => null,
+            }
+        );
+
+    private void OpenTarget(string? target)
     {
+        if (target is null)
+            return;
+
         try
         {
-            switch (action)
-            {
-                case "Settings":
-                    Process.Start(
-                        new ProcessStartInfo { FileName = "ms-settings:", UseShellExecute = true }
-                    );
-                    break;
-
-                case "TaskManager":
-                    Process.Start(
-                        new ProcessStartInfo { FileName = "taskmgr", UseShellExecute = true }
-                    );
-                    break;
-
-                case "ControlPanel":
-                    Process.Start(
-                        new ProcessStartInfo { FileName = "control", UseShellExecute = true }
-                    );
-                    break;
-            }
+            Launch(target);
         }
         catch (Exception ex)
         {
@@ -327,7 +249,7 @@ public partial class DashboardViewModel : ViewModel
                 new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
                 TimeSpan.FromSeconds(5)
             );
-            _logger.LogError(ex, "Failed to run action {Action}", action);
+            _logger.LogError(ex, "Failed to open {Target}", target);
         }
     }
 
@@ -403,17 +325,11 @@ public partial class DashboardViewModel : ViewModel
         _ticking = true;
         try
         {
-            var (memory, storage) = await _readRuntimeInfo();
+            var live = await _readRuntimeInfo();
             if (generation != _generation)
                 return;
 
-            ApplySnapshot(_systemInfoService.Snapshot);
-            RuntimeMemory = memory;
-            RuntimeStorage = storage;
-            UptimeText =
-                Loc.Instance["Dashboard.SystemInfo.Uptime.Label"]
-                + ": "
-                + FormatUptime(TimeSpan.FromMilliseconds((double)Environment.TickCount64));
+            ApplySnapshot(_systemInfoService.Snapshot, live);
         }
         catch (Exception ex)
         {
@@ -425,15 +341,24 @@ public partial class DashboardViewModel : ViewModel
         }
     }
 
-    private void ApplySnapshot(SystemInfo snapshot)
+    private void ApplySnapshot(
+        SystemInfo snapshot,
+        (MemoryInfo Memory, StorageInfo Storage)? live = null
+    )
     {
-        if (ReferenceEquals(SystemInfo, snapshot))
+        if (!ReferenceEquals(SystemInfo, snapshot))
+        {
+            SystemInfo = snapshot;
+            ApplyDisplayTexts(snapshot);
+        }
+        else if (live is null)
             return;
 
-        SystemInfo = snapshot;
-        RuntimeMemory = snapshot.Memory;
-        RuntimeStorage = snapshot.Storage;
-        ApplyDisplayTexts(snapshot);
+        var (memory, storage) = live ?? (snapshot.Memory, snapshot.Storage);
+        RuntimeMemory = memory;
+        if (!RuntimeStorage.Volumes.SequenceEqual(storage.Volumes))
+            RuntimeStorage = storage;
+        UptimeText = FormatUptime(TimeSpan.FromMilliseconds((double)Environment.TickCount64));
     }
 
     private void ApplyDisplayTexts(SystemInfo snapshot)
@@ -453,10 +378,6 @@ public partial class DashboardViewModel : ViewModel
             snapshot.Windows.Edition
         );
         PowerPlanText = FormatPowerPlan(snapshot.Power);
-        UptimeText =
-            Loc.Instance["Dashboard.SystemInfo.Uptime.Label"]
-            + ": "
-            + FormatUptime(TimeSpan.FromMilliseconds((double)Environment.TickCount64));
     }
 
     internal static string FormatEditionDisplay(string? rawEditionId, WindowsEdition edition)
@@ -485,9 +406,7 @@ public partial class DashboardViewModel : ViewModel
     {
         // Live name from Windows; GUID fallback when the name is unreadable.
         var label = power.SchemeName ?? power.SchemeId?.ToString();
-        if (string.IsNullOrWhiteSpace(label))
-            return Loc.Instance["Common.Unknown"];
-        return Loc.Instance["Dashboard.SystemInfo.PowerPlan", label];
+        return string.IsNullOrWhiteSpace(label) ? Loc.Instance["Common.Unknown"] : label;
     }
 
     private static string FormatUptime(TimeSpan uptime)
@@ -499,17 +418,12 @@ public partial class DashboardViewModel : ViewModel
             : $"{uptime.Minutes}m {uptime.Seconds}s";
     }
 
+    [RelayCommand]
     private void OpenLatestRelease()
     {
         try
         {
-            Process.Start(
-                new ProcessStartInfo
-                {
-                    FileName = UpdaterService.LatestReleaseUrl,
-                    UseShellExecute = true,
-                }
-            );
+            Launch(UpdaterService.LatestReleaseUrl);
         }
         catch (Exception ex)
         {
