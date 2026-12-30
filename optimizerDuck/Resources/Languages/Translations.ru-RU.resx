@@ -112,16 +112,16 @@
     <value>Настройте параметры Windows и его повседневное поведение.</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>Настройки</value>
+    <value>Персонализация</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>Настройте внешний вид и взаимодействие с Windows.</value>
+    <value>Цвета, окна, буфер обмена и уведомления</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>Игры</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>Параметры графики, ввода и записи для игр.</value>
+    <value>Игровой режим, запись, мышь и графика</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>+ {0} GPU</value>
@@ -130,7 +130,7 @@
     <value>Сообщество Discord</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>Присоединяйтесь к моему Discord-серверу за поддержкой или чтобы поиграть вместе</value>
+    <value>Заходите на мой сервер Discord, чтобы получить помощь или поиграть со мной.</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>Репозиторий GitHub</value>
@@ -142,7 +142,7 @@
     <value>Поддержать</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>Поставьте звезду на GitHub, поделитесь с друзьями или поддержите донатом - это поможет проекту расти!</value>
+    <value>Поставьте проекту звезду на GitHub, расскажите о нём друзьям или сделайте пожертвование.</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>ОК</value>
@@ -160,10 +160,10 @@
     <value>Выберите предпочитаемый язык.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>Тема</value>
+    <value>Тема приложения</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>Выберите тему оформления приложения.</value>
+    <value>Выберите светлую, тёмную или контрастную тему либо используйте настройки Windows.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>Светлая</value>
@@ -317,7 +317,7 @@
     <value>Открыть файл отката</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} сбойных шагов</value>
+    <value>Шаги с ошибками ({0})</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>Некоторые шаги не завершились успешно. Вы можете повторить только сбойные шаги.</value>
@@ -616,13 +616,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>Панель задач</value>
+    <value>Элементы и поведение</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>Внешний вид</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>Проводник</value>
+    <value>Файлы и папки</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>Виджеты на панели задач</value>
@@ -1057,7 +1057,7 @@
     <value>Сборка {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>Платформа и безопасность</value>
+    <value>Система и питание</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>Прошивка: {0}</value>
@@ -1150,7 +1150,7 @@
     <value>Приложения, запускаемые автоматически при старте Windows.</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} элементов</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>Запланированные задачи (Вход)</value>
@@ -1159,7 +1159,7 @@
     <value>Задачи Windows, настроенные на запуск при входе или по расписанию.</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} задач</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>Сканирование автозагрузки...</value>
@@ -1365,7 +1365,7 @@
     <value>Система</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>Полезные функции Windows и поведение системы.</value>
+    <value>Загрузка, питание, сеть и параметры разработчика</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>Настройки ввода</value>
@@ -1386,13 +1386,13 @@
     <value>Рабочий стол</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>Значки рабочего стола и внешний вид ярлыков.</value>
+    <value>Значки рабочего стола и стрелки ярлыков</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
     <value>Значки</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>Поведение ярлыков</value>
+    <value>Ярлыки</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>Этот компьютер</value>
@@ -1593,7 +1593,7 @@
     <value>Отображение поля поиска</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>Выберите, показывать на панели задач поле поиска, значок поиска или ничего.</value>
+    <value>Выберите, как отображать поиск на панели задач, или скройте его.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>Скрыто</value>
@@ -3142,5 +3142,92 @@
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>Восстановить</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>Открыть выпуск</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>Встроенное ПО</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>Безопасная загрузка</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>Безопасность на основе виртуализации (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>Целостность памяти</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>Схема электропитания</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>Не удалось загрузить список приложений</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>Обновите список перед удалением приложений.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>Цвет элементов</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>Выберите цвет кнопок и выделенных элементов.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>Золотой optimizerDuck</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>Стандартный синий</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>Поведение панели задач</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>Выравнивание, группировка кнопок и другие параметры</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>Окна и буфер обмена</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>Уведомления и предложения</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>Выбор значков рабочего стола</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>Ваш выбор сохраняется, даже если значки рабочего стола скрыты.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>Безопасность устройства</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>Материнская плата</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>Панель задач</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>Поиск, мини-приложения, часы и поведение панели задач</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>Проводник</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>Начальная папка, расширения файлов и скрытые элементы</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>Применено минуту назад</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>Применено час назад</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>Применено день назад</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>Применено месяц назад</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>Применено год назад</value>
   </data>
 </root>

@@ -111,16 +111,16 @@
     <value>Windows ayarlarını ve günlük davranışını özelleştirin.</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>Tercihler</value>
+    <value>Kişiselleştirme</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>Windows’un görünümünü ve etkileşim şeklini ayarlayın.</value>
+    <value>Renkler, pencereler, pano ve bildirimler</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>Oyun</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>Oyunlar için grafik, giriş ve kayıt seçenekleri.</value>
+    <value>Oyun Modu, yakalamalar, fare ve grafikler</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>+ {0} GPU daha</value>
@@ -129,7 +129,7 @@
     <value>Discord Topluluğu</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>Discord topluluğuma katıl... destek al veya benimle oyun oyna</value>
+    <value>Yardım almak veya benimle oyun oynamak için Discord sunucuma katılın.</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>GitHub Deposu</value>
@@ -141,7 +141,7 @@
     <value>Katkıda Bulun</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>GitHub'da depoyu yıldızla, arkadaşlarınla paylaş veya bağış yap - her şey bu projenin büyümesine yardımcı olur!</value>
+    <value>GitHub'da projeye yıldız verin, arkadaşlarınızla paylaşın veya bağış yapın.</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>Tamam</value>
@@ -159,10 +159,10 @@
     <value>Tercih ettiğiniz dili seçin.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>Tema</value>
+    <value>Uygulama teması</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>Uygulama için tercih ettiğiniz temayı seçin.</value>
+    <value>Açık, koyu veya yüksek karşıtlık modunu seçin ya da Windows ayarını kullanın.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>Açık</value>
@@ -316,7 +316,7 @@
     <value>Geri alma yedeğini aç</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} Başarısız Adım</value>
+    <value>Başarısız adımlar ({0})</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>Bazı adımlar başarıyla tamamlanamadı. Yalnızca başarısız adımları yeniden deneyebilirsiniz.</value>
@@ -615,13 +615,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>Görev Çubuğu</value>
+    <value>Öğeler ve davranışlar</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>Görünüm</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>Dosya Gezgini</value>
+    <value>Dosyalar ve klasörler</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>Görev Çubuğu Widget'ları</value>
@@ -1062,7 +1062,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Derleme {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>Platform ve güvenlik</value>
+    <value>Sistem ve güç</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>Donanım yazılımı: {0}</value>
@@ -1155,7 +1155,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Windows başlarken otomatik olarak çalışan uygulamalar.</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} öğe</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>Zamanlanmış Görevler (Oturum Açma)</value>
@@ -1164,7 +1164,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Oturum açıldığında veya belirli bir zamanda çalışacak şekilde yapılandırılmış Windows görevleri.</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} görev</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>Başlangıç öğeleri taranıyor...</value>
@@ -1362,7 +1362,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Sistem</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>Kullanışlı Windows özellikleri ve sistem davranışı.</value>
+    <value>Başlangıç, güç, ağ ve geliştirici seçenekleri</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>Giriş Ayarları</value>
@@ -1383,13 +1383,13 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Masaüstü</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>Masaüstü simgeleri ve kısayol görünümü.</value>
+    <value>Masaüstü simgeleri ve kısayol okları</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>Masaüstü Simgeleri</value>
+    <value>Simgeler</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>Kısayol Davranışları</value>
+    <value>Kısayollar</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>Bu Bilgisayar</value>
@@ -1584,7 +1584,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Arama Kutusu Görünümü</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>Görev çubuğunda arama kutusu, arama simgesi veya hiçbir arama denetiminin gösterilip gösterilmeyeceğini seçin.</value>
+    <value>Aramanın görev çubuğunda nasıl görüneceğini seçin veya aramayı gizleyin.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>Gizli</value>
@@ -3133,5 +3133,92 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>Önceki boyuta getir</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>Sürümü görüntüle</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>Üretici yazılımı</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>Güvenli Önyükleme</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>Sanallaştırma tabanlı güvenlik (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>Bellek bütünlüğü</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>Güç planı</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>Uygulama listesi yüklenemedi</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>Uygulamaları kaldırmadan önce listeyi yenileyin.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>Tema rengi</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>Düğmelerin ve seçili öğelerin rengini belirleyin.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>optimizerDuck altın sarısı</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>Varsayılan mavi</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>Görev çubuğu davranışları</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>Hizalama, düğme gruplandırma ve diğer görev çubuğu seçenekleri</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>Pencereler ve pano</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>Bildirimler ve öneriler</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>Masaüstü simgelerini seçin</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>Masaüstü simgeleri gizlendiğinde de seçiminiz korunur.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>Cihaz güvenliği</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>Anakart</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>Görev çubuğu</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>Arama, pencere öğeleri, saat ve görev çubuğu davranışları</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>Dosya Gezgini</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>Başlangıç klasörü, dosya uzantıları ve gizli öğeler</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>1 dakika önce uygulandı</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>1 saat önce uygulandı</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>1 gün önce uygulandı</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>1 ay önce uygulandı</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>1 yıl önce uygulandı</value>
   </data>
 </root>

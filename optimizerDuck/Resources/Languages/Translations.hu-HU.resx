@@ -164,16 +164,16 @@
     <value>Nincs beállítva</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>Preferenciák</value>
+    <value>Személyre szabás</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>Finomhangolja a Windows megjelenését és használatát.</value>
+    <value>Színek, ablakok, vágólap és értesítések</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>Játék</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>Játékbeállítások grafikához, bevitelhez és felvételhez.</value>
+    <value>Játék mód, felvételek, egér és grafika</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>+ {0} további GPU</value>
@@ -182,7 +182,7 @@
     <value>Discord közösség</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>Csatlakozz a Discord közösségemhez... támogatásért vagy hogy együtt játsszunk</value>
+    <value>Csatlakozz a Discord-szerveremhez, ha segítségre van szükséged, vagy játszanál velem.</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>GitHub-tároló</value>
@@ -194,7 +194,7 @@
     <value>Támogatás</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>Csillagozd meg a tárolót a GitHubon, oszd meg barátaiddal, vagy adományozz, minden segít a projekt növekedésében!</value>
+    <value>Adj egy csillagot a projektnek a GitHubon, oszd meg a barátaiddal, vagy támogasd adománnyal.</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>OK</value>
@@ -212,10 +212,10 @@
     <value>Válaszd ki a kívánt nyelvet.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>Téma</value>
+    <value>Alkalmazástéma</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>Válaszd ki az alkalmazás kívánt témáját.</value>
+    <value>Válasszon világos, sötét vagy kontrasztos témát, vagy kövesse a Windows beállítását.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>Világos</value>
@@ -394,7 +394,7 @@
     <value>Visszaállító mentés megnyitása</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} sikertelen lépés</value>
+    <value>Sikertelen lépések ({0})</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value> Néhány lépés nem fejeződött be sikeresen. Csak a sikertelen lépéseket próbálhatod újra.</value>
@@ -714,13 +714,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>Tálca</value>
+    <value>Elemek és működés</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>Megjelenés</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>Intéző</value>
+    <value>Fájlok és mappák</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>Tálca widgetjei</value>
@@ -1203,7 +1203,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Build {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>Platform és biztonság</value>
+    <value>Rendszer és energiaellátás</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>Firmware: {0}</value>
@@ -1383,7 +1383,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>A Windows indításakor automatikusan futó alkalmazások.</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} elem</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>Ütemezett feladatok (bejelentkezéskor)</value>
@@ -1392,7 +1392,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Bejelentkezéskor vagy ütemezés szerint futó Windows-feladatok.</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} feladat</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>Indítási elemek vizsgálata...</value>
@@ -1600,7 +1600,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Rendszer</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>Hasznos Windows-funkciók és rendszerviselkedés.</value>
+    <value>Rendszerindítás, energiagazdálkodás, hálózat és fejlesztői beállítások</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>Beviteli beállítások</value>
@@ -1648,13 +1648,13 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Asztal</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>Asztali ikonok és parancsikonok megjelenése.</value>
+    <value>Asztali ikonok és a parancsikonok nyilai</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>Asztali ikonok</value>
+    <value>Ikonok</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>Parancsikon-viselkedés</value>
+    <value>Parancsikonok</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>Ez a gép</value>
@@ -1857,7 +1857,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Keresőmező megjelenítése</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>Kiválaszthatod, hogy a tálcán keresőmező, keresőikon vagy semmilyen keresőelem jelenjen-e meg.</value>
+    <value>Válaszd ki, hogyan jelenjen meg a keresés a tálcán, vagy rejtsd el.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>Rejtett</value>
@@ -3199,5 +3199,92 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>Előző méret</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>Kiadás megtekintése</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>Belső vezérlőprogram</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>Biztonságos rendszerindítás</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>Virtualizálásalapú biztonság (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>Memóriaintegritás</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>Energiagazdálkodási séma</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>Nem sikerült betölteni az alkalmazáslistát</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>Az alkalmazások eltávolítása előtt frissítse a listát.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>Kiemelőszín</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>Válassza ki a gombok és a kijelölt elemek színét.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>optimizerDuck arany</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>Alapértelmezett kék</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>A tálca működése</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>Igazítás, gombok csoportosítása és egyéb beállítások</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>Ablakok és vágólap</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>Értesítések és javaslatok</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>Asztali ikonok kiválasztása</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>A kijelölés akkor is megmarad, ha elrejted az asztali ikonokat.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>Eszközbiztonság</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>Alaplap</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>Tálca</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>Keresés, widgetek, óra és a tálca működése</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>Fájlkezelő</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>Kezdőmappa, fájlkiterjesztések és rejtett elemek</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>1 perccel ezelőtt alkalmazva</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>1 órával ezelőtt alkalmazva</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>1 nappal ezelőtt alkalmazva</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>1 hónappal ezelőtt alkalmazva</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>1 évvel ezelőtt alkalmazva</value>
   </data>
 </root>

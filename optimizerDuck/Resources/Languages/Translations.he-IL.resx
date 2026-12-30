@@ -161,16 +161,16 @@
     <value>התאם אישית את הגדרות Windows ואת ההתנהגות היומיומית שלו.</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>העדפות</value>
+    <value>התאמה אישית</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>התאם את המראה ואת אופן האינטראקציה עם Windows.</value>
+    <value>צבעים, חלונות, לוח והודעות</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>גיימינג</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>אפשרויות גרפיקה, קלט והקלטה למשחקים.</value>
+    <value>מצב משחק, לכידה, עכבר וגרפיקה</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>+ עוד {0} מעבד גרפי</value>
@@ -179,7 +179,7 @@
     <value>קהילת Discord</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>הצטרפו לקהילת ה-Discord שלי כדי... לקבל תמיכה או לשחק איתי</value>
+    <value>אפשר להצטרף לשרת שלי ב־Discord כדי לקבל עזרה או לשחק איתי.</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>מאגר GitHub</value>
@@ -191,7 +191,7 @@
     <value>תרומה</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>תנו כוכב למאגר ב-GitHub, שתפו אותו עם חברים או תרמו - כל תרומה עוזרת לפרויקט לצמוח!</value>
+    <value>אפשר לתת לפרויקט כוכב ב־GitHub, לשתף אותו עם חברים או לתרום.</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>אישור</value>
@@ -209,10 +209,10 @@
     <value>בחירת השפה המועדפת עליך.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>ערכת נושא</value>
+    <value>ערכת הנושא של האפליקציה</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>בחירת ערכת הנושא המועדפת עבור היישום.</value>
+    <value>אפשר לבחור במצב בהיר, כהה או ניגודיות גבוהה, או להשתמש בהגדרה של Windows.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>בהיר</value>
@@ -366,7 +366,7 @@
     <value>פתח גיבוי שחזור</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} שלבים שנכשלו</value>
+    <value>שלבים שנכשלו ({0})</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>חלק מהשלבים לא הושלמו בהצלחה. ניתן לנסות שוב רק את השלבים שנכשלו.</value>
@@ -671,13 +671,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>שורת המשימות</value>
+    <value>פריטים ואופן פעולה</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>מראה</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>סייר הקבצים</value>
+    <value>קבצים ותיקיות</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>יישומונים בשורת המשימות</value>
@@ -1118,7 +1118,7 @@
     <value>Build {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>פלטפורמה ואבטחה</value>
+    <value>מערכת וצריכת חשמל</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>קושחה: {0}</value>
@@ -1211,7 +1211,7 @@
     <value>אפליקציות שרצות אוטומטית עם הפעלת Windows.</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} פריטים</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>משימות מתוזמנות (בכניסה)</value>
@@ -1220,7 +1220,7 @@
     <value>משימות Windows שמוגדרות לרוץ בכניסה או לפי לוח זמנים.</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} משימות</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>סורק פריטי הפעלה...</value>
@@ -1426,7 +1426,7 @@
     <value>מערכת</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>תכונות שימושיות של Windows והתנהגות המערכת.</value>
+    <value>אתחול, צריכת חשמל, רשת ואפשרויות למפתחים</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>הגדרות קלט</value>
@@ -1444,16 +1444,16 @@
     <value>הגדרות צריכת חשמל</value>
   </data>
   <data name="Customize.Desktop.Name" xml:space="preserve">
-    <value>שולחן עבודה</value>
+    <value>שולחן העבודה</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>סמלי שולחן העבודה ומראה קיצורי הדרך.</value>
+    <value>סמלים בשולחן העבודה וחצים בקיצורי דרך</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>אייקונים בשולחן העבודה</value>
+    <value>סמלים</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>התנהגות קיצורי דרך</value>
+    <value>קיצורי דרך</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>מחשב זה</value>
@@ -1650,7 +1650,7 @@
     <value>תצוגת תיבת החיפוש</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>בחר אם שורת המשימות תציג תיבת חיפוש, סמל חיפוש או ללא פקד חיפוש.</value>
+    <value>בחר כיצד להציג את החיפוש בשורת המשימות או הסתר אותו.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>מוסתר</value>
@@ -3199,5 +3199,92 @@
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>שחזר</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>הצגת הגרסה</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>קושחה</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>אתחול מאובטח</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>אבטחה מבוססת וירטואליזציה (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>שלמות הזיכרון</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>תוכנית צריכת חשמל</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>טעינת רשימת האפליקציות נכשלה</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>יש לרענן את הרשימה לפני הסרת אפליקציות.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>צבע הדגשה</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>בחירת הצבע של הלחצנים והפריטים שנבחרו.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>זהב של optimizerDuck</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>כחול כברירת מחדל</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>אופני פעולה של שורת המשימות</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>יישור, קיבוץ לחצנים ואפשרויות נוספות של שורת המשימות</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>חלונות ולוח הגזירים</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>הודעות והצעות</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>בחירת סמלים בשולחן העבודה</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>הבחירה שלך נשמרת גם כאשר סמלי שולחן העבודה מוסתרים.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>אבטחת המכשיר</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>לוח אם</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>שורת המשימות</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>חיפוש, רכיבים גרפיים, שעון ואופן הפעולה של שורת המשימות</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>סייר הקבצים</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>תיקיית הפתיחה, סיומות קבצים ופריטים מוסתרים</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>הוחל לפני דקה</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>הוחל לפני שעה</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>הוחל לפני יום</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>הוחל לפני חודש</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>הוחל לפני שנה</value>
   </data>
 </root>

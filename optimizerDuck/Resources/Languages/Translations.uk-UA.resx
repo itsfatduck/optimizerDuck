@@ -164,16 +164,16 @@
     <value>Не задано</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>Інтерфейс та поведінка</value>
+    <value>Персоналізація</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>Тонке налаштування зовнішнього вигляду та зручності Windows.</value>
+    <value>Кольори, вікна, буфер обміну та сповіщення</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>Ігри</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>Параметри графіки, введення та запису для ігор.</value>
+    <value>Ігровий режим, запис, миша та графіка</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>+ ще {0} відеокарт(и)</value>
@@ -182,7 +182,7 @@
     <value>Спільнота Discord</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>Приєднуйтесь до Discord-сервера, щоб отримати допомогу або поспілкуватися</value>
+    <value>Приєднуйтеся до мого сервера Discord, щоб отримати допомогу або пограти зі мною.</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>Репозиторій GitHub</value>
@@ -194,7 +194,7 @@
     <value>Підтримати проект</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>Поставте зірочку на GitHub, розкажіть друзям або зробіть донат - це допомагає проекту розвиватися!</value>
+    <value>Поставте проєкту зірку на GitHub, розкажіть про нього друзям або зробіть внесок.</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>OK</value>
@@ -212,10 +212,10 @@
     <value>Оберіть бажану мову інтерфейсу.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>Тема</value>
+    <value>Тема програми</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>Оберіть тему оформлення програми.</value>
+    <value>Виберіть світлу, темну чи контрастну тему або скористайтеся параметрами Windows.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>Світла</value>
@@ -394,7 +394,7 @@
     <value>Відкрити резервну копію</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>Кроків із помилками: {0}</value>
+    <value>Кроки з помилками ({0})</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>Деякі кроки не вдалося виконати успішно. Ви можете повторити лише невдалі кроки.</value>
@@ -714,13 +714,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>Панель завдань</value>
+    <value>Елементи й поведінка</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>Зовнішній вигляд</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>Провідник</value>
+    <value>Файли та папки</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>Віджети панелі завдань</value>
@@ -1203,7 +1203,7 @@
     <value>Збірка {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>Платформа та безпека</value>
+    <value>Система та живлення</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>Прошивка: {0}</value>
@@ -1383,7 +1383,7 @@
     <value>Програми, що стартують під час входу в систему.</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>елементів: {0}</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>Завдання планувальника (при вході)</value>
@@ -1392,7 +1392,7 @@
     <value>Завдання Windows, налаштовані на запуск під час входу в систему.</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>завдань: {0}</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>Сканування елементів автозапуску...</value>
@@ -1601,7 +1601,7 @@
     <value>Система</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>Корисні можливості та системна поведінка Windows.</value>
+    <value>Запуск, живлення, мережа та параметри розробника</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>Параметри введення</value>
@@ -1649,13 +1649,13 @@
     <value>Робочий стіл</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>Значки робочого столу та зовнішній вигляд ярликів.</value>
+    <value>Піктограми робочого стола та стрілки ярликів</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>Значки робочого столу</value>
+    <value>Піктограми</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>Поведінка ярликів</value>
+    <value>Ярлики</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>Цей ПК</value>
@@ -1858,7 +1858,7 @@
     <value>Відображення пошуку на панелі</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>Вибір вигляду пошуку на панелі завдань: поле пошуку, значок або повне приховування.</value>
+    <value>Виберіть, як відображати пошук на панелі завдань, або приховайте його.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>Приховано</value>
@@ -3200,5 +3200,92 @@
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>Відновити</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>Переглянути випуск</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>Мікропрограма</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>Безпечне завантаження</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>Безпека на основі віртуалізації (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>Цілісність пам’яті</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>План живлення</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>Не вдалося завантажити список програм</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>Оновіть список перед видаленням програм.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>Колір акценту</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>Виберіть колір кнопок і виділених елементів.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>Золотистий optimizerDuck</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>Стандартний синій</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>Поведінка панелі завдань</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>Вирівнювання, групування кнопок та інші параметри</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>Вікна та буфер обміну</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>Сповіщення й пропозиції</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>Вибір піктограм робочого стола</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>Ваш вибір зберігається, навіть коли піктограми робочого стола приховано.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>Безпека пристрою</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>Материнська плата</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>Панель завдань</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>Пошук, віджети, годинник і поведінка панелі завдань</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>Файловий провідник</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>Початкова папка, розширення файлів і приховані елементи</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>Застосовано хвилину тому</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>Застосовано годину тому</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>Застосовано день тому</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>Застосовано місяць тому</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>Застосовано рік тому</value>
   </data>
 </root>

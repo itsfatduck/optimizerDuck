@@ -18,43 +18,40 @@ public class Loc : INotifyPropertyChanged
 {
     private readonly ConcurrentDictionary<
         string,
-        ConcurrentDictionary<string, string?>
+        ConcurrentDictionary<string, string>
     > _cultureCaches = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Single instance used everywhere (Loc.Instance["Key"]). </summary>
     public static Loc Instance { get; } = new();
 
     /// <summary>Current UI language.</summary>
-    public static CultureInfo CurrentCulture => Translations.Culture;
+    public static CultureInfo CurrentCulture =>
+        Translations.Culture ?? CultureInfo.CurrentUICulture;
 
     /// <summary>True if current language is right-to-left (Arabic, Hebrew).</summary>
-    public bool IsRtl => Translations.Culture.TextInfo.IsRightToLeft;
+    public bool IsRtl => CurrentCulture.TextInfo.IsRightToLeft;
 
     /// <summary>Layout direction for current language (LeftToRight or RightToLeft).</summary>
     public FlowDirection Direction => IsRtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
-    private ConcurrentDictionary<string, string?> ActiveCache =>
-        _cultureCaches.GetOrAdd(
-            (Translations.Culture ?? CultureInfo.InvariantCulture).Name,
-            static _ => new ConcurrentDictionary<string, string?>(StringComparer.Ordinal)
-        );
-
-    /// <summary>Get text for key in current language. Returns key if not found.</summary>
-    public string this[string key]
+    private string? Lookup(string key)
     {
-        get
-        {
-            var cache = ActiveCache;
-            if (cache.TryGetValue(key, out var cached))
-                return cached ?? key;
+        var culture = CurrentCulture;
+        var cache = _cultureCaches.GetOrAdd(culture.Name, static _ => new ConcurrentDictionary<
+            string,
+            string
+        >(StringComparer.Ordinal));
+        if (cache.TryGetValue(key, out var cached))
+            return cached;
 
-            var found = Translations.ResourceManager.GetString(key, Translations.Culture);
-            if (found != null)
-                cache.TryAdd(key, found);
-
-            return found ?? key;
-        }
+        var text = Translations.ResourceManager.GetString(key, culture);
+        if (text != null)
+            cache.TryAdd(key, text);
+        return text;
     }
+
+    /// <summary>Returns the key itself when the translation is missing.</summary>
+    public string this[string key] => Lookup(key) ?? key;
 
     /// <summary>Returns whether a non-empty neutral resource string exists for <paramref name="key" />.</summary>
     public bool HasKey(string key) =>
@@ -65,16 +62,8 @@ public class Loc : INotifyPropertyChanged
     /// <summary>Attempts to resolve <paramref name="key" /> in the active UI culture.</summary>
     public bool TryGet(string key, out string value)
     {
-        var cache = ActiveCache;
-        if (!cache.TryGetValue(key, out var found))
-        {
-            found = Translations.ResourceManager.GetString(key, Translations.Culture);
-            if (found != null)
-                cache.TryAdd(key, found);
-        }
-
-        value = found ?? string.Empty;
-        return !string.IsNullOrEmpty(found);
+        value = Lookup(key) ?? string.Empty;
+        return value.Length > 0;
     }
 
     /// <summary>Always English, even when UI language changes. Use for logs.</summary>
@@ -116,10 +105,7 @@ public class Loc : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsRtl));
         OnPropertyChanged(nameof(Direction));
         OnPropertyChanged("Item[]");
-        // WPF convention: an empty property name means "all properties changed". Pathless
-        // bindings to Loc.Instance (used by the multi-arg {ext:Loc Key, Binding} markup)
-        // only re-evaluate on this notification, so without it those texts stay in the old
-        // language until restart.
+        // Pathless bindings in multi-argument {ext:Loc} also need the all-properties notification.
         OnPropertyChanged(string.Empty);
         LanguageChanged?.Invoke(this, new LanguageChangedEventArgs(culture));
     }

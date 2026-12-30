@@ -313,7 +313,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Applied on {0} days ago.
+        ///   Looks up a localized string similar to Applied {0} days ago.
         /// </summary>
         internal static string Common_AppliedDaysAgo {
             get {
@@ -322,7 +322,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Applied on {0} hours ago.
+        ///   Looks up a localized string similar to Applied {0} hours ago.
         /// </summary>
         internal static string Common_AppliedHoursAgo {
             get {
@@ -340,7 +340,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Applied on {0} minutes ago.
+        ///   Looks up a localized string similar to Applied {0} minutes ago.
         /// </summary>
         internal static string Common_AppliedMinutesAgo {
             get {
@@ -349,7 +349,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Applied on {0} months ago.
+        ///   Looks up a localized string similar to Applied {0} months ago.
         /// </summary>
         internal static string Common_AppliedMonthsAgo {
             get {
@@ -358,7 +358,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Applied on {0} seconds ago.
+        ///   Looks up a localized string similar to Applied {0} seconds ago.
         /// </summary>
         internal static string Common_AppliedSecondsAgo {
             get {
@@ -367,7 +367,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Applied on {0} years ago.
+        ///   Looks up a localized string similar to Applied {0} years ago.
         /// </summary>
         internal static string Common_AppliedYearsAgo {
             get {
@@ -952,7 +952,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Desktop icons and shortcut appearance..
+        ///   Looks up a localized string similar to Desktop icons and shortcut arrows.
         /// </summary>
         internal static string Customize_Desktop_Description {
             get {
@@ -970,7 +970,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Shortcut Behaviors.
+        ///   Looks up a localized string similar to Shortcuts.
         /// </summary>
         internal static string Customize_Desktop_Section_Behaviors {
             get {
@@ -979,7 +979,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Desktop Icons.
+        ///   Looks up a localized string similar to Icons.
         /// </summary>
         internal static string Customize_Desktop_Section_Icons {
             get {
@@ -1141,7 +1141,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Gaming options for graphics, input, and capture..
+        ///   Looks up a localized string similar to Game Mode, capture, mouse and graphics.
         /// </summary>
         internal static string Customize_Gaming_Description {
             get {
@@ -1555,7 +1555,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Fine-tune the way Windows looks and feels..
+        ///   Looks up a localized string similar to Colors, windows, clipboard and notifications.
         /// </summary>
         internal static string Customize_Preferences_Description {
             get {
@@ -1663,7 +1663,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Preferences.
+        ///   Looks up a localized string similar to Personalization.
         /// </summary>
         internal static string Customize_Preferences_Name {
             get {
@@ -1672,7 +1672,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Choose whether the taskbar shows a search box, a search icon, or no search control..
+        ///   Looks up a localized string similar to Choose how Search appears on the taskbar or hide it..
         /// </summary>
         internal static string Customize_Preferences_SearchBoxTaskbarMode_Description {
             get {
@@ -1735,7 +1735,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Explorer.
+        ///   Looks up a localized string similar to Files and folders.
         /// </summary>
         internal static string Customize_Preferences_Section_Explorer {
             get {
@@ -1744,7 +1744,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Taskbar.
+        ///   Looks up a localized string similar to Items and behavior.
         /// </summary>
         internal static string Customize_Preferences_Section_Taskbar {
             get {
@@ -2095,7 +2095,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Useful Windows features and system behavior..
+        ///   Looks up a localized string similar to Startup, power, network and developer options.
         /// </summary>
         internal static string Customize_SystemFeatures_Description {
             get {
@@ -2347,7 +2347,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Join my Discord community to... get support or play games with me.
+        ///   Looks up a localized string similar to Join my Discord server to get help or play games with me.
         /// </summary>
         internal static string Dashboard_Actions_Discord_Description {
             get {
@@ -2383,7 +2383,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Star the repo on GitHub, share it with friends, or donate every bit helps this project grow!.
+        ///   Looks up a localized string similar to Star the project on GitHub, share it with friends or make a donation.
         /// </summary>
         internal static string Dashboard_Actions_SupportMe_Description {
             get {
@@ -2545,7 +2545,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Platform &amp; security.
+        ///   Looks up a localized string similar to System and power.
         /// </summary>
         internal static string Dashboard_SystemInfo_Platform_Header {
             get {
@@ -3913,7 +3913,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} Failed steps.
+        ///   Looks up a localized string similar to Failed steps ({0}).
         /// </summary>
         internal static string OptimizationResultDialog_Header {
             get {
@@ -8431,7 +8431,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Select your preferred theme for the app..
+        ///   Looks up a localized string similar to Use light or dark mode, follow Windows or choose high contrast..
         /// </summary>
         internal static string Settings_Appearance_ThemeSelector_Description {
             get {
@@ -8458,7 +8458,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Theme.
+        ///   Looks up a localized string similar to App theme.
         /// </summary>
         internal static string Settings_Appearance_ThemeSelector_Title {
             get {
@@ -8764,7 +8764,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} items.
+        ///   Looks up a localized string similar to ({0}).
         /// </summary>
         internal static string StartupManager_Apps_CountSuffix {
             get {
@@ -8863,7 +8863,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} tasks.
+        ///   Looks up a localized string similar to ({0}).
         /// </summary>
         internal static string StartupManager_Tasks_CountSuffix {
             get {
@@ -9255,6 +9255,267 @@ namespace optimizerDuck.Resources.Languages {
         internal static string Sidebar_TogglePane {
             get {
                 return ResourceManager.GetString("Sidebar.TogglePane", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to View release.
+        /// </summary>
+        internal static string Dashboard_UpdateInfoBar_ViewRelease {
+            get {
+                return ResourceManager.GetString("Dashboard.UpdateInfoBar.ViewRelease", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Firmware.
+        /// </summary>
+        internal static string Dashboard_SystemInfo_Firmware_Label {
+            get {
+                return ResourceManager.GetString("Dashboard.SystemInfo.Firmware.Label", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Secure Boot.
+        /// </summary>
+        internal static string Dashboard_SystemInfo_SecureBoot_Label {
+            get {
+                return ResourceManager.GetString("Dashboard.SystemInfo.SecureBoot.Label", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Virtualization-based security (VBS).
+        /// </summary>
+        internal static string Dashboard_SystemInfo_Vbs_Label {
+            get {
+                return ResourceManager.GetString("Dashboard.SystemInfo.Vbs.Label", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Memory integrity.
+        /// </summary>
+        internal static string Dashboard_SystemInfo_MemoryIntegrity_Label {
+            get {
+                return ResourceManager.GetString("Dashboard.SystemInfo.MemoryIntegrity.Label", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Power plan.
+        /// </summary>
+        internal static string Dashboard_SystemInfo_PowerPlan_Label {
+            get {
+                return ResourceManager.GetString("Dashboard.SystemInfo.PowerPlan.Label", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn’t load the app list.
+        /// </summary>
+        internal static string Bloatware_LoadFailed_Title {
+            get {
+                return ResourceManager.GetString("Bloatware.LoadFailed.Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh the list before removing apps..
+        /// </summary>
+        internal static string Bloatware_LoadFailed_Description {
+            get {
+                return ResourceManager.GetString("Bloatware.LoadFailed.Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Accent color.
+        /// </summary>
+        internal static string Settings_Appearance_Accent_Title {
+            get {
+                return ResourceManager.GetString("Settings.Appearance.Accent.Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Choose the color for buttons and selected items..
+        /// </summary>
+        internal static string Settings_Appearance_Accent_Description {
+            get {
+                return ResourceManager.GetString("Settings.Appearance.Accent.Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to optimizerDuck gold.
+        /// </summary>
+        internal static string Settings_Appearance_Accent_Gold {
+            get {
+                return ResourceManager.GetString("Settings.Appearance.Accent.Gold", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Default blue.
+        /// </summary>
+        internal static string Settings_Appearance_Accent_Blue {
+            get {
+                return ResourceManager.GetString("Settings.Appearance.Accent.Blue", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Taskbar behaviors.
+        /// </summary>
+        internal static string Customize_UI_TaskbarBehaviors {
+            get {
+                return ResourceManager.GetString("Customize.UI.TaskbarBehaviors", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Alignment, button grouping and other taskbar options.
+        /// </summary>
+        internal static string Customize_UI_TaskbarBehaviorsDescription {
+            get {
+                return ResourceManager.GetString("Customize.UI.TaskbarBehaviorsDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Windows and clipboard.
+        /// </summary>
+        internal static string Customize_Preferences_Section_Windows {
+            get {
+                return ResourceManager.GetString("Customize.Preferences.Section.Windows", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Notifications and suggestions.
+        /// </summary>
+        internal static string Customize_Preferences_Section_Notifications {
+            get {
+                return ResourceManager.GetString("Customize.Preferences.Section.Notifications", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Choose desktop icons.
+        /// </summary>
+        internal static string Customize_UI_DesktopIcons {
+            get {
+                return ResourceManager.GetString("Customize.UI.DesktopIcons", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Your selection is saved even when desktop icons are hidden..
+        /// </summary>
+        internal static string Customize_UI_DesktopIconsDescription {
+            get {
+                return ResourceManager.GetString("Customize.UI.DesktopIconsDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Device security.
+        /// </summary>
+        internal static string Dashboard_SystemInfo_Security_Header {
+            get {
+                return ResourceManager.GetString("Dashboard.SystemInfo.Security.Header", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Motherboard.
+        /// </summary>
+        internal static string Dashboard_SystemInfo_Board_Label {
+            get {
+                return ResourceManager.GetString("Dashboard.SystemInfo.Board.Label", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Taskbar.
+        /// </summary>
+        internal static string Customize_TaskbarSettings_Name {
+            get {
+                return ResourceManager.GetString("Customize.TaskbarSettings.Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Search, widgets, clock and taskbar behavior.
+        /// </summary>
+        internal static string Customize_TaskbarSettings_Description {
+            get {
+                return ResourceManager.GetString("Customize.TaskbarSettings.Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to File Explorer.
+        /// </summary>
+        internal static string Customize_FileExplorerSettings_Name {
+            get {
+                return ResourceManager.GetString("Customize.FileExplorerSettings.Name", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Start folder, file extensions and hidden items.
+        /// </summary>
+        internal static string Customize_FileExplorerSettings_Description {
+            get {
+                return ResourceManager.GetString("Customize.FileExplorerSettings.Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Applied a minute ago.
+        /// </summary>
+        internal static string Common_AppliedOneMinuteAgo {
+            get {
+                return ResourceManager.GetString("Common.AppliedOneMinuteAgo", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Applied an hour ago.
+        /// </summary>
+        internal static string Common_AppliedOneHourAgo {
+            get {
+                return ResourceManager.GetString("Common.AppliedOneHourAgo", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Applied a day ago.
+        /// </summary>
+        internal static string Common_AppliedOneDayAgo {
+            get {
+                return ResourceManager.GetString("Common.AppliedOneDayAgo", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Applied a month ago.
+        /// </summary>
+        internal static string Common_AppliedOneMonthAgo {
+            get {
+                return ResourceManager.GetString("Common.AppliedOneMonthAgo", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Applied a year ago.
+        /// </summary>
+        internal static string Common_AppliedOneYearAgo {
+            get {
+                return ResourceManager.GetString("Common.AppliedOneYearAgo", resourceCulture);
             }
         }
     }

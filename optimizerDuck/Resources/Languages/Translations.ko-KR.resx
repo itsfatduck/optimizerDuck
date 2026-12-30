@@ -111,16 +111,16 @@
   <value>Windows 설정과 일상적인 동작을 사용자 지정합니다.</value>
 </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-  <value>환경 설정</value>
+  <value>개인 설정</value>
 </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-  <value>Windows의 모양과 상호 작용 방식을 조정합니다.</value>
+  <value>색, 창, 클립보드 및 알림</value>
 </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
   <value>게이밍</value>
 </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-  <value>게임을 위한 그래픽, 입력 및 녹화 옵션입니다.</value>
+  <value>게임 모드, 캡처, 마우스 및 그래픽</value>
 </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
   <value>GPU {0}개 더</value>
@@ -129,7 +129,7 @@
   <value>Discord 커뮤니티</value>
 </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-  <value>Discord 커뮤니티에 참여해 지원을 받거나 함께 게임을 즐겨보세요</value>
+  <value>제 Discord 서버에 참여해 도움을 받거나 저와 함께 게임을 즐겨 보세요.</value>
 </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
   <value>GitHub 저장소</value>
@@ -141,7 +141,7 @@
   <value>후원하기</value>
 </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-  <value>GitHub 저장소에 스타를 남기고, 친구들과 공유하거나 후원해 주세요 작은 도움도 프로젝트 성장에 큰 힘이 됩니다!</value>
+  <value>GitHub에서 프로젝트에 별표를 남기거나 친구에게 소개하거나 기부로 응원해 주세요.</value>
 </data>
   <data name="Button.Ok" xml:space="preserve">
   <value>확인</value>
@@ -159,10 +159,10 @@
   <value>원하는 언어를 선택하세요</value>
 </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-  <value>테마</value>
+  <value>앱 테마</value>
 </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-  <value>앱에 사용할 테마를 선택하세요</value>
+  <value>밝게, 어둡게, 고대비 중에서 선택하거나 Windows 설정을 따릅니다.</value>
 </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
   <value>라이트</value>
@@ -316,7 +316,7 @@
   <value>복원 백업 열기</value>
 </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-  <value>실패한 단계 {0}개</value>
+  <value>실패한 단계 ({0})</value>
 </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
   <value>일부 단계가 정상적으로 완료되지 않았습니다 실패한 단계만 다시 시도할 수 있습니다</value>
@@ -615,13 +615,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>작업 표시줄</value>
+    <value>항목 및 동작</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>모양</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>탐색기</value>
+    <value>파일 및 폴더</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>작업 표시줄 위젯</value>
@@ -1062,7 +1062,7 @@
     <value>{0} 빌드</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>플랫폼 및 보안</value>
+    <value>시스템 및 전원</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>펌웨어: {0}</value>
@@ -1155,7 +1155,7 @@
     <value>Windows가 시작될 때 자동으로 실행되는 응용 프로그램입니다</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0}개 ​​항목</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>예약된 작업(로그온)</value>
@@ -1164,7 +1164,7 @@
     <value>로그온 시 또는 일정에 따라 실행되도록 구성된 Windows 작업입니다</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} 작업</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>시작 항목을 검색하는 중...</value>
@@ -1362,7 +1362,7 @@
     <value>시스템</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>유용한 Windows 기능과 시스템 동작을 설정합니다.</value>
+    <value>시작, 전원, 네트워크 및 개발자 옵션</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>입력 설정</value>
@@ -1380,16 +1380,16 @@
     <value>전원 설정</value>
   </data>
   <data name="Customize.Desktop.Name" xml:space="preserve">
-    <value>데스크탑</value>
+    <value>바탕 화면</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>바탕 화면 아이콘과 바로 가기의 모양을 조정합니다.</value>
+    <value>바탕 화면 아이콘 및 바로 가기 화살표</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>데스크탑 아이콘</value>
+    <value>아이콘</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>바로가기 동작</value>
+    <value>바로 가기</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>이 PC</value>
@@ -1584,7 +1584,7 @@
     <value>검색 상자 표시</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>작업 표시줄에 검색 상자, 검색 아이콘 또는 검색 컨트롤 없음을 표시할지 선택합니다.</value>
+    <value>작업 표시줄에 검색을 표시하는 방법을 선택하거나 검색을 숨깁니다.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>숨김</value>
@@ -3133,5 +3133,92 @@
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>이전 크기로 복원</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>릴리스 보기</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>펌웨어</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>보안 부팅</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>가상화 기반 보안(VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>메모리 무결성</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>전원 관리 옵션</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>앱 목록을 불러올 수 없습니다</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>앱을 제거하기 전에 목록을 새로 고치세요.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>테마 컬러</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>단추와 선택한 항목의 색을 선택하세요.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>optimizerDuck 골드</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>기본 파란색</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>작업 표시줄 동작</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>맞춤, 단추 그룹화 및 기타 작업 표시줄 옵션</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>창 및 클립보드</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>알림 및 제안</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>바탕 화면 아이콘 선택</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>바탕 화면 아이콘을 숨겨도 선택한 항목은 그대로 유지됩니다.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>장치 보안</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>메인보드</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>작업 표시줄</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>검색, 위젯, 시계 및 작업 표시줄 동작</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>파일 탐색기</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>시작 폴더, 파일 확장명 및 숨긴 항목</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>1분 전에 적용됨</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>1시간 전에 적용됨</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>1일 전에 적용됨</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>1개월 전에 적용됨</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>1년 전에 적용됨</value>
   </data>
 </root>

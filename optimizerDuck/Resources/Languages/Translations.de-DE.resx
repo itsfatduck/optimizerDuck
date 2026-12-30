@@ -161,16 +161,16 @@
     <value>Passe Windows-Einstellungen und das tägliche Verhalten an.</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>Präferenzen</value>
+    <value>Personalisierung</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>Passe das Aussehen und die Bedienung von Windows an.</value>
+    <value>Farben, Fenster, Zwischenablage und Benachrichtigungen</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>Gaming</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>Optionen für Grafik, Eingabe und Aufzeichnung beim Spielen.</value>
+    <value>Spielmodus, Aufzeichnungen, Maus und Grafik</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>+ {0} weitere GPU</value>
@@ -179,7 +179,7 @@
     <value>Discord-Community</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>Tritt meiner Discord-Community bei, um Support zu erhalten oder mit mir zu spielen</value>
+    <value>Komm auf meinen Discord-Server, wenn du Hilfe brauchst oder mit mir spielen möchtest.</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>GitHub-Repository</value>
@@ -191,7 +191,7 @@
     <value>Beitragen</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>Gib dem Repo auf GitHub einen Stern, teile es mit Freunden oder spende - jeder Beitrag hilft diesem Projekt zu wachsen!</value>
+    <value>Gib dem Projekt auf GitHub einen Stern, teile es mit Freunden oder spende.</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>OK</value>
@@ -209,10 +209,10 @@
     <value>Wähle deine bevorzugte Sprache.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>Design</value>
+    <value>App-Design</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>Wähle dein bevorzugtes Design für die App.</value>
+    <value>Hell, Dunkel oder hohen Kontrast wählen oder die Windows-Einstellung übernehmen.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>Hell</value>
@@ -366,7 +366,7 @@
     <value>Revert-Backup öffnen</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} fehlgeschlagene Schritte</value>
+    <value>Fehlgeschlagene Schritte ({0})</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>Einige Schritte wurden nicht erfolgreich abgeschlossen. Du kannst nur die fehlgeschlagenen Schritte erneut versuchen.</value>
@@ -671,13 +671,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>Taskleiste</value>
+    <value>Elemente und Verhalten</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>Darstellung</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>Explorer</value>
+    <value>Dateien und Ordner</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>Taskleisten-Widgets</value>
@@ -728,7 +728,7 @@
     <value>"Task beenden" in der Taskleiste</value>
   </data>
   <data name="Customize.Preferences.TaskbarEndTask.Description" xml:space="preserve">
-    <value>Fügt dem Kontextmenü der Taskleiste den Befehl „Aufgabe beenden“ hinzu, damit sich eine nicht reagierende App ohne den Task-Manager schließen lässt.</value>
+    <value>Fügt dem Kontextmenü der Taskleiste den Befehl „Task beenden“ hinzu, damit du nicht reagierende Apps ohne den Task-Manager schließen kannst.</value>
   </data>
   <data name="Customize.Preferences.TaskbarEndTask.Recommendation.Reason" xml:space="preserve">
     <value>"Task beenden" in der Taskleiste lässt dich eingefrorene Apps sofort beenden, ohne den Task-Manager zu öffnen.</value>
@@ -1118,7 +1118,7 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
     <value>Build {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>Plattform &amp; Sicherheit</value>
+    <value>System und Energie</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>Firmware: {0}</value>
@@ -1211,7 +1211,7 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
     <value>Anwendungen, die beim Windows-Start automatisch ausgeführt werden.</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} Elemente</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>Geplante Aufgaben (Anmeldung)</value>
@@ -1220,7 +1220,7 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
     <value>Windows-Aufgaben, die für die Ausführung bei der Anmeldung oder nach Zeitplan konfiguriert sind.</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} Aufgaben</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>Autostart-Elemente werden gescannt...</value>
@@ -1426,7 +1426,7 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
     <value>System</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>Nützliche Windows-Funktionen und Systemeinstellungen.</value>
+    <value>Start, Energie, Netzwerk und Entwickleroptionen</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>Eingabeeinstellungen</value>
@@ -1447,13 +1447,13 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
     <value>Desktop</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>Desktopsymbole und das Aussehen von Verknüpfungen.</value>
+    <value>Desktopsymbole und Verknüpfungspfeile</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>Desktop-Symbole</value>
+    <value>Symbole</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>Verknüpfungsverhalten</value>
+    <value>Verknüpfungen</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>Dieser PC</value>
@@ -1645,7 +1645,7 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
     <value>Suchfeldanzeige</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>Lege fest, ob die Taskleiste ein Suchfeld, ein Suchsymbol oder keine Suche anzeigt.</value>
+    <value>Wähle, wie die Suche in der Taskleiste angezeigt wird, oder blende sie aus.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>Ausgeblendet</value>
@@ -1900,7 +1900,7 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
     <value>Taskleistenschaltflächen kombinieren</value>
   </data>
   <data name="Customize.Preferences.CombineTaskbarButtons.Description" xml:space="preserve">
-    <value>Wählen Sie, wann Taskleistenschaltflächen kombiniert und Beschriftungen auf allen Anzeigen ausgeblendet werden sollen.</value>
+    <value>Wähle, wann Taskleistenschaltflächen kombiniert und Beschriftungen auf allen Anzeigen ausgeblendet werden sollen.</value>
   </data>
   <data name="Customize.Preferences.CombineTaskbarButtons.Options.Always" xml:space="preserve">
     <value>Immer</value>
@@ -3194,5 +3194,92 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>Wiederherstellen</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>Version ansehen</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>Firmware</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>Sicherer Start</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>Virtualisierungsbasierte Sicherheit (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>Speicherintegrität</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>Energiesparplan</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>App-Liste konnte nicht geladen werden</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>Aktualisiere die Liste, bevor du Apps entfernst.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>Akzentfarbe</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>Wähle die Farbe für Schaltflächen und ausgewählte Elemente.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>optimizerDuck-Gold</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>Standardblau</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>Verhalten der Taskleiste</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>Ausrichtung, Gruppierung von Schaltflächen und weitere Optionen</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>Fenster und Zwischenablage</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>Benachrichtigungen und Vorschläge</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>Desktopsymbole auswählen</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>Deine Auswahl bleibt auch dann gespeichert, wenn die Desktopsymbole ausgeblendet sind.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>Gerätesicherheit</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>Mainboard</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>Taskleiste</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>Suche, Widgets, Uhr und Verhalten der Taskleiste</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>Datei-Explorer</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>Startordner, Dateinamenerweiterungen und ausgeblendete Elemente</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>Vor einer Minute angewendet</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>Vor einer Stunde angewendet</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>Vor einem Tag angewendet</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>Vor einem Monat angewendet</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>Vor einem Jahr angewendet</value>
   </data>
 </root>

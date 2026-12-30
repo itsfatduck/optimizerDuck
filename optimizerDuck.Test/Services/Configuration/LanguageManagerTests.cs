@@ -145,7 +145,6 @@ public class LanguageManagerTests : IDisposable
         Loc.Instance.ChangeCulture(new CultureInfo("vi"));
         var afterChange = Loc.Instance["Button.Ok"];
 
-        // Strings should be present in both languages; assert non-empty
         Assert.False(string.IsNullOrEmpty(beforeChange));
         Assert.False(string.IsNullOrEmpty(afterChange));
     }
@@ -160,10 +159,7 @@ public class LanguageManagerTests : IDisposable
         var vietnameseUi = Loc.Instance["Customize.Title"];
         var invariant = Loc.Invariant["Customize.Title"];
 
-        // The UI-facing indexer follows the current culture...
         Assert.Equal("Tùy chỉnh", vietnameseUi);
-
-        // ...while the invariant accessor keeps resolving the neutral English string.
         Assert.Equal("Customize", english);
         Assert.Equal(english, invariant);
     }

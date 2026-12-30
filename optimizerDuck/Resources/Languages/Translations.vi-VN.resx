@@ -112,25 +112,25 @@
     <value>Tùy chỉnh cài đặt và cách Windows hoạt động hằng ngày.</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>Tùy chỉnh giao diện</value>
+    <value>Cá nhân hóa</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>Điều chỉnh giao diện và cách Windows tương tác với bạn.</value>
+    <value>Màu sắc, cửa sổ, khay nhớ tạm và thông báo</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>Chơi game</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>Các tùy chọn đồ họa, nhập liệu và ghi hình cho việc chơi game.</value>
+    <value>Chế độ trò chơi, ghi hình, chuột và đồ họa</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>Còn {0} GPU khác</value>
   </data>
   <data name="Dashboard.Actions.Discord.Title" xml:space="preserve">
-    <value>Cộng Đồng Discord</value>
+    <value>Cộng đồng Discord</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>Tham gia cộng đồng Discord của tôi để... được hỗ trợ hoặc chơi game với tôi</value>
+    <value>Tham gia Discord để được hỗ trợ hoặc chơi game cùng mình.</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>Mã nguồn trên GitHub</value>
@@ -142,7 +142,7 @@
     <value>Đóng góp</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>Star repository trên GitHub, chia sẻ với bạn bè hoặc ủng hộ dự án mỗi sự giúp đỡ đều giúp dự án phát triển!</value>
+    <value>Gắn sao cho dự án trên GitHub, chia sẻ với bạn bè hoặc đóng góp kinh phí.</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>OK</value>
@@ -160,10 +160,10 @@
     <value>Chọn ngôn ngữ bạn muốn.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>Chủ đề</value>
+    <value>Giao diện ứng dụng</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>Chọn giao diện bạn muốn sử dụng.</value>
+    <value>Chọn giao diện sáng, tối, tương phản cao hoặc theo Windows.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>Sáng</value>
@@ -317,7 +317,7 @@
     <value>Hết thời gian chờ</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} Bước bị lỗi</value>
+    <value>Các bước bị lỗi ({0})</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>Một số bước chưa hoàn tất thành công. Bạn có thể thử lại chỉ những bước bị lỗi.</value>
@@ -604,22 +604,22 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>Thanh tác vụ</value>
+    <value>Thành phần và cách hoạt động</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>Giao diện</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>Explorer</value>
+    <value>Tệp và thư mục</value>
   </data>
   <data name="Customize.Preferences.TaskbarTaskViewButton.Name" xml:space="preserve">
-    <value>Nút Task View trên Taskbar</value>
+    <value>Nút Task View trên thanh tác vụ</value>
   </data>
   <data name="Customize.Preferences.TaskbarTaskViewButton.Description" xml:space="preserve">
     <value>Hiển thị hoặc ẩn nút Task View trên thanh tác vụ.</value>
   </data>
   <data name="Customize.Preferences.TaskbarEndTask.Name" xml:space="preserve">
-    <value>Kết thúc tác vụ trên Taskbar</value>
+    <value>Lệnh Kết thúc tác vụ</value>
   </data>
   <data name="Customize.Preferences.TaskbarEndTask.Description" xml:space="preserve">
     <value>Thêm lệnh Kết thúc tác vụ vào menu thanh tác vụ để đóng ứng dụng bị treo mà không cần mở Task Manager.</value>
@@ -973,7 +973,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Bản dựng {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>Nền tảng và bảo mật</value>
+    <value>Hệ thống và nguồn điện</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>Firmware: {0}</value>
@@ -1069,7 +1069,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Các ứng dụng tự động chạy khi Windows khởi động.</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} mục</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>Tác vụ Lên lịch (Logon)</value>
@@ -1078,7 +1078,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Các tác vụ Windows được cấu hình để chạy khi đăng nhập hoặc theo lịch.</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} tác vụ</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.HideMicrosoft" xml:space="preserve">
     <value>Ẩn tác vụ Microsoft</value>
@@ -1303,7 +1303,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Hệ thống</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>Các tính năng Windows hữu ích và hành vi hệ thống.</value>
+    <value>Khởi động, nguồn điện, mạng và tùy chọn cho nhà phát triển</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>Đầu vào</value>
@@ -1315,16 +1315,16 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Chọn Num Lock có bật khi Windows hiển thị màn hình đăng nhập hay không.</value>
   </data>
   <data name="Customize.Desktop.Name" xml:space="preserve">
-    <value>Màn hình chính</value>
+    <value>Màn hình nền</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>Biểu tượng màn hình nền và giao diện lối tắt.</value>
+    <value>Biểu tượng trên màn hình nền và mũi tên lối tắt</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>Biểu tượng Desktop</value>
+    <value>Biểu tượng</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>Hành vi lối tắt</value>
+    <value>Lối tắt</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>This PC</value>
@@ -1333,7 +1333,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Hiển thị hoặc ẩn biểu tượng This PC trên màn hình nền.</value>
   </data>
   <data name="Customize.Desktop.ShowRecycleBin.Name" xml:space="preserve">
-    <value>Thùng rác (Recycle Bin)</value>
+    <value>Thùng rác</value>
   </data>
   <data name="Customize.Desktop.ShowRecycleBin.Description" xml:space="preserve">
     <value>Hiển thị hoặc ẩn Thùng rác trên màn hình nền.</value>
@@ -1585,7 +1585,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Hiển thị hộp tìm kiếm</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>Chọn thanh tác vụ hiển thị ô tìm kiếm, biểu tượng tìm kiếm hay không hiển thị điều khiển tìm kiếm.</value>
+    <value>Chọn cách hiển thị tìm kiếm trên thanh tác vụ hoặc ẩn mục này.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>Ẩn</value>
@@ -1600,7 +1600,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Hộp tìm kiếm</value>
   </data>
   <data name="Customize.Preferences.TaskbarLastActiveClick.Name" xml:space="preserve">
-    <value>Nhấp cửa sổ hoạt động gần đây</value>
+    <value>Mở cửa sổ dùng gần nhất</value>
   </data>
   <data name="Customize.Preferences.TaskbarLastActiveClick.Description" xml:space="preserve">
     <value>Nhấp vào biểu tượng ứng dụng trên thanh tác vụ sẽ mở cửa sổ được dùng gần đây nhất của ứng dụng đó.</value>
@@ -2467,13 +2467,13 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Hiệu ứng trong suốt</value>
   </data>
   <data name="Customize.Preferences.TransparencyEffects.Description" xml:space="preserve">
-    <value>Bật hiệu ứng trong suốt Acrylic và Mica cho taskbar, Start menu và cửa sổ ứng dụng.</value>
+    <value>Bật hiệu ứng trong suốt Acrylic và Mica cho thanh tác vụ, menu Start và cửa sổ ứng dụng.</value>
   </data>
   <data name="Customize.Preferences.TaskbarAnimations.Name" xml:space="preserve">
-    <value>Hiệu ứng chuyển động Taskbar</value>
+    <value>Hiệu ứng chuyển động trên thanh tác vụ</value>
   </data>
   <data name="Customize.Preferences.TaskbarAnimations.Description" xml:space="preserve">
-    <value>Bật hoặc tắt hoạt ảnh biểu tượng trên taskbar khi mở, chuyển đổi hoặc gom nhóm cửa sổ.</value>
+    <value>Tạo hiệu ứng cho biểu tượng trên thanh tác vụ khi mở, chuyển đổi hoặc nhóm cửa sổ.</value>
   </data>
   <data name="Customize.Gaming.MultiPlaneOverlay.Name" xml:space="preserve">
     <value>Multi-Plane Overlay (MPO)</value>
@@ -3134,5 +3134,92 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>Khôi phục kích thước</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>Xem bản cập nhật</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>Firmware</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>Khởi động an toàn</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>Bảo mật dựa trên ảo hóa (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>Tính toàn vẹn bộ nhớ</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>Chế độ nguồn</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>Không tải được danh sách ứng dụng</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>Hãy làm mới danh sách trước khi gỡ ứng dụng.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>Màu nhấn</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>Chọn màu cho các nút và mục đang được chọn.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>Vàng cam optimizerDuck</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>Xanh lam mặc định</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>Hoạt động của thanh tác vụ</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>Căn chỉnh, nhóm nút và các tùy chọn khác trên thanh tác vụ</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>Cửa sổ và khay nhớ tạm</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>Thông báo và đề xuất</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>Chọn biểu tượng trên màn hình nền</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>Các lựa chọn của bạn được giữ lại ngay cả khi ẩn biểu tượng trên màn hình nền.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>Bảo mật thiết bị</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>Bo mạch chủ</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>Thanh tác vụ</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>Tìm kiếm, tiện ích, đồng hồ và cách hoạt động của thanh tác vụ</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>File Explorer</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>Thư mục khi mở, phần mở rộng tệp và mục ẩn</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>Đã áp dụng 1 phút trước</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>Đã áp dụng 1 giờ trước</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>Đã áp dụng 1 ngày trước</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>Đã áp dụng 1 tháng trước</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>Đã áp dụng 1 năm trước</value>
   </data>
 </root>

@@ -158,16 +158,16 @@
     <value>Personalisasi pengaturan Windows dan perilaku sehari-hari.</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>Preferensi</value>
+    <value>Personalisasi</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>Atur tampilan dan nuansa Windows sesuai keinginan Anda.</value>
+    <value>Warna, jendela, papan klip, dan notifikasi</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>Gaming</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>Opsi gaming untuk grafis, input, dan perekaman.</value>
+    <value>Mode Game, perekaman, mouse, dan grafis</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>+ {0} GPU lainnya</value>
@@ -176,7 +176,7 @@
     <value>Komunitas Discord</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>Bergabunglah dengan komunitas Discord saya untuk... mendapatkan dukungan atau bermain game bersama saya</value>
+    <value>Gabung ke server Discord saya untuk mendapatkan bantuan atau bermain bersama saya.</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>Repositori GitHub</value>
@@ -188,7 +188,7 @@
     <value>Kontribusi</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>Beri bintang di GitHub, bagikan dengan teman, atau donasi-setiap bantuan sangat berarti untuk pengembangan proyek ini!</value>
+    <value>Beri bintang pada proyek ini di GitHub, bagikan kepada teman, atau berikan donasi.</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>OK</value>
@@ -206,10 +206,10 @@
     <value>Pilih bahasa yang Anda inginkan.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>Tema</value>
+    <value>Tema aplikasi</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>Pilih tema yang Anda inginkan untuk aplikasi.</value>
+    <value>Pilih mode terang, gelap, atau kontras tinggi, atau ikuti pengaturan Windows.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>Terang</value>
@@ -363,7 +363,7 @@
     <value>Buka file cadangan</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} Langkah gagal</value>
+    <value>Langkah yang gagal ({0})</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>Beberapa langkah tidak berhasil diselesaikan. Anda dapat mencoba ulang hanya langkah yang gagal.</value>
@@ -668,13 +668,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>Bilah tugas</value>
+    <value>Item dan perilaku</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>Tampilan</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>Explorer</value>
+    <value>File dan folder</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>Widget Taskbar</value>
@@ -1115,7 +1115,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Build {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>Platform dan keamanan</value>
+    <value>Sistem dan daya</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>Firmware: {0}</value>
@@ -1217,7 +1217,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Aplikasi yang berjalan otomatis saat Windows dimulai.</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} item</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>Tugas Terjadwal (Logon)</value>
@@ -1226,7 +1226,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Tugas Windows yang dikonfigurasi untuk berjalan saat masuk atau pada jadwal tertentu.</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} tugas</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>Memindai item startup...</value>
@@ -1453,7 +1453,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Sistem</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>Fitur Windows yang berguna dan perilaku sistem.</value>
+    <value>Mulai sistem, daya, jaringan, dan opsi pengembang</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>Pengaturan Masukan</value>
@@ -1474,13 +1474,13 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Desktop</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>Ikon desktop dan tampilan pintasan (shortcut).</value>
+    <value>Ikon desktop dan panah pintasan</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>Ikon Desktop</value>
+    <value>Ikon</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>Perilaku Pintasan</value>
+    <value>Pintasan</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>PC Ini (This PC)</value>
@@ -1677,7 +1677,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Tampilan Kotak Pencarian</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>Pilih apakah taskbar menampilkan kotak pencarian, ikon pencarian, atau tanpa kontrol pencarian.</value>
+    <value>Pilih tampilan pencarian di taskbar atau sembunyikan pencarian.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>Tersembunyi</value>
@@ -3199,5 +3199,92 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>Pulihkan</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>Lihat rilis</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>Firmware</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>Boot Aman</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>Keamanan berbasis virtualisasi (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>Integritas memori</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>Rencana daya</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>Gagal memuat daftar aplikasi</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>Segarkan daftar sebelum menghapus aplikasi.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>Warna aksen</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>Pilih warna tombol dan item yang dipilih.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>Emas optimizerDuck</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>Biru bawaan</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>Perilaku taskbar</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>Perataan, pengelompokan tombol, dan opsi taskbar lainnya</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>Jendela dan papan klip</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>Notifikasi dan saran</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>Pilih ikon desktop</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>Pilihan Anda tetap tersimpan meskipun ikon desktop disembunyikan.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>Keamanan perangkat</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>Papan induk</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>Bilah tugas</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>Pencarian, widget, jam, dan perilaku bilah tugas</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>File Explorer</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>Folder awal, ekstensi file, dan item tersembunyi</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>Diterapkan 1 menit yang lalu</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>Diterapkan 1 jam yang lalu</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>Diterapkan 1 hari yang lalu</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>Diterapkan 1 bulan yang lalu</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>Diterapkan 1 tahun yang lalu</value>
   </data>
 </root>

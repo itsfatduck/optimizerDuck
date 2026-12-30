@@ -164,16 +164,16 @@
     <value>تنظیم‌نشده</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>ترجیحات</value>
+    <value>شخصی‌سازی</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>ظاهر و حس‌وحال ویندوز را دقیقاً مطابق میل خود تنظیم کنید.</value>
+    <value>رنگ‌ها، پنجره‌ها، کلیپ‌بورد و اعلان‌ها</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>بازی‌ها</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>تنظیمات مربوط به گرافیک، ورودی و ضبط بازی‌ها.</value>
+    <value>حالت بازی، ضبط، ماوس و گرافیک</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>+ {0} کارت گرافیک دیگر</value>
@@ -182,7 +182,7 @@
     <value>انجمن دیسکورد</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>به انجمن دیسکورد من بپیوندید تا پشتیبانی بگیرید یا با هم بازی کنیم</value>
+    <value>برای دریافت کمک یا بازی با من، به سرور من در Discord بپیوندید.</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>مخزن گیت‌هاب</value>
@@ -194,7 +194,7 @@
     <value>مشارکت و حمایت</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>با ستاره دادن به مخزن گیت‌هاب، به اشتراک‌گذاری با دوستان یا حمایت مالی، به رشد این پروژه کمک کنید!</value>
+    <value>در GitHub به پروژه ستاره بدهید، آن را با دوستان خود به اشتراک بگذارید یا کمک مالی کنید.</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>تأیید</value>
@@ -212,10 +212,10 @@
     <value>زبان مورد نظر خود را انتخاب کنید.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>تم (تم ظاهری)</value>
+    <value>طرح زمینهٔ برنامه</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>تم ظاهری مورد علاقه خود را برای برنامه انتخاب کنید.</value>
+    <value>حالت روشن، تیره یا کنتراست بالا را انتخاب کنید یا تنظیمات Windows را دنبال کنید.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>روشن</value>
@@ -394,7 +394,7 @@
     <value>باز کردن پشتیبان بازگردانی</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} مرحله ناموفق</value>
+    <value>مراحل ناموفق ({0})</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>برخی مراحل با موفقیت انجام نشدند. می‌توانید فقط مراحل ناموفق را دوباره اجرا کنید.</value>
@@ -714,13 +714,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>نوار وظیفه (Taskbar)</value>
+    <value>موارد و رفتار</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>ظاهر</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>فایل اکسپلورر</value>
+    <value>فایل‌ها و پوشه‌ها</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>ویجت‌های نوار وظیفه</value>
@@ -1202,7 +1202,7 @@
     <value>ساخت {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>پلتفرم و امنیت</value>
+    <value>سیستم و انرژی</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>فریم‌ور: {0}</value>
@@ -1382,7 +1382,7 @@
     <value>برنامه‌هایی که هنگام بالا آمدن ویندوز به‌طور خودکار اجرا می‌شوند.</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} مورد</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>وظایف زمان‌بندی‌شده (هنگام ورود به سیستم)</value>
@@ -1391,7 +1391,7 @@
     <value>وظایف ویندوز که برای اجرا هنگام ورود به حساب یا بر اساس زمان‌بندی پیکربندی شده‌اند.</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} وظیفه</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>در حال اسکن موارد استارت‌آپ...</value>
@@ -1600,7 +1600,7 @@
     <value>سیستم</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>قابلیت‌های کاربردی و رفتارهای سیستم در ویندوز.</value>
+    <value>راه‌اندازی، انرژی، شبکه و گزینه‌های توسعه‌دهنده</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>تنظیمات ورودی</value>
@@ -1648,13 +1648,13 @@
     <value>دسکتاپ</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>آیکون‌های دسکتاپ و ظاهر میان‌برها.</value>
+    <value>نمادهای دسکتاپ و پیکان‌های میانبر</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>آیکون‌های دسکتاپ</value>
+    <value>نمادها</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>رفتار میان‌برها</value>
+    <value>میان‌برها</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>این رایانه (This PC)</value>
@@ -1857,7 +1857,7 @@
     <value>نحوه نمایش کادر جست‌وجو</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>تعیین کنید نوار وظیفه شامل کادر کامل جست‌وجو، فقط آیکون، یا فاقد بخش جست‌وجو باشد.</value>
+    <value>نحوهٔ نمایش جست‌وجو در نوار وظیفه را انتخاب کنید یا آن را پنهان کنید.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>پنهان</value>
@@ -3199,5 +3199,92 @@
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>بازگرداندن</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>مشاهده نسخه</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>میان‌افزار</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>بوت امن</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>امنیت مبتنی بر مجازی‌سازی (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>یکپارچگی حافظه</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>طرح مصرف انرژی</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>فهرست برنامه‌ها بارگذاری نشد</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>پیش از حذف برنامه‌ها، فهرست را تازه‌سازی کنید.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>رنگ تأکیدی</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>رنگ دکمه‌ها و موارد انتخاب‌شده را تعیین کنید.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>طلایی optimizerDuck</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>آبی پیش‌فرض</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>رفتار نوار وظیفه</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>تراز، گروه‌بندی دکمه‌ها و سایر گزینه‌های نوار وظیفه</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>پنجره‌ها و کلیپ‌بورد</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>اعلان‌ها و پیشنهادها</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>انتخاب نمادهای دسکتاپ</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>حتی وقتی نمادهای دسکتاپ پنهان هستند، انتخاب‌های شما حفظ می‌شوند.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>امنیت دستگاه</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>مادربرد</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>نوار وظیفه</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>جستجو، ابزارک‌ها، ساعت و رفتار نوار وظیفه</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>کاوشگر فایل</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>پوشهٔ آغازین، پسوند فایل‌ها و موارد پنهان</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>1 دقیقه پیش اعمال شد</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>1 ساعت پیش اعمال شد</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>1 روز پیش اعمال شد</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>1 ماه پیش اعمال شد</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>1 سال پیش اعمال شد</value>
   </data>
 </root>

@@ -111,7 +111,7 @@
     <value>Discord 社群</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>加入我的 Discord 社群以... 取得支援或與我一起玩遊戲</value>
+    <value>加入我的 Discord 伺服器，取得協助或和我一起玩遊戲。</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>GitHub 存放庫</value>
@@ -123,7 +123,7 @@
     <value>貢獻</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>在 GitHub 上給這專案星星，與朋友分享，或是贊助，每一點幫助都能讓這個專案成長！</value>
+    <value>在 GitHub 上為專案加星、分享給朋友或捐款支持。</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>確定</value>
@@ -141,10 +141,10 @@
     <value>選擇您偏好的語言。</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>佈景主題</value>
+    <value>應用程式佈景主題</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>選擇您偏好的應用程式佈景主題。</value>
+    <value>選擇淺色、深色或高對比模式，或跟隨 Windows 設定。</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>淺色</value>
@@ -295,7 +295,7 @@
     <value>開啟還原備份檔</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} 個失敗步驟</value>
+    <value>失敗的步驟（{0}）</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>某些步驟未成功完成。您可以只重試失敗的步驟。</value>
@@ -789,7 +789,7 @@
     <value>組建 {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>平台與安全性</value>
+    <value>系統與電源</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>韌體: {0}</value>
@@ -1072,16 +1072,16 @@
     <value>自訂 Windows 設定和日常行為。</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>偏好設定</value>
+    <value>個人化</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>調整 Windows 的外觀和互動方式。</value>
+    <value>色彩、視窗、剪貼簿和通知</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>遊戲</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>遊戲相關的圖形、輸入和錄製選項。</value>
+    <value>遊戲模式、擷取、滑鼠和圖形</value>
   </data>
   <data name="Revert.Registry.Description.RestoreKey" xml:space="preserve">
     <value>還原登錄檔機碼：{0}</value>
@@ -1111,13 +1111,13 @@
     <value>阻止 Windows 記錄並上傳你的應用程式與檔案活動歷程至 Microsoft。</value>
   </data>
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>工作列</value>
+    <value>項目與行為</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>外觀</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>檔案總管</value>
+    <value>檔案和資料夾</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>工作列小工具</value>
@@ -1300,7 +1300,7 @@
     <value>系統</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>實用的 Windows 功能和系統行為。</value>
+    <value>啟動、電源、網路和開發人員選項</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>輸入設定</value>
@@ -1342,13 +1342,13 @@
     <value>桌面</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>桌面圖示和捷徑外觀。</value>
+    <value>桌面圖示和捷徑箭頭</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>桌面圖示</value>
+    <value>圖示</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>捷徑行為</value>
+    <value>捷徑</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>本機</value>
@@ -1507,10 +1507,10 @@
     <value>停用連按或長按 Shift 與鎖定鍵時跳出相黏鍵、篩選鍵與切換鍵的快速鍵。</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} 個項目</value>
+    <value>（{0}）</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} 個工作</value>
+    <value>（{0}）</value>
   </data>
   <data name="StartupManager.Tasks.Description" xml:space="preserve">
     <value>設定為在登入或依排程執行的 Windows 工作。</value>
@@ -1639,7 +1639,7 @@
     <value>搜尋方塊顯示</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>選擇工作列顯示搜尋方塊、搜尋圖示，還是不顯示搜尋控制項。</value>
+    <value>選擇搜尋在工作列上的顯示方式，或將其隱藏。</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>隱藏</value>
@@ -3137,5 +3137,92 @@
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>還原</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>查看版本</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>韌體</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>安全開機</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>虛擬化型安全性 (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>記憶體完整性</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>電源計劃</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>無法載入應用程式清單</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>請先重新整理清單，再移除應用程式。</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>輔色</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>選擇按鈕和已選取項目的顏色。</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>optimizerDuck 金色</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>預設藍色</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>工作列行為</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>對齊方式、按鈕群組和其他工作列選項</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>視窗和剪貼簿</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>通知與建議</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>選擇桌面圖示</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>即使隱藏桌面圖示，也會保留您的選擇。</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>裝置安全性</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>主機板</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>工作列</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>搜尋、小工具、時鐘和工作列行為</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>檔案總管</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>起始資料夾、副檔名和隱藏的項目</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>1 分鐘前套用</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>1 小時前套用</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>1 天前套用</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>1 個月前套用</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>1 年前套用</value>
   </data>
 </root>

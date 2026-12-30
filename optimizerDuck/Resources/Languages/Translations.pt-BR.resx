@@ -112,16 +112,16 @@
     <value>Personalize as configurações e o comportamento diário do Windows.</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>Preferências</value>
+    <value>Personalização</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>Ajuste a aparência e a forma como o Windows interage com você.</value>
+    <value>Cores, janelas, área de transferência e notificações</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>Jogos</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>Opções de gráficos, entrada e gravação para jogos.</value>
+    <value>Modo de Jogo, capturas, mouse e elementos gráficos</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>+ {0} mais GPU</value>
@@ -130,7 +130,7 @@
     <value>Comunidade do Discord</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>Entre na minha comunidade do Discord para obter suporte ou jogar jogos comigo</value>
+    <value>Entre no meu servidor do Discord para pedir ajuda ou jogar comigo.</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>Repositório do GitHub</value>
@@ -142,7 +142,7 @@
     <value>Apoie-me</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>Dê uma estrela no repositório no GitHub, compartilhe com amigos, ou doe qualquer coisa ajuda este projeto a crescer!</value>
+    <value>Dê uma estrela ao projeto no GitHub, compartilhe com amigos ou faça uma doação.</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>OK</value>
@@ -160,10 +160,10 @@
     <value>Escolha seu idioma preferido.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>Tema</value>
+    <value>Tema do aplicativo</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>Escolha seu tema preferido para o aplicativo.</value>
+    <value>Escolha o modo claro, escuro ou de alto contraste ou siga a configuração do Windows.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>Claro</value>
@@ -317,7 +317,7 @@
     <value>Abrir backup de reversão</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} Etapas falhadas</value>
+    <value>Etapas com falha ({0})</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>Algumas etapas não completaram com sucesso. Você pode tentar apenas as etapas falhadas.</value>
@@ -616,13 +616,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>Barra de Tarefas</value>
+    <value>Itens e comportamento</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>Aparência</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>Explorer</value>
+    <value>Arquivos e pastas</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>Widgets da barra de tarefas</value>
@@ -1063,7 +1063,7 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>Compilação {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>Plataforma e segurança</value>
+    <value>Sistema e energia</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>Firmware: {0}</value>
@@ -1156,7 +1156,7 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>Aplicativos que são executados automaticamente quando o Windows inicia.</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} itens</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>Tarefas Agendadas (Logon)</value>
@@ -1165,7 +1165,7 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>Tarefas do Windows configuradas para serem executadas no logon ou em uma agenda.</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} tarefas</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>Escaneando itens de inicialização...</value>
@@ -1371,7 +1371,7 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>Sistema</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>Recursos úteis do Windows e comportamento do sistema.</value>
+    <value>Inicialização, energia, rede e opções do desenvolvedor</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>Configurações de Entrada</value>
@@ -1389,16 +1389,16 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>Configurações de Energia</value>
   </data>
   <data name="Customize.Desktop.Name" xml:space="preserve">
-    <value>Área de Trabalho</value>
+    <value>Área de trabalho</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>Ícones da área de trabalho e aparência dos atalhos.</value>
+    <value>Ícones da área de trabalho e setas dos atalhos</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>Ícones da Área de Trabalho</value>
+    <value>Ícones</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>Comportamentos de Atalhos</value>
+    <value>Atalhos</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>Este Computador</value>
@@ -1593,7 +1593,7 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>Exibição da caixa de pesquisa</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>Escolha se a barra de tarefas mostra uma caixa de pesquisa, um ícone de pesquisa ou nenhum controle de pesquisa.</value>
+    <value>Escolha como exibir a pesquisa na barra de tarefas ou oculte-a.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>Oculto</value>
@@ -3142,5 +3142,92 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>Restaurar</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>Ver versão</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>Firmware</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>Inicialização Segura</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>Segurança baseada em virtualização (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>Integridade da memória</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>Plano de energia</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>Não foi possível carregar a lista de aplicativos</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>Atualize a lista antes de remover aplicativos.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>Cor de destaque</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>Escolha a cor dos botões e itens selecionados.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>Dourado do optimizerDuck</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>Azul padrão</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>Comportamentos da barra de tarefas</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>Alinhamento, agrupamento de botões e outras opções</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>Janelas e área de transferência</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>Notificações e sugestões</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>Escolher ícones da área de trabalho</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>Sua seleção é mantida mesmo quando os ícones da área de trabalho estão ocultos.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>Segurança do dispositivo</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>Placa-mãe</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>Barra de tarefas</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>Pesquisa, widgets, relógio e comportamento da barra de tarefas</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>Explorador de Arquivos</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>Pasta inicial, extensões de arquivos e itens ocultos</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>Aplicado há um minuto</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>Aplicado há uma hora</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>Aplicado há um dia</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>Aplicado há um mês</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>Aplicado há um ano</value>
   </data>
 </root>

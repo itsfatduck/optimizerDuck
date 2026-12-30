@@ -111,16 +111,16 @@
     <value>Windows の設定と日常的な動作をカスタマイズします。</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>環境設定</value>
+    <value>個人用設定</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>Windows の見た目と操作感を調整します。</value>
+    <value>色、ウィンドウ、クリップボード、通知</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>ゲーム</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>ゲーム向けのグラフィック、入力、録画の設定です。</value>
+    <value>ゲーム モード、キャプチャ、マウス、グラフィックス</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>GPU あと {0} 個</value>
@@ -129,7 +129,7 @@
     <value>Discord コミュニティ</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>Discord コミュニティに参加して、サポートを受けたり一緒にゲームを楽しんだりしましょう</value>
+    <value>質問がある方や一緒にゲームをしたい方は、私の Discord サーバーにご参加ください。</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>GitHub リポジトリ</value>
@@ -141,7 +141,7 @@
     <value>貢献する</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>GitHub でスターを付けたり、友達と共有したり、寄付したり - どんな小さな支援もプロジェクトの成長に役立ちます！</value>
+    <value>GitHub でスターを付ける、友人に紹介する、寄付するなどの方法で応援できます。</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>ＯＫ</value>
@@ -159,10 +159,10 @@
     <value>希望の言語を選択してください</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>テーマ</value>
+    <value>アプリのテーマ</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>アプリの希望テーマを選択してください</value>
+    <value>ライト、ダーク、ハイ コントラストを選ぶか、Windows の設定に合わせます。</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>ライト</value>
@@ -316,7 +316,7 @@
     <value>バックアップを開く</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>失敗したステップ {0} 個</value>
+    <value>失敗したステップ（{0}）</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>一部のステップが正常に完了しませんでした。失敗したステップのみ再試行できます</value>
@@ -615,13 +615,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>タスクバー</value>
+    <value>項目と動作</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>外観</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>エクスプローラー</value>
+    <value>ファイルとフォルダー</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>タスクバーのウィジェット</value>
@@ -1062,7 +1062,7 @@
     <value>ビルド {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>プラットフォームとセキュリティ</value>
+    <value>システムと電源</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>ファームウェア: {0}</value>
@@ -1155,7 +1155,7 @@
     <value>Windows 起動時に自動実行されるアプリケーション</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} 項目</value>
+    <value>（{0}）</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>スケジュールされたタスク（ログオン）</value>
@@ -1164,7 +1164,7 @@
     <value>ログオン時またはスケジュールで実行されるように構成された Windows タスク</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} タスク</value>
+    <value>（{0}）</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>スタートアップ項目をスキャンしています…</value>
@@ -1363,7 +1363,7 @@
     <value>システム</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>便利な Windows 機能とシステム動作の設定です。</value>
+    <value>起動、電源、ネットワーク、開発者向けオプション</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>入力設定</value>
@@ -1384,13 +1384,13 @@
     <value>デスクトップ</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>デスクトップ アイコンとショートカットの表示を調整します。</value>
+    <value>デスクトップ アイコンとショートカットの矢印</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>デスクトップのアイコン</value>
+    <value>アイコン</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>ショートカットの動作</value>
+    <value>ショートカット</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>PC</value>
@@ -1585,7 +1585,7 @@
     <value>検索ボックスの表示</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>タスクバーに検索ボックス、検索アイコン、または検索コントロールなしのどれを表示するか選びます。</value>
+    <value>タスクバーでの検索の表示方法を選ぶか、検索を非表示にします。</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>非表示</value>
@@ -3134,5 +3134,92 @@
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>元のサイズに戻す</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>リリースを表示</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>ファームウェア</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>セキュア ブート</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>仮想化ベースのセキュリティ (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>メモリ整合性</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>電源プラン</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>アプリの一覧を読み込めませんでした</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>アプリを削除する前に一覧を更新してください。</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>アクセント カラー</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>ボタンや選択した項目の色を選びます。</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>optimizerDuck ゴールド</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>既定の青</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>タスク バーの動作</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>配置、ボタンのグループ化などのオプション</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>ウィンドウとクリップボード</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>通知とおすすめ</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>デスクトップ アイコンの選択</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>デスクトップ アイコンを非表示にしても、選択内容は保持されます。</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>デバイス セキュリティ</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>マザーボード</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>タスク バー</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>検索、ウィジェット、時計、タスク バーの動作</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>エクスプローラー</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>起動時のフォルダー、ファイル名拡張子、隠し項目</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>1 分前に適用</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>1 時間前に適用</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>1 日前に適用</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>1 か月前に適用</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>1 年前に適用</value>
   </data>
 </root>

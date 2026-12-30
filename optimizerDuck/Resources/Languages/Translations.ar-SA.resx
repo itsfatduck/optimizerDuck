@@ -278,16 +278,16 @@
     <value>خصّص إعدادات Windows وسلوكه اليومي.</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>أيقونات سطح المكتب ومظهر الاختصارات.</value>
+    <value>أيقونات سطح المكتب وأسهم الاختصارات</value>
   </data>
   <data name="Customize.Desktop.Name" xml:space="preserve">
     <value>سطح المكتب</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>سلوك الاختصارات</value>
+    <value>الاختصارات</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>أيقونات سطح المكتب</value>
+    <value>الأيقونات</value>
   </data>
   <data name="Customize.Desktop.ShortcutArrow.Description" xml:space="preserve">
     <value>يعرض سهم الاختصار على أيقونات سطح المكتب أو يخفيه.</value>
@@ -341,7 +341,7 @@
     <value>تعطيل التسجيل في الخلفية يمنع ‎DVR‎ من التقاط اللعب بصمت، ما يوفر موارد المعالج ودورات الكتابة على القرص.</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>خيارات الرسومات والإدخال والتسجيل أثناء اللعب.</value>
+    <value>وضع الألعاب والتقاط الشاشة والماوس والرسومات</value>
   </data>
   <data name="Customize.Gaming.FullscreenOptimizations.Description" xml:space="preserve">
     <value>يطبّق تحسينات ملء الشاشة في Windows، وقد يساعد ذلك بعض الألعاب على العمل بتوافق أفضل.</value>
@@ -434,7 +434,7 @@
     <value>الوضع الداكن</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>اضبط مظهر Windows وطريقة تفاعله.</value>
+    <value>الألوان والنوافذ والحافظة والإشعارات</value>
   </data>
   <data name="Customize.Preferences.ExplorerCompactMode.Description" xml:space="preserve">
     <value>يقلل المسافات بين العناصر في مستكشف الملفات لعرض أكثر كثافة.</value>
@@ -464,10 +464,10 @@
     <value>موقع بدء مستكشف الملفات</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>التفضيلات</value>
+    <value>التخصيص</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>اختر ما إذا كان شريط المهام سيعرض مربع بحث أو أيقونة بحث أو لا يعرض أداة بحث.</value>
+    <value>اختر كيفية عرض البحث على شريط المهام أو قم بإخفائه.</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Name" xml:space="preserve">
     <value>عرض مربع البحث</value>
@@ -488,10 +488,10 @@
     <value>المظهر</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>مستكشف الملفات</value>
+    <value>الملفات والمجلدات</value>
   </data>
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>شريط المهام</value>
+    <value>العناصر والسلوك</value>
   </data>
   <data name="Customize.Preferences.ShowFileExtensions.Description" xml:space="preserve">
     <value>يعرض امتدادات الملفات مثل ‎.txt‎ و‎.exe‎ في مستكشف الملفات أو يخفيها.</value>
@@ -596,7 +596,7 @@
     <value>السماح بجميع التطبيقات الموثوقة يتيح التثبيت الجانبي دون وضع المطوّر؛ وتعطيله يقصر التثبيت على ‎Microsoft Store‎.</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>ميزات Windows المفيدة وسلوك النظام.</value>
+    <value>بدء التشغيل والطاقة والشبكة وخيارات المطور</value>
   </data>
   <data name="Customize.SystemFeatures.DeveloperMode.Description" xml:space="preserve">
     <value>يوفر أدوات لتثبيت التطبيقات من خارج المتجر، وبوابة الأجهزة، وSSH، ومهام التطوير الأخرى.</value>
@@ -644,10 +644,10 @@
     <value>نسبة البطارية</value>
   </data>
   <data name="Customize.Title" xml:space="preserve">
-    <value>التخصيص</value>
+    <value>تخصيص Windows</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>انضم إلى مجتمع Discord للحصول على الدعم أو للعب معنا</value>
+    <value>انضم إلى خادمي على Discord للحصول على المساعدة أو اللعب معي.</value>
   </data>
   <data name="Dashboard.Actions.Discord.Title" xml:space="preserve">
     <value>مجتمع Discord</value>
@@ -659,7 +659,7 @@
     <value>مستودع GitHub</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>ضع نجمة للمستودع على GitHub، أو شاركه مع أصدقائك، أو تبرّع - كل مساهمة تساعد المشروع على النمو!</value>
+    <value>ضع نجمة للمشروع على GitHub أو شاركه مع أصدقائك أو تبرع لدعمه.</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Title" xml:space="preserve">
     <value>ساهم</value>
@@ -713,7 +713,7 @@
     <value>النظام</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>النظام الأساسي والأمان</value>
+    <value>النظام والطاقة</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>البرنامج الثابت: {0}</value>
@@ -1035,7 +1035,7 @@
     <value>التفاصيل</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} خطوة فاشلة</value>
+    <value>الخطوات التي فشلت ({0})</value>
   </data>
   <data name="Optimizations.Loading" xml:space="preserve">
     <value>جارٍ تحميل التحسينات...</value>
@@ -1557,7 +1557,7 @@
     <value>داكن</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>اختر السمة المفضلة للتطبيق.</value>
+    <value>استخدم الوضع الفاتح أو الداكن، أو اتبع إعدادات Windows، أو اختر التباين العالي.</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.HighContrast" xml:space="preserve">
     <value>تباين عالٍ</value>
@@ -1566,7 +1566,7 @@
     <value>فاتح</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>السمة</value>
+    <value>نسق التطبيق</value>
   </data>
   <data name="Settings.Bloatware.Header" xml:space="preserve">
     <value>التطبيقات المرفقة (Bloatware)</value>
@@ -1608,7 +1608,7 @@
     <value>التطبيقات المرفقة</value>
   </data>
   <data name="Sidebar.Customize" xml:space="preserve">
-    <value>التخصيص</value>
+    <value>تخصيص Windows</value>
   </data>
   <data name="Sidebar.Dashboard" xml:space="preserve">
     <value>لوحة المعلومات</value>
@@ -1641,7 +1641,7 @@
     <value>تعذّر فتح المسار</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} عنصر</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Apps.Description" xml:space="preserve">
     <value>التطبيقات التي تعمل تلقائيًا عند بدء ويندوز.</value>
@@ -1674,7 +1674,7 @@
     <value>تحديث</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} مهمة</value>
+    <value>({0})</value>
   </data>
   <data name="StartupManager.Tasks.Description" xml:space="preserve">
     <value>مهام ويندوز المهيّأة للعمل عند تسجيل الدخول أو وفق جدول زمني.</value>
@@ -3184,6 +3184,93 @@
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>استعادة</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>عرض الإصدار</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>البرامج الثابتة</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>التمهيد الآمن</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>الأمان المستند إلى المحاكاة الظاهرية (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>تكامل الذاكرة</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>مخطط الطاقة</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>تعذر تحميل قائمة التطبيقات</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>حدّث القائمة قبل إزالة التطبيقات.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>لون التمييز</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>اختر لون الأزرار والعناصر المحددة.</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>ذهبي optimizerDuck</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>الأزرق الافتراضي</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>سلوكيات شريط المهام</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>المحاذاة وتجميع الأزرار وخيارات شريط المهام الأخرى</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>النوافذ والحافظة</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>الإشعارات والاقتراحات</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>اختيار أيقونات سطح المكتب</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>تُحفظ اختياراتك حتى عند إخفاء أيقونات سطح المكتب.</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>أمان الجهاز</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>اللوحة الأم</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>شريط المهام</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>البحث وعناصر واجهة المستخدم والساعة وسلوك شريط المهام</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>مستكشف الملفات</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>مجلد البدء وملحقات الملفات والعناصر المخفية</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>طُبِّق منذ دقيقة</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>طُبِّق منذ ساعة</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>طُبِّق منذ يوم</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>طُبِّق منذ شهر</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>طُبِّق منذ سنة</value>
   </data>
 </root>
 

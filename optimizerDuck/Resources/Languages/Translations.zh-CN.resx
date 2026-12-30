@@ -112,16 +112,16 @@
     <value>自定义 Windows 设置和日常行为。</value>
   </data>
   <data name="Customize.Preferences.Name" xml:space="preserve">
-    <value>首选项设置</value>
+    <value>个性化</value>
   </data>
   <data name="Customize.Preferences.Description" xml:space="preserve">
-    <value>调整 Windows 的外观和交互方式。</value>
+    <value>颜色、窗口、剪贴板和通知</value>
   </data>
   <data name="Customize.Gaming.Name" xml:space="preserve">
     <value>游戏</value>
   </data>
   <data name="Customize.Gaming.Description" xml:space="preserve">
-    <value>游戏相关的图形、输入和录制选项。</value>
+    <value>游戏模式、捕获、鼠标和图形</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>另有 {0} 张显卡</value>
@@ -130,7 +130,7 @@
     <value>Discord 社区</value>
   </data>
   <data name="Dashboard.Actions.Discord.Description" xml:space="preserve">
-    <value>加入我的 Discord 社区，获取支持或与我一起玩游戏</value>
+    <value>加入我的 Discord 服务器，获取帮助或和我一起玩游戏。</value>
   </data>
   <data name="Dashboard.Actions.GitHub.Title" xml:space="preserve">
     <value>GitHub 仓库</value>
@@ -142,7 +142,7 @@
     <value>支持项目</value>
   </data>
   <data name="Dashboard.Actions.SupportMe.Description" xml:space="preserve">
-    <value>在 GitHub 点亮星标、分享给好友或进行捐赠，每一份支持都能助力项目发展！</value>
+    <value>在 GitHub 上为项目加星、分享给朋友或捐赠支持。</value>
   </data>
   <data name="Button.Ok" xml:space="preserve">
     <value>确定</value>
@@ -160,10 +160,10 @@
     <value>选择你偏好的语言。</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Title" xml:space="preserve">
-    <value>主题</value>
+    <value>应用主题</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Description" xml:space="preserve">
-    <value>选择应用的偏好主题。</value>
+    <value>选择浅色、深色或高对比度模式，或跟随 Windows 设置。</value>
   </data>
   <data name="Settings.Appearance.ThemeSelector.Light" xml:space="preserve">
     <value>浅色</value>
@@ -317,7 +317,7 @@
     <value>打开还原备份</value>
   </data>
   <data name="OptimizationResultDialog.Header" xml:space="preserve">
-    <value>{0} 个失败步骤</value>
+    <value>失败的步骤（{0}）</value>
   </data>
   <data name="OptimizationResultDialog.Description" xml:space="preserve">
     <value>部分步骤未成功完成。你可以仅重试失败的步骤。</value>
@@ -628,13 +628,13 @@
   </data>
 
   <data name="Customize.Preferences.Section.Taskbar" xml:space="preserve">
-    <value>任务栏</value>
+    <value>项目和行为</value>
   </data>
   <data name="Customize.Preferences.Section.Appearance" xml:space="preserve">
     <value>外观</value>
   </data>
   <data name="Customize.Preferences.Section.Explorer" xml:space="preserve">
-    <value>文件资源管理器</value>
+    <value>文件和文件夹</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Name" xml:space="preserve">
     <value>任务栏小组件</value>
@@ -1093,7 +1093,7 @@
     <value>内部版本 {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Platform.Header" xml:space="preserve">
-    <value>平台和安全</value>
+    <value>系统和电源</value>
   </data>
   <data name="Dashboard.SystemInfo.Firmware" xml:space="preserve">
     <value>固件: {0}</value>
@@ -1195,7 +1195,7 @@
     <value>Windows 开机自动运行的应用程序。</value>
   </data>
   <data name="StartupManager.Apps.CountSuffix" xml:space="preserve">
-    <value>{0} 项</value>
+    <value>（{0}）</value>
   </data>
   <data name="StartupManager.Tasks.Title" xml:space="preserve">
     <value>计划任务（登录时）</value>
@@ -1204,7 +1204,7 @@
     <value>设置为登录时或按计划运行的 Windows 任务。</value>
   </data>
   <data name="StartupManager.Tasks.CountSuffix" xml:space="preserve">
-    <value>{0} 个任务</value>
+    <value>（{0}）</value>
   </data>
   <data name="StartupManager.Loading" xml:space="preserve">
     <value>正在扫描启动项...</value>
@@ -1431,7 +1431,7 @@
     <value>系统</value>
   </data>
   <data name="Customize.SystemFeatures.Description" xml:space="preserve">
-    <value>实用的 Windows 功能和系统行为。</value>
+    <value>启动、电源、网络和开发人员选项</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Input" xml:space="preserve">
     <value>输入设置</value>
@@ -1479,13 +1479,13 @@
     <value>桌面</value>
   </data>
   <data name="Customize.Desktop.Description" xml:space="preserve">
-    <value>桌面图标和快捷方式外观。</value>
+    <value>桌面图标和快捷方式箭头</value>
   </data>
   <data name="Customize.Desktop.Section.Icons" xml:space="preserve">
-    <value>桌面图标</value>
+    <value>图标</value>
   </data>
   <data name="Customize.Desktop.Section.Behaviors" xml:space="preserve">
-    <value>快捷方式行为</value>
+    <value>快捷方式</value>
   </data>
   <data name="Customize.Desktop.ShowThisPc.Name" xml:space="preserve">
     <value>此电脑</value>
@@ -1682,7 +1682,7 @@
     <value>搜索框显示</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Description" xml:space="preserve">
-    <value>选择任务栏显示搜索框、搜索图标，还是不显示搜索控件。</value>
+    <value>选择搜索在任务栏上的显示方式，或将其隐藏。</value>
   </data>
   <data name="Customize.Preferences.SearchBoxTaskbarMode.Options.Hidden" xml:space="preserve">
     <value>隐藏</value>
@@ -3150,5 +3150,92 @@
   </data>
   <data name="TitleBar.Restore" xml:space="preserve">
     <value>还原</value>
+  </data>
+  <data name="Dashboard.UpdateInfoBar.ViewRelease" xml:space="preserve">
+    <value>查看版本</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Firmware.Label" xml:space="preserve">
+    <value>固件</value>
+  </data>
+  <data name="Dashboard.SystemInfo.SecureBoot.Label" xml:space="preserve">
+    <value>安全启动</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Vbs.Label" xml:space="preserve">
+    <value>基于虚拟化的安全性 (VBS)</value>
+  </data>
+  <data name="Dashboard.SystemInfo.MemoryIntegrity.Label" xml:space="preserve">
+    <value>内存完整性</value>
+  </data>
+  <data name="Dashboard.SystemInfo.PowerPlan.Label" xml:space="preserve">
+    <value>电源计划</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Title" xml:space="preserve">
+    <value>无法加载应用列表</value>
+  </data>
+  <data name="Bloatware.LoadFailed.Description" xml:space="preserve">
+    <value>请先刷新列表，再移除应用。</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Title" xml:space="preserve">
+    <value>主题色</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Description" xml:space="preserve">
+    <value>选择按钮和选中项的颜色。</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Gold" xml:space="preserve">
+    <value>optimizerDuck 金色</value>
+  </data>
+  <data name="Settings.Appearance.Accent.Blue" xml:space="preserve">
+    <value>默认蓝色</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviors" xml:space="preserve">
+    <value>任务栏行为</value>
+  </data>
+  <data name="Customize.UI.TaskbarBehaviorsDescription" xml:space="preserve">
+    <value>对齐方式、按钮分组和其他任务栏选项</value>
+  </data>
+  <data name="Customize.Preferences.Section.Windows" xml:space="preserve">
+    <value>窗口和剪贴板</value>
+  </data>
+  <data name="Customize.Preferences.Section.Notifications" xml:space="preserve">
+    <value>通知和建议</value>
+  </data>
+  <data name="Customize.UI.DesktopIcons" xml:space="preserve">
+    <value>选择桌面图标</value>
+  </data>
+  <data name="Customize.UI.DesktopIconsDescription" xml:space="preserve">
+    <value>即使隐藏桌面图标，也会保留你的选择。</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Security.Header" xml:space="preserve">
+    <value>设备安全性</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Board.Label" xml:space="preserve">
+    <value>主板</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Name" xml:space="preserve">
+    <value>任务栏</value>
+  </data>
+  <data name="Customize.TaskbarSettings.Description" xml:space="preserve">
+    <value>搜索、小组件、时钟和任务栏行为</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Name" xml:space="preserve">
+    <value>文件资源管理器</value>
+  </data>
+  <data name="Customize.FileExplorerSettings.Description" xml:space="preserve">
+    <value>起始文件夹、文件扩展名和隐藏的项目</value>
+  </data>
+  <data name="Common.AppliedOneMinuteAgo" xml:space="preserve">
+    <value>1 分钟前应用</value>
+  </data>
+  <data name="Common.AppliedOneHourAgo" xml:space="preserve">
+    <value>1 小时前应用</value>
+  </data>
+  <data name="Common.AppliedOneDayAgo" xml:space="preserve">
+    <value>1 天前应用</value>
+  </data>
+  <data name="Common.AppliedOneMonthAgo" xml:space="preserve">
+    <value>1 个月前应用</value>
+  </data>
+  <data name="Common.AppliedOneYearAgo" xml:space="preserve">
+    <value>1 年前应用</value>
   </data>
 </root>
