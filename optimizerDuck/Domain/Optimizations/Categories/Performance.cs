@@ -287,12 +287,48 @@ public class Performance() : OptimizationCategoryBase(OptimizationCategoryOrder.
     )]
     public class DisableAccessibilityKeyboardHotkeys : DeclarativeOptimization
     {
+        private const uint HotkeyActive = 0x04;
+
         protected override RegistryItem[] RegistryItems { get; } =
         [
-            new(@"HKCU\Control Panel\Accessibility\StickyKeys", "Flags", "26"),
-            new(@"HKCU\Control Panel\Accessibility\Keyboard Response", "Flags", "2"),
-            new(@"HKCU\Control Panel\Accessibility\ToggleKeys", "Flags", "34"),
+            new(@"HKCU\Control Panel\Accessibility\StickyKeys", "Flags"),
+            new(@"HKCU\Control Panel\Accessibility\Keyboard Response", "Flags"),
+            new(@"HKCU\Control Panel\Accessibility\ToggleKeys", "Flags"),
         ];
+
+        public override Task<bool?> IsSystemAtTargetAsync(
+            SystemInfo snapshot,
+            IReadOnlyDictionary<string, string>? appliedOptions = null,
+            CancellationToken cancellationToken = default
+        )
+        {
+            bool? result = true;
+            foreach (var item in RegistryItems)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var flags = RegistryService.ReadValue(item).StringFlags();
+                if (flags is null)
+                    result = null;
+                else if ((flags.Value & HotkeyActive) != 0)
+                    return Task.FromResult<bool?>(false);
+            }
+
+            return Task.FromResult(result);
+        }
+
+        public override Task<ApplyResult> ApplyAsync(
+            IProgress<ProcessingProgress> progress,
+            OptimizationContext context
+        )
+        {
+            foreach (var item in RegistryItems)
+            {
+                context.CancellationToken.ThrowIfCancellationRequested();
+                RegistryService.WriteStringFlag(context, item, HotkeyActive, enabled: false);
+            }
+
+            return Task.FromResult(context.Changes.ToApplyResult());
+        }
 
         public override OptimizationMetadata Metadata { get; } =
             new()

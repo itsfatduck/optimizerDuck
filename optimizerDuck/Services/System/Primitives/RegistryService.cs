@@ -23,6 +23,7 @@ namespace optimizerDuck.Services.System.Primitives;
 public static partial class RegistryService
 {
     private const int ErrorFileNotFound = 2;
+    private const int ErrorPathNotFound = 3;
     private const int ErrorAccessDenied = 5;
     private const int ErrorMoreData = 234;
 
@@ -46,6 +47,36 @@ public static partial class RegistryService
         StringMarshalling = StringMarshalling.Utf16
     )]
     private static partial int RegDeleteValue(SafeRegistryHandle key, string name);
+
+    [LibraryImport(
+        "advapi32.dll",
+        EntryPoint = "RegOpenKeyExW",
+        StringMarshalling = StringMarshalling.Utf16
+    )]
+    private static partial int RegOpenKeyEx(
+        nint hive,
+        string path,
+        int options,
+        RegistryRights access,
+        out SafeRegistryHandle handle
+    );
+
+    [LibraryImport(
+        "advapi32.dll",
+        EntryPoint = "RegCreateKeyExW",
+        StringMarshalling = StringMarshalling.Utf16
+    )]
+    private static partial int RegCreateKeyEx(
+        SafeRegistryHandle parent,
+        string keyName,
+        int reserved,
+        nint keyClass,
+        int options,
+        RegistryRights access,
+        nint securityAttributes,
+        out SafeRegistryHandle handle,
+        out int disposition
+    );
 
     private static readonly Dictionary<string, RegistryKey> RootKeysMap = new(
         StringComparer.OrdinalIgnoreCase
@@ -78,9 +109,9 @@ public static partial class RegistryService
         rootKey = null;
         subPath = null;
 
-        if (string.IsNullOrWhiteSpace(fullPath))
+        if (string.IsNullOrWhiteSpace(fullPath) || fullPath.Contains('\0'))
         {
-            logger?.LogError("Registry path is null or empty");
+            logger?.LogError("Invalid registry path");
             return false;
         }
 
@@ -94,54 +125,90 @@ public static partial class RegistryService
             return false;
         }
 
-        subPath = idx > 0 ? pathSpan[(idx + 1)..].ToString() : string.Empty;
+        var path = idx > 0 ? pathSpan[(idx + 1)..].Trim('\\') : default;
+        if (path.Length > 255)
+        {
+            foreach (var part in path.Split('\\'))
+                if (path[part].Length > 255)
+                {
+                    logger?.LogError("Registry key name exceeds 255 characters");
+                    return false;
+                }
+        }
+
+        subPath = path.Contains(@"\\", StringComparison.Ordinal)
+            ? string.Join('\\', path.ToString().Split('\\', StringSplitOptions.RemoveEmptyEntries))
+            : path.ToString();
         return true;
     }
 
-    private static bool TryOpenSubKey(
-        RegistryKey rootKey,
-        string subPath,
-        out RegistryKey? key,
-        out bool shouldDispose,
-        bool writable,
-        bool createIfMissing,
-        List<string>? createdSubKeys,
+    private static RegistryHive GetHive(RegistryKey root) =>
+        root.Name switch
+        {
+            "HKEY_CLASSES_ROOT" => RegistryHive.ClassesRoot,
+            "HKEY_CURRENT_USER" => RegistryHive.CurrentUser,
+            "HKEY_LOCAL_MACHINE" => RegistryHive.LocalMachine,
+            "HKEY_USERS" => RegistryHive.Users,
+            "HKEY_CURRENT_CONFIG" => RegistryHive.CurrentConfig,
+            _ => throw new ArgumentException("Expected a registry root.", nameof(root)),
+        };
+
+    // OpenSubKey also returns null for native errors other than a missing key.
+    private static RegistryKey? OpenExisting(
+        RegistryKey root,
+        string path,
+        RegistryRights access = RegistryRights.ReadKey
+    )
+    {
+        if (path.Length == 0)
+        {
+            var permission =
+                (access & RegistryRights.SetValue) != 0
+                    ? RegistryKeyPermissionCheck.ReadWriteSubTree
+                    : RegistryKeyPermissionCheck.Default;
+            return root.OpenSubKey(path, permission, access)
+                ?? throw new IOException($"Cannot open {root.Name}.");
+        }
+
+        var status = RegOpenKeyEx((nint)GetHive(root), path, 0, access, out var handle);
+        if (status == 0)
+            return RegistryKey.FromHandle(handle);
+
+        handle.Dispose();
+        if (status is ErrorFileNotFound or ErrorPathNotFound)
+            return null;
+        if (status == ErrorAccessDenied)
+            throw new SecurityException(new Win32Exception(status).Message);
+        throw RegistryError(status);
+    }
+
+    private static RegistryKey? OpenKey(
+        RegistryItem item,
         ILogger? logger,
         out string? error,
         out string? errorDetail,
-        RegistryRights? writableRights = null
+        bool writable = false,
+        List<string>? createdSubKeys = null
     )
     {
-        key = null;
-        shouldDispose = false;
         error = null;
         errorDetail = null;
+        if (!TryParsePath(item.Path, logger, out var rootKey, out var subPath))
+        {
+            error = $"Failed to parse registry path: {item.Path}.";
+            return null;
+        }
 
         try
         {
-            // Open the empty path too so native calls use a handle owned by this operation.
-            var opened = writableRights.HasValue
-                ? rootKey.OpenSubKey(
-                    subPath,
-                    RegistryKeyPermissionCheck.ReadWriteSubTree,
-                    writableRights.Value
-                )
-                : rootKey.OpenSubKey(subPath, writable);
+            var access = writable
+                ? RegistryRights.ReadKey | RegistryRights.SetValue
+                : RegistryRights.ReadKey;
+            var key = OpenExisting(rootKey, subPath, access);
+            if (key is null && createdSubKeys is not null)
+                return CreateSubKeyTrack(rootKey, subPath, createdSubKeys, logger);
 
-            if (opened == null && writable && createIfMissing)
-                opened =
-                    createdSubKeys != null
-                        ? CreateSubKeyTrack(rootKey, subPath, createdSubKeys, logger)
-                        : rootKey.CreateSubKey(subPath);
-
-            if (opened != null)
-            {
-                key = opened;
-                shouldDispose = true;
-                return true;
-            }
-
-            return false;
+            return key;
         }
         catch (SecurityException ex)
         {
@@ -149,7 +216,7 @@ public static partial class RegistryService
             error = ServiceStrings.RegistryErrorAccessDeniedProtectedHive;
             errorDetail = ex.ToString();
             logger?.LogError(ex, "Access denied (protected hive): {Path}", path);
-            return false;
+            return null;
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -157,7 +224,7 @@ public static partial class RegistryService
             error = ServiceStrings.RegistryErrorUnauthorizedAccess;
             errorDetail = ex.ToString();
             logger?.LogError(ex, "Unauthorized access: {Path}", path);
-            return false;
+            return null;
         }
         catch (Exception ex)
         {
@@ -165,61 +232,21 @@ public static partial class RegistryService
             error = ServiceStrings.RegistryErrorCreateOrOpenSubkeyFailed;
             errorDetail = ex.ToString();
             logger?.LogError(ex, "Failed to create/open subkey: {Path}", path);
-            return false;
+            return null;
         }
     }
 
-    private static T? WithKey<T>(
+    private static OpResult? WithWritableKey(
         RegistryItem item,
-        Func<RegistryKey, T?> action,
+        Func<RegistryKey, OpResult> action,
         ILogger? logger,
-        out bool opened,
-        out string? openError,
-        out string? openErrorDetail,
-        bool writable = false,
-        bool createIfMissing = false,
-        List<string>? createdSubKeys = null,
-        RegistryRights? writableRights = null
+        out string? error,
+        out string? errorDetail,
+        List<string>? createdSubKeys = null
     )
     {
-        opened = false;
-        openError = null;
-        openErrorDetail = null;
-
-        if (!TryParsePath(item.Path, logger, out var rootKey, out var subPath))
-        {
-            openError = $"Failed to parse registry path: {item.Path}.";
-            return default;
-        }
-
-        if (
-            !TryOpenSubKey(
-                rootKey,
-                subPath,
-                out var subKey,
-                out var shouldDispose,
-                writable,
-                createIfMissing,
-                createdSubKeys,
-                logger,
-                out openError,
-                out openErrorDetail,
-                writableRights
-            )
-        )
-            return default;
-
-        opened = true;
-
-        try
-        {
-            return subKey == null ? default : action(subKey);
-        }
-        finally
-        {
-            if (shouldDispose)
-                subKey?.Dispose();
-        }
+        using var key = OpenKey(item, logger, out error, out errorDetail, true, createdSubKeys);
+        return key is null ? null : action(key);
     }
 
     private static string NormalizeValueName(string? name)
@@ -239,7 +266,7 @@ public static partial class RegistryService
     /// </remarks>
     public static bool KeyExists(RegistryItem item, ILogger? logger = null)
     {
-        return WithKey<bool>(item, key => true, logger, out _, out _, out _);
+        return TryKeyExists(item, out var exists, logger) && exists;
     }
 
     /// <summary>
@@ -254,36 +281,9 @@ public static partial class RegistryService
     /// </returns>
     public static bool TryKeyExists(RegistryItem item, out bool exists, ILogger? logger = null)
     {
-        exists = false;
-        if (!TryParsePath(item.Path, logger, out var rootKey, out var subPath))
-            return false;
-
-        if (
-            !TryOpenSubKey(
-                rootKey,
-                subPath,
-                out var key,
-                out var shouldDispose,
-                false,
-                false,
-                null,
-                logger,
-                out var openError,
-                out _
-            )
-        )
-            return openError is null; // absent key, not a failed query
-
-        try
-        {
-            exists = true;
-            return true;
-        }
-        finally
-        {
-            if (shouldDispose)
-                key?.Dispose();
-        }
+        using var key = OpenKey(item, logger, out var error, out _);
+        exists = key is not null;
+        return error is null;
     }
 
     /// <summary>
@@ -304,38 +304,18 @@ public static partial class RegistryService
 
     internal static RegistryValueRead ReadValue(RegistryItem item, ILogger? logger = null)
     {
-        if (!TryParsePath(item.Path, logger, out var rootKey, out var subPath))
-            return new(RegistryReadState.Error);
-
-        if (
-            !TryOpenSubKey(
-                rootKey,
-                subPath,
-                out var key,
-                out var shouldDispose,
-                false,
-                false,
-                null,
-                logger,
-                out var openError,
-                out _
-            )
-        )
+        using var key = OpenKey(item, logger, out var openError, out _);
+        if (key is null)
             return new(openError is null ? RegistryReadState.Missing : RegistryReadState.Error);
 
         try
         {
-            return ReadValue(key!, NormalizeValueName(item.Name));
+            return ReadValue(key, NormalizeValueName(item.Name));
         }
         catch (Exception ex)
         {
             logger?.LogError(ex, "Failed to read registry {Path}:{Name}", item.Path, item.Name!);
             return new(RegistryReadState.Error);
-        }
-        finally
-        {
-            if (shouldDispose)
-                key?.Dispose();
         }
     }
 
@@ -458,9 +438,74 @@ public static partial class RegistryService
     /// <param name="call">The call context carrying the change collector and logger.</param>
     /// <param name="item">The registry path, value name, value, and kind to write.</param>
     /// <returns>The operation result, carrying the revert step on success.</returns>
-    public static OpResult Write(OpCall call, RegistryItem item)
+    public static OpResult Write(OpCall call, RegistryItem item) => WriteIf(call, item, null);
+
+    internal static OpResult WriteIf(OpCall call, RegistryItem item, Func<string?>? check)
     {
         ArgumentNullException.ThrowIfNull(call);
+        Task<OpResult> Retry(OpCall next) => Task.FromResult(WriteIf(next, item, check));
+
+        if (check?.Invoke() is { } error)
+        {
+            call.Changes.Add(
+                ServiceStrings.RegistryName,
+                ServiceStrings.Format(
+                    ServiceStrings.RegistryDescriptionWrite,
+                    item.Path,
+                    item.Name
+                ),
+                false,
+                error: error,
+                retry: Retry
+            );
+            return OpResult.Fail(error, error);
+        }
+
+        return WriteCore(call, item, Retry);
+    }
+
+    internal static OpResult WriteIfMissing(OpCall call, RegistryItem item) =>
+        WriteCore(call, item, null, current =>
+            current.State == RegistryReadState.Missing || current.Matches(item.Value, item.Kind)
+                ? item.Value
+                : null
+        );
+
+    internal static OpResult WriteStringFlag(
+        OpCall call,
+        RegistryItem item,
+        uint mask,
+        bool enabled,
+        uint? missing = null
+    )
+    {
+        string? Update(RegistryValueRead current)
+        {
+            if (current.StringFlags(missing) is not { } flags)
+                return null;
+            var updated = enabled ? flags | mask : flags & ~mask;
+            return updated == flags && current.Value is string original
+                ? original
+                : updated.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return WriteCore(
+            call,
+            new RegistryItem(item.Path, item.Name, null, RegistryValueKind.String),
+            next => Task.FromResult(WriteStringFlag(next, item, mask, enabled, missing)),
+            Update,
+            createIfMissing: missing.HasValue
+        );
+    }
+
+    private static OpResult WriteCore(
+        OpCall call,
+        RegistryItem item,
+        Func<OpCall, Task<OpResult>>? retry,
+        Func<RegistryValueRead, object?>? update = null,
+        bool createIfMissing = true
+    )
+    {
         var name = ServiceStrings.RegistryName;
         var description = ServiceStrings.Format(
             ServiceStrings.RegistryDescriptionWrite,
@@ -469,7 +514,7 @@ public static partial class RegistryService
         );
         var logger = call.Logger;
 
-        if (item.Value == null)
+        if (item.Value == null && update is null)
         {
             var nullError = $"Value cannot be null when writing {item.Path}:{item.Name}";
             logger.LogError(
@@ -489,6 +534,8 @@ public static partial class RegistryService
             NewValue = DescribeValue(item.Value),
         };
 
+        object? Target(RegistryValueRead current) => update is null ? item.Value : update(current);
+
         OpResult Skip(RegistryValueRead current)
         {
             logger.LogInformation(
@@ -507,7 +554,7 @@ public static partial class RegistryService
             return OpResult.Success();
         }
 
-        var result = WithKey<OpResult>(
+        var result = WithWritableKey(
             item,
             regKey =>
             {
@@ -515,12 +562,18 @@ public static partial class RegistryService
                 {
                     var valueName = NormalizeValueName(item.Name);
                     var current = ReadValue(regKey, valueName);
-                    if (current.Matches(item.Value, item.Kind))
+                    var target = Target(current)
+                        ?? throw new IOException(
+                            $"Cannot update the current value of {item.Path}:{item.Name}."
+                        );
+
+                    facts = facts with { NewValue = DescribeValue(target) };
+                    if (current.Matches(target, item.Kind))
                         return Skip(current);
 
                     facts = facts with { PreviousValue = DescribeValue(current.Value) };
 
-                    regKey.SetValue(valueName, item.Value, item.Kind);
+                    regKey.SetValue(valueName, target, item.Kind);
 
                     var revertStep = new RegistryRevertStep
                     {
@@ -541,7 +594,7 @@ public static partial class RegistryService
                         item.Path,
                         item.Name!,
                         item.Kind,
-                        item.Value
+                        target
                     );
                     call.Changes.Add(name, description, true, revertStep, detail: facts);
                     return OpResult.Success(revertStep);
@@ -564,7 +617,7 @@ public static partial class RegistryService
                         CreatedKeysRevert(item.Path, createdSubKeys),
                         error,
                         errorDetail,
-                        (OpCall rc) => Task.FromResult(Write(rc, item)),
+                        retry,
                         detail: facts
                     );
                     return OpResult.Fail(error, errorDetail);
@@ -588,20 +641,16 @@ public static partial class RegistryService
                         CreatedKeysRevert(item.Path, createdSubKeys),
                         error,
                         errorDetail,
-                        (OpCall rc) => Task.FromResult(Write(rc, item)),
+                        retry,
                         detail: facts
                     );
                     return OpResult.Fail(error, errorDetail);
                 }
             },
             logger,
-            out _,
             out var openError,
             out var openErrorDetail,
-            true,
-            true,
-            createdSubKeys,
-            RegistryRights.ReadKey | RegistryRights.SetValue
+            createIfMissing ? createdSubKeys : null
         );
 
         if (result is null)
@@ -609,8 +658,15 @@ public static partial class RegistryService
             if (createdSubKeys.Count == 0 && openError is not null)
             {
                 var current = ReadValue(item, logger);
-                if (current.Matches(item.Value, item.Kind))
+                if (
+                    current.State == RegistryReadState.Present
+                    && Target(current) is { } target
+                    && current.Matches(target, item.Kind)
+                )
+                {
+                    facts = facts with { NewValue = DescribeValue(target) };
                     return Skip(current);
+                }
             }
 
             openError ??= $"Failed to access registry {item.Path}:{item.Name}.";
@@ -621,7 +677,7 @@ public static partial class RegistryService
                 CreatedKeysRevert(item.Path, createdSubKeys),
                 openError,
                 openErrorDetail,
-                (OpCall rc) => Task.FromResult(Write(rc, item)),
+                retry,
                 detail: facts
             );
             return OpResult.Fail(openError, openErrorDetail);
@@ -634,7 +690,13 @@ public static partial class RegistryService
     /// <param name="call">The call context carrying the change collector and logger.</param>
     /// <param name="item">The registry path and value name to delete.</param>
     /// <returns>The operation result, carrying the revert step on success.</returns>
-    public static OpResult DeleteValue(OpCall call, RegistryItem item)
+    public static OpResult DeleteValue(OpCall call, RegistryItem item) =>
+        DeleteValue(call, item, requireMatch: false);
+
+    internal static OpResult DeleteValueIfMatches(OpCall call, RegistryItem expected) =>
+        DeleteValue(call, expected, requireMatch: true);
+
+    private static OpResult DeleteValue(OpCall call, RegistryItem item, bool requireMatch)
     {
         ArgumentNullException.ThrowIfNull(call);
         var name = ServiceStrings.RegistryName;
@@ -664,7 +726,7 @@ public static partial class RegistryService
             return OpResult.Success();
         }
 
-        var result = WithKey<OpResult>(
+        var result = WithWritableKey(
             item,
             regKey =>
             {
@@ -674,6 +736,8 @@ public static partial class RegistryService
                     var current = ReadValue(regKey, valueName);
                     if (current.State == RegistryReadState.Missing)
                         return AlreadyAbsent();
+                    if (requireMatch && !current.Matches(item.Value, item.Kind))
+                        throw new IOException("The registry value has changed since it was read.");
 
                     facts = facts with
                     {
@@ -715,7 +779,7 @@ public static partial class RegistryService
                         null,
                         error,
                         errorDetail,
-                        (OpCall rc) => Task.FromResult(DeleteValue(rc, item)),
+                        requireMatch ? null : rc => Task.FromResult(DeleteValue(rc, item)),
                         detail: facts
                     );
                     return OpResult.Fail(error, errorDetail);
@@ -737,20 +801,15 @@ public static partial class RegistryService
                         null,
                         error,
                         errorDetail,
-                        (OpCall rc) => Task.FromResult(DeleteValue(rc, item)),
+                        requireMatch ? null : rc => Task.FromResult(DeleteValue(rc, item)),
                         detail: facts
                     );
                     return OpResult.Fail(error, errorDetail);
                 }
             },
             logger,
-            out _,
             out var openError,
-            out var openErrorDetail,
-            true,
-            false,
-            null,
-            RegistryRights.ReadKey | RegistryRights.SetValue
+            out var openErrorDetail
         );
 
         if (result is null)
@@ -765,7 +824,7 @@ public static partial class RegistryService
                 null,
                 openError,
                 openErrorDetail,
-                (OpCall rc) => Task.FromResult(DeleteValue(rc, item)),
+                requireMatch ? null : rc => Task.FromResult(DeleteValue(rc, item)),
                 detail: facts
             );
             return OpResult.Fail(openError, openErrorDetail);
@@ -796,8 +855,11 @@ public static partial class RegistryService
 
         try
         {
-            using var regKey = rootKey.OpenSubKey(subPath, false);
-            if (regKey != null)
+            using var regKey = OpenExisting(rootKey, subPath);
+            using var newKey = regKey is null
+                ? CreateSubKeyTrack(rootKey, subPath, createdSubKeys, logger)
+                : null;
+            if (createdSubKeys.Count == 0)
             {
                 logger.LogInformation("Skip create registry {Path} (already exists)", item.Path);
                 call.Changes.AddNotApplicable(
@@ -810,8 +872,6 @@ public static partial class RegistryService
                 );
                 return OpResult.Success();
             }
-
-            using var newKey = CreateSubKeyTrack(rootKey, subPath, createdSubKeys, logger);
 
             var revertStep = CreatedKeysRevert(item.Path, createdSubKeys);
 
@@ -894,7 +954,7 @@ public static partial class RegistryService
 
         try
         {
-            using var regKey = rootKey.OpenSubKey(subPath, false);
+            using var regKey = OpenExisting(rootKey, subPath);
             if (regKey == null)
             {
                 logger.LogInformation("Skip delete registry key {Path} (not found)", item.Path);
@@ -1053,16 +1113,16 @@ public static partial class RegistryService
                 return;
             }
 
-            using var subKey = key.OpenSubKey(subKeyName, false);
-            if (subKey != null)
-                BackupRegistryTreeRecursive(
-                    subKey,
-                    $@"{keyPath}\{subKeyName}",
-                    steps,
-                    depth + 1,
-                    ref truncated,
-                    logger
-                );
+            using var subKey = key.OpenSubKey(subKeyName, false)
+                ?? throw new IOException($@"Cannot back up {keyPath}\{subKeyName}.");
+            BackupRegistryTreeRecursive(
+                subKey,
+                $@"{keyPath}\{subKeyName}",
+                steps,
+                depth + 1,
+                ref truncated,
+                logger
+            );
         }
     }
 
@@ -1138,8 +1198,6 @@ public static partial class RegistryService
         return (T)converted!;
     }
 
-    // walks each segment of the subkey path, creating missing segments one by one
-    // only tracks the keys it actually creates so revert cleanup knows what to delete
     private static RegistryKey CreateSubKeyTrack(
         RegistryKey root,
         string subPath,
@@ -1147,47 +1205,46 @@ public static partial class RegistryService
         ILogger? logger
     )
     {
-        var parts = subPath.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-
-        var current = root;
-        var ownsCurrent = false;
-        var currentPath = string.Empty;
-
+        const int createdNewKey = 1;
+        var current = new SafeRegistryHandle((nint)GetHive(root), ownsHandle: false);
+        int length = 0;
         try
         {
-            foreach (var part in parts)
+            // Only the create disposition proves ownership if another writer raced the probe.
+            foreach (string part in subPath.Split('\\'))
             {
-                currentPath = currentPath.Length == 0 ? part : $"{currentPath}\\{part}";
-
-                var next = current.OpenSubKey(part, true);
-                if (next == null)
+                int status = RegCreateKeyEx(
+                    current,
+                    part,
+                    0,
+                    0,
+                    0,
+                    RegistryRights.ReadKey | RegistryRights.WriteKey,
+                    0,
+                    out var next,
+                    out var disposition
+                );
+                if (status != 0)
                 {
-                    next = current.CreateSubKey(part, true)
-                        ?? throw new InvalidOperationException(
-                            $"Failed to create registry key: {root.Name}\\{currentPath}"
-                        );
-
-                    createdSubKeys.Add($"{root.Name}\\{currentPath}");
-                    logger?.LogDebug(
-                        "Created registry subkey: {Path}",
-                        $"{root.Name}\\{currentPath}"
-                    );
+                    next.Dispose();
+                    throw RegistryError(status);
                 }
 
-                if (ownsCurrent)
-                    current.Dispose();
-
+                current.Dispose();
                 current = next;
-                ownsCurrent = true;
+                length += part.Length + (length == 0 ? 0 : 1);
+                if (disposition == createdNewKey)
+                {
+                    var created = $@"{root.Name}\{subPath[..length]}";
+                    createdSubKeys.Add(created);
+                    logger?.LogDebug("Created registry subkey: {Path}", created);
+                }
             }
-
-            return current;
+            return RegistryKey.FromHandle(current);
         }
         catch
         {
-            if (ownsCurrent)
-                current.Dispose();
-
+            current.Dispose();
             throw;
         }
     }
@@ -1225,7 +1282,7 @@ public static partial class RegistryService
                     continue;
                 }
 
-                using var key = root.OpenSubKey(subPath, false);
+                using var key = OpenExisting(root, subPath);
 
                 if (key == null)
                     continue;
@@ -1242,14 +1299,18 @@ public static partial class RegistryService
                     }
                     else
                     {
-                        using var parent = root.OpenSubKey(parentPath, true);
+                        using var parent = OpenExisting(
+                            root,
+                            parentPath,
+                            RegistryRights.ReadKey | RegistryRights.WriteKey
+                        );
                         if (parent == null)
                             continue;
                         parent.DeleteSubKey(keyName);
                     }
 
                     modifiedSystem = true;
-                    using var remaining = root.OpenSubKey(subPath, false);
+                    using var remaining = OpenExisting(root, subPath);
                     if (remaining is { SubKeyCount: 0, ValueCount: 0 })
                     {
                         succeeded = false;
@@ -1304,6 +1365,22 @@ internal readonly record struct RegistryValueRead(
     object? Value = null
 )
 {
+    internal uint? StringFlags(uint? missing = null) =>
+        State switch
+        {
+            RegistryReadState.Missing => missing,
+            RegistryReadState.Present
+                when Kind == RegistryValueKind.String
+                    && Value is string text
+                    && uint.TryParse(
+                        text,
+                        NumberStyles.None,
+                        CultureInfo.InvariantCulture,
+                        out var flags
+                    ) => flags,
+            _ => null,
+        };
+
     internal bool Matches(object? expected, RegistryValueKind kind) =>
         State == RegistryReadState.Present
         && Kind == kind
