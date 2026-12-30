@@ -37,9 +37,9 @@
         <ui:PassiveScrollViewer
             Grid.Row="2"
             MaxHeight="380"
-            Style="{StaticResource {x:Type ScrollViewer}}"
+            Style="{DynamicResource {x:Type ScrollViewer}}"
             VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Items}" Visibility="{Binding Items.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
+            <ItemsControl ItemsSource="{Binding Items}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <VirtualizingStackPanel />

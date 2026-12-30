@@ -1161,7 +1161,7 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Windows Update Cache</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>Downloaded Windows Update files that are no longer needed</value>
+    <value>Deletes Windows Update downloads, including recent files Windows may still need.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>Prefetch Files</value>
@@ -1179,7 +1179,7 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Recycle Bin</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>Deleted files still stored in the Recycle Bin</value>
+    <value>Empties your Recycle Bin on all drives.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>Error Reports</value>
@@ -1341,7 +1341,7 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Clean {0} Selected Items</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>You are about to delete {0} from {1} item(s) ({2} file(s)). Please review the items below.</value>
+    <value>Selected categories: {1}. Files found: {2} ({0}). Cleanup can also delete files added since the scan.</value>
   </data>
   <data name="Settings.About.NeedHelp.Title" xml:space="preserve">
       <value>Need help?</value>
@@ -1519,16 +1519,16 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>{0} has been updated successfully.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>Task Started</value>
+    <value>Run requested</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} is now running.</value>
+    <value>Task Scheduler accepted the request to run {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>Task Stopped</value>
+    <value>Stop requested</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} has been stopped.</value>
+    <value>Task Scheduler accepted the request to stop {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>Task Deleted</value>
@@ -3326,5 +3326,17 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Some of your earlier choices are unknown. If you confirm, optimizerDuck will undo the saved changes first, then apply only the options you select.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Scan incomplete. Totals include only files we could read. Scan again to retry.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Partial scan</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Scan failed</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} GB shared</value>
   </data>
 </root>

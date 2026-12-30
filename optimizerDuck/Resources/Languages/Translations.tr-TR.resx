@@ -1020,7 +1020,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Windows Update Önbelleği</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>Artık gerekli olmayan indirilmiş Windows Update dosyaları</value>
+    <value>Windows’un hâlâ ihtiyaç duyabileceği yeni dosyalar dahil Windows Update indirmelerini siler.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>Ön Getirme Dosyaları</value>
@@ -1038,7 +1038,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Geri Dönüşüm Kutusu</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>Geri Dönüşüm Kutusu'nda hâlâ saklanan silinen dosyalar</value>
+    <value>Tüm sürücülerdeki Geri Dönüşüm Kutusu’nu boşaltır.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>Hata Raporları</value>
@@ -1281,16 +1281,16 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>{0} başarıyla güncellendi.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>Görev Başlatıldı</value>
+    <value>Çalıştırma istendi</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} şu anda çalışıyor.</value>
+    <value>Görev Zamanlayıcı, {0} için çalıştırma isteğini kabul etti.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>Görev Durduruldu</value>
+    <value>Durdurma istendi</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} durduruldu.</value>
+    <value>Görev Zamanlayıcı, {0} için durdurma isteğini kabul etti.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>Görev Silindi</value>
@@ -1617,7 +1617,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>{0} seçili öğeyi temizle</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>{1} öğeden {0} tanesini ({2} dosya) silmek üzeresiniz. Lütfen aşağıdaki öğeleri inceleyin.</value>
+    <value>Seçilen kategori sayısı: {1}. Bulunan dosya sayısı: {2} ({0}). Temizleme, taramadan sonra eklenen dosyaları da silebilir.</value>
   </data>
   <data name="ScheduledTasks.Dialog.DeleteWarning" xml:space="preserve">
     <value>Zamanlanmış bir görevi silme işlemi kalıcıdır. Görev artık otomatik olarak çalışmayacaktır.</value>
@@ -3259,5 +3259,17 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Önceki seçimlerinizin bazıları bilinmiyor. Onaylarsanız optimizerDuck önce kaydedilen değişiklikleri geri alır, ardından yalnızca seçtiğiniz seçenekleri uygular.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Tarama tamamlanamadı. Toplamlara yalnızca okunabilen dosyalar dahildir. Tekrar tarayın.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Kısmi tarama</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Tarama başarısız</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} GB paylaşılan</value>
   </data>
 </root>

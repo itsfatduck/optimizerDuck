@@ -1076,7 +1076,7 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
     <value>Windows-Update-Cache</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>Heruntergeladene Windows-Update-Dateien, die nicht mehr benötigt werden</value>
+    <value>Löscht Downloads von Windows Update, auch neuere Dateien, die Windows eventuell noch benötigt.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>Prefetch-Dateien</value>
@@ -1094,7 +1094,7 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
     <value>Papierkorb</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>Gelöschte Dateien, die noch im Papierkorb gespeichert sind</value>
+    <value>Leert den Papierkorb auf allen Laufwerken.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>Fehlerberichte</value>
@@ -1344,16 +1344,16 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
     <value>{0} wurde erfolgreich aktualisiert.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>Aufgabe gestartet</value>
+    <value>Start angefordert</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} wird jetzt ausgeführt.</value>
+    <value>Die Aufgabenplanung hat die Anfrage zum Starten von {0} angenommen.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>Aufgabe gestoppt</value>
+    <value>Beenden angefordert</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} wurde gestoppt.</value>
+    <value>Die Aufgabenplanung hat die Anfrage zum Beenden von {0} angenommen.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>Aufgabe gelöscht</value>
@@ -1678,7 +1678,7 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
     <value>{0} ausgewählte Elemente bereinigen</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>Sie sind dabei, {0} von {1} Element(en) ({2} Datei(en)) zu löschen. Bitte überprüfen Sie die folgenden Elemente.</value>
+    <value>Ausgewählte Kategorien: {1}. Gefundene Dateien: {2} ({0}). Auch nach dem Scan hinzugefügte Dateien können gelöscht werden.</value>
   </data>
   <data name="ScheduledTasks.Dialog.DeleteWarning" xml:space="preserve">
     <value>Das Löschen einer geplanten Aufgabe ist dauerhaft. Die Aufgabe wird nicht mehr automatisch ausgeführt.</value>
@@ -3320,5 +3320,17 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Einige frühere Einstellungen sind unbekannt. Wenn Sie bestätigen, macht optimizerDuck zuerst die gespeicherten Änderungen rückgängig und wendet dann nur die ausgewählten Optionen an.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Der Scan war unvollständig. Die Summe enthält nur lesbare Dateien. Starte den Scan erneut.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Teilweise gescannt</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Scan fehlgeschlagen</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} GB gemeinsam genutzt</value>
   </data>
 </root>

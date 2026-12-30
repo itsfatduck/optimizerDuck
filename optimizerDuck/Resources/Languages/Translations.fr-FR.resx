@@ -1016,7 +1016,7 @@ Mettez à jour pour profiter des dernières fonctionnalités, améliorations et 
     <value>Cache Windows Update</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>Fichiers Windows Update téléchargés qui ne sont plus nécessaires</value>
+    <value>Supprime les téléchargements de Windows Update, y compris des fichiers récents dont Windows pourrait encore avoir besoin.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>Fichiers de prélecture</value>
@@ -1034,7 +1034,7 @@ Mettez à jour pour profiter des dernières fonctionnalités, améliorations et 
     <value>Corbeille</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>Fichiers supprimés encore stockés dans la Corbeille</value>
+    <value>Vide la Corbeille sur tous les lecteurs.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>Rapports d'erreurs</value>
@@ -1284,16 +1284,16 @@ Mettez à jour pour profiter des dernières fonctionnalités, améliorations et 
     <value>La tâche {0} a été mise à jour.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>Tâche démarrée</value>
+    <value>Exécution demandée</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>La tâche {0} est en cours d'exécution.</value>
+    <value>Le Planificateur de tâches a accepté la demande d’exécution de {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>Tâche arrêtée</value>
+    <value>Arrêt demandé</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>La tâche {0} a été arrêtée.</value>
+    <value>Le Planificateur de tâches a accepté la demande d’arrêt de {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>Tâche supprimée</value>
@@ -1626,7 +1626,7 @@ Mettez à jour pour profiter des dernières fonctionnalités, améliorations et 
     <value>Nettoyer {0} élément(s) sélectionné(s)</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>Vous êtes sur le point de supprimer {0} répartis sur {1} élément(s) ({2} fichier(s)). Vérifiez les éléments ci-dessous.</value>
+    <value>Catégories sélectionnées : {1}. Fichiers trouvés : {2} ({0}). Le nettoyage peut aussi supprimer des fichiers ajoutés depuis l’analyse.</value>
   </data>
   <data name="ScheduledTasks.Dialog.DeleteWarning" xml:space="preserve">
     <value>La suppression d'une tâche planifiée est définitive. La tâche ne s'exécutera plus automatiquement.</value>
@@ -3268,5 +3268,17 @@ Mettez à jour pour profiter des dernières fonctionnalités, améliorations et 
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Certains de vos choix précédents sont inconnus. Si vous confirmez, optimizerDuck annulera d’abord les modifications enregistrées, puis appliquera uniquement les options sélectionnées.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Analyse incomplète. Les totaux ne comprennent que les fichiers lisibles. Relancez l’analyse pour réessayer.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Analyse partielle</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Échec de l’analyse</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} Go partagés</value>
   </data>
 </root>

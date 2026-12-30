@@ -133,6 +133,43 @@ public sealed class DiskCleanupPageTests
             Assert.Equal(Visibility.Visible, clean.Visibility);
         });
 
+    [Fact]
+    public Task ScanWarning_DistinguishesUnavailablePartialAndVerifiedEmpty() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var item = CreateItem();
+            var list = CreateList(item);
+            item.SetScanResult(0, 0, hasErrors: true);
+            await LayoutAsync(list, 406);
+            var warning = Part<Ui.TextBlock>(list, "ScanWarning");
+            var summary = Part<StackPanel>(list, "SizeSummary");
+            var size = Part<Ui.TextBlock>(list, "ItemSize");
+            var clean = Part<Ui.SplitButton>(list, "CleanAction");
+            Assert.Equal(Visibility.Visible, warning.Visibility);
+            Assert.Equal(Loc.Instance["DiskCleanup.Scan.Unavailable"], warning.Text);
+            Assert.Equal(Visibility.Hidden, summary.Visibility);
+            Assert.Equal(Visibility.Hidden, clean.Visibility);
+
+            item.SetScanResult(3, 1, hasErrors: true);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.Equal(Loc.Instance["DiskCleanup.Scan.Partial"], warning.Text);
+            Assert.Equal(Visibility.Visible, summary.Visibility);
+            Assert.Equal(Visibility.Visible, clean.Visibility);
+            Assert.Equal(item.FormattedSize, size.Text);
+
+            item.SetScanResult(0, 1, hasErrors: true);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.Equal(item.FormattedSize, size.Text);
+            Assert.Equal(Visibility.Visible, Part<Ui.TextBlock>(list, "ItemFileCount").Visibility);
+
+            item.SetScanResult(0, 0, hasErrors: false);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.Equal(Visibility.Collapsed, warning.Visibility);
+            Assert.Equal(Visibility.Visible, summary.Visibility);
+            Assert.Equal(Loc.Instance["DiskCleanup.EmptySize"], size.Text);
+            Assert.Equal(Visibility.Hidden, clean.Visibility);
+        });
+
     private static T Part<T>(ItemsControl list, string name)
     {
         var presenter = Assert.IsType<ContentPresenter>(

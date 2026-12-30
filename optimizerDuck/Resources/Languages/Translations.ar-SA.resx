@@ -792,7 +792,7 @@
     <value>اكتمل التنظيف</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>أنت على وشك حذف {0}‎ من {1} عنصر ({2} ملف). يُرجى مراجعة العناصر أدناه.</value>
+    <value>الفئات المحددة: {1}. الملفات المتوفرة: {2} ({0}). قد يحذف التنظيف أيضًا الملفات التي أُضيفت بعد الفحص.</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Title" xml:space="preserve">
     <value>تنظيف {0} عنصر محدد</value>
@@ -840,7 +840,7 @@
     <value>سلة المحذوفات</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>الملفات المحذوفة التي ما زالت مخزّنة في سلة المحذوفات</value>
+    <value>يفرغ سلة المحذوفات على جميع محركات الأقراص.</value>
   </data>
   <data name="DiskCleanup.Item.SystemTemp" xml:space="preserve">
     <value>ملفات النظام المؤقتة</value>
@@ -864,7 +864,7 @@
     <value>ذاكرة تحديثات ويندوز</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>ملفات تحديثات ويندوز المُنزَّلة التي لم تعد هناك حاجة إليها</value>
+    <value>يحذف تنزيلات Windows Update بما فيها الملفات الحديثة التي قد لا يزال Windows بحاجة إليها.</value>
   </data>
   <data name="DiskCleanup.ItemsAndFilesSelected" xml:space="preserve">
     <value>محدد ‎{0}‏ • {1} عنصر • {2} ملف</value>
@@ -1461,16 +1461,16 @@
     <value>خطأ</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} قيد التشغيل الآن.</value>
+    <value>قبل «جدولة المهام» طلب تشغيل {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>بدأت المهمة</value>
+    <value>طُلب التشغيل</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>تم إيقاف {0}‎.</value>
+    <value>قبل «جدولة المهام» طلب إيقاف {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>أُوقفت المهمة</value>
+    <value>طُلب الإيقاف</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Toggle.Message" xml:space="preserve">
     <value>تم تحديث {0} بنجاح.</value>
@@ -3310,6 +3310,18 @@
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>بعض اختياراتك السابقة غير معروفة. إذا أكدت، فسيتراجع optimizerDuck أولاً عن التغييرات المحفوظة ثم يطبّق الخيارات التي تحددها فقط.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>لم يكتمل الفحص. تشمل الإجماليات الملفات التي أمكن قراءتها فقط. أعد الفحص للمحاولة مجددًا.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>فحص جزئي</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>فشل الفحص</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} غيغابايت مشتركة</value>
   </data>
 </root>
 

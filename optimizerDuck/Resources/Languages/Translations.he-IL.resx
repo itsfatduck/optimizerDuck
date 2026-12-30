@@ -1076,7 +1076,7 @@
     <value>מטמון Windows Update</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>קבצים שהורדו של Windows Update שכבר אינם נחוצים</value>
+    <value>מוחק הורדות של Windows Update, כולל קבצים חדשים שייתכן שעדיין דרושים ל-Windows.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>קבצי Prefetch</value>
@@ -1094,7 +1094,7 @@
     <value>סל המיחזור</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>קבצים שנמחקו ועדיין מאוחסנים בסל המיחזור</value>
+    <value>מרוקן את סל המיחזור בכל הכוננים.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>דיווחי שגיאות</value>
@@ -1344,16 +1344,16 @@
     <value>{0} עודכנה בהצלחה.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>המשימה הופעלה</value>
+    <value>נשלחה בקשת הפעלה</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} פועלת כעת.</value>
+    <value>מתזמן המשימות קיבל את הבקשה להפעלת {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>המשימה נעצרה</value>
+    <value>נשלחה בקשת עצירה</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} נעצרה.</value>
+    <value>מתזמן המשימות קיבל את הבקשה לעצירת {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>המשימה נמחקה</value>
@@ -1683,7 +1683,7 @@
     <value>ניקוי {0} פריטים שנבחרו</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>אתה עומד למחוק {0} מתוך {1} פריט(ים) ({2} קבצים). אנא בדוק את הפריטים למטה.</value>
+    <value>קטגוריות שנבחרו: {1}. קבצים שנמצאו: {2} ({0}). הניקוי עלול למחוק גם קבצים שנוספו מאז הסריקה.</value>
   </data>
   <data name="ScheduledTasks.Dialog.DeleteWarning" xml:space="preserve">
     <value>מחיקת משימה מתוזמנת היא לצמיתות. המשימה לא תתבצע יותר באופן אוטומטי.</value>
@@ -3325,5 +3325,17 @@
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>חלק מהבחירות הקודמות שלך אינן ידועות. לאחר האישור, optimizerDuck יבטל תחילה את השינויים שנשמרו ולאחר מכן יחיל רק את האפשרויות שבחרת.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>הסריקה לא הושלמה. הסיכום כולל רק קבצים שהיה אפשר לקרוא. יש לסרוק שוב כדי לנסות מחדש.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>סריקה חלקית</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>הסריקה נכשלה</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>זיכרון משותף של {0} GB</value>
   </data>
 </root>

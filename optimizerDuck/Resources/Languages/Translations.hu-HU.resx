@@ -1161,7 +1161,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Windows Update gyorsítótár</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>Már nem szükséges letöltött Windows Update-fájlok</value>
+    <value>Törli a Windows Update letöltéseit, azokat a friss fájlokat is, amelyekre a Windowsnak még szüksége lehet.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>Prefetch-fájlok</value>
@@ -1179,7 +1179,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Lomtár</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>A lomtárban még tárolt törölt fájlok</value>
+    <value>Kiüríti a Lomtárat az összes meghajtón.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>Hibajelentések</value>
@@ -1341,7 +1341,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>{0} kijelölt elem tisztítása</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>{0} törlésére készülsz {1} elemből ({2} fájl). Kérlek, nézd át az alábbi elemeket.</value>
+    <value>Kijelölt kategóriák: {1}. Talált fájlok: {2} ({0}). A tisztítás az ellenőrzés óta hozzáadott fájlokat is törölheti.</value>
   </data>
   <data name="Settings.About.NeedHelp.Title" xml:space="preserve">
     <value>Segítségre van szükséged?</value>
@@ -1519,16 +1519,16 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>{0} sikeresen frissítve.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>Feladat elindult</value>
+    <value>Indítás kérve</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} most fut.</value>
+    <value>A Feladatütemező elfogadta a következő feladat indítási kérelmét: {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>Feladat leállt</value>
+    <value>Leállítás kérve</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} leállítva.</value>
+    <value>A Feladatütemező elfogadta a következő feladat leállítási kérelmét: {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>Feladat törölve</value>
@@ -3325,5 +3325,17 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Néhány korábbi választása ismeretlen. Ha megerősíti, az optimizerDuck először visszavonja a mentett módosításokat, majd csak a kiválasztott beállításokat alkalmazza.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Az ellenőrzés nem fejeződött be. Az összesítésben csak az olvasható fájlok szerepelnek. Próbálkozz újra.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Részleges vizsgálat</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Sikertelen vizsgálat</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} GB megosztott</value>
   </data>
 </root>

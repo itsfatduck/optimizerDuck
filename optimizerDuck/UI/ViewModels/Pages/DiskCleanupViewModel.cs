@@ -46,7 +46,9 @@ public partial class DiskCleanupViewModel(
     private int _selectedSortByIndex; // 0=Size, 1=Name, 2=Path
 
     public bool HasData => CleanupItems.Count > 0 && !IsLoading;
-    public bool IsAllScanned => CleanupItems.Count > 0 && CleanupItems.All(i => i.IsScanned);
+    public bool HasScanErrors => CleanupItems.Any(i => i.HasScanErrors);
+    public bool IsAllScanned =>
+        CleanupItems.Count > 0 && CleanupItems.All(i => i.IsScanned && !i.HasScanErrors);
     public int SelectedCount => CleanupItems.Count(IsSelectedForCleanup);
     public long TotalSelectedSizeBytes =>
         CleanupItems.Where(IsSelectedForCleanup).Sum(i => i.SizeBytes);
@@ -63,7 +65,7 @@ public partial class DiskCleanupViewModel(
         && CleanupItems.All(i => !i.IsScanned || i.SizeBytes == 0 || i.IsSelected);
 
     private static bool IsSelectedForCleanup(CleanupItem item) =>
-        item.IsSelected && item.SizeBytes > 0;
+        item.IsSelected && item.IsScanned && item.SizeBytes > 0;
 
     partial void OnSelectedSortByIndexChanged(int value)
     {
@@ -107,42 +109,45 @@ public partial class DiskCleanupViewModel(
     {
         await base.OnNavigatedToAsync();
 
+        if (IsScanning || IsCleaning)
+            return;
+
         UpdateScanResults(CleanupItems);
         if (!IsAllScanned)
             _ = ScanAsync();
     }
 
     [RelayCommand]
-    private Task ScanAsync() => IsScanning || IsCleaning ? Task.CompletedTask : RescanItemsAsync();
+    private Task ScanAsync() =>
+        IsScanning || IsCleaning ? Task.CompletedTask : RescanItemsAsync(CleanupItems);
 
     [RelayCommand]
-    private async Task CleanItemAsync(CleanupItem? item, CancellationToken cancellationToken)
-    {
-        if (item is null || item.SizeBytes <= 0 || IsCleaning || IsScanning)
-            return;
+    private Task CleanItemAsync(CleanupItem? item, CancellationToken cancellationToken) =>
+        item?.ShowActions == true && !IsCleaning && !IsScanning
+            ? RequestCleanupAsync([item], cancellationToken)
+            : Task.CompletedTask;
 
+    [RelayCommand]
+    private Task CleanSelectedAsync(CancellationToken cancellationToken) =>
+        CanClean
+            ? RequestCleanupAsync(
+                CleanupItems.Where(IsSelectedForCleanup).ToArray(),
+                cancellationToken
+            )
+            : Task.CompletedTask;
+
+    private async Task RequestCleanupAsync(
+        CleanupItem[] selected,
+        CancellationToken cancellationToken
+    )
+    {
         IsCleaning = true;
         try
         {
-            await RunCleanupAsync([item], cancellationToken);
-        }
-        finally
-        {
-            IsCleaning = false;
-        }
-    }
-
-    [RelayCommand]
-    private async Task CleanSelectedAsync(CancellationToken cancellationToken)
-    {
-        if (!CanClean)
-            return;
-
-        var selected = CleanupItems.Where(IsSelectedForCleanup).ToArray();
-        IsCleaning = true;
-        try
-        {
-            if (await ConfirmCleanupAsync(selected, cancellationToken))
+            if (
+                await ConfirmCleanupAsync(selected, cancellationToken)
+                && !cancellationToken.IsCancellationRequested
+            )
                 await RunCleanupAsync(selected, cancellationToken);
         }
         finally
@@ -163,18 +168,36 @@ public partial class DiskCleanupViewModel(
             selected.Length,
             selected.Sum(item => item.FileCount)
         ];
+        if (selected.Any(item => item.HasScanErrors))
+            summary += $"\n{Loc.Instance["DiskCleanup.Scan.Incomplete"]}";
+
         var dialog = new ContentDialog
         {
-            Title = Loc.Instance["DiskCleanup.Dialog.Confirmation.Title", selected.Length],
+            Title =
+                selected.Length == 1
+                    ? selected[0].Name
+                    : Loc.Instance["DiskCleanup.Dialog.Confirmation.Title", selected.Length],
             Content = new DiskCleanupConfirmationDialog
             {
                 DataContext = new DiskCleanupConfirmationDialogViewModel(selected, summary),
             },
-            PrimaryButtonText = Loc.Instance["DiskCleanup.Button.CleanSelected", formattedSize],
+            PrimaryButtonText =
+                selected.Length == 1
+                    ? Loc.Instance["DiskCleanup.Button.Clean"]
+                    : Loc.Instance["DiskCleanup.Button.CleanSelected", formattedSize],
+            PrimaryButtonAppearance = ControlAppearance.Danger,
             CloseButtonText = Loc.Instance["Common.Cancel"],
+            DefaultButton = ContentDialogButton.Close,
         };
-        return await contentDialogService.ShowAsync(dialog, cancellationToken)
-            == ContentDialogResult.Primary;
+        try
+        {
+            return await contentDialogService.ShowAsync(dialog, cancellationToken)
+                == ContentDialogResult.Primary;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
     }
 
     private async Task RunCleanupAsync(CleanupItem[] items, CancellationToken cancellationToken)
@@ -219,7 +242,7 @@ public partial class DiskCleanupViewModel(
         {
             foreach (var item in items)
                 item.IsCleaning = false;
-            await RescanItemsAsync(preserveSelection: true);
+            await RescanItemsAsync(CleanupItems, preserveSelection: true);
         }
     }
 
@@ -273,15 +296,8 @@ public partial class DiskCleanupViewModel(
     }
 
     [RelayCommand]
-    private async Task RefreshItemAsync(CleanupItem? item)
-    {
-        if (item is null || IsCleaning || IsScanning)
-            return;
-
-        await diskCleanupService.ScanAsync(item);
-
-        UpdateScanResults([item]);
-    }
+    private Task RefreshItemAsync(CleanupItem? item) =>
+        item is null || IsCleaning || IsScanning ? Task.CompletedTask : RescanItemsAsync([item]);
 
     [RelayCommand]
     private void ToggleSelectAll()
@@ -335,12 +351,15 @@ public partial class DiskCleanupViewModel(
         }
     }
 
-    private async Task RescanItemsAsync(bool preserveSelection = false)
+    private async Task RescanItemsAsync(
+        IEnumerable<CleanupItem> items,
+        bool preserveSelection = false
+    )
     {
         IsScanning = true;
         try
         {
-            await diskCleanupService.ScanAllAsync(CleanupItems);
+            await diskCleanupService.ScanAllAsync(items);
         }
         catch (Exception ex)
         {
@@ -349,14 +368,14 @@ public partial class DiskCleanupViewModel(
         finally
         {
             IsScanning = false;
-            UpdateScanResults(preserveSelection ? [] : CleanupItems);
+            UpdateScanResults(preserveSelection ? [] : items);
         }
     }
 
     private void UpdateScanResults(IEnumerable<CleanupItem> itemsToCheck)
     {
         foreach (var item in itemsToCheck)
-            if (item.SizeBytes == 0)
+            if (item.SizeBytes == 0 && !item.HasScanErrors)
                 item.IsSelected = false;
 
         ApplySort();
@@ -385,6 +404,7 @@ public partial class DiskCleanupViewModel(
     {
         OnPropertyChanged(nameof(HasData));
         OnPropertyChanged(nameof(IsAllScanned));
+        OnPropertyChanged(nameof(HasScanErrors));
         OnPropertyChanged(nameof(SelectedCount));
         OnPropertyChanged(nameof(TotalSelectedSizeBytes));
         OnPropertyChanged(nameof(TotalSelectedSizeFormatted));

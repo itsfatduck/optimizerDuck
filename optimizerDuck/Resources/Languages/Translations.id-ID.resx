@@ -1073,7 +1073,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Cache Pembaruan Windows</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>File Pembaruan Windows yang diunduh yang tidak lagi diperlukan</value>
+    <value>Menghapus unduhan Windows Update, termasuk file baru yang mungkin masih diperlukan Windows.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>File Prefetch</value>
@@ -1091,7 +1091,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Keranjang Sampah</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>File yang dihapus masih tersimpan di Keranjang Sampah</value>
+    <value>Mengosongkan Keranjang Sampah di semua drive.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>Laporan Kesalahan</value>
@@ -1175,7 +1175,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Bersihkan {0} Item Terpilih</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>Anda akan menghapus {0} dari {1} item ({2} file). Harap tinjau item di bawah ini.</value>
+    <value>Kategori dipilih: {1}. File ditemukan: {2} ({0}). Pembersihan juga dapat menghapus file yang ditambahkan setelah pemindaian.</value>
   </data>
   <data name="Settings.About.NeedHelp.Title" xml:space="preserve">
       <value>Butuh bantuan?</value>
@@ -1359,16 +1359,16 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>{0} telah berhasil diperbarui.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>Tugas Dimulai</value>
+    <value>Permintaan mulai diterima</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} sekarang sedang berjalan.</value>
+    <value>Penjadwal Tugas menerima permintaan untuk menjalankan {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>Tugas Dihentikan</value>
+    <value>Permintaan berhenti diterima</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} telah dihentikan.</value>
+    <value>Penjadwal Tugas menerima permintaan untuk menghentikan {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>Tugas Dihapus</value>
@@ -3325,5 +3325,17 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Beberapa pilihan sebelumnya tidak diketahui. Jika Anda mengonfirmasi, optimizerDuck akan mengurungkan perubahan yang tersimpan terlebih dahulu, lalu menerapkan pilihan Anda saja.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Pemindaian belum selesai. Total hanya mencakup file yang dapat dibaca. Pindai lagi untuk mencoba kembali.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Pemindaian sebagian</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Pemindaian gagal</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} GB bersama</value>
   </data>
 </root>

@@ -1051,7 +1051,7 @@
     <value>Windows 更新缓存</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>已下载且不再需要的 Windows 更新文件</value>
+    <value>删除 Windows 更新下载的文件，包括 Windows 可能仍需要的近期文件。</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>预读文件</value>
@@ -1069,7 +1069,7 @@
     <value>回收站</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>回收站中存储的已删除文件</value>
+    <value>清空所有驱动器上的回收站。</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>错误报告</value>
@@ -1153,7 +1153,7 @@
     <value>清理 {0} 个所选项目</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>您即将从 {1} 个项目（{2} 个文件）中删除 {0}。请查看以下项目。</value>
+    <value>已选类别数：{1}。找到 {2} 个文件（{0}）。清理也可能删除扫描后添加的文件。</value>
   </data>
   <data name="Settings.About.NeedHelp.Title" xml:space="preserve">
       <value>需要帮助？</value>
@@ -1337,16 +1337,16 @@
     <value>{0} 已成功更新。</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>任务已启动</value>
+    <value>已请求运行</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} 正在运行。</value>
+    <value>任务计划程序已接受运行 {0} 的请求。</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>任务已停止</value>
+    <value>已请求停止</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} 已停止。</value>
+    <value>任务计划程序已接受停止 {0} 的请求。</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>任务已删除</value>
@@ -3276,5 +3276,17 @@
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>无法确定之前的部分选择。确认后，optimizerDuck 将先撤销已保存的更改，然后只应用你这次选择的选项。</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>扫描未完成。统计仅包含可读取的文件。请重新扫描。</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>仅扫描了部分文件</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>扫描失败</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>共享内存 {0} GB</value>
   </data>
 </root>

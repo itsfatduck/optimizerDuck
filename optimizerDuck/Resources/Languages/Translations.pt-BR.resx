@@ -1021,7 +1021,7 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>Cache de Atualizações do Windows</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>Arquivos do Windows Update que não são mais necessários</value>
+    <value>Exclui downloads do Windows Update, inclusive arquivos recentes que o Windows ainda pode precisar usar.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>Arquivos Prefetch</value>
@@ -1039,7 +1039,7 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>Lixeira</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>Arquivos deletados ainda armazenados na Lixeira</value>
+    <value>Esvazia a Lixeira de todas as unidades.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>Relatórios de Erros</value>
@@ -1289,16 +1289,16 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>{0} foi atualizado com sucesso.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>Tarefa Iniciada</value>
+    <value>Execução solicitada</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} está agora em execução.</value>
+    <value>O Agendador de Tarefas aceitou a solicitação para executar {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>Tarefa Parada</value>
+    <value>Parada solicitada</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} foi parada.</value>
+    <value>O Agendador de Tarefas aceitou a solicitação para parar {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>Tarefa Deletada</value>
@@ -1626,7 +1626,7 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>Limpar {0} itens selecionados</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>Você está prestes a excluir {0} de {1} item(ns) ({2} arquivo(s)). Revise os itens abaixo.</value>
+    <value>Categorias selecionadas: {1}. Arquivos encontrados: {2} ({0}). A limpeza também pode excluir arquivos adicionados após a verificação.</value>
   </data>
   <data name="ScheduledTasks.Dialog.DeleteWarning" xml:space="preserve">
     <value>Excluir uma tarefa agendada é permanente. A tarefa não será mais executada automaticamente.</value>
@@ -3268,5 +3268,17 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Algumas escolhas anteriores são desconhecidas. Se você confirmar, o optimizerDuck desfará primeiro as alterações salvas e aplicará apenas as opções selecionadas.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Verificação incompleta. Os totais incluem apenas arquivos que puderam ser lidos. Verifique de novo para tentar mais uma vez.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Verificação parcial</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Falha na verificação</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} GB compartilhados</value>
   </data>
 </root>

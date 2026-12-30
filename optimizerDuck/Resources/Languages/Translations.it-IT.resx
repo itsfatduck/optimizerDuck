@@ -1024,7 +1024,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Cache Windows Update</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>File di Windows Update scaricati non più necessari</value>
+    <value>Elimina i download di Windows Update, inclusi i file recenti che potrebbero ancora servire a Windows.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>File Prefetch</value>
@@ -1042,7 +1042,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Cestino</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>File eliminati ancora presenti nel Cestino</value>
+    <value>Svuota il Cestino di tutte le unità.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>Segnalazioni errori</value>
@@ -1126,7 +1126,7 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>Pulire {0} elementi selezionati</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>Stai per eliminare {0} da {1} elemento/i ({2} file). Rivedi gli elementi qui sotto.</value>
+    <value>Categorie selezionate: {1}. File trovati: {2} ({0}). La pulizia può eliminare anche i file aggiunti dopo la scansione.</value>
   </data>
   <data name="Settings.About.NeedHelp.Title" xml:space="preserve">
       <value>Serve aiuto?</value>
@@ -1310,16 +1310,16 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
     <value>{0} è stato aggiornato con successo.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>Attività avviata</value>
+    <value>Avvio richiesto</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} è ora in esecuzione.</value>
+    <value>Utilità di pianificazione ha accettato la richiesta di eseguire {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>Attività interrotta</value>
+    <value>Arresto richiesto</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} è stata interrotta.</value>
+    <value>Utilità di pianificazione ha accettato la richiesta di arrestare {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>Attività eliminata</value>
@@ -3276,5 +3276,17 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Alcune scelte precedenti non sono note. Se confermi, optimizerDuck annullerà prima le modifiche salvate e poi applicherà solo le opzioni selezionate.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Scansione incompleta. I totali includono solo i file leggibili. Ripeti la scansione per riprovare.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Scansione parziale</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Scansione non riuscita</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} GB condivisi</value>
   </data>
 </root>

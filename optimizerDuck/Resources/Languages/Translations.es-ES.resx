@@ -2090,7 +2090,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
 
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
 
-    <value>Archivos descargados de Windows Update que ya no son necesarios</value>
+    <value>Elimina descargas de Windows Update, incluidos archivos recientes que Windows aún podría necesitar.</value>
 
   </data>
 
@@ -2126,7 +2126,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
 
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
 
-    <value>Archivos eliminados que siguen almacenados en la Papelera de Reciclaje</value>
+    <value>Vacía la Papelera de reciclaje de todas las unidades.</value>
 
   </data>
 
@@ -2594,25 +2594,25 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
 
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
 
-    <value>Tarea Iniciada</value>
+    <value>Ejecución solicitada</value>
 
   </data>
 
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
 
-    <value>{0} se está ejecutando ahora.</value>
+    <value>El Programador de tareas ha aceptado la solicitud para ejecutar {0}.</value>
 
   </data>
 
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
 
-    <value>Tarea Detenida</value>
+    <value>Detención solicitada</value>
 
   </data>
 
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
 
-    <value>{0} ha sido detenida.</value>
+    <value>El Programador de tareas ha aceptado la solicitud para detener {0}.</value>
 
   </data>
 
@@ -3231,7 +3231,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
     <value>Limpiar {0} elementos seleccionados</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>Está a punto de eliminar {0} de {1} elemento(s) ({2} archivo(s)). Revise los elementos a continuación.</value>
+    <value>Categorías seleccionadas: {1}. Archivos encontrados: {2} ({0}). La limpieza también puede eliminar archivos añadidos después del análisis.</value>
   </data>
   <data name="ScheduledTasks.Dialog.DeleteWarning" xml:space="preserve">
     <value>Eliminar una tarea programada es permanente. La tarea ya no se ejecutará automáticamente.</value>
@@ -5019,5 +5019,17 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Se desconocen algunas de tus elecciones anteriores. Si confirmas, optimizerDuck deshará primero los cambios guardados y luego aplicará solo las opciones que selecciones.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Análisis incompleto. Los totales solo incluyen los archivos que se pudieron leer. Repite el análisis para volver a intentarlo.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Análisis parcial</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Error de análisis</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} GB compartidos</value>
   </data>
 </root>

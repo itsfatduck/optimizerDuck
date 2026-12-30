@@ -17,6 +17,10 @@ public partial class CleanupItem : LocalizedObject
     private bool _isCleaning;
 
     [ObservableProperty]
+    private bool _hasScanErrors;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowActions))]
     private bool _isScanned;
 
     [ObservableProperty]
@@ -60,9 +64,17 @@ public partial class CleanupItem : LocalizedObject
 
     public bool CanOpenFolder => !IsCommand && System.IO.Directory.Exists(Path);
 
-    public bool ShowActions => SizeBytes > 0 && !IsScanning && !IsCleaning;
+    public bool ShowActions => IsScanned && SizeBytes > 0 && !IsScanning && !IsCleaning;
 
     public string FormattedSize => FormatBytes(SizeBytes);
+
+    internal void SetScanResult(long sizeBytes, long fileCount, bool hasErrors)
+    {
+        SizeBytes = sizeBytes;
+        FileCount = fileCount;
+        HasScanErrors = hasErrors;
+        IsScanned = !hasErrors || fileCount > 0;
+    }
 
     partial void OnSizeBytesChanged(long value)
     {

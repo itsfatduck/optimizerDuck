@@ -1160,7 +1160,7 @@
     <value>کش آپدیت ویندوز</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>فایل‌های دانلودشده آپدیت ویندوز که دیگر مورد نیاز نیستند</value>
+    <value>فایل‌های دانلودی Windows Update، از جمله فایل‌های جدیدی را که شاید Windows هنوز به آن‌ها نیاز داشته باشد، حذف می‌کند.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>فایل‌های Prefetch</value>
@@ -1178,7 +1178,7 @@
     <value>سطل بازیافت</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>فایل‌های حذف‌شده که هنوز در سطل بازیافت نگهداری می‌شوند</value>
+    <value>سطل بازیافت را در همهٔ درایوها خالی می‌کند.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>گزارش‌های خطا</value>
@@ -1340,7 +1340,7 @@
     <value>پاکسازی {0} مورد انتخاب‌شده</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>شما در آستانه حذف {0} از {1} مورد ({2} فایل) هستید. لطفاً موارد زیر را بررسی کنید.</value>
+    <value>دسته‌های انتخاب‌شده: {1}. فایل‌های یافت‌شده: {2} ({0}). ممکن است فایل‌های اضافه‌شده پس از اسکن هم حذف شوند.</value>
   </data>
   <data name="Settings.About.NeedHelp.Title" xml:space="preserve">
       <value>نیاز به کمک دارید؟</value>
@@ -1518,16 +1518,16 @@
     <value>{0} با موفقیت به‌روزرسانی شد.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>وظیفه شروع شد</value>
+    <value>درخواست اجرا ارسال شد</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} اکنون در حال اجرا است.</value>
+    <value>زمان‌بند وظایف درخواست اجرای {0} را پذیرفت.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>وظیفه متوقف شد</value>
+    <value>درخواست توقف ارسال شد</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} متوقف شد.</value>
+    <value>زمان‌بند وظایف درخواست توقف {0} را پذیرفت.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>وظیفه حذف شد</value>
@@ -3325,5 +3325,17 @@
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>برخی انتخاب‌های قبلی شما نامشخص است. در صورت تأیید، optimizerDuck ابتدا تغییرات ذخیره‌شده را برمی‌گرداند و سپس فقط گزینه‌هایی را که انتخاب می‌کنید اعمال می‌کند.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>اسکن کامل نشد. فقط فایل‌های خوانده‌شده در جمع کل محاسبه شده‌اند. دوباره اسکن کنید.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>اسکن ناقص</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>اسکن ناموفق</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} گیگابایت اشتراکی</value>
   </data>
 </root>

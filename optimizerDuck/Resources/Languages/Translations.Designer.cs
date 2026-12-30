@@ -2779,7 +2779,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You are about to delete {0} from {1} item(s) ({2} file(s)). Please review the items below..
+        ///   Looks up a localized string similar to Selected categories: {1}. Files found: {2} ({0}). Cleanup can also delete files added since the scan..
         /// </summary>
         internal static string DiskCleanup_Dialog_Confirmation_Summary {
             get {
@@ -2923,7 +2923,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Deleted files still stored in the Recycle Bin.
+        ///   Looks up a localized string similar to Empties your Recycle Bin on all drives..
         /// </summary>
         internal static string DiskCleanup_Item_RecycleBin_Description {
             get {
@@ -2995,7 +2995,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Downloaded Windows Update files that are no longer needed.
+        ///   Looks up a localized string similar to Deletes Windows Update downloads, including recent files Windows may still need..
         /// </summary>
         internal static string DiskCleanup_Item_WindowsUpdate_Description {
             get {
@@ -7810,7 +7810,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} is now running..
+        ///   Looks up a localized string similar to Task Scheduler accepted the request to run {0}..
         /// </summary>
         internal static string ScheduledTasks_Snackbar_Run_Message {
             get {
@@ -7819,7 +7819,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Task Started.
+        ///   Looks up a localized string similar to Run requested.
         /// </summary>
         internal static string ScheduledTasks_Snackbar_Run_Title {
             get {
@@ -7828,7 +7828,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} has been stopped..
+        ///   Looks up a localized string similar to Task Scheduler accepted the request to stop {0}..
         /// </summary>
         internal static string ScheduledTasks_Snackbar_Stop_Message {
             get {
@@ -7837,7 +7837,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Task Stopped.
+        ///   Looks up a localized string similar to Stop requested.
         /// </summary>
         internal static string ScheduledTasks_Snackbar_Stop_Title {
             get {
@@ -9633,6 +9633,42 @@ namespace optimizerDuck.Resources.Languages {
         internal static string Optimizer_Options_UnknownSelection {
             get {
                 return ResourceManager.GetString("Optimizer.Options.UnknownSelection", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Scan incomplete. Totals include only files we could read. Scan again to retry..
+        /// </summary>
+        internal static string DiskCleanup_Scan_Incomplete {
+            get {
+                return ResourceManager.GetString("DiskCleanup.Scan.Incomplete", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Partial scan.
+        /// </summary>
+        internal static string DiskCleanup_Scan_Partial {
+            get {
+                return ResourceManager.GetString("DiskCleanup.Scan.Partial", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Scan failed.
+        /// </summary>
+        internal static string DiskCleanup_Scan_Unavailable {
+            get {
+                return ResourceManager.GetString("DiskCleanup.Scan.Unavailable", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to {0} GB shared.
+        /// </summary>
+        internal static string Dashboard_SystemInfo_Gpu_SharedMemory {
+            get {
+                return ResourceManager.GetString("Dashboard.SystemInfo.Gpu.SharedMemory", resourceCulture);
             }
         }
     }

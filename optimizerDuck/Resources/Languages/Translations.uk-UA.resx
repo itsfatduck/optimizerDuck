@@ -1161,7 +1161,7 @@
     <value>Кеш Windows Update</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>Завантажені файли оновлень Windows, які більше не потрібні</value>
+    <value>Видаляє завантаження Windows Update, зокрема й нові файли, які можуть ще знадобитися Windows.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>Файли Prefetch</value>
@@ -1179,7 +1179,7 @@
     <value>Кошик</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>Видалені файли, які зберігаються у кошику</value>
+    <value>Очищає Кошик на всіх дисках.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>Звіти про помилки</value>
@@ -1341,7 +1341,7 @@
     <value>Очистити {0} вибраних елементів</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>Ви збираєтеся видалити {0} з {1} категорій ({2} файлів). Будь ласка, перегляньте список нижче.</value>
+    <value>Вибрано категорій: {1}. Знайдено файлів: {2} ({0}). Під час очищення також можуть видалитися файли, додані після сканування.</value>
   </data>
   <data name="Settings.About.NeedHelp.Title" xml:space="preserve">
       <value>Потрібна допомога?</value>
@@ -1519,16 +1519,16 @@
     <value>{0} успішно оновлено.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>Завдання запущено</value>
+    <value>Запит на запуск</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} зараз виконується.</value>
+    <value>Планувальник завдань прийняв запит на запуск {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>Завдання зупинено</value>
+    <value>Запит на зупинку</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} зупинено.</value>
+    <value>Планувальник завдань прийняв запит на зупинку {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>Завдання видалено</value>
@@ -3326,5 +3326,17 @@
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Деякі попередні налаштування невідомі. Після підтвердження optimizerDuck спочатку скасує збережені зміни, а потім застосує лише вибрані параметри.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Сканування не завершено. Ураховано лише файли, які вдалося прочитати. Повторіть сканування.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Часткове сканування</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Помилка сканування</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>Спільна пам’ять: {0} ГБ</value>
   </data>
 </root>

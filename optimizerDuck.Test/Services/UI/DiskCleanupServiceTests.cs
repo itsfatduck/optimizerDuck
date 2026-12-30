@@ -211,7 +211,7 @@ public sealed class DiskCleanupServiceTests : IDisposable
     }
 
     [Fact]
-    public void Process_MissingPath_ReportsErrorOnlyForMissingTempRoot()
+    public async Task Scan_MissingPath_ReportsErrorOnlyForMissingTempRoot()
     {
         Write(Scope, "file", "keep");
         var missing = Path.Combine(fixture.FullName, "missing");
@@ -222,14 +222,29 @@ public sealed class DiskCleanupServiceTests : IDisposable
 
         Assert.Equal(new DiskCleanupTree.Metrics(0, 0, 0, 1, 2), unavailableTemp);
         Assert.Equal(default(DiskCleanupTree.Metrics), missingTarget);
+
+        var unavailable = Item(Scope);
+        await new DiskCleanupService(NullLogger<DiskCleanupService>.Instance, missing).ScanAsync(
+            unavailable
+        );
+        Assert.False(unavailable.IsScanned);
+        Assert.True(unavailable.HasScanErrors);
+        Assert.False(unavailable.ShowActions);
+
+        var absent = Item(missing);
+        await Service.ScanAsync(absent);
+        Assert.True(absent.IsScanned);
+        Assert.False(absent.HasScanErrors);
+        Assert.Equal(0, absent.SizeBytes);
     }
 
     [Fact]
-    public void Process_DeniedDirectory_RecordsErrorAndCountsAccessibleSiblings()
+    public async Task Scan_DeniedDirectory_CountsAccessibleSiblingsAndRecoversOnRetry()
     {
         Write(Scope, "visible", "abc");
         Write(Scope, @"restricted\file", "keep");
         var restricted = new DirectoryInfo(Path.Combine(Scope, "restricted"));
+        var item = Item(Scope);
         using var identity = WindowsIdentity.GetCurrent();
         var deny = new FileSystemAccessRule(
             identity.User!,
@@ -250,12 +265,41 @@ public sealed class DiskCleanupServiceTests : IDisposable
             );
 
             Assert.Equal(new DiskCleanupTree.Metrics(3, 1, 0, 1, 5), result);
+            await Service.ScanAsync(item);
+            Assert.True(item.HasScanErrors);
+            Assert.Equal(3, item.SizeBytes);
+            Assert.Equal(1, item.FileCount);
+            Assert.True(item.ShowActions);
         }
         finally
         {
             permissions.RemoveAccessRuleSpecific(deny);
             restricted.SetAccessControl(permissions);
         }
+
+        await Service.ScanAsync(item);
+        Assert.False(item.HasScanErrors);
+        Assert.True(item.IsScanned);
+        Assert.Equal(7, item.SizeBytes);
+        Assert.Equal(2, item.FileCount);
+    }
+
+    [Fact]
+    public async Task WindowsUpdate_CleanupIncludesRecentAndNewlyArrivedDownloads()
+    {
+        var old = Write(Scope, "old", "1234");
+        File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddYears(-1));
+        var recent = Write(Scope, "recent", "abc");
+        var item = Item(Scope, "WindowsUpdate");
+        await Service.ScanAsync(item);
+        Assert.Equal(2, item.FileCount);
+        Assert.Equal(7, item.SizeBytes);
+
+        var added = Write(Scope, "new", "ab");
+        Assert.Equal((9L, true), await Clean(item));
+        Assert.False(File.Exists(old));
+        Assert.False(File.Exists(recent));
+        Assert.False(File.Exists(added));
     }
 
     [Fact]

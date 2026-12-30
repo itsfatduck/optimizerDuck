@@ -1015,7 +1015,7 @@
     <value>Кэш Центра обновления</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>Загруженные файлы обновлений Windows, которые больше не нужны</value>
+    <value>Удаляет загрузки Центра обновления Windows, в том числе недавние файлы, которые могут ещё понадобиться системе.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>Файлы Prefetch</value>
@@ -1033,7 +1033,7 @@
     <value>Корзина</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>Удаленные файлы, все еще хранящиеся в Корзине</value>
+    <value>Очищает корзину на всех дисках.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>Отчеты об ошибках</value>
@@ -1283,16 +1283,16 @@
     <value>{0} успешно обновлена.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>Задача запущена</value>
+    <value>Запрошен запуск</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} теперь выполняется.</value>
+    <value>Планировщик заданий принял запрос на запуск {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>Задача остановлена</value>
+    <value>Запрошена остановка</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} остановлена.</value>
+    <value>Планировщик заданий принял запрос на остановку {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>Задача удалена</value>
@@ -1626,7 +1626,7 @@
     <value>Очистить {0} выбранных элементов</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>Вы собираетесь удалить {0} из {1} элемент(ов) ({2} файл(ов)). Пожалуйста, проверьте элементы ниже.</value>
+    <value>Выбрано категорий: {1}. Найдено файлов: {2} ({0}). При очистке могут быть удалены и файлы, добавленные после сканирования.</value>
   </data>
   <data name="ScheduledTasks.Dialog.DeleteWarning" xml:space="preserve">
     <value>Удаление запланированной задачи является необратимым. Задача больше не будет выполняться автоматически.</value>
@@ -3268,5 +3268,17 @@
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Некоторые предыдущие настройки неизвестны. После подтверждения optimizerDuck сначала отменит сохранённые изменения, а затем применит только выбранные параметры.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Сканирование не завершено. Учтены только файлы, которые удалось прочитать. Повторите сканирование.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Частичное сканирование</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Сбой сканирования</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>Общая память: {0} ГБ</value>
   </data>
 </root>

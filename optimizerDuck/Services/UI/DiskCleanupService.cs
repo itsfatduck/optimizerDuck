@@ -126,28 +126,32 @@ public class DiskCleanupService
         {
             if (item.Id == RecycleBinItemId)
             {
-                var (totals, _) = await Task.Run(queryBin);
-                item.SizeBytes = totals?.SizeBytes ?? 0;
-                item.FileCount = totals?.ItemCount ?? 0;
+                var (totals, error) = await Task.Run(queryBin);
+                if (totals is null)
+                    logger.LogWarning("Could not scan the Recycle Bin ({NativeCode:X8})", error);
+                item.SetScanResult(totals?.SizeBytes ?? 0, totals?.ItemCount ?? 0, totals is null);
             }
             else if (!item.IsCommand)
             {
-                // Command items have no path to walk; their size stays unknown until they run.
                 var metrics = await Task.Run(() =>
                     DiskCleanupTree.Process(item.Path, item.Id, tempDirectory, delete: false)
                 );
-                item.SizeBytes = metrics.Size;
-                item.FileCount = metrics.Count;
+                if (metrics.Failures > 0)
+                    logger.LogWarning(
+                        "Scan of {ItemId} missed {Failures} files or folders (first error {NativeCode})",
+                        item.Id,
+                        metrics.Failures,
+                        metrics.FirstError
+                    );
+                item.SetScanResult(metrics.Size, metrics.Count, metrics.Failures > 0);
             }
-
-            item.IsScanned = true;
+            else
+                item.SetScanResult(0, 0, hasErrors: true);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to scan {ItemId}", item.Id);
-            item.SizeBytes = 0;
-            item.FileCount = 0;
-            item.IsScanned = true;
+            item.SetScanResult(0, 0, hasErrors: true);
         }
         finally
         {

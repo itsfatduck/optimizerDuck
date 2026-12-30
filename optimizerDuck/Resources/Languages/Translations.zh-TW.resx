@@ -753,7 +753,7 @@
     <value>Windows Update 快取</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>已下載但不再需要的 Windows Update 檔案</value>
+    <value>刪除 Windows Update 下載的檔案，包括 Windows 可能仍需要的近期檔案。</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>預先擷取檔案</value>
@@ -771,7 +771,7 @@
     <value>資源回收筒</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>仍儲存在資源回收筒中的已刪除檔案</value>
+    <value>清空所有磁碟機的資源回收筒。</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>錯誤報告</value>
@@ -1003,16 +1003,16 @@
     <value>{0} 已成功更新。</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>工作已開始</value>
+    <value>已要求執行</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} 正在執行。</value>
+    <value>工作排程器已接受執行 {0} 的要求。</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>工作已停止</value>
+    <value>已要求停止</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} 已停止。</value>
+    <value>工作排程器已接受停止 {0} 的要求。</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>工作已刪除</value>
@@ -1672,7 +1672,7 @@
     <value>清理 {0} 個選取項目</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>您即將從 {1} 個項目（{2} 個檔案）中刪除 {0} 個。請查看以下項目。</value>
+    <value>已選取的類別數：{1}。找到 {2} 個檔案（{0}）。清理也可能刪除掃描後新增的檔案。</value>
   </data>
   <data name="ScheduledTasks.Dialog.DeleteWarning" xml:space="preserve">
     <value>刪除排程工作是永久性的。工作將不再自動執行。</value>
@@ -3263,5 +3263,17 @@
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>無法確認先前的部分選擇。確認後，optimizerDuck 會先復原已儲存的變更，再套用你這次選取的選項。</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>掃描未完成。僅統計可讀取的檔案。請重新掃描。</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>僅掃描部分檔案</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>掃描失敗</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>共用記憶體 {0} GB</value>
   </data>
 </root>

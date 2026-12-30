@@ -71,9 +71,15 @@
 
         <Grid
             Grid.Row="1"
-            RowDefinitions="Auto,*"
+            RowDefinitions="Auto,Auto,*"
             Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <controls:ToolbarPanel Margin="0,0,0,16">
+            <ui:InfoBar
+                Margin="0,0,0,12"
+                IsClosable="False"
+                IsOpen="{Binding ViewModel.HasScanErrors, Mode=OneWay}"
+                Message="{ext:Loc DiskCleanup.Scan.Incomplete}"
+                Severity="Warning" />
+            <controls:ToolbarPanel Grid.Row="1" Margin="0,0,0,16">
                 <ui:Button
                     Margin="{StaticResource ControlGap}"
                     Command="{Binding ViewModel.ToggleSelectAllCommand}"
@@ -172,7 +178,7 @@
                 </controls:ToolbarPanel>
             </controls:ToolbarPanel>
 
-            <ItemsControl IsTabStop="False" Grid.Row="1" ItemsSource="{Binding ViewModel.CleanupItems}">
+            <ItemsControl IsTabStop="False" Grid.Row="2" ItemsSource="{Binding ViewModel.CleanupItems}">
                 <ItemsControl.Template>
                     <ControlTemplate TargetType="ItemsControl">
                         <ScrollViewer
@@ -251,6 +257,15 @@
                                         IsHitTestVisible="False"
                                         Style="{StaticResource PageDescriptionStyle}"
                                         Text="{Binding Description}" />
+                                    <ui:TextBlock
+                                        x:Name="ScanWarning"
+                                        Margin="0,2,0,0"
+                                        FontTypography="Caption"
+                                        Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                        IsHitTestVisible="False"
+                                        Text="{ext:Loc DiskCleanup.Scan.Partial}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{Binding HasScanErrors, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                     <ui:TextBlock
                                         x:Name="ItemPath"
                                         Margin="0,2,0,0"
@@ -359,14 +374,19 @@
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsScanned}" Value="False">
                                 <Setter TargetName="SizeSummary" Property="Visibility" Value="Hidden" />
+                                <Setter TargetName="ScanWarning" Property="Text" Value="{ext:Loc DiskCleanup.Scan.Unavailable}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding ShowActions}" Value="False">
                                 <Setter TargetName="CleanAction" Property="Visibility" Value="Hidden" />
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding SizeBytes}" Value="0">
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding SizeBytes}" Value="0" />
+                                    <Condition Binding="{Binding HasScanErrors}" Value="False" />
+                                </MultiDataTrigger.Conditions>
                                 <Setter TargetName="ItemSize" Property="Text" Value="{ext:Loc DiskCleanup.EmptySize}" />
                                 <Setter TargetName="ItemFileCount" Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
+                            </MultiDataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

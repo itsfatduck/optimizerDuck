@@ -1020,7 +1020,7 @@
     <value>Windows Update キャッシュ</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>不要になったダウンロード済み Windows Update ファイル</value>
+    <value>Windows Update でダウンロードしたファイルを削除します。Windows がまだ必要としている最近のファイルも対象です。</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>プリフェッチ ファイル</value>
@@ -1038,7 +1038,7 @@
     <value>ごみ箱</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>ごみ箱に残っている削除済みファイル</value>
+    <value>すべてのドライブのごみ箱を空にします。</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>エラー レポート</value>
@@ -1281,16 +1281,16 @@
     <value>{0} が正常に更新されました</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>タスクが開始されました</value>
+    <value>実行を要求しました</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} が実行中です</value>
+    <value>タスク スケジューラが {0} の実行要求を受け付けました。</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>タスクが停止されました</value>
+    <value>停止を要求しました</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} が停止されました</value>
+    <value>タスク スケジューラが {0} の停止要求を受け付けました。</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>タスクが削除されました</value>
@@ -1618,7 +1618,7 @@
     <value>{0}件の選択項目をクリーンアップ</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>{1}件中{0}件（{2}ファイル）を削除しようとしています。以下の項目を確認してください。</value>
+    <value>選択したカテゴリ数：{1}。見つかったファイル数：{2}（{0}）。スキャン後に追加されたファイルも削除される場合があります。</value>
   </data>
   <data name="ScheduledTasks.Dialog.DeleteWarning" xml:space="preserve">
     <value>スケジュールタスクの削除は永続的です。タスクは自動的に実行されなくなります。</value>
@@ -3260,5 +3260,17 @@
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>以前の選択内容の一部が不明です。確定すると、optimizerDuck は保存された変更を元に戻してから、今回選択したオプションのみを適用します。</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>スキャンが完了しませんでした。読み取れたファイルのみ集計しています。もう一度スキャンしてください。</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>一部のみスキャン</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>スキャン失敗</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>共有 {0} GB</value>
   </data>
 </root>

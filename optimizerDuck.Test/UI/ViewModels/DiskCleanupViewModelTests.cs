@@ -3,12 +3,15 @@ using System.Windows.Threading;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Cleanup;
+using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.History;
 using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Services.UI;
 using optimizerDuck.Test.TestDoubles;
+using optimizerDuck.UI.Dialogs;
 using optimizerDuck.UI.ViewModels;
+using optimizerDuck.UI.ViewModels.Dialogs;
 using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -83,6 +86,110 @@ public class DiskCleanupViewModelTests
         {
             root.Delete(recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task ScanCommand_FailedBinReadPreservesSelectionAndRetries()
+    {
+        var attempts = 0;
+        var service = new DiskCleanupService(
+            NullLogger<DiskCleanupService>.Instance,
+            Path.GetTempPath(),
+            () =>
+                ++attempts switch
+                {
+                    1 => (null, AccessDenied),
+                    2 => throw new IOException(),
+                    _ => (new(600, 1), 0),
+                }
+        );
+        var vm = NewViewModel(service: service);
+        var bin = DiskCleanupService.GetCleanupItems().Single(item => item.Id == "RecycleBin");
+        bin.SetScanResult(300, 2, hasErrors: false);
+        vm.CleanupItems.Add(bin);
+
+        for (var i = 0; i < 2; i++)
+        {
+            await vm.ScanCommand.ExecuteAsync(null);
+            Assert.True(vm.HasScanErrors);
+            Assert.False(vm.IsAllScanned);
+            Assert.True(bin.IsSelected);
+            Assert.False(bin.ShowActions);
+            Assert.False(vm.CanClean);
+            Assert.False(vm.IsScanning);
+            Assert.Equal(0, vm.TotalSizeBytes);
+            Assert.Equal(0, vm.TotalFileCount);
+        }
+
+        await vm.ScanCommand.ExecuteAsync(null);
+        Assert.False(vm.HasScanErrors);
+        Assert.True(vm.IsAllScanned);
+        Assert.True(vm.CanClean);
+        Assert.Equal(600, vm.TotalSelectedSizeBytes);
+        Assert.Equal(1, vm.TotalSelectedFileCount);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Scan_BlocksOtherScansAndCleanupUntilTheReadFinishes(bool refreshFirst)
+    {
+        using var release = new ManualResetEventSlim();
+        var reads = 0;
+        var emptyCalls = 0;
+        var token = TestContext.Current.CancellationToken;
+        var service = new DiskCleanupService(
+            NullLogger<DiskCleanupService>.Instance,
+            Path.GetTempPath(),
+            () =>
+            {
+                if (Interlocked.Increment(ref reads) > 1)
+                    return (new(0, 0), 0);
+                release.Wait(token);
+                return (new(300, 1), 0);
+            },
+            () =>
+            {
+                emptyCalls++;
+                return (true, 0);
+            }
+        );
+        var dialogs = new StubContentDialogService();
+        var vm = NewViewModel(dialog: dialogs, service: service);
+        var bin = DiskCleanupService.GetCleanupItems().Single(item => item.Id == "RecycleBin");
+        bin.SetScanResult(100, 1, hasErrors: false);
+        vm.CleanupItems.Add(bin);
+
+        Task Scan(bool row) =>
+            row ? vm.RefreshItemCommand.ExecuteAsync(bin) : vm.ScanCommand.ExecuteAsync(null);
+
+        var pending = Scan(refreshFirst);
+        try
+        {
+            Assert.True(vm.IsScanning);
+            Assert.True(bin.IsScanning);
+            Assert.False(vm.CanClean);
+            await Scan(!refreshFirst);
+            await vm.CleanSelectedCommand.ExecuteAsync(null);
+            await vm.CleanItemCommand.ExecuteAsync(bin);
+            Assert.Empty(dialogs.Shown);
+            Assert.Equal(0, emptyCalls);
+        }
+        finally
+        {
+            release.Set();
+            await pending;
+        }
+        Assert.Equal(1, reads);
+        Assert.Equal(300, vm.TotalSelectedSizeBytes);
+        Assert.True(vm.CanClean);
+
+        await Scan(!refreshFirst);
+        Assert.Equal(2, reads);
+        Assert.False(vm.IsScanning);
+        Assert.False(bin.IsScanning);
+        Assert.False(bin.IsSelected);
+        Assert.Equal(0, vm.TotalSizeBytes);
     }
 
     [Fact]
@@ -214,7 +321,10 @@ public class DiskCleanupViewModelTests
             await RunInStaThreadAsync(async () =>
             {
                 var snackbar = new StubSnackbarService();
-                var vm = NewViewModel(snackbar: snackbar);
+                var vm = NewViewModel(
+                    snackbar: snackbar,
+                    dialog: StubContentDialogService.Accept()
+                );
                 var item = new CleanupItem
                 {
                     Id = "TempFiles",
@@ -273,6 +383,139 @@ public class DiskCleanupViewModelTests
     private const int AccessDenied = unchecked((int)0x80070005);
 
     [Theory]
+    [InlineData(ContentDialogResult.None, false)]
+    [InlineData(ContentDialogResult.Primary, true)]
+    [InlineData(ContentDialogResult.Primary, false)]
+    public Task CleanItemCommand_OnlyEmptiesTheNamedBinAfterExplicitConfirmation(
+        ContentDialogResult result,
+        bool cancel
+    ) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var decision = new TaskCompletionSource<ContentDialogResult>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var dialogs = new StubContentDialogService { Response = decision.Task };
+            var reads = 0;
+            var emptyCalls = 0;
+            var service = new DiskCleanupService(
+                NullLogger<DiskCleanupService>.Instance,
+                Path.GetTempPath(),
+                () =>
+                {
+                    reads++;
+                    return emptyCalls == 0 ? (new(600, 1), 0) : (new(0, 0), 0);
+                },
+                () =>
+                {
+                    emptyCalls++;
+                    return (true, 0);
+                }
+            );
+            var vm = NewViewModel(dialog: dialogs, service: service);
+            var bin = DiskCleanupService.GetCleanupItems().Single(item => item.Id == "RecycleBin");
+            bin.SetScanResult(600, 1, hasErrors: false);
+            vm.CleanupItems.Add(bin);
+            bin.IsSelected = false;
+            var history = ChangeRecordStore.PathFor(ToolSubjects.DiskCleanup.Id);
+            var previousWrite = File.GetLastWriteTimeUtc(history);
+            Assert.Empty(dialogs.Shown);
+            Assert.Equal(0, emptyCalls);
+
+            try
+            {
+                var pending = vm.CleanItemCommand.ExecuteAsync(bin);
+                Assert.True(vm.IsCleaning);
+                Assert.False(bin.IsCleaning);
+                var prompt = Assert.Single(dialogs.Shown);
+                Assert.Equal(ContentDialogButton.Close, prompt.DefaultButton);
+                Assert.Equal(bin.Name, prompt.Title);
+                var content = Assert.IsType<DiskCleanupConfirmationDialog>(prompt.Content);
+                var confirmation = Assert.IsType<DiskCleanupConfirmationDialogViewModel>(
+                    content.DataContext
+                );
+                var row = Assert.Single(confirmation.Items);
+                Assert.Equal(bin.Name, row.Name);
+                Assert.Equal(
+                    Loc.Instance["DiskCleanup.Item.RecycleBin.Description"],
+                    row.Description
+                );
+                Assert.Equal(600, row.SizeBytes);
+                Assert.Equal(0, reads);
+                Assert.Equal(0, emptyCalls);
+
+                if (cancel)
+                    vm.CleanItemCommand.Cancel();
+                decision.SetResult(result);
+                await pending;
+
+                Assert.False(vm.IsCleaning);
+                Assert.False(bin.IsSelected);
+                var confirmed = !cancel && result == ContentDialogResult.Primary;
+                Assert.Equal(confirmed ? 1 : 0, emptyCalls);
+                Assert.Equal(confirmed ? 0 : 600, bin.SizeBytes);
+                if (!confirmed)
+                {
+                    Assert.Equal(0, reads);
+                    Assert.Equal(previousWrite, File.GetLastWriteTimeUtc(history));
+                }
+            }
+            finally
+            {
+                if (File.Exists(history) && result == ContentDialogResult.Primary && !cancel)
+                    File.Delete(history);
+            }
+        });
+
+    [Fact]
+    public Task CleanSelectedCommand_WarnsAboutPartialWindowsUpdateTotalsBeforeDeleting() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var root = Directory.CreateTempSubdirectory("optimizerDuck_Downloads_");
+            try
+            {
+                var file = Path.Combine(root.FullName, "recent");
+                await File.WriteAllTextAsync(file, "abc", TestContext.Current.CancellationToken);
+                var item = new CleanupItem
+                {
+                    Id = "WindowsUpdate",
+                    NameKey = "DiskCleanup.Item.WindowsUpdate",
+                    DescriptionKey = "DiskCleanup.Item.WindowsUpdate.Description",
+                    Path = root.FullName,
+                    Icon = SymbolRegular.ArrowDownload24,
+                };
+                item.SetScanResult(3, 1, hasErrors: true);
+                var dialogs = new StubContentDialogService();
+                var vm = NewViewModel(dialog: dialogs);
+                vm.CleanupItems.Add(item);
+                Assert.True(vm.HasScanErrors);
+                Assert.False(vm.IsAllScanned);
+                Assert.Equal(3, vm.TotalSelectedSizeBytes);
+
+                await vm.CleanSelectedCommand.ExecuteAsync(null);
+
+                var dialog = Assert.Single(dialogs.Shown);
+                var content = Assert.IsType<DiskCleanupConfirmationDialog>(dialog.Content);
+                var confirmation = Assert.IsType<DiskCleanupConfirmationDialogViewModel>(
+                    content.DataContext
+                );
+                Assert.Contains(
+                    Loc.Instance["DiskCleanup.Scan.Incomplete"],
+                    confirmation.SummaryText
+                );
+                var row = Assert.Single(confirmation.Items);
+                Assert.Equal(item.Path, row.Path);
+                Assert.Equal(item.Description, row.Description);
+                Assert.True(File.Exists(file));
+                Assert.True(item.IsSelected);
+            }
+            finally
+            {
+                root.Delete(recursive: true);
+            }
+        });
+
+    [Theory]
     [InlineData(null, null, false, "Failed", ControlAppearance.Danger, 0)]
     [InlineData(0, 0, false, "NothingToDo", ControlAppearance.Secondary, 0)]
     [InlineData(2, 2, false, "Failed", ControlAppearance.Danger, 1)]
@@ -308,7 +551,11 @@ public class DiskCleanupViewModelTests
                 }
             );
             var snackbar = new StubSnackbarService();
-            var vm = NewViewModel(snackbar: snackbar, service: service);
+            var vm = NewViewModel(
+                snackbar: snackbar,
+                dialog: StubContentDialogService.Accept(),
+                service: service
+            );
             var item = DiskCleanupService.GetCleanupItems().Single(item => item.Id == "RecycleBin");
             item.IsSelected = true;
             item.IsScanned = true;
@@ -411,10 +658,21 @@ public class DiskCleanupViewModelTests
 
     private sealed class StubContentDialogService : IContentDialogService
     {
+        public List<ContentDialog> Shown { get; } = [];
+        public Task<ContentDialogResult> Response { get; init; } =
+            Task.FromResult(ContentDialogResult.None);
+
+        public static StubContentDialogService Accept() =>
+            new() { Response = Task.FromResult(ContentDialogResult.Primary) };
+
         public Task<ContentDialogResult> ShowAsync(
             ContentDialog dialog,
             CancellationToken cancellationToken
-        ) => Task.FromResult(ContentDialogResult.None);
+        )
+        {
+            Shown.Add(dialog);
+            return Response.WaitAsync(cancellationToken);
+        }
 
         public ContentPresenter? GetDialogHost() => null;
 

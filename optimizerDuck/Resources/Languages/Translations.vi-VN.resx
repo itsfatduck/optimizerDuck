@@ -931,7 +931,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Bộ nhớ đệm Windows Update</value>
   </data>
   <data name="DiskCleanup.Item.WindowsUpdate.Description" xml:space="preserve">
-    <value>Tệp cập nhật Windows đã tải về không còn cần thiết</value>
+    <value>Xóa các tệp tải về từ Windows Update, kể cả tệp mới mà Windows có thể vẫn cần.</value>
   </data>
   <data name="DiskCleanup.Item.Prefetch" xml:space="preserve">
     <value>Tệp Prefetch</value>
@@ -949,7 +949,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Thùng rác</value>
   </data>
   <data name="DiskCleanup.Item.RecycleBin.Description" xml:space="preserve">
-    <value>Các tệp đã xóa vẫn còn trong Thùng rác</value>
+    <value>Làm trống Thùng rác trên tất cả ổ đĩa.</value>
   </data>
   <data name="DiskCleanup.Item.ErrorReports" xml:space="preserve">
     <value>Báo cáo lỗi</value>
@@ -1192,16 +1192,16 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>{0} đã được cập nhật thành công.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Title" xml:space="preserve">
-    <value>Tác Vụ Đã Khởi Chạy</value>
+    <value>Đã yêu cầu chạy</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Run.Message" xml:space="preserve">
-    <value>{0} đang chạy.</value>
+    <value>Bộ lập lịch tác vụ đã nhận yêu cầu chạy {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Title" xml:space="preserve">
-    <value>Tác Vụ Đã Dừng</value>
+    <value>Đã yêu cầu dừng</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Stop.Message" xml:space="preserve">
-    <value>{0} đã dừng.</value>
+    <value>Bộ lập lịch tác vụ đã nhận yêu cầu dừng {0}.</value>
   </data>
   <data name="ScheduledTasks.Snackbar.Delete.Title" xml:space="preserve">
     <value>Tác Vụ Đã Xóa</value>
@@ -1618,7 +1618,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Dọn dẹp {0} mục đã chọn</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Summary" xml:space="preserve">
-    <value>Bạn sắp xóa {0} trong tổng số {1} mục ({2} tệp). Vui lòng xem xét các mục bên dưới.</value>
+    <value>Đã chọn {1} nhóm. Tìm thấy {2} tệp ({0}). Các tệp thêm vào sau khi quét cũng có thể bị xóa.</value>
   </data>
   <data name="ScheduledTasks.Dialog.DeleteWarning" xml:space="preserve">
     <value>Việc xóa tác vụ định kỳ là vĩnh viễn. Tác vụ sẽ không còn chạy tự động nữa.</value>
@@ -3260,5 +3260,17 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   </data>
   <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
     <value>Không xác định được một số lựa chọn trước đây. Nếu bạn xác nhận, optimizerDuck sẽ hoàn tác các thay đổi đã lưu rồi chỉ áp dụng những tùy chọn bạn chọn lần này.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
+    <value>Quét chưa hoàn tất. Tổng số chỉ tính các tệp đọc được. Hãy quét lại để thử lại.</value>
+  </data>
+  <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
+    <value>Quét được một phần</value>
+  </data>
+  <data name="DiskCleanup.Scan.Unavailable" xml:space="preserve">
+    <value>Quét thất bại</value>
+  </data>
+  <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
+    <value>{0} GB dùng chung</value>
   </data>
 </root>
