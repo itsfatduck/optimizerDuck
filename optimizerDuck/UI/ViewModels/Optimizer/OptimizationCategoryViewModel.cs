@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -31,6 +31,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
 
     private readonly IReadOnlyList<IOptimization> _allOptimizations;
     private bool _active;
+    private int _visit;
 
     private readonly IOptionsMonitor<AppSettings> _appOptionsMonitor;
     private readonly IContentDialogService _contentDialogService;
@@ -76,6 +77,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
     private bool _isLoading;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ShowDetailsCommand))]
     [NotifyCanExecuteChangedFor(nameof(ToggleOptimizationCommand))]
     [NotifyCanExecuteChangedFor(nameof(ReconfigureOptimizationCommand))]
     private bool _isProcessing;
@@ -141,6 +143,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
         IsProcessing = true;
         try
         {
+            var visit = _visit;
             var isReverting = optimization.State.IsUndoSelected;
             IReadOnlyDictionary<string, string>? selectedOptions = null;
 
@@ -150,7 +153,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
                 {
                     var id = optimization.Id;
                     var previousSelections = optimization.State.HasRevertData
-                        ? optimization.State.LastAppliedOptions
+                        ? optimization.State.GetInitialOptions(isReconfiguring: false)
                         : await Task.Run(() =>
                             ChangeRecordStore.TryRead(id, _logger)?.SelectedOptions
                         );
@@ -158,66 +161,52 @@ public partial class OptimizationCategoryViewModel : ViewModel
                         optimization,
                         configurable,
                         previousSelections,
+                        visit,
                         isReconfiguring: false
                     );
                     if (optionsResult.Action != OptimizationOptionsAction.Apply)
-                    {
-                        optimization.State.NotifyToggleVisualReset();
                         return;
-                    }
 
                     selectedOptions = optionsResult.SelectedOptions;
                 }
                 else if (optimization is BaseOptimization { RequiresConfirmation: true })
                 {
                     var confirmed = await ShowRiskyConfirmationAsync(optimization);
-                    if (!confirmed)
-                    {
-                        optimization.State.NotifyToggleVisualReset();
+                    if (!confirmed || !CanContinue(visit))
                         return;
-                    }
                 }
             }
 
             var (canProceed, restorePointCreated) = await EnsureRestorePointAsync();
-            if (!canProceed)
-            {
-                optimization.State.NotifyToggleVisualReset();
+            if (!canProceed || !CanContinue(visit))
                 return;
-            }
 
-            try
-            {
-                if (!isReverting)
-                    await ApplyOptimizationAsync(
-                        optimization,
-                        restorePointCreated,
-                        selectedOptions
-                    );
-                else
-                    await RevertOptimizationAsync(optimization, restorePointCreated);
-            }
-            catch (Exception ex)
-            {
-                await FinalizeOperationAsync(optimization);
-                optimization.State.NotifyToggleVisualReset();
-                _logger.LogError(
-                    ex,
-                    "Failed to toggle optimization {Name}",
-                    optimization.OptimizationKey
-                );
-                _snackbarService.Show(
-                    Loc.Instance["Optimization.Toggle.Snackbar.Error.Title"],
-                    Loc.Instance["Optimization.Toggle.Snackbar.Error.Message", ex.Message],
-                    ControlAppearance.Danger,
-                    new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
-                    TimeSpan.FromSeconds(5)
-                );
-            }
+            if (!isReverting)
+                await ApplyOptimizationAsync(optimization, restorePointCreated, selectedOptions);
+            else
+                await RevertOptimizationAsync(optimization, restorePointCreated);
+        }
+        catch (Exception ex)
+        {
+            await FinalizeOperationAsync(optimization);
+            _logger.LogError(
+                ex,
+                "Failed to toggle optimization {Name}",
+                optimization.OptimizationKey
+            );
+            _snackbarService.Show(
+                Loc.Instance["Optimization.Toggle.Snackbar.Error.Title"],
+                Loc.Instance["Optimization.Toggle.Snackbar.Error.Message", ex.Message],
+                ControlAppearance.Danger,
+                new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
+                TimeSpan.FromSeconds(5)
+            );
         }
         finally
         {
             IsProcessing = false;
+            // A one-way switch toggles locally even if the operation leaves the source unchanged.
+            optimization.State.NotifyToggleVisualReset();
         }
     }
 
@@ -236,11 +225,12 @@ public partial class OptimizationCategoryViewModel : ViewModel
         IsProcessing = true;
         try
         {
-            var previousSelections = optimization.State.LastAppliedOptions;
+            var previousSelections = optimization.State.GetInitialOptions(isReconfiguring: true);
             var optionsResult = await ShowOptionsDialogAsync(
                 optimization,
                 configurable,
                 previousSelections,
+                _visit,
                 isReconfiguring: true
             );
             if (optionsResult.Action == OptimizationOptionsAction.Cancelled)
@@ -369,20 +359,6 @@ public partial class OptimizationCategoryViewModel : ViewModel
         if (applyResult.Status == OptimizationSuccessResult.NothingToDo)
         {
             await FinalizeOperationAsync(optimization);
-            if (
-                !optimization.State.HasRevertData
-                && optimization is not IConfigurableOptimization
-                && optimization.State.Presence == OptimizationPresence.NotApplied
-            )
-            {
-                optimization.State.MarkSessionAlreadyOptimal();
-                ApplyFilter();
-            }
-            else
-            {
-                optimization.State.NotifyToggleVisualReset();
-            }
-
             ShowOperationOutcomeSnackbar(
                 OperationNotificationState.NothingToDo,
                 OptimizationOperation.Apply,
@@ -504,15 +480,23 @@ public partial class OptimizationCategoryViewModel : ViewModel
             baseOptimization.IsConditionHidden = true;
     }
 
-    [RelayCommand]
+    private bool CanContinue(int visit) =>
+        visit == _visit
+        && !OperationLifetime.Shared.IsStopping
+        && _contentDialogService.GetDialogHostEx() is { Content: null };
+
+    [RelayCommand(CanExecute = nameof(CanToggleOptimization))]
     private async Task ShowDetailsAsync(IOptimization optimization)
     {
         try
         {
             var id = optimization.Id;
+            var visit = _visit;
             var driftedRevert = optimization.State.IsDrifted
                 ? await Task.Run(() => RevertManager.GetRevertDigestAsync(id))
                 : null;
+            if (IsProcessing || !CanContinue(visit))
+                return;
             var dialogViewModel = new OptimizationDetailsViewModel(
                 optimization,
                 _systemInfoService.Snapshot,
@@ -537,6 +521,9 @@ public partial class OptimizationCategoryViewModel : ViewModel
             {
                 dialogViewModel.CloseRequested -= OnCloseRequested;
             }
+
+            if (!CanContinue(visit))
+                return;
 
             switch (dialogViewModel.PendingAction)
             {
@@ -655,6 +642,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
     public override Task OnNavigatedFromAsync()
     {
         _active = false;
+        _visit++;
         _systemInfoService.SnapshotRefreshed -= OnSnapshotRefreshed;
         return base.OnNavigatedFromAsync();
     }

@@ -6,6 +6,7 @@ using optimizerDuck.Common.Extensions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Optimizations.Categories;
 using optimizerDuck.Domain.Optimizations.Models;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Revert;
@@ -334,33 +335,39 @@ public class OptimizationService(
         );
 
         if (result.Success)
-            MarkRecordReverted(optimization, _logger);
+            RecordRevert(optimization, result, _logger);
 
         return result;
     }
 
-    /// <summary>
-    ///     Marks the item's record as reverted, keeping the steps that were undone with their
-    ///     before
-    ///     and after swapped. The revert file that described them is gone once the revert worked,
-    ///     so the record is the only place left to see what changed back. The steps that wrote
-    ///     nothing are dropped: nothing was recorded for them, so nothing was undone on their
-    ///     behalf.
-    /// </summary>
-    private static void MarkRecordReverted(IOptimization optimization, ILogger logger)
+    private static void RecordRevert(
+        IOptimization optimization,
+        RevertResult revert,
+        ILogger logger
+    )
     {
-        var record = ChangeRecordStore.TryRead(optimization.Id, logger);
-        record ??= ChangeRecord.From(
-            new ChangeSet(),
-            optimization,
-            nameof(ChangeRecordOperation.Revert)
-        );
-
-        ChangeRecordStore.TryWrite(record.Reverted(DateTime.Now), logger);
+        var previous = ChangeRecordStore.TryRead(optimization.Id, logger);
+        var now = DateTime.Now;
+        var record = new ChangeRecord
+        {
+            Id = optimization.Id,
+            OptimizationKey = optimization.OptimizationKey,
+            LogName = optimization.LogName(),
+            AppliedAt = previous?.AppliedAt ?? now,
+            SelectedOptions = previous?.SelectedOptions,
+            RevertedAt = now,
+            AppVersion = Shared.FileVersion,
+            WindowsVersion = Environment.OSVersion.Version.ToString(),
+            Operation = ChangeRecordOperation.Revert,
+            Outcome = nameof(OptimizationSuccessResult.Success),
+            Steps = revert.RestoredSteps,
+        };
+        ChangeRecordStore.TryWrite(record, logger);
     }
 
     internal static async Task<RetryFailedStepsResult> RetryRevertStepsAsync(
         IOptimization optimization,
+        RevertResult revert,
         IReadOnlyList<Change> failedSteps,
         ILogger logger,
         IProgress<ProcessingProgress> progress
@@ -380,6 +387,7 @@ public class OptimizationService(
                             null,
                             null,
                             progress,
+                            revert,
                             operation.Token
                         )
                         .ConfigureAwait(false);
@@ -390,7 +398,7 @@ public class OptimizationService(
                             .IsAppliedAsync(optimization.Id)
                             .ConfigureAwait(false)
                     )
-                        MarkRecordReverted(optimization, logger);
+                        RecordRevert(optimization, revert, logger);
                     return result;
                 },
                 operation.Token
@@ -519,22 +527,48 @@ public class OptimizationService(
                 var presence = (hasRevert, matchesSystem) switch
                 {
                     (true, false) => OptimizationPresence.Drifted,
-                    (true, null) when opt is IConfigurableOptimization =>
-                        OptimizationPresence.Unverified,
+                    (true, null) => OptimizationPresence.Unverified,
                     (true, _) => OptimizationPresence.Applied,
                     (false, true) => OptimizationPresence.AlreadyOptimal,
                     (false, null) when reads[i].AlreadyOptimal =>
                         OptimizationPresence.AlreadyOptimal,
                     _ => OptimizationPresence.NotApplied,
                 };
+                var latest =
+                    opt is IConfigurableOptimization
+                        ? revertData?.Steps.MaxBy(s => s?.Index ?? 0)?.OptionBatch
+                        : null;
+                var selections =
+                    latest is { Options.Count: > 0 } && latest.Id != Guid.Empty
+                        ? latest.Options
+                        : null;
+                IReadOnlySet<string>? unrecorded = null;
+                var incomplete = false;
+                if (
+                    opt is BloatwareAndServices.DisableOptionalFeatureServices
+                    && revertData is not null
+                )
+                    (selections, unrecorded, incomplete) =
+                        BloatwareAndServices.DisableOptionalFeatureServices.GetOwnedOptions(
+                            revertData.Steps
+                        );
+                else if (opt is IConfigurableOptimization && revertData is not null)
+                    incomplete = revertData.Steps.Any(step =>
+                        step is not null
+                        && (
+                            step.OptionBatch is not { Options.Count: > 0 } batch
+                            || batch.Id == Guid.Empty
+                        )
+                    );
                 results[i] = new(
                     presence,
                     hasRevert,
                     revertData?.AppliedAt,
-                    opt is IConfigurableOptimization
-                        ? revertData?.Steps.MaxBy(s => s?.Index ?? 0)?.OptionBatch?.Options
-                        : null,
-                    summary
+                    latest?.Options,
+                    selections,
+                    summary,
+                    unrecorded,
+                    incomplete
                 );
             }
         );
@@ -648,6 +682,7 @@ public class OptimizationService(
                 optimizationId,
                 optimizationKey,
                 progress,
+                null,
                 operation.Token
             );
         return await (
@@ -665,6 +700,7 @@ public class OptimizationService(
         Guid? optimizationId,
         string? optimizationKey,
         IProgress<ProcessingProgress>? progress,
+        RevertResult? revert,
         CancellationToken cancellationToken
     )
     {
@@ -782,6 +818,7 @@ public class OptimizationService(
                 logger.LogError(ex, "Retry step {Name} failed", step.Name);
             }
 
+            revert?.RecordAttempt(retryChanges, attempt.Attempt, attempt.Ok);
             modifiedSystem |=
                 retryChanges.HasConfirmedMutation
                 || (retryChanges.Changes.Count == 0 && outcome?.Revert is not null);

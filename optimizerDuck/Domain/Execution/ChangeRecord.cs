@@ -198,6 +198,11 @@ public sealed record ChangeRecord
 /// <summary>One step of a recorded apply, carrying the reason it wrote nothing.</summary>
 public sealed record ChangeRecordStep
 {
+    // Older reports reused the apply operation name and reversed its direction for display.
+    [JsonInclude]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    internal bool RecordedDuringRevert { get; init; }
+
     /// <summary>
     ///     The step's position in the run, kept as the revert file keeps it, so a record that was
     ///     rewritten after a retry can still match a step to the attempt that changed it.

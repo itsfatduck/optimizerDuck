@@ -5,6 +5,7 @@ using optimizerDuck.Common.Extensions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Optimizations.Categories;
 using optimizerDuck.Domain.Optimizations.Models;
 using optimizerDuck.Domain.UI;
 using optimizerDuck.Resources.Languages;
@@ -102,6 +103,11 @@ public partial class OptimizationDetailsViewModel(
 
     public bool HasSelectedOptions => SelectedOptions.Count > 0;
 
+    public bool ShowOptionsSection => HasSelectedOptions || ShowUnknownOptions;
+
+    public bool ShowUnknownOptions =>
+        Optimization.State.HasIncompleteOptions || (CanReconfigure && !HasSelectedOptions);
+
     /// <summary>
     ///     Gets the steps of the recorded run, worded for the run they belong to so a revert
     ///     reads as what it put back.
@@ -115,7 +121,7 @@ public partial class OptimizationDetailsViewModel(
         ];
 
     /// <summary>Gets a value that indicates whether a record is available to show.</summary>
-    public bool HasRecord => Steps.Count > 0;
+    public bool HasRecord => RecordIsRevert || Steps.Count > 0;
 
     /// <summary>
     ///     Gets a line naming the run the record describes and when it ran, so the dialog says up
@@ -151,27 +157,24 @@ public partial class OptimizationDetailsViewModel(
     private IReadOnlyList<SelectedOptionDisplay> BuildSelectedOptions()
     {
         if (
-            (!Optimization.State.IsApplied && !Optimization.State.HasRevertData)
+            !Optimization.State.HasRevertData
             || Optimization is not IConfigurableOptimization configurable
-            || _record
-                is not {
-                    Operation: ChangeRecordOperation.Apply,
-                    SelectedOptions.Count: > 0
-                } savedRecord
+            || Optimization.State.ReconfigureOptions is not { Count: > 0 } saved
         )
             return [];
 
-        var saved = savedRecord.SelectedOptions;
-        var options = configurable.GetOptions(snapshot, saved);
+        var options = configurable is BloatwareAndServices.DisableOptionalFeatureServices services
+            ? services.BuildOptions(saved)
+            : configurable.GetOptions(snapshot, saved);
         var list = new List<SelectedOptionDisplay>();
         foreach (var opt in options)
         {
+            if (!saved.TryGetValue(opt.Key, out var raw))
+                continue;
             if (opt.Kind == OptimizationOptionKind.Toggle)
             {
-                var enabled = saved.GetBool(
-                    opt.Key,
-                    bool.TryParse(opt.DefaultValue, out var d) && d
-                );
+                if (!bool.TryParse(raw, out var enabled))
+                    continue;
                 list.Add(
                     new SelectedOptionDisplay(
                         Loc.Instance[opt.LabelKey],
@@ -185,15 +188,15 @@ public partial class OptimizationDetailsViewModel(
             }
             else
             {
-                var raw = saved.GetString(opt.Key, opt.DefaultValue);
                 var choice = opt.Choices.FirstOrDefault(c =>
-                    string.Equals(c.Value, raw, StringComparison.OrdinalIgnoreCase)
+                    string.Equals(c.Value, raw, StringComparison.Ordinal)
                 );
-                var valueLabel = choice is not null ? Loc.Instance[choice.LabelKey] : raw;
+                if (choice is null)
+                    continue;
                 list.Add(
                     new SelectedOptionDisplay(
                         Loc.Instance[opt.LabelKey],
-                        valueLabel,
+                        Loc.Instance[choice.LabelKey],
                         SelectedOptionState.Choice,
                         SymbolRegular.CheckmarkCircle24
                     )

@@ -348,7 +348,7 @@
             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"
             CornerRadius="{StaticResource CornerRadiusMedium}"
-            Visibility="{Binding HasSelectedOptions, Converter={StaticResource BooleanToVisibilityConverter}}">
+            Visibility="{Binding ShowOptionsSection, Converter={StaticResource BooleanToVisibilityConverter}}">
             <StackPanel>
                 <Grid Margin="0,0,0,12" ColumnDefinitions="*,Auto">
                     <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
@@ -381,6 +381,11 @@
                         Visibility="{Binding CanReconfigure, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 </Grid>
 
+                <ui:TextBlock
+                    FontTypography="Body"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="{ext:Loc Common.Unknown}"
+                    Visibility="{Binding ShowUnknownOptions, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <ItemsControl ItemsSource="{Binding SelectedOptions}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type dialogVm:SelectedOptionDisplay}">

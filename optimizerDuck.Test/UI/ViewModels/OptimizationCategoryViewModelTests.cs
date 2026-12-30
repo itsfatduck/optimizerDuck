@@ -1,16 +1,22 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Threading;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using optimizerDuck.Common.Helpers;
+using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Attributes;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Categories;
 using optimizerDuck.Domain.Optimizations.Models;
 using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.Configuration;
+using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.System;
 using optimizerDuck.Test.Services.Managers;
 using optimizerDuck.Test.TestDoubles;
@@ -332,6 +338,185 @@ public sealed class OptimizationCategoryViewModelTests
             throw new InvalidOperationException(
                 "A displaced confirmation must not apply anything."
             );
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public Task UnchangedToggle_ReflectsTheAvailableActionAfterFailureOrRefusal(
+        bool undo,
+        bool refused
+    ) =>
+        RunInStaThreadAsync(async () =>
+        {
+            _ = System.IO.Packaging.PackUriHelper.UriSchemePack;
+            using var systemInfo = TestSystemInfo.Create();
+            using var provider = CreateProvider(systemInfo);
+            provider.GetRequiredService<OptimizationService>().WasRequestedRestorePoint = true;
+            provider
+                .GetRequiredService<ISnackbarService>()
+                .SetSnackbarPresenter(new Wpf.Ui.Controls.SnackbarPresenter());
+            provider
+                .GetRequiredService<IContentDialogService>()
+                .SetDialogHost(new ContentDialogHost());
+            var item = new UnchangedOptimization(undo, refused);
+            if (undo)
+            {
+                Directory.CreateDirectory(Shared.RevertDirectory);
+                await File.WriteAllTextAsync(
+                    Path.Combine(Shared.RevertDirectory, $"{item.Id}.json"),
+                    "{",
+                    TestContext.Current.CancellationToken
+                );
+            }
+            var vm = ActivatorUtilities.CreateInstance<OptimizationCategoryViewModel>(
+                provider,
+                new Performance { Optimizations = [item] }
+            );
+            var toggle = new Wpf.Ui.Controls.ToggleSwitch
+            {
+                Command = vm.ToggleOptimizationCommand,
+                CommandParameter = item,
+            };
+            toggle.SetBinding(
+                Wpf.Ui.Controls.ToggleSwitch.IsCheckedProperty,
+                new Binding(nameof(item.State.IsUndoSelected))
+                {
+                    Source = item.State,
+                    Mode = BindingMode.OneWay,
+                }
+            );
+            await vm.OnNavigatedToAsync();
+            try
+            {
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var peer = UIElementAutomationPeer.CreatePeerForElement(toggle);
+                var automation = Assert.IsAssignableFrom<IToggleProvider>(
+                    peer.GetPattern(PatternInterface.Toggle)
+                );
+                var expected = undo ? ToggleState.On : ToggleState.Off;
+                Assert.Equal(expected, automation.ToggleState);
+                automation.Toggle();
+                await Assert
+                    .IsAssignableFrom<Task>(vm.ToggleOptimizationCommand.ExecutionTask)
+                    .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal(undo ? 0 : 1, item.Attempts);
+                Assert.Equal(expected, automation.ToggleState);
+                Assert.Equal(undo, toggle.IsChecked);
+                Assert.True(item.State.ShowToggle);
+                Assert.False(item.State.IsAlreadyOptimal);
+                Assert.Equal(undo, item.State.IsUndoSelected);
+                Assert.True(vm.ToggleOptimizationCommand.CanExecute(item));
+            }
+            finally
+            {
+                await vm.OnNavigatedFromAsync();
+            }
+        });
+
+    private sealed class UnchangedOptimization(bool undo, bool refused) : StubOptimization
+    {
+        public int Attempts { get; private set; }
+
+        public override Task<bool?> IsSystemAtTargetAsync(
+            SystemInfo snapshot,
+            IReadOnlyDictionary<string, string>? appliedOptions = null,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult<bool?>(undo ? null : false);
+
+        public override Task<ApplyResult> ApplyAsync(
+            IProgress<ProcessingProgress> progress,
+            OptimizationContext context
+        )
+        {
+            Attempts++;
+            if (refused)
+                context.Changes.AddRefused(Name, "Unavailable");
+            else
+                context.Changes.Add(Name, "Write", false, error: "Failed");
+            return Task.FromResult(context.Changes.ToApplyResult());
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task PendingOptions_DoNotReplaceANewerDialogOrFollowTheUserOffPage(bool leave) =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var systemInfo = TestSystemInfo.Create();
+            using var provider = CreateProvider(systemInfo);
+            var dialogs = provider.GetRequiredService<IContentDialogService>();
+            var host = new ContentDialogHost();
+            dialogs.SetDialogHost(host);
+            var token = TestContext.Current.CancellationToken;
+            var timeout = TimeSpan.FromSeconds(10);
+            using var release = new ManualResetEventSlim();
+            var item = new SlowOptions(release);
+            var vm = ActivatorUtilities.CreateInstance<OptimizationCategoryViewModel>(
+                provider,
+                new Performance { Optimizations = [item] }
+            );
+
+            await vm.OnNavigatedToAsync();
+            var operation = vm.ToggleOptimizationCommand.ExecuteAsync(item);
+            var newer = new ContentDialog();
+            Task<ContentDialogResult>? pending = null;
+            try
+            {
+                await item.Pending.Task.WaitAsync(timeout, token);
+                Assert.False(vm.ShowDetailsCommand.CanExecute(item));
+                if (leave)
+                    await vm.OnNavigatedFromAsync();
+                else
+                    pending = dialogs.ShowAsync(newer, token);
+                release.Set();
+                await operation.WaitAsync(timeout, token);
+                Assert.False(vm.IsProcessing);
+                Assert.Same(leave ? null : newer, host.Content);
+                Assert.False(item.Attempted);
+            }
+            finally
+            {
+                release.Set();
+                if (host.Content is ContentDialog dialog)
+                    dialog.Hide();
+                if (pending is not null)
+                    await pending.WaitAsync(timeout, token);
+                if (!leave)
+                    await vm.OnNavigatedFromAsync();
+            }
+        });
+
+    private sealed class SlowOptions(ManualResetEventSlim release)
+        : StubOptimization,
+            IConfigurableOptimization
+    {
+        public TaskCompletionSource Pending { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public bool Attempted { get; private set; }
+
+        public IReadOnlyList<OptimizationOption> GetOptions(
+            SystemInfo snapshot,
+            IReadOnlyDictionary<string, string>? previousSelections = null
+        )
+        {
+            Pending.TrySetResult();
+            if (!release.Wait(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken))
+                throw new TimeoutException();
+            return [];
+        }
+
+        public override Task<ApplyResult> ApplyAsync(
+            IProgress<ProcessingProgress> progress,
+            OptimizationContext context
+        )
+        {
+            Attempted = true;
+            return Task.FromResult(ApplyResult.True());
         }
     }
 

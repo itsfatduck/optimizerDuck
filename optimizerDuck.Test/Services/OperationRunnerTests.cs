@@ -6,6 +6,7 @@ using optimizerDuck.Domain.Optimizations.Models;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Revert.Steps;
 using optimizerDuck.Domain.UI;
+using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.History;
 using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.Revert;
@@ -510,6 +511,8 @@ public class OperationRunnerTests
                 );
 
                 Assert.Equal(expected, result.Status);
+                if (shape == RecordedShape.Refused)
+                    Assert.Equal(Loc.Instance["Optimizer.Details.Step.Refused"], result.Message);
                 Assert.Equal(
                     expected
                         is OptimizationSuccessResult.Success

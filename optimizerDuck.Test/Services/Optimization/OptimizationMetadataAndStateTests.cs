@@ -35,7 +35,7 @@ using Wpf.Ui.Controls;
 
 namespace optimizerDuck.Test.Services.Optimization;
 
-public class OptimizationMetadataAndStateTests : IDisposable
+public partial class OptimizationMetadataAndStateTests : IDisposable
 {
     private readonly List<string> _cleanupPaths = [];
 
@@ -1075,14 +1075,39 @@ public class OptimizationMetadataAndStateTests : IDisposable
         Assert.Equal(1, notifications);
     }
 
-    [Fact]
-    public Task OptimizeViewModel_SyncLegacyTab_TracksBadgeAndFiresRemovalWhenEmpty() =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task OptimizeViewModel_SyncLegacyTab_TracksBadgeAndFiresRemovalWhenEmpty(
+        bool hasExistingItem
+    ) =>
         RunInStaThreadAsync(async () =>
         {
+            var unrelatedId = Guid.NewGuid();
+            var unrelatedPath = TrackRevertFile(unrelatedId);
+            await WriteDummyRevertAsync(
+                NewRevertManager(),
+                unrelatedId,
+                "Unrelated",
+                TestContext.Current.CancellationToken
+            );
             var registry = new OptimizationRegistry(NullLoggerFactory.Instance);
             await registry.EnsurePreloadedAsync();
+            Assert.Contains(registry.LegacyRevertItems, item => item.Id == unrelatedId);
 
-            var baseLegacyCount = registry.LegacyRevertItems.Count;
+            var existing = new LegacyRevertItem(
+                Guid.NewGuid(),
+                "Existing",
+                "Existing",
+                DateTime.Now,
+                1
+            );
+            LegacyRevertItem[] initial = hasExistingItem ? [existing] : [];
+            Task RefreshAsync(params LegacyRevertItem[] items) =>
+                registry.RefreshLegacyRevertsAsync(() =>
+                    Task.FromResult<IReadOnlyList<LegacyRevertItem>>([.. initial, .. items])
+                );
+            await RefreshAsync();
             var vm = new OptimizeViewModel(registry);
             var page = new { ViewModel = vm };
             var navView = new NavigationView { DataContext = page };
@@ -1097,57 +1122,41 @@ public class OptimizationMetadataAndStateTests : IDisposable
             await vm.OnNavigatedToAsync();
             Assert.Equal(vm.OptimizationCategories, navView.MenuItems.Cast<NavigationViewItem>());
 
-            var revertManager = NewRevertManager();
-            var legacyIdA = Guid.NewGuid();
-            var legacyIdB = Guid.NewGuid();
-            TrackRevertFile(legacyIdA);
-            TrackRevertFile(legacyIdB);
-            TrackHistoryFile(legacyIdA);
-            TrackHistoryFile(legacyIdB);
-
-            await WriteDummyRevertAsync(
-                revertManager,
-                legacyIdA,
-                "LegacyTabTestA",
-                TestContext.Current.CancellationToken
-            );
-            await registry.RefreshLegacyRevertsAsync();
+            var first = new LegacyRevertItem(Guid.NewGuid(), "A", "A", DateTime.Now, 1);
+            var second = new LegacyRevertItem(Guid.NewGuid(), "B", "B", DateTime.Now, 1);
+            await RefreshAsync(first);
 
             var legacyTab = Assert.Single(vm.OptimizationCategories, item =>
                 item.TargetPageType == typeof(LegacyRevertsPage)
             );
             Assert.Null(legacyTab.Icon);
             Assert.Contains(legacyTab, navView.MenuItems.Cast<object>());
-            Assert.IsType<InfoBadge>(legacyTab.InfoBadge);
-            Assert.Equal((baseLegacyCount + 1).ToString(), ((InfoBadge)legacyTab.InfoBadge!).Value);
+            var badge = Assert.IsType<InfoBadge>(legacyTab.InfoBadge);
+            Assert.Equal((initial.Length + 1).ToString(), badge.Value);
 
-            await WriteDummyRevertAsync(
-                revertManager,
-                legacyIdB,
-                "LegacyTabTestB",
-                TestContext.Current.CancellationToken
+            await RefreshAsync(first, second);
+            Assert.Equal((initial.Length + 2).ToString(), badge.Value);
+
+            registry.RemoveLegacyRevertItem(first.Id);
+            Assert.Equal((initial.Length + 1).ToString(), badge.Value);
+            Assert.Equal(0, removalEvents);
+
+            registry.RemoveLegacyRevertItem(second.Id);
+            if (hasExistingItem)
+            {
+                Assert.Equal("1", badge.Value);
+                Assert.Contains(legacyTab, navView.MenuItems.Cast<object>());
+                Assert.Equal(0, removalEvents);
+                registry.RemoveLegacyRevertItem(existing.Id);
+            }
+
+            Assert.Empty(registry.LegacyRevertItems);
+            Assert.DoesNotContain(vm.OptimizationCategories, item =>
+                item.TargetPageType == typeof(LegacyRevertsPage)
             );
-            await registry.RefreshLegacyRevertsAsync();
-
-            Assert.Equal((baseLegacyCount + 2).ToString(), ((InfoBadge)legacyTab.InfoBadge!).Value);
-
-            registry.RemoveLegacyRevertItem(legacyIdA);
-            Assert.Equal((baseLegacyCount + 1).ToString(), ((InfoBadge)legacyTab.InfoBadge!).Value);
-
-            registry.RemoveLegacyRevertItem(legacyIdB);
-
-            if (baseLegacyCount == 0)
-            {
-                Assert.DoesNotContain(vm.OptimizationCategories, item =>
-                    item.TargetPageType == typeof(LegacyRevertsPage)
-                );
-                Assert.DoesNotContain(legacyTab, navView.MenuItems.Cast<object>());
-                Assert.Equal(1, removalEvents);
-            }
-            else
-            {
-                Assert.Equal(baseLegacyCount.ToString(), ((InfoBadge)legacyTab.InfoBadge!).Value);
-            }
+            Assert.DoesNotContain(legacyTab, navView.MenuItems.Cast<object>());
+            Assert.Equal(1, removalEvents);
+            Assert.True(File.Exists(unrelatedPath));
 
             var other = new OptimizeViewModel(registry);
             navView.DataContext = new { ViewModel = other };
@@ -1508,8 +1517,10 @@ public class OptimizationMetadataAndStateTests : IDisposable
         Assert.False(revertedVm.HasSelectedOptions);
 
         ChangeRecordStore.TryWrite(applyRecord, NullLogger.Instance);
-        stub.State.IsApplied = true;
-        stub.State.HasRevertData = true;
+        stub.State.Publish(
+            stub.State.BeginRead().Revision,
+            new(OptimizationPresence.Applied, true, DateTime.Now, selected, selected, null)
+        );
         var appliedVm = new OptimizationDetailsViewModel(
             stub,
             SystemInfo.Unknown,
@@ -1535,6 +1546,19 @@ public class OptimizationMetadataAndStateTests : IDisposable
         Assert.Equal(Loc.Instance["Common.Filter.All"], appliedVm.SelectedOptions[2].Value);
 
         ChangeRecordStore.TryWrite(applyRecord.Reverted(DateTime.Now), NullLogger.Instance);
+        var survivingVm = new OptimizationDetailsViewModel(
+            stub,
+            SystemInfo.Unknown,
+            snackbar,
+            NullLogger.Instance
+        );
+        Assert.True(survivingVm.RecordIsRevert);
+        Assert.Equal(appliedVm.SelectedOptions, survivingVm.SelectedOptions);
+
+        stub.State.Publish(
+            stub.State.BeginRead().Revision,
+            new(OptimizationPresence.Unverified, true, DateTime.Now, null, null, null)
+        );
         var revertedResidualVm = new OptimizationDetailsViewModel(
             stub,
             SystemInfo.Unknown,

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using Microsoft.Extensions.Logging;
@@ -58,12 +58,17 @@ public partial class OptimizationCategoryViewModel
         IOptimization optimization,
         IConfigurableOptimization configurable,
         IReadOnlyDictionary<string, string>? previousSelections,
+        int visit,
         bool isReconfiguring
     )
     {
+        if (!CanContinue(visit))
+            return new(OptimizationOptionsAction.Cancelled);
         var options = await Task.Run(() =>
             configurable.GetOptions(_systemInfoService.Snapshot, previousSelections)
         );
+        if (!CanContinue(visit))
+            return new(OptimizationOptionsAction.Cancelled);
         var viewModel = new OptimizationOptionsViewModel(
             optimization,
             options,
@@ -97,7 +102,7 @@ public partial class OptimizationCategoryViewModel
         );
 
         var result = await _contentDialogService.ShowAsync(dialog, CancellationToken.None);
-        return result == ContentDialogResult.Primary
+        return result == ContentDialogResult.Primary && CanContinue(visit)
             ? viewModel.BuildConfirmResult()
             : new(OptimizationOptionsAction.Cancelled);
     }
@@ -146,7 +151,7 @@ public partial class OptimizationCategoryViewModel
     private async Task<int> RetryAndCountRemainingFailuresAsync(
         IOptimization optimization,
         IReadOnlyList<Change> failedSteps,
-        OptimizationOperation operation
+        RevertResult? revert = null
     )
     {
         if (failedSteps.Count == 0)
@@ -158,9 +163,7 @@ public partial class OptimizationCategoryViewModel
             var canRetry = remainingFailedSteps.Any(s => s.Retry != null);
             var dialogViewModel = new OptimizationResultDialogViewModel(
                 remainingFailedSteps,
-                operation == OptimizationOperation.Revert
-                    ? ChangeRecordOperation.Revert
-                    : ChangeRecordOperation.Apply
+                revert is not null ? ChangeRecordOperation.Revert : ChangeRecordOperation.Apply
             );
             var dialog = new ContentDialog
             {
@@ -182,9 +185,10 @@ public partial class OptimizationCategoryViewModel
                 break;
 
             var retryResult = await RunWithProcessingDialogAsync(optimization, progress =>
-                operation == OptimizationOperation.Revert
+                revert is not null
                     ? OptimizationService.RetryRevertStepsAsync(
                         optimization,
+                        revert,
                         remainingFailedSteps,
                         _logger,
                         progress
@@ -210,11 +214,7 @@ public partial class OptimizationCategoryViewModel
         OptimizationResult result
     )
     {
-        var remaining = await RetryAndCountRemainingFailuresAsync(
-            optimization,
-            result.FailedSteps,
-            OptimizationOperation.Apply
-        );
+        var remaining = await RetryAndCountRemainingFailuresAsync(optimization, result.FailedSteps);
         return ResolveApplyNotification(optimization.Name, result, remaining);
     }
 
@@ -226,7 +226,7 @@ public partial class OptimizationCategoryViewModel
         var remaining = await RetryAndCountRemainingFailuresAsync(
             optimization,
             result.FailedSteps,
-            OptimizationOperation.Revert
+            result
         );
         return ResolveRevertNotification(optimization.Name, result, remaining);
     }

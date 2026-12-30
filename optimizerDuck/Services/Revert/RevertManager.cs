@@ -116,18 +116,12 @@ public class RevertManager(
             };
         }
 
-        var failedSteps = new List<Change>();
+        var result = new RevertResult();
+        var failedSteps = result.FailedSteps;
         var pending = new Dictionary<int, (RevertStepData Entry, IRevertStep Step)>();
         var allStepsFailed = true;
         var cleanupFailed = false;
         var total = steps.Count;
-        var context = new RevertContext
-        {
-            Shell = _shell,
-            PowerPlans = _powerPlans,
-            Logger = _logger,
-        };
-
         for (var i = 0; i < total; i++)
         {
             var entry = steps[i];
@@ -135,7 +129,7 @@ public class RevertManager(
                 ?? new CorruptedStep(entry.Type, entry.Data);
             if (cancellationToken.IsCancellationRequested)
             {
-                if (context.Changes.HasConfirmedMutation)
+                if (result.ModifiedSystem)
                     throw new RevertCancelledAfterMutationException(cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
             }
@@ -154,6 +148,13 @@ public class RevertManager(
                 }
             );
 
+            var context = new RevertContext
+            {
+                Shell = _shell,
+                PowerPlans = _powerPlans,
+                Logger = _logger,
+            };
+            var verified = false;
             try
             {
                 if (pending.Values.Any(later => RevertOrder.Overlaps(step, later.Step)))
@@ -164,6 +165,7 @@ public class RevertManager(
 
                 if (!await step.ExecuteAsync(context, _logger).ConfigureAwait(false))
                     throw new Exception(Loc.Instance["Revert.Error.StepFailed"]);
+                verified = true;
             }
             catch (Exception ex)
             {
@@ -226,6 +228,10 @@ public class RevertManager(
                 );
                 continue;
             }
+            finally
+            {
+                result.RecordAttempt(context.Changes, attempt: 1, verified);
+            }
 
             allStepsFailed = false;
             try
@@ -252,24 +258,20 @@ public class RevertManager(
             }
         }
 
-        return new RevertResult
-        {
-            ModifiedSystem = context.Changes.HasConfirmedMutation,
-            Success = failedSteps.Count == 0 && !cleanupFailed,
-            AllStepsFailed = allStepsFailed,
-            Message =
-                allStepsFailed || cleanupFailed
-                    ? Loc.Instance["Optimization.Revert.Error.Failed", optimization.Name]
-                : failedSteps.Count > 0
-                    ? Loc.Instance[
-                        "Optimization.Revert.Error.FailedWithSteps",
-                        optimization.Name,
-                        failedSteps.Count
-                    ]
-                : Loc.Instance["Optimization.Revert.Success", optimization.Name],
-            FailedSteps = failedSteps,
-            CleanupFailed = cleanupFailed,
-        };
+        result.Success = failedSteps.Count == 0 && !cleanupFailed;
+        result.AllStepsFailed = allStepsFailed;
+        result.CleanupFailed = cleanupFailed;
+        result.Message =
+            allStepsFailed || cleanupFailed
+                ? Loc.Instance["Optimization.Revert.Error.Failed", optimization.Name]
+            : failedSteps.Count > 0
+                ? Loc.Instance[
+                    "Optimization.Revert.Error.FailedWithSteps",
+                    optimization.Name,
+                    failedSteps.Count
+                ]
+            : Loc.Instance["Optimization.Revert.Success", optimization.Name];
+        return result;
     }
 
     /// <summary>
@@ -450,7 +452,7 @@ public class RevertManager(
     {
         using var operation = OperationLifetime.Shared.Enter();
         var snapshots = new List<(Guid Id, string Path, byte[] Digest)>();
-        foreach (var id in SnapshotAppliedIds())
+        foreach (var id in SnapshotAppliedIds().Order())
         {
             var path = GetFilePath(id);
             var parked = Directory.GetFiles(

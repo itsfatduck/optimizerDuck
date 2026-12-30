@@ -23,6 +23,14 @@
             Severity="Warning"
             Visibility="{Binding HasTradeOff, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
+        <ui:InfoBar
+            Margin="0,0,0,12"
+            IsClosable="False"
+            IsOpen="True"
+            Message="{ext:Loc Optimizer.Options.UnknownSelection}"
+            Severity="Warning"
+            Visibility="{Binding ShowUnknownSelection, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
         <Grid
             Margin="2,0,2,10"
             ColumnDefinitions="Auto,*"

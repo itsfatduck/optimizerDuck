@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Optimizations.Categories;
 using optimizerDuck.Domain.Optimizations.Models;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Revert;
@@ -18,6 +19,7 @@ using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Test.Services.Managers;
 using optimizerDuck.Test.TestDoubles;
 using Xunit;
 
@@ -321,8 +323,11 @@ public class OptimizationServiceIntegrationTests : IDisposable
         Assert.Equal(ChangeKind.Skip, record.Steps[0].Kind);
     }
 
-    [Fact]
-    public async Task RevertAsync_MarksTheRecordAsARevert()
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task RevertAsync_RecordsEachRestoredValueInOrder(bool reapply, bool retry)
     {
         var loggerFactory = NullLoggerFactory.Instance;
         var revertManager = new RevertManager(
@@ -339,37 +344,95 @@ public class OptimizationServiceIntegrationTests : IDisposable
             new SystemRestoreService(NullLogger<SystemRestoreService>.Instance),
             NullLogger<OptimizationService>.Instance
         );
-        var key = $@"HKCU\Software\TestOptimizerDuckReport\{Guid.NewGuid():N}";
+        var key = $@"HKCU\Software\TestOptimizerDuckReport_{Guid.NewGuid():N}";
         var optimization = new RegistryStepOptimization { KeyPath = key };
         _testOptimizationIds.Add(optimization.Id);
 
+        var call = new OpCall { Logger = NullLogger.Instance };
+        var options = new Dictionary<string, string> { ["Mode"] = "FastStartupOnly" };
+        var token = TestContext.Current.CancellationToken;
         try
         {
+            if (retry)
+                await revertManager.AppendRevertStepAsync(
+                    optimization.Id,
+                    optimization.Name,
+                    new RetryableTestRevertStep { RemainingFailures = 1 },
+                    token
+                );
+            if (reapply)
+                Assert.True(RegistryService.Write(call, new RegistryItem(key, "Reported", 2)).Ok);
             await optimizationService.ApplyAsync(
                 optimization,
                 new Progress<ProcessingProgress>(),
-                TestContext.Current.CancellationToken
+                options,
+                token
             );
             Assert.Equal(
                 ChangeRecordOperation.Apply,
                 ChangeRecordStore.TryRead(optimization.Id)?.Operation
             );
 
+            if (reapply)
+            {
+                Assert.True(RegistryService.Write(call, new RegistryItem(key, "Reported", 3)).Ok);
+                await optimizationService.ApplyAsync(
+                    optimization,
+                    new Progress<ProcessingProgress>(),
+                    options,
+                    token
+                );
+            }
             var revert = await optimizationService.RevertAsync(
                 optimization,
                 new Progress<ProcessingProgress>(),
                 TestContext.Current.CancellationToken
             );
 
-            Assert.True(revert.Success, revert.Message);
+            if (retry)
+            {
+                Assert.False(revert.Success);
+                var retried = await OptimizationService.RetryRevertStepsAsync(
+                    optimization,
+                    revert,
+                    revert.FailedSteps,
+                    NullLogger.Instance,
+                    new Progress<ProcessingProgress>()
+                );
+                Assert.Empty(retried.FailedSteps);
+                Assert.Single(retried.RecoveredSteps);
+            }
+            else
+                Assert.True(revert.Success, revert.Message);
             var record = ChangeRecordStore.TryRead(optimization.Id);
             Assert.NotNull(record);
             Assert.Equal(ChangeRecordOperation.Revert, record.Operation);
             Assert.NotNull(record.RevertedAt);
-            Assert.Equal(1, record.ChangedCount);
-
-            // The record describes what was undone, and the machine really is back.
-            Assert.Equal(0, RegistryService.Read<int>(new RegistryItem(key, "Reported")));
+            var desktop = SystemInfo.Unknown with
+            {
+                Windows = SystemInfo.Unknown.Windows with { DeviceKind = DeviceKind.Desktop },
+            };
+            var startup = new PowerManagement.DisableHibernateAndFastStartup
+            {
+                OwnerType = typeof(PowerManagement),
+            };
+            Assert.Equal(
+                "FastStartupOnly",
+                Assert.Single(startup.GetOptions(desktop, record.SelectedOptions)).DefaultValue
+            );
+            Assert.Equal(reapply ? 2 : 1, record.ChangedCount);
+            Assert.Equal(
+                reapply ? 2 : 0,
+                RegistryService.Read<int>(new RegistryItem(key, "Reported"))
+            );
+            if (reapply)
+            {
+                Assert.Collection(
+                    record.Steps,
+                    first => Assert.Equal(("1", "3"), (first.PreviousValue, first.NewValue)),
+                    last => Assert.Equal(("3", "2"), (last.PreviousValue, last.NewValue))
+                );
+            }
         }
         finally
         {

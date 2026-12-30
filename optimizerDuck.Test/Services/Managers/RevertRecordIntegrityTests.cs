@@ -1,9 +1,12 @@
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Common.Helpers;
+using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Revert;
 using optimizerDuck.Domain.Revert.Steps;
+using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.History;
 using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.Revert;
@@ -71,6 +74,65 @@ public class RevertRecordIntegrityTests
         Assert.True(JsonNode.DeepEquals(tree.ToData(), remaining.Data));
     }
 
+    private sealed class UnverifiedWrite : IRevertStep
+    {
+        private int _attempts;
+
+        public string Type => nameof(UnverifiedWrite);
+
+        public string Description => "Restore service configuration";
+
+        public JsonObject ToData() => new();
+
+        public Task<bool> ExecuteAsync(RevertContext context, ILogger logger)
+        {
+            context.Changes.Add(Type, Description, true);
+            if (++_attempts == 1)
+                throw new InvalidOperationException("Could not verify the service configuration");
+            return Task.FromResult(true);
+        }
+    }
+
+    [Fact]
+    public async Task RevertAndRetry_OnlyReportTheVerifiedAttempt()
+    {
+        var step = new UnverifiedWrite();
+        var manager = new RevertManager(
+            NullLogger<RevertManager>.Instance,
+            TestShell.New(),
+            new PowerPlanService(NullLogger<PowerPlanService>.Instance),
+            TimeProvider.System
+        )
+        {
+            StepReaders = new Dictionary<string, Func<JsonObject, IRevertStep>>
+            {
+                [step.Type] = _ => step,
+            },
+        };
+        var item = new MockOptimization(Guid.NewGuid());
+        var token = TestContext.Current.CancellationToken;
+        await manager.AppendRevertStepAsync(item.Id, item.Name, step, token);
+
+        var result = await manager.RevertAsync(item, cancellationToken: token);
+        Assert.True(result.ModifiedSystem);
+        Assert.Single(result.FailedSteps);
+        Assert.Empty(result.RestoredSteps);
+
+        var retry = await OptimizationService.RetryRevertStepsAsync(
+            item,
+            result,
+            result.FailedSteps,
+            NullLogger.Instance,
+            new Progress<ProcessingProgress>()
+        );
+        Assert.Empty(retry.FailedSteps);
+        var record = Assert.Single(
+            Assert.IsType<ChangeRecord>(ChangeRecordStore.TryRead(item.Id)).Steps
+        );
+        Assert.Equal(2, record.Attempt);
+        Assert.True(record.RecordedDuringRevert);
+    }
+
     [Fact]
     public async Task MisfiledJournal_DoesNotExecuteStepsForAnotherSubject()
     {
@@ -118,6 +180,9 @@ public class RevertRecordIntegrityTests
 
         await OptimizationService.UpdateOptimizationStateAsync(item, sibling);
         Assert.True(item.State.HasRevertData);
+        Assert.True(item.State.IsUnverified);
+        Assert.True(item.State.IsUndoSelected);
+        Assert.False(item.State.IsApplied);
         Assert.Empty(item.State.AppliedSummary);
         Assert.NotEmpty(sibling.State.AppliedSummary);
 

@@ -38,13 +38,30 @@ public partial class OptimizationOptionsViewModel : LocalizedObject
         Optimization = optimization;
         RequiresAtLeastOneSelection = requiresAtLeastOneSelection;
         IsReconfiguring = isReconfiguring;
+        var unrecorded = optimization.State.UnrecordedOptionKeys;
+        ShowUnknownSelection =
+            isReconfiguring
+            && optimization.State.HasRevertData
+            && (
+                previousSelections is not { Count: > 0 }
+                || optimization.State.HasIncompleteOptions
+                || options.Any(option =>
+                    option.Kind == OptimizationOptionKind.SingleChoice
+                    && !option.Choices.Any(choice =>
+                        choice.Value == previousSelections.GetString(option.Key)
+                    )
+                )
+            );
         Options =
         [
             .. options.Select(option =>
             {
                 var isOwnedByCurrentApply =
                     isReconfiguring
-                    && (previousSelections is null || previousSelections.GetBool(option.Key));
+                    && (
+                        previousSelections.GetBool(option.Key)
+                        || unrecorded?.Contains(option.Key) == true
+                    );
                 var isLockedAlreadySet =
                     option.Kind == OptimizationOptionKind.Toggle
                     && option.IsAlreadyAppliedHint
@@ -63,6 +80,8 @@ public partial class OptimizationOptionsViewModel : LocalizedObject
     public bool RequiresAtLeastOneSelection { get; }
 
     public bool IsReconfiguring { get; }
+
+    public bool ShowUnknownSelection { get; }
 
     public ObservableCollection<OptimizationOptionItemViewModel> Options { get; }
 

@@ -87,6 +87,15 @@ public partial class OptimizationState : ObservableObject
 
     internal IReadOnlyDictionary<string, string>? LastAppliedOptions { get; set; }
 
+    internal IReadOnlyDictionary<string, string>? ReconfigureOptions { get; private set; }
+
+    internal IReadOnlySet<string>? UnrecordedOptionKeys { get; private set; }
+
+    internal bool HasIncompleteOptions { get; private set; }
+
+    internal IReadOnlyDictionary<string, string>? GetInitialOptions(bool isReconfiguring) =>
+        isReconfiguring ? ReconfigureOptions : LastAppliedOptions;
+
     /// <summary>Gets whether the card should render the apply/revert toggle switch.</summary>
     public bool ShowToggle => Presence != OptimizationPresence.AlreadyOptimal;
 
@@ -101,7 +110,10 @@ public partial class OptimizationState : ObservableObject
         bool HasRevertData,
         DateTime? AppliedAt,
         IReadOnlyDictionary<string, string>? Options,
-        SummaryCounts? Summary
+        IReadOnlyDictionary<string, string>? ReconfigureOptions,
+        SummaryCounts? Summary,
+        IReadOnlySet<string>? UnrecordedOptionKeys = null,
+        bool HasIncompleteOptions = false
     );
 
     internal (OptimizationState State, long Revision, bool AlreadyOptimal) BeginRead()
@@ -139,6 +151,9 @@ public partial class OptimizationState : ObservableObject
                 {
                     HasRevertData = result.HasRevertData;
                     LastAppliedOptions = result.Options;
+                    ReconfigureOptions = result.ReconfigureOptions;
+                    UnrecordedOptionKeys = result.UnrecordedOptionKeys;
+                    HasIncompleteOptions = result.HasIncompleteOptions;
                     AppliedAt = result.AppliedAt;
                     SetSummary(string.Empty, result.Summary);
                 }

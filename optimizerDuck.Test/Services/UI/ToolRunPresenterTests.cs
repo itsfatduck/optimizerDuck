@@ -904,9 +904,12 @@ public class ToolRunPresenterTests
 
             try
             {
+                _ = System.IO.Packaging.PackUriHelper.UriSchemePack;
                 var result = await presenter.RunAsync(request);
                 Assert.Equal(OptimizationSuccessResult.Failed, result.Status);
                 Assert.Empty(result.FailedSteps);
+                Assert.Equal(request.DisplayName, Assert.Single(dialogs.ShownTitles));
+                dialogs.ShownTitles.Clear();
 
                 var reported = await presenter.ReportAsync(request, result, FailureTitle, () =>
                     throw new InvalidOperationException("Failure reported a mutation.")
@@ -938,8 +941,11 @@ public class ToolRunPresenterTests
 
             try
             {
+                _ = System.IO.Packaging.PackUriHelper.UriSchemePack;
                 var result = await presenter.RunAsync(request);
                 Assert.Equal(OptimizationSuccessResult.NothingToDo, result.Status);
+                Assert.Equal(request.DisplayName, Assert.Single(dialogs.ShownTitles));
+                dialogs.ShownTitles.Clear();
 
                 var reported = await presenter.ReportAsync(request, result, FailureTitle, () =>
                     throw new InvalidOperationException("A no-op reported a mutation.")

@@ -263,7 +263,8 @@ public class OperationRunner(
         // every step was a skip. An irreversible step counts as modifying it.
         if (!changes.ModifiedSystem)
         {
-            if (changes.Changes.Count == 0)
+            var steps = changes.Changes;
+            if (steps.Count == 0)
                 _logger.LogWarning(
                     "Run {OptimizationKey} recorded no step at all; the provider may have returned without recording",
                     request.Subject.Key
@@ -276,7 +277,9 @@ public class OperationRunner(
             return new OptimizationResult
             {
                 Status = OptimizationSuccessResult.NothingToDo,
-                Message = Loc.Instance["Optimization.Apply.NothingToDo", request.DisplayName],
+                Message = steps.Any(step => step.Kind == ChangeKind.Refused)
+                    ? Loc.Instance["Optimizer.Details.Step.Refused"]
+                    : Loc.Instance["Optimization.Apply.NothingToDo", request.DisplayName],
                 FailedSteps = failedSteps,
             };
         }

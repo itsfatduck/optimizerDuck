@@ -8,8 +8,39 @@ namespace optimizerDuck.Domain.Revert;
 /// </summary>
 public class RevertResult : IMutationResult
 {
+    private readonly List<ChangeRecordStep> _restoredSteps = [];
+    private bool _modifiedSystem;
+
+    internal IReadOnlyList<ChangeRecordStep> RestoredSteps => _restoredSteps;
+
+    internal void RecordAttempt(ChangeSet changes, int attempt, bool verified)
+    {
+        _modifiedSystem |= changes.HasConfirmedMutation;
+        if (!verified)
+            return;
+
+        foreach (var change in changes.SuccessfulSteps)
+        {
+            if (change.Kind != ChangeKind.Change)
+                continue;
+
+            _restoredSteps.Add(
+                ChangeRecord.StepOf(change) with
+                {
+                    Index = _restoredSteps.Count + 1,
+                    Attempt = attempt,
+                    RecordedDuringRevert = true,
+                }
+            );
+        }
+    }
+
     /// <inheritdoc />
-    public bool ModifiedSystem { get; init; }
+    public bool ModifiedSystem
+    {
+        get => _modifiedSystem;
+        init => _modifiedSystem = value;
+    }
 
     /// <summary>
     ///     Gets or sets a value that indicates whether the revert was fully successful.

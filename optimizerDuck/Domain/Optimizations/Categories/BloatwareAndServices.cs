@@ -5,6 +5,8 @@ using optimizerDuck.Domain.Attributes;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models;
 using optimizerDuck.Domain.Optimizations.Models.Services;
+using optimizerDuck.Domain.Revert;
+using optimizerDuck.Domain.Revert.Steps;
 using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
@@ -205,16 +207,84 @@ public class BloatwareAndServices()
             SystemInfo snapshot,
             IReadOnlyDictionary<string, string>? previousSelections = null
         ) =>
+            BuildOptions(previousSelections, services =>
+                StateProbe.ServicesAtLeast(services) == true
+            );
+
+        internal IReadOnlyList<OptimizationOption> BuildOptions(
+            IReadOnlyDictionary<string, string>? previousSelections,
+            Func<ServiceItem[], bool>? alreadySet = null
+        ) =>
             [
                 .. Groups.Select(group =>
                     ToggleOption(
                         group.Key,
                         previousSelections.GetBool(group.Key, false),
-                        StateProbe.ServicesAtLeast(group.Services) == true,
+                        alreadySet?.Invoke(group.Services) == true,
                         group.Icon
                     )
                 ),
             ];
+
+        internal static (
+            IReadOnlyDictionary<string, string> Owned,
+            IReadOnlySet<string> Unrecorded,
+            bool Incomplete
+        ) GetOwnedOptions(RevertStepData?[] steps)
+        {
+            var owned = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var unrecorded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var incomplete = false;
+            foreach (var step in steps)
+            {
+                if (step is null)
+                    continue;
+
+                // Each entry repeats the entire request, including skipped and since-reverted groups.
+                var key = GetServiceOptionKey(step);
+                if (
+                    key is not null
+                    && step.OptionBatch is { Options.Count: > 0 } batch
+                    && batch.Id != Guid.Empty
+                    && batch.Options.GetBool(key)
+                )
+                {
+                    owned[key] = "true";
+                    continue;
+                }
+
+                incomplete = true;
+                if (key is not null)
+                    unrecorded.Add(key);
+            }
+            unrecorded.ExceptWith(owned.Keys);
+            return (owned, unrecorded, incomplete);
+        }
+
+        private static string? GetServiceOptionKey(RevertStepData step)
+        {
+            if (step.Type != "Service" || step.Data is null)
+                return null;
+
+            string name;
+            try
+            {
+                name = ServiceRevertStep.FromData(step.Data).ServiceName;
+            }
+            catch (Exception ex)
+                when (ex is FormatException or InvalidOperationException or ArgumentException)
+            {
+                return null;
+            }
+
+            return Array
+                .Find(Groups, group =>
+                    group.Services.Any(service =>
+                        string.Equals(service.Name, name, StringComparison.OrdinalIgnoreCase)
+                    )
+                )
+                ?.Key;
+        }
 
         public override Task<bool?> IsSystemAtTargetAsync(
             SystemInfo snapshot,

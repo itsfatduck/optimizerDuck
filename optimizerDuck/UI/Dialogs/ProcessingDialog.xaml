@@ -28,7 +28,10 @@
             Minimum="0"
             Value="{Binding Value}">
             <ProgressBar.Visibility>
-                <MultiBinding Converter="{StaticResource ProgressBarVisibilityConverter}">
+                <MultiBinding>
+                    <MultiBinding.Converter>
+                        <converters:ProgressBarVisibilityConverter />
+                    </MultiBinding.Converter>
                     <Binding Path="Total" />
                     <Binding Path="IsIndeterminate" />
                 </MultiBinding>
