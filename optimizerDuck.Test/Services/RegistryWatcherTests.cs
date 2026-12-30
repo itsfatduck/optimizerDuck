@@ -1,42 +1,17 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
 using optimizerDuck.Services.System;
+using optimizerDuck.Test.Services.OptimizationServices;
 
 namespace optimizerDuck.Test.Services;
 
-/// <summary>
-/// Integration tests for <see cref="RegistryWatcher"/>.
-/// Uses real registry writes under <c>HKCU\Software\TestOptimizerDuckWatcher</c>
-/// and verifies that <see cref="IRegistryWatcher.RegistryKeyChanged"/> fires
-/// when external changes are made.
-/// </summary>
 public class RegistryWatcherTests : IDisposable
 {
-    private const string TestRoot = @"HKCU\Software\TestOptimizerDuckWatcher";
-    private const string TestRootNative = @"Software\TestOptimizerDuckWatcher";
+    private readonly TestRegistryKey _registry = new();
+    private string TestRoot => _registry.Path;
+    private string TestRootNative => _registry.NativePath;
 
-    public RegistryWatcherTests()
-    {
-        Cleanup();
-    }
-
-    public void Dispose()
-    {
-        Cleanup();
-    }
-
-    private static void Cleanup()
-    {
-        try
-        {
-            using var hkcu = Registry.CurrentUser;
-            hkcu.DeleteSubKeyTree(TestRootNative, false);
-        }
-        catch
-        {
-            // Ignore if it doesn't exist
-        }
-    }
+    public void Dispose() => _registry.Dispose();
 
     [Fact]
     public void Watch_And_Unwatch_DoesNotThrow()
@@ -129,10 +104,10 @@ public class RegistryWatcherTests : IDisposable
     [Fact]
     public async Task MultipleWatchers_IndependentPaths_BothFire()
     {
-        const string pathA = TestRoot + @"\A";
-        const string pathANative = TestRootNative + @"\A";
-        const string pathB = TestRoot + @"\B";
-        const string pathBNative = TestRootNative + @"\B";
+        var pathA = TestRoot + @"\A";
+        var pathANative = TestRootNative + @"\A";
+        var pathB = TestRoot + @"\B";
+        var pathBNative = TestRootNative + @"\B";
 
         // Pre-create both sub-keys so the watcher opens them immediately
         using (Registry.CurrentUser.CreateSubKey(pathANative)) { }

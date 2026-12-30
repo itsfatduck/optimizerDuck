@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Security.AccessControl;
-using System.Security.Principal;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -16,6 +15,7 @@ using optimizerDuck.Domain.Revert.Steps;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Test.Services.OptimizationServices;
 using optimizerDuck.Test.TestDoubles;
 using Xunit;
 
@@ -23,17 +23,28 @@ namespace optimizerDuck.Test.Domain.Customize;
 
 public class BaseCustomizeSettingTests : IDisposable
 {
-    private const string TestKeyPath = @"HKCU\Software\TestOptimizerDuckCustomize";
+    private readonly TestRegistryKey _registry = new();
+    private string TestKeyPath => _registry.Path;
+    private string SecondKeyPath => $@"{TestKeyPath}\Second";
+
+    public void Dispose() => _registry.Dispose();
 
     private static OpCall NewCall() => new() { Logger = NullLogger.Instance };
 
-    private class TestCustomizeSetting : BaseCustomizeSetting
+    private static T WithOwner<T>(T setting)
+        where T : BaseCustomizeSetting
+    {
+        setting.OwnerType = typeof(T);
+        return setting;
+    }
+
+    private sealed class TestCustomizeSetting(string path) : BaseCustomizeSetting
     {
         protected override IEnumerable<RegistryToggle> RegistryToggles =>
             [
                 new()
                 {
-                    Path = TestKeyPath,
+                    Path = path,
                     Name = "TestValue",
                     OnValues = [1],
                     OffValues = [0],
@@ -76,45 +87,22 @@ public class BaseCustomizeSettingTests : IDisposable
         }
     }
 
-    private sealed class MultiToggleSetting : BaseCustomizeSetting
+    private sealed class MultiToggleSetting(string pathA, string pathB) : BaseCustomizeSetting
     {
         protected override IEnumerable<RegistryToggle> RegistryToggles =>
             [
-                new() { Path = @"HKCU\Software\TestA", Name = "Val1" },
-                new() { Path = @"HKCU\Software\TestB", Name = "Val2" },
-                new() { Path = @"HKCU\Software\TestA", Name = "Val3" },
+                new() { Path = pathA, Name = "Val1" },
+                new() { Path = pathB, Name = "Val2" },
+                new() { Path = pathA, Name = "Val3" },
             ];
     }
 
     #endregion
 
-    public BaseCustomizeSettingTests()
-    {
-        CleanupTestKeys();
-    }
-
-    public void Dispose()
-    {
-        CleanupTestKeys();
-    }
-
-    private static void CleanupTestKeys()
-    {
-        try
-        {
-            using var hkcu = Registry.CurrentUser;
-            hkcu.DeleteSubKeyTree(@"Software\TestOptimizerDuckCustomize", false);
-        }
-        catch
-        {
-            // Ignore if it doesn't exist
-        }
-    }
-
     [Fact]
     public async Task ApplyAsync_True_WritesCorrectValueToRegistry()
     {
-        var setting = new TestCustomizeSetting { OwnerType = typeof(TestCustomizeSetting) };
+        var setting = WithOwner(new TestCustomizeSetting(TestKeyPath));
 
         Assert.True((await setting.ApplyAsync(true, NewCall())).Ok);
 
@@ -125,7 +113,7 @@ public class BaseCustomizeSettingTests : IDisposable
     [Fact]
     public async Task ApplyAsync_False_WritesCorrectValueToRegistry()
     {
-        var setting = new TestCustomizeSetting { OwnerType = typeof(TestCustomizeSetting) };
+        var setting = WithOwner(new TestCustomizeSetting(TestKeyPath));
 
         Assert.True((await setting.ApplyAsync(false, NewCall())).Ok);
 
@@ -136,7 +124,7 @@ public class BaseCustomizeSettingTests : IDisposable
     [Fact]
     public async Task GetStateAsync_ReturnsCorrectState()
     {
-        var setting = new TestCustomizeSetting { OwnerType = typeof(TestCustomizeSetting) };
+        var setting = WithOwner(new TestCustomizeSetting(TestKeyPath));
 
         var initialState = await setting.GetStateAsync();
         Assert.False(initialState);
@@ -153,7 +141,7 @@ public class BaseCustomizeSettingTests : IDisposable
     [Fact]
     public async Task MultipleApplies_ExecutesSequentiallyWithoutCorruption()
     {
-        var setting = new TestCustomizeSetting { OwnerType = typeof(TestCustomizeSetting) };
+        var setting = WithOwner(new TestCustomizeSetting(TestKeyPath));
 
         for (int i = 0; i < 10; i++)
         {
@@ -230,7 +218,7 @@ public class BaseCustomizeSettingTests : IDisposable
     [Fact]
     public async Task GetStateWithRetryAsync_AfterApply_ReturnsCorrectState()
     {
-        var setting = new TestCustomizeSetting { OwnerType = typeof(TestCustomizeSetting) };
+        var setting = WithOwner(new TestCustomizeSetting(TestKeyPath));
 
         Assert.True((await setting.ApplyAsync(true, NewCall())).Ok);
         var result = await setting.GetStateWithRetryAsync(maxRetries: 3, delayMs: 10);
@@ -250,20 +238,20 @@ public class BaseCustomizeSettingTests : IDisposable
     [Fact]
     public void WatchedRegistryPaths_WhenMultipleToggles_ReturnsDistinctPaths()
     {
-        ICustomizeSetting setting = new MultiToggleSetting();
+        ICustomizeSetting setting = new MultiToggleSetting(TestKeyPath, SecondKeyPath);
 
         var paths = setting.WatchedRegistryPaths;
 
         // 3 toggles but only 2 distinct paths
         Assert.Equal(2, paths.Count);
-        Assert.Contains(@"HKCU\Software\TestA", paths);
-        Assert.Contains(@"HKCU\Software\TestB", paths);
+        Assert.Contains(TestKeyPath, paths);
+        Assert.Contains(SecondKeyPath, paths);
     }
 
     [Fact]
     public void WatchedRegistryPaths_WhenSingleToggle_ReturnsOnePath()
     {
-        ICustomizeSetting setting = new TestCustomizeSetting();
+        ICustomizeSetting setting = new TestCustomizeSetting(TestKeyPath);
 
         var paths = setting.WatchedRegistryPaths;
 
@@ -285,141 +273,52 @@ public class BaseCustomizeSettingTests : IDisposable
 
     #region RefreshScope tests
 
-    private static readonly System.Reflection.PropertyInfo RefreshScopeProperty =
-        typeof(BaseCustomizeSetting).GetProperty(
-            "RefreshScope",
-            System.Reflection.BindingFlags.Instance
-                | System.Reflection.BindingFlags.NonPublic
-                | System.Reflection.BindingFlags.Public
-        )!;
-
-    private static readonly System.Reflection.PropertyInfo NeedsPostActionProperty =
-        typeof(BaseCustomizeSetting).GetProperty(
-            "NeedsPostAction",
-            System.Reflection.BindingFlags.Instance
-                | System.Reflection.BindingFlags.NonPublic
-                | System.Reflection.BindingFlags.Public
-        )!;
-
-    private static CustomizeRefreshScope GetRefreshScope(BaseCustomizeSetting s) =>
-        (CustomizeRefreshScope)RefreshScopeProperty.GetValue(s)!;
-
-    private static bool GetNeedsPostAction(BaseCustomizeSetting s) =>
-        (bool)NeedsPostActionProperty.GetValue(s)!;
-
-    private sealed class DefaultScopeSetting : BaseCustomizeSetting
+    private class RecordingSetting : BaseCustomizeSetting
     {
-        public override Task<bool> GetStateAsync() => Task.FromResult(false);
-    }
+        public int RefreshCount { get; private set; }
+        public CustomizeRefreshScope Scope => RefreshScope;
+        public bool ShouldRefresh => NeedsPostAction;
 
-    private sealed class DefaultExplorerScopeSetting : BaseCustomizeSetting
-    {
-        protected override CustomizeRefreshScope RefreshScope => CustomizeRefreshScope.Default;
-
-        public override Task<bool> GetStateAsync() => Task.FromResult(false);
-    }
-
-    private sealed class DesktopIconsScopeSetting : BaseCustomizeSetting
-    {
-        protected override CustomizeRefreshScope RefreshScope => CustomizeRefreshScope.DesktopIcons;
-
-        public override Task<bool> GetStateAsync() => Task.FromResult(false);
-    }
-
-    private sealed class HideDesktopIconsScopeSetting : BaseCustomizeSetting
-    {
-        protected override CustomizeRefreshScope RefreshScope =>
-            CustomizeRefreshScope.HideDesktopIcons;
-
-        public override Task<bool> GetStateAsync() => Task.FromResult(false);
-    }
-
-    private sealed class TaskbarScopeSetting : BaseCustomizeSetting
-    {
-        protected override CustomizeRefreshScope RefreshScope =>
-            CustomizeRefreshScope.TaskbarSettings;
-
-        public override Task<bool> GetStateAsync() => Task.FromResult(false);
-    }
-
-    private sealed class MultiScopeSetting : BaseCustomizeSetting
-    {
-        protected override CustomizeRefreshScope RefreshScope =>
-            CustomizeRefreshScope.Settings
-            | CustomizeRefreshScope.Associations
-            | CustomizeRefreshScope.PolicyUpdate;
-
-        public override Task<bool> GetStateAsync() => Task.FromResult(false);
-    }
-
-    [Fact]
-    public void RefreshScope_ByDefault_IsNone_SoPostActionDoesNotRun()
-    {
-        var setting = new DefaultScopeSetting();
-
-        Assert.Equal(CustomizeRefreshScope.None, GetRefreshScope(setting));
-        Assert.False(GetNeedsPostAction(setting));
-    }
-
-    [Fact]
-    public void NeedsPostAction_IsDerivedFromRefreshScope()
-    {
-        Assert.True(GetNeedsPostAction(new DefaultExplorerScopeSetting()));
-        Assert.True(GetNeedsPostAction(new DesktopIconsScopeSetting()));
-        Assert.True(GetNeedsPostAction(new HideDesktopIconsScopeSetting()));
-        Assert.True(GetNeedsPostAction(new TaskbarScopeSetting()));
-        Assert.True(GetNeedsPostAction(new MultiScopeSetting()));
-        Assert.False(GetNeedsPostAction(new DefaultScopeSetting()));
-    }
-
-    [Fact]
-    public void RefreshScope_OnEachSubclass_MatchesExpectedValue()
-    {
-        Assert.Equal(
-            CustomizeRefreshScope.Default,
-            GetRefreshScope(new DefaultExplorerScopeSetting())
-        );
-        Assert.Equal(
-            CustomizeRefreshScope.DesktopIcons,
-            GetRefreshScope(new DesktopIconsScopeSetting())
-        );
-        Assert.Equal(
-            CustomizeRefreshScope.TaskbarSettings,
-            GetRefreshScope(new TaskbarScopeSetting())
-        );
-        Assert.Equal(
-            CustomizeRefreshScope.Settings
-                | CustomizeRefreshScope.Associations
-                | CustomizeRefreshScope.PolicyUpdate,
-            GetRefreshScope(new MultiScopeSetting())
-        );
-    }
-
-    [Fact]
-    public async Task ApplyAsync_WhenRefreshScopeIsNone_DoesNotCallPostAction()
-    {
-        var setting = new DefaultScopeSetting { OwnerType = typeof(DefaultScopeSetting) };
-
-        Assert.False(GetNeedsPostAction(setting));
-        Assert.True((await setting.ApplyAsync(false, NewCall())).Ok);
-    }
-
-    [Fact]
-    public async Task ApplyAsync_WhenRefreshScopeIsSet_RunsWithoutThrowing()
-    {
-        var settings = new BaseCustomizeSetting[]
+        protected override Task ExecutePostActionAsync()
         {
-            new DefaultExplorerScopeSetting { OwnerType = typeof(DefaultExplorerScopeSetting) },
-            new DesktopIconsScopeSetting { OwnerType = typeof(DesktopIconsScopeSetting) },
-            new TaskbarScopeSetting { OwnerType = typeof(TaskbarScopeSetting) },
-            new MultiScopeSetting { OwnerType = typeof(MultiScopeSetting) },
-        };
-
-        foreach (var setting in settings)
-        {
-            Assert.True((await setting.ApplyAsync(true, NewCall())).Ok);
-            Assert.True((await setting.ApplyAsync(false, NewCall())).Ok);
+            RefreshCount++;
+            return Task.CompletedTask;
         }
+    }
+
+    private sealed class ScopeSetting(CustomizeRefreshScope scope) : RecordingSetting
+    {
+        protected override CustomizeRefreshScope RefreshScope => scope;
+    }
+
+    [Fact]
+    public async Task ApplyAsync_DefaultScopeDoesNotRefresh()
+    {
+        var setting = new RecordingSetting { OwnerType = typeof(RecordingSetting) };
+        Assert.Equal(CustomizeRefreshScope.None, setting.Scope);
+        Assert.False(setting.ShouldRefresh);
+        Assert.True((await setting.ApplyAsync(false, NewCall())).Ok);
+        Assert.Equal(0, setting.RefreshCount);
+    }
+
+    [Theory]
+    [InlineData(CustomizeRefreshScope.Default)]
+    [InlineData(CustomizeRefreshScope.DesktopIcons)]
+    [InlineData(CustomizeRefreshScope.HideDesktopIcons)]
+    [InlineData(CustomizeRefreshScope.TaskbarSettings)]
+    [InlineData(
+        CustomizeRefreshScope.Settings
+            | CustomizeRefreshScope.Associations
+            | CustomizeRefreshScope.PolicyUpdate
+    )]
+    public async Task ApplyAsync_RequiresAMutationBeforeRefreshing(CustomizeRefreshScope scope)
+    {
+        var setting = new ScopeSetting(scope) { OwnerType = typeof(ScopeSetting) };
+        Assert.Equal(scope, setting.Scope);
+        Assert.True(setting.ShouldRefresh);
+        Assert.True((await setting.ApplyAsync(true, NewCall())).Ok);
+        Assert.True((await setting.ApplyAsync(false, NewCall())).Ok);
+        Assert.Equal(0, setting.RefreshCount);
     }
 
     [Fact]
@@ -488,8 +387,6 @@ public class BaseCustomizeSettingTests : IDisposable
         };
 
         Assert.True(toggle.GetState());
-
-        CleanupTestKeys();
     }
 
     [Fact]
@@ -506,8 +403,6 @@ public class BaseCustomizeSettingTests : IDisposable
         };
 
         Assert.False(toggle.GetState());
-
-        CleanupTestKeys();
     }
 
     [Fact]
@@ -605,8 +500,6 @@ public class BaseCustomizeSettingTests : IDisposable
         toggle.SetState(false, NewCall());
         value = RegistryService.Read<int>(new RegistryItem(TestKeyPath, "SetStateTest"));
         Assert.Equal(0, value);
-
-        CleanupTestKeys();
     }
 
     [Fact]
@@ -626,8 +519,6 @@ public class BaseCustomizeSettingTests : IDisposable
 
         var value = RegistryService.Read<object>(new RegistryItem(TestKeyPath, "NullSetTest"));
         Assert.Null(value);
-
-        CleanupTestKeys();
     }
 
     [Fact]
@@ -645,8 +536,6 @@ public class BaseCustomizeSettingTests : IDisposable
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "MultiOnTest", 2));
         Assert.True(toggle.GetState());
-
-        CleanupTestKeys();
     }
 
     [Fact]
@@ -664,8 +553,6 @@ public class BaseCustomizeSettingTests : IDisposable
         };
 
         Assert.True(toggle.GetState());
-
-        CleanupTestKeys();
     }
 
     [Fact]
@@ -683,8 +570,6 @@ public class BaseCustomizeSettingTests : IDisposable
         };
 
         Assert.False(toggle.GetState());
-
-        CleanupTestKeys();
     }
 
     [Fact]
@@ -707,7 +592,7 @@ public class BaseCustomizeSettingTests : IDisposable
     {
         var toggle = new RegistryToggle
         {
-            Path = @"HKZZ\Software\TestOptimizerDuckCustomize",
+            Path = $@"HKZZ\{_registry.NativePath}",
             Name = "HwSchModeFailTest",
             OnValues = [2],
             OffValues = [1],
@@ -752,17 +637,19 @@ public class BaseCustomizeSettingTests : IDisposable
 
     #region Dropdown auto-read/write tests
 
-    private class TestDropdownSetting : BaseCustomizeSetting
+    private abstract class RecordingDropdown : RecordingSetting
     {
-        private const string RegPath = @"HKCU\Software\TestOptimizerDuckCustomize";
+        protected override CustomizeRefreshScope RefreshScope => CustomizeRefreshScope.Settings;
+    }
+
+    private sealed class TestDropdownSetting(string path) : RecordingDropdown
+    {
         private const string RegName = "DropdownTest";
 
         public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
 
         protected override IReadOnlyList<SettingOption>? GetOptions() =>
-            [Option("OptionA", RegPath, RegName, 1), Option("OptionB", RegPath, RegName, 2)];
-
-        protected override CustomizeRefreshScope RefreshScope => CustomizeRefreshScope.Settings;
+            [Option("OptionA", path, RegName, 1), Option("OptionB", path, RegName, 2)];
     }
 
     private sealed class TestDefaultDropdown(string path) : BaseCustomizeSetting
@@ -776,64 +663,41 @@ public class BaseCustomizeSettingTests : IDisposable
     [Fact]
     public async Task Dropdown_DeniedReadDoesNotMatchMissingDefault()
     {
-        var nativePath = $@"Software\TestOptimizerDuckDropdown_{Guid.NewGuid():N}";
-        var path = $@"HKCU\{nativePath}";
-        var setting = new TestDefaultDropdown(path) { OwnerType = typeof(TestDefaultDropdown) };
-        using var key = Registry.CurrentUser.CreateSubKey(nativePath);
-        using var identity = WindowsIdentity.GetCurrent();
-        var acl = key.GetAccessControl();
-        var denyRead = new RegistryAccessRule(
-            identity.User!,
-            RegistryRights.QueryValues,
-            InheritanceFlags.None,
-            PropagationFlags.None,
-            AccessControlType.Deny
+        var path = TestKeyPath;
+        var setting = WithOwner(new TestDefaultDropdown(path));
+        using var key = Registry.CurrentUser.CreateSubKey(_registry.NativePath);
+        Assert.Equal(1, setting.CurrentValue);
+        key.SetValue("V", 1, RegistryValueKind.DWord);
+        _registry.Deny(RegistryRights.QueryValues);
+
+        var target = new RegistryItem(path, "V", 1);
+        Assert.Null(StateProbe.RegistryMatches(target));
+        Assert.Null(StateProbe.RegistryValueAbsent(path, "V"));
+        var options = setting.Options!;
+        Assert.Equal(2, options.Count);
+        Assert.Equal(Loc.Instance["Common.Unknown"], options[1].DisplayName);
+        Assert.Same(options[1].Value, setting.CurrentValue);
+
+        var call = NewCall();
+        Assert.False(RegistryService.Write(call, target).Ok);
+        Assert.False(RegistryService.DeleteValue(call, target).Ok);
+        var undo = new RegistryRevertStep
+        {
+            Action = RevertAction.NoPreviousValue,
+            Path = path,
+            Name = "V",
+        };
+        await Assert.ThrowsAsync<StepExecutionException>(() =>
+            undo.ExecuteAsync(TestShell.Context(), NullLogger.Instance)
         );
-        try
-        {
-            Assert.Equal(1, setting.CurrentValue);
-            key.SetValue("V", 1, RegistryValueKind.DWord);
-            acl.AddAccessRule(denyRead);
-            key.SetAccessControl(acl);
-
-            var target = new RegistryItem(path, "V", 1);
-            Assert.Null(StateProbe.RegistryMatches(target));
-            Assert.Null(StateProbe.RegistryValueAbsent(path, "V"));
-            var options = setting.Options!;
-            Assert.Equal(2, options.Count);
-            Assert.Equal(Loc.Instance["Common.Unknown"], options[1].DisplayName);
-            Assert.Same(options[1].Value, setting.CurrentValue);
-
-            var call = NewCall();
-            Assert.False(RegistryService.Write(call, target).Ok);
-            Assert.False(RegistryService.DeleteValue(call, target).Ok);
-            var undo = new RegistryRevertStep
-            {
-                Action = RevertAction.NoPreviousValue,
-                Path = path,
-                Name = "V",
-            };
-            await Assert.ThrowsAsync<StepExecutionException>(() =>
-                undo.ExecuteAsync(TestShell.Context(), NullLogger.Instance)
-            );
-            Assert.False(call.Changes.HasConfirmedMutation);
-            Assert.Equal(1, key.GetValue("V"));
-        }
-        finally
-        {
-            acl.RemoveAccessRuleSpecific(denyRead);
-            key.SetAccessControl(acl);
-            Registry.CurrentUser.DeleteSubKeyTree(nativePath);
-        }
+        Assert.False(call.Changes.HasConfirmedMutation);
+        Assert.Equal(1, key.GetValue("V"));
     }
 
     [Fact]
     public void Customize_DWordDropdownAndToggleRejectStringLookalike()
     {
-        var setting = new TestDefaultDropdown(TestKeyPath)
-        {
-            OwnerType = typeof(TestDefaultDropdown),
-        };
+        var setting = WithOwner(new TestDefaultDropdown(TestKeyPath));
         var toggle = new RegistryToggle { Path = TestKeyPath, Name = "V" };
         Assert.True(RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "V", "1")).Ok);
 
@@ -850,32 +714,28 @@ public class BaseCustomizeSettingTests : IDisposable
     [Fact]
     public async Task Dropdown_AutoRead_ReturnsMatchingOption()
     {
-        var setting = new TestDropdownSetting { OwnerType = typeof(TestDropdownSetting) };
+        var setting = WithOwner(new TestDropdownSetting(TestKeyPath));
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "DropdownTest", 1));
         Assert.Equal(1, setting.CurrentValue);
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "DropdownTest", 2));
         Assert.Equal(2, setting.CurrentValue);
-
-        CleanupTestKeys();
     }
 
     [Fact]
     public async Task Dropdown_AutoRead_ReturnsRawValueWhenNoMatch()
     {
-        var setting = new TestDropdownSetting { OwnerType = typeof(TestDropdownSetting) };
+        var setting = WithOwner(new TestDropdownSetting(TestKeyPath));
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "DropdownTest", 99));
         Assert.Equal(99, setting.CurrentValue);
-
-        CleanupTestKeys();
     }
 
     [Fact]
     public async Task Dropdown_AutoWrite_WritesCorrectValue()
     {
-        var setting = new TestDropdownSetting { OwnerType = typeof(TestDropdownSetting) };
+        var setting = WithOwner(new TestDropdownSetting(TestKeyPath));
 
         Assert.True((await setting.ApplyAsync(1, NewCall())).Ok);
         var value = RegistryService.Read<int>(new RegistryItem(TestKeyPath, "DropdownTest"));
@@ -884,8 +744,7 @@ public class BaseCustomizeSettingTests : IDisposable
         Assert.True((await setting.ApplyAsync(2, NewCall())).Ok);
         value = RegistryService.Read<int>(new RegistryItem(TestKeyPath, "DropdownTest"));
         Assert.Equal(2, value);
-
-        CleanupTestKeys();
+        Assert.Equal(2, setting.RefreshCount);
     }
 
     #region Options (Custom option) tests
@@ -893,7 +752,7 @@ public class BaseCustomizeSettingTests : IDisposable
     [Fact]
     public void Options_ValueInScope_ReturnsDeclaredOptionsOnly()
     {
-        var setting = new TestDropdownSetting { OwnerType = typeof(TestDropdownSetting) };
+        var setting = WithOwner(new TestDropdownSetting(TestKeyPath));
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "DropdownTest", 1));
 
@@ -902,14 +761,12 @@ public class BaseCustomizeSettingTests : IDisposable
         Assert.NotNull(effective);
         Assert.Equal(2, effective!.Count);
         Assert.DoesNotContain(effective, o => Equals(o.Value, 99));
-
-        CleanupTestKeys();
     }
 
     [Fact]
     public void Options_ValueOutOfScope_AppendsCustomOptionWithRawValue()
     {
-        var setting = new TestDropdownSetting { OwnerType = typeof(TestDropdownSetting) };
+        var setting = WithOwner(new TestDropdownSetting(TestKeyPath));
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "DropdownTest", 99));
 
@@ -924,14 +781,12 @@ public class BaseCustomizeSettingTests : IDisposable
         );
         Assert.Null(effective[2].Bindings);
         Assert.Equal(99, setting.CurrentValue);
-
-        CleanupTestKeys();
     }
 
     [Fact]
     public void Options_ValueReturnsInScope_RemovesCustomOption()
     {
-        var setting = new TestDropdownSetting { OwnerType = typeof(TestDropdownSetting) };
+        var setting = WithOwner(new TestDropdownSetting(TestKeyPath));
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "DropdownTest", 99));
         Assert.Equal(3, setting.Options!.Count);
@@ -944,14 +799,12 @@ public class BaseCustomizeSettingTests : IDisposable
         Assert.Equal(2, effective!.Count);
         Assert.DoesNotContain(effective, o => Equals(o.Value, 99));
         Assert.Equal(2, setting.CurrentValue);
-
-        CleanupTestKeys();
     }
 
     [Fact]
     public void Options_ValueChangesOutOfScope_UpdatesCustomOptionValue()
     {
-        var setting = new TestDropdownSetting { OwnerType = typeof(TestDropdownSetting) };
+        var setting = WithOwner(new TestDropdownSetting(TestKeyPath));
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "DropdownTest", 99));
         Assert.Equal(99, setting.Options![2].Value);
@@ -964,8 +817,6 @@ public class BaseCustomizeSettingTests : IDisposable
         Assert.Equal(3, effective!.Count);
         Assert.Equal(123, effective[2].Value);
         Assert.Equal(123, setting.CurrentValue);
-
-        CleanupTestKeys();
     }
 
     [Fact]
@@ -973,7 +824,7 @@ public class BaseCustomizeSettingTests : IDisposable
     {
         // A missing registry value must not leave the ComboBox empty: a synthetic
         // fallback with a stable non-null sentinel (so WPF can select it) is appended.
-        var setting = new TestDropdownSetting { OwnerType = typeof(TestDropdownSetting) };
+        var setting = WithOwner(new TestDropdownSetting(TestKeyPath));
 
         RegistryService.DeleteValue(NewCall(), new RegistryItem(TestKeyPath, "DropdownTest"));
 
@@ -988,8 +839,6 @@ public class BaseCustomizeSettingTests : IDisposable
         Assert.Same(BaseCustomizeSetting.MissingValueSentinel, effective[2].Value);
         Assert.Null(effective[2].Bindings);
         Assert.Same(BaseCustomizeSetting.MissingValueSentinel, setting.CurrentValue);
-
-        CleanupTestKeys();
     }
 
     [Fact]
@@ -997,7 +846,7 @@ public class BaseCustomizeSettingTests : IDisposable
     {
         // The sentinel must never reach the registry: it matches no declared option, so
         // the apply writes nothing.
-        var setting = new TestDropdownSetting { OwnerType = typeof(TestDropdownSetting) };
+        var setting = WithOwner(new TestDropdownSetting(TestKeyPath));
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "DropdownTest", 1));
         Assert.True(
@@ -1006,14 +855,12 @@ public class BaseCustomizeSettingTests : IDisposable
 
         var value = RegistryService.Read<int>(new RegistryItem(TestKeyPath, "DropdownTest"));
         Assert.Equal(1, value);
-
-        CleanupTestKeys();
     }
 
     [Fact]
     public void Options_MissingValueThenDeclaredValue_RemovesCustomFallback()
     {
-        var setting = new TestDropdownSetting { OwnerType = typeof(TestDropdownSetting) };
+        var setting = WithOwner(new TestDropdownSetting(TestKeyPath));
 
         RegistryService.DeleteValue(NewCall(), new RegistryItem(TestKeyPath, "DropdownTest"));
         Assert.Equal(3, setting.Options!.Count);
@@ -1025,14 +872,12 @@ public class BaseCustomizeSettingTests : IDisposable
         Assert.NotNull(effective);
         Assert.Equal(2, effective!.Count);
         Assert.Equal(2, setting.CurrentValue);
-
-        CleanupTestKeys();
     }
 
     [Fact]
     public void Options_NonDropdownSetting_ReturnsDeclaredOptions()
     {
-        var setting = new TestCustomizeSetting { OwnerType = typeof(TestCustomizeSetting) };
+        var setting = WithOwner(new TestCustomizeSetting(TestKeyPath));
 
         Assert.Null(setting.Options);
     }
@@ -1040,16 +885,13 @@ public class BaseCustomizeSettingTests : IDisposable
     [Fact]
     public void Options_PartialMultiBindingMatch_ShowsCustomFallback()
     {
-        var setting = new TestMultiBindingDropdown { OwnerType = typeof(TestMultiBindingDropdown) };
+        var setting = WithOwner(new TestMultiBindingDropdown(TestKeyPath, SecondKeyPath));
 
         // Key A matches "On" but Key B does not, so the state is mixed. A "Custom" fallback
         // with a distinct identity is selected, because a duplicate value would make
         // SelectedValuePath ambiguous.
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "Key1", 1));
-        RegistryService.Write(
-            NewCall(),
-            new RegistryItem(@"HKCU\Software\TestOptimizerDuckMultiKey", "Key2", 0)
-        );
+        RegistryService.Write(NewCall(), new RegistryItem(SecondKeyPath, "Key2", 0));
 
         var effective = setting.Options;
 
@@ -1061,14 +903,6 @@ public class BaseCustomizeSettingTests : IDisposable
         );
         Assert.Same(effective[2].Value, setting.CurrentValue);
         Assert.NotEqual(1, effective[2].Value);
-
-        CleanupTestKeys();
-        try
-        {
-            using var hkcu = Microsoft.Win32.Registry.CurrentUser;
-            hkcu.DeleteSubKeyTree(@"Software\TestOptimizerDuckMultiKey", false);
-        }
-        catch { }
     }
 
     [Fact]
@@ -1076,7 +910,7 @@ public class BaseCustomizeSettingTests : IDisposable
     {
         // The synthetic option is derived from live registry state and is never stored,
         // so re-reading it must always reflect the current registry value.
-        var setting = new TestDropdownSetting { OwnerType = typeof(TestDropdownSetting) };
+        var setting = WithOwner(new TestDropdownSetting(TestKeyPath));
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "DropdownTest", 99));
         var first = setting.Options!;
@@ -1085,35 +919,28 @@ public class BaseCustomizeSettingTests : IDisposable
         Assert.Equal(99, first[2].Value);
         Assert.Equal(99, second[2].Value);
         Assert.NotSame(first, second);
-
-        CleanupTestKeys();
     }
 
     #endregion
 
-    private sealed class TestNotSetOptionDropdown : BaseCustomizeSetting
+    private sealed class TestNotSetOptionDropdown(string path) : BaseCustomizeSetting
     {
-        private const string RegPath = @"HKCU\Software\TestOptimizerDuckCustomize";
         private const string RegName = "NotSetOptionTest";
 
         public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
 
         protected override IReadOnlyList<SettingOption>? GetOptions() =>
             [
-                new SettingOption("Off", 0, [new RegistryBinding(RegPath, RegName, 0)]),
-                new SettingOption("On", 1, [new RegistryBinding(RegPath, RegName, 1)]),
-                new SettingOption(
-                    "NotSet",
-                    "notset",
-                    [new RegistryBinding(RegPath, RegName, null)]
-                ),
+                new SettingOption("Off", 0, [new RegistryBinding(path, RegName, 0)]),
+                new SettingOption("On", 1, [new RegistryBinding(path, RegName, 1)]),
+                new SettingOption("NotSet", "notset", [new RegistryBinding(path, RegName, null)]),
             ];
     }
 
     [Fact]
     public void Options_DeclaredNullBindingOption_MissingValue_MatchesDeclaredNotSet()
     {
-        var setting = new TestNotSetOptionDropdown { OwnerType = typeof(TestNotSetOptionDropdown) };
+        var setting = WithOwner(new TestNotSetOptionDropdown(TestKeyPath));
 
         RegistryService.DeleteValue(NewCall(), new RegistryItem(TestKeyPath, "NotSetOptionTest"));
 
@@ -1127,14 +954,12 @@ public class BaseCustomizeSettingTests : IDisposable
         Assert.DoesNotContain(effective, o =>
             ReferenceEquals(o.Value, BaseCustomizeSetting.MissingValueSentinel)
         );
-
-        CleanupTestKeys();
     }
 
     [Fact]
     public async Task ApplyAsync_DeclaredNullBindingOption_DeletesValueLikeNotSet()
     {
-        var setting = new TestNotSetOptionDropdown { OwnerType = typeof(TestNotSetOptionDropdown) };
+        var setting = WithOwner(new TestNotSetOptionDropdown(TestKeyPath));
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "NotSetOptionTest", 1));
         Assert.Equal(1, setting.CurrentValue);
@@ -1145,14 +970,12 @@ public class BaseCustomizeSettingTests : IDisposable
         var value = RegistryService.Read<object>(new RegistryItem(TestKeyPath, "NotSetOptionTest"));
         Assert.Null(value);
         Assert.Equal("notset", setting.CurrentValue);
-
-        CleanupTestKeys();
     }
 
     [Fact]
     public async Task ApplyAsync_NullBindingOption_RoundTripsToDeclaredValue()
     {
-        var setting = new TestNotSetOptionDropdown { OwnerType = typeof(TestNotSetOptionDropdown) };
+        var setting = WithOwner(new TestNotSetOptionDropdown(TestKeyPath));
 
         // Absent, then written by "On", then deleted again by "NotSet".
         RegistryService.DeleteValue(NewCall(), new RegistryItem(TestKeyPath, "NotSetOptionTest"));
@@ -1165,15 +988,10 @@ public class BaseCustomizeSettingTests : IDisposable
         var value = RegistryService.Read<object>(new RegistryItem(TestKeyPath, "NotSetOptionTest"));
         Assert.Null(value);
         Assert.Equal("notset", setting.CurrentValue);
-
-        CleanupTestKeys();
     }
 
-    private class TestMultiBindingDropdown : BaseCustomizeSetting
+    private sealed class TestMultiBindingDropdown(string pathA, string pathB) : RecordingDropdown
     {
-        private const string RegPathA = @"HKCU\Software\TestOptimizerDuckCustomize";
-        private const string RegPathB = @"HKCU\Software\TestOptimizerDuckMultiKey";
-
         public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
 
         protected override IReadOnlyList<SettingOption>? GetOptions() =>
@@ -1181,66 +999,43 @@ public class BaseCustomizeSettingTests : IDisposable
                 new SettingOption(
                     "Off",
                     0,
-                    [
-                        new RegistryBinding(RegPathA, "Key1", 0),
-                        new RegistryBinding(RegPathB, "Key2", 0),
-                    ]
+                    [new RegistryBinding(pathA, "Key1", 0), new RegistryBinding(pathB, "Key2", 0)]
                 ),
                 new SettingOption(
                     "On",
                     1,
-                    [
-                        new RegistryBinding(RegPathA, "Key1", 1),
-                        new RegistryBinding(RegPathB, "Key2", 1),
-                    ]
+                    [new RegistryBinding(pathA, "Key1", 1), new RegistryBinding(pathB, "Key2", 1)]
                 ),
             ];
-
-        protected override CustomizeRefreshScope RefreshScope => CustomizeRefreshScope.Settings;
     }
 
     [Fact]
     public async Task Dropdown_MultiBinding_WritesAllKeys()
     {
-        var setting = new TestMultiBindingDropdown { OwnerType = typeof(TestMultiBindingDropdown) };
+        var setting = WithOwner(new TestMultiBindingDropdown(TestKeyPath, SecondKeyPath));
 
         Assert.True((await setting.ApplyAsync(1, NewCall())).Ok);
 
         var valA = RegistryService.Read<int>(new RegistryItem(TestKeyPath, "Key1"));
-        var valB = RegistryService.Read<int>(
-            new RegistryItem(@"HKCU\Software\TestOptimizerDuckMultiKey", "Key2")
-        );
+        var valB = RegistryService.Read<int>(new RegistryItem(SecondKeyPath, "Key2"));
         Assert.Equal(1, valA);
         Assert.Equal(1, valB);
-
-        CleanupTestKeys();
-        try
-        {
-            using var hkcu = Microsoft.Win32.Registry.CurrentUser;
-            hkcu.DeleteSubKeyTree(@"Software\TestOptimizerDuckMultiKey", false);
-        }
-        catch { }
+        Assert.Equal(1, setting.RefreshCount);
     }
 
     [Fact]
     public async Task Dropdown_MultiBinding_ReadsAllKeys()
     {
-        var setting = new TestMultiBindingDropdown { OwnerType = typeof(TestMultiBindingDropdown) };
+        var setting = WithOwner(new TestMultiBindingDropdown(TestKeyPath, SecondKeyPath));
 
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "Key1", 1));
-        RegistryService.Write(
-            NewCall(),
-            new RegistryItem(@"HKCU\Software\TestOptimizerDuckMultiKey", "Key2", 1)
-        );
+        RegistryService.Write(NewCall(), new RegistryItem(SecondKeyPath, "Key2", 1));
         Assert.Equal(1, setting.CurrentValue);
 
         // Key A is 1 and Key B is 0, so the state is mixed: the "Custom" fallback is
         // selected and applying it must not write anything.
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "Key1", 1));
-        RegistryService.Write(
-            NewCall(),
-            new RegistryItem(@"HKCU\Software\TestOptimizerDuckMultiKey", "Key2", 0)
-        );
+        RegistryService.Write(NewCall(), new RegistryItem(SecondKeyPath, "Key2", 0));
 
         var options = setting.Options;
         Assert.NotNull(options);
@@ -1254,32 +1049,19 @@ public class BaseCustomizeSettingTests : IDisposable
 
         Assert.True((await setting.ApplyAsync(fallback.Value, NewCall())).Ok);
         Assert.Equal(1, RegistryService.Read<int>(new RegistryItem(TestKeyPath, "Key1")));
-        Assert.Equal(
-            0,
-            RegistryService.Read<int>(
-                new RegistryItem(@"HKCU\Software\TestOptimizerDuckMultiKey", "Key2")
-            )
-        );
-
-        CleanupTestKeys();
-        try
-        {
-            using var hkcu = Microsoft.Win32.Registry.CurrentUser;
-            hkcu.DeleteSubKeyTree(@"Software\TestOptimizerDuckMultiKey", false);
-        }
-        catch { }
+        Assert.Equal(0, RegistryService.Read<int>(new RegistryItem(SecondKeyPath, "Key2")));
     }
 
     [Fact]
     public void Dropdown_WatchedPaths_IncludesAllBindingPaths()
     {
-        var setting = new TestMultiBindingDropdown { OwnerType = typeof(TestMultiBindingDropdown) };
+        var setting = WithOwner(new TestMultiBindingDropdown(TestKeyPath, SecondKeyPath));
 
         var paths = ((ICustomizeSetting)setting).WatchedRegistryPaths;
 
         Assert.Equal(2, paths.Count);
         Assert.Contains(TestKeyPath, paths);
-        Assert.Contains(@"HKCU\Software\TestOptimizerDuckMultiKey", paths);
+        Assert.Contains(SecondKeyPath, paths);
     }
 
     private class OverrideWinsSetting : BaseCustomizeSetting
@@ -1299,36 +1081,32 @@ public class BaseCustomizeSettingTests : IDisposable
         Assert.Equal("custom", setting.CurrentValue);
     }
 
-    private class TestMatchMissingDropdown : BaseCustomizeSetting
+    private class TestMatchMissingDropdown(string path) : BaseCustomizeSetting
     {
         public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
 
         protected override IReadOnlyList<SettingOption>? GetOptions() =>
             [
-                Option("Center", TestKeyPath, "AlignTestKey", 1, matchMissingAsDefault: true),
-                Option("Left", TestKeyPath, "AlignTestKey", 0),
+                Option("Center", path, "AlignTestKey", 1, matchMissingAsDefault: true),
+                Option("Left", path, "AlignTestKey", 0),
             ];
     }
 
     [Fact]
     public void Dropdown_MatchMissingAsDefault_MatchesWhenKeyAbsent()
     {
-        var setting = new TestMatchMissingDropdown { OwnerType = typeof(TestMatchMissingDropdown) };
+        var setting = WithOwner(new TestMatchMissingDropdown(TestKeyPath));
 
         RegistryService.DeleteValue(NewCall(), new RegistryItem(TestKeyPath, "AlignTestKey"));
 
         // Must match "Center" (value 1) without creating synthetic "Not set" fallback
         Assert.Equal(1, setting.CurrentValue);
         Assert.Equal(2, setting.Options?.Count);
-
-        CleanupTestKeys();
     }
 
-    private class TestMultiBindingWithDefaultDropdown : BaseCustomizeSetting
+    private class TestMultiBindingWithDefaultDropdown(string pathA, string pathB)
+        : BaseCustomizeSetting
     {
-        private const string RegPathA = @"HKCU\Software\TestOptimizerDuckCustomize";
-        private const string RegPathB = @"HKCU\Software\TestOptimizerDuckMultiKey";
-
         public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
 
         protected override IReadOnlyList<SettingOption>? GetOptions() =>
@@ -1336,47 +1114,30 @@ public class BaseCustomizeSettingTests : IDisposable
                 Option(
                     "Always",
                     0,
-                    BindWithDefault(RegPathA, "Glom1", 0),
-                    BindWithDefault(RegPathB, "Glom2", 0)
+                    BindWithDefault(pathA, "Glom1", 0),
+                    BindWithDefault(pathB, "Glom2", 0)
                 ),
-                Option("WhenFull", 1, Bind(RegPathA, "Glom1", 1), Bind(RegPathB, "Glom2", 1)),
-                Option("Never", 2, Bind(RegPathA, "Glom1", 2), Bind(RegPathB, "Glom2", 2)),
+                Option("WhenFull", 1, Bind(pathA, "Glom1", 1), Bind(pathB, "Glom2", 1)),
+                Option("Never", 2, Bind(pathA, "Glom1", 2), Bind(pathB, "Glom2", 2)),
             ];
     }
 
     [Fact]
     public async Task Dropdown_MultiBinding_WithDefault_MatchesWhenKeysAbsent()
     {
-        var setting = new TestMultiBindingWithDefaultDropdown
-        {
-            OwnerType = typeof(TestMultiBindingWithDefaultDropdown),
-        };
+        var setting = WithOwner(
+            new TestMultiBindingWithDefaultDropdown(TestKeyPath, SecondKeyPath)
+        );
 
         RegistryService.DeleteValue(NewCall(), new RegistryItem(TestKeyPath, "Glom1"));
-        RegistryService.DeleteValue(
-            NewCall(),
-            new RegistryItem(@"HKCU\Software\TestOptimizerDuckMultiKey", "Glom2")
-        );
+        RegistryService.DeleteValue(NewCall(), new RegistryItem(SecondKeyPath, "Glom2"));
 
         Assert.Equal(0, setting.CurrentValue);
 
         Assert.True((await setting.ApplyAsync(2, NewCall())).Ok);
         Assert.Equal(2, setting.CurrentValue);
         Assert.Equal(2, RegistryService.Read<int>(new RegistryItem(TestKeyPath, "Glom1")));
-        Assert.Equal(
-            2,
-            RegistryService.Read<int>(
-                new RegistryItem(@"HKCU\Software\TestOptimizerDuckMultiKey", "Glom2")
-            )
-        );
-
-        CleanupTestKeys();
-        try
-        {
-            using var hkcu = Microsoft.Win32.Registry.CurrentUser;
-            hkcu.DeleteSubKeyTree(@"Software\TestOptimizerDuckMultiKey", false);
-        }
-        catch { }
+        Assert.Equal(2, RegistryService.Read<int>(new RegistryItem(SecondKeyPath, "Glom2")));
     }
 
     #endregion

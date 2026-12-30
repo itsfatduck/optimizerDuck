@@ -2,15 +2,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models;
-using optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
 using optimizerDuck.Domain.Optimizations.Models.StartupManager;
 using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.History;
 using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
-using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Services.UI;
+using optimizerDuck.Test.Services.OptimizationServices;
 using optimizerDuck.Test.TestDoubles;
 
 namespace optimizerDuck.Test.Services.UI;
@@ -28,13 +27,11 @@ public class StartupManagerTaskRunTests
     [Fact]
     public async Task TogglingALiveTask_RecordsTheChangeUnderItsOwnSubject()
     {
-        var name = $"optimizerDuck_Test_{Guid.NewGuid():N}";
+        using var fixture = new TestScheduledTask();
 
         try
         {
-            Assert.True(Register(name).Ok);
-
-            var result = await RunToggleAsync(Task(name), enable: false);
+            var result = await RunToggleAsync(Task(fixture.Name), enable: false);
 
             Assert.Equal(OptimizationSuccessResult.Success, result.Status);
             Assert.Empty(result.FailedSteps);
@@ -49,7 +46,6 @@ public class StartupManagerTaskRunTests
         }
         finally
         {
-            Delete(name);
             Cleanup();
         }
     }
@@ -57,17 +53,16 @@ public class StartupManagerTaskRunTests
     [Fact]
     public async Task TogglingAnAlreadyDisabledTask_RecordsASkip()
     {
-        var name = $"optimizerDuck_Test_{Guid.NewGuid():N}";
+        using var fixture = new TestScheduledTask();
 
         try
         {
-            Assert.True(Register(name).Ok);
             Assert.Equal(
                 OptimizationSuccessResult.Success,
-                (await RunToggleAsync(Task(name), enable: false)).Status
+                (await RunToggleAsync(Task(fixture.Name), enable: false)).Status
             );
 
-            var result = await RunToggleAsync(Task(name), enable: false);
+            var result = await RunToggleAsync(Task(fixture.Name), enable: false);
 
             Assert.Equal(OptimizationSuccessResult.NothingToDo, result.Status);
             Assert.Equal(
@@ -79,7 +74,6 @@ public class StartupManagerTaskRunTests
         }
         finally
         {
-            Delete(name);
             Cleanup();
         }
     }
@@ -87,20 +81,19 @@ public class StartupManagerTaskRunTests
     [Fact]
     public async Task TogglingATaskWindowsNoLongerHas_ReportsAFailureNamingIt()
     {
-        var name = $"optimizerDuck_Test_{Guid.NewGuid():N}";
+        using var fixture = new TestScheduledTask();
 
         try
         {
-            Assert.True(Register(name).Ok);
             // The page's list still holds it, and Windows does not: the stale entry case.
-            Delete(name);
+            fixture.Delete();
 
-            var result = await RunToggleAsync(Task(name), enable: false);
+            var result = await RunToggleAsync(Task(fixture.Name), enable: false);
 
             Assert.Equal(OptimizationSuccessResult.Failed, result.Status);
             // No failed step to name, so the message says what went wrong, and it names the entry.
             Assert.Empty(result.FailedSteps);
-            Assert.Contains(name, result.Message, StringComparison.Ordinal);
+            Assert.Contains(fixture.Name, result.Message, StringComparison.Ordinal);
 
             // The provider's own statement is the only step recorded, and nothing was persisted.
             Assert.Equal(
@@ -113,7 +106,6 @@ public class StartupManagerTaskRunTests
         }
         finally
         {
-            Delete(name);
             Cleanup();
         }
     }
@@ -150,27 +142,6 @@ public class StartupManagerTaskRunTests
             );
 
     private static StartupTask Task(string name) => new() { TaskName = name, TaskPath = "\\" };
-
-    private static OpResult Register(string name) =>
-        ScheduledTaskService.RegisterTask(
-            NewCall(),
-            "\\",
-            new ScheduledTaskModel
-            {
-                Name = name,
-                Path = "\\",
-                FullPath = "\\" + name,
-                ExecutablePath = "cmd.exe",
-                Arguments = "/c exit 0",
-                IsEnabled = true,
-            }
-        );
-
-    private static void Delete(string name) =>
-        ScheduledTaskService.DeleteTask(NewCall(), "\\" + name);
-
-    private static OpCall NewCall() =>
-        new() { Changes = new ChangeSet(), Logger = NullLogger.Instance };
 
     private static string RevertPath(Guid id) => Path.Combine(Shared.RevertDirectory, id + ".json");
 

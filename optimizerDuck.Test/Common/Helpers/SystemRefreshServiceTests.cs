@@ -1,4 +1,5 @@
 using optimizerDuck.Common.Helpers;
+using optimizerDuck.Test.Infrastructure;
 
 namespace optimizerDuck.Test.Common.Helpers;
 
@@ -7,6 +8,7 @@ public class SystemRefreshServiceTests
     [Fact]
     public void NotifySettingChange_DoesNotThrow()
     {
+        DisposableWindows.Require();
         var exception = Record.Exception(() => SystemRefreshService.NotifySettingChange());
         Assert.Null(exception);
     }
@@ -14,6 +16,7 @@ public class SystemRefreshServiceTests
     [Fact]
     public void RefreshShell_DoesNotThrow()
     {
+        DisposableWindows.Require();
         var exception = Record.Exception(() => SystemRefreshService.RefreshShell());
         Assert.Null(exception);
     }
@@ -21,6 +24,7 @@ public class SystemRefreshServiceTests
     [Fact]
     public void NotifySettingChange_ThenRefreshShell_DoesNotThrow()
     {
+        DisposableWindows.Require();
         var exception1 = Record.Exception(() => SystemRefreshService.NotifySettingChange());
         Assert.Null(exception1);
 
@@ -31,6 +35,7 @@ public class SystemRefreshServiceTests
     [Fact]
     public void NotifySettingChange_CanBeCalledMultipleTimes()
     {
+        DisposableWindows.Require();
         for (var i = 0; i < 5; i++)
         {
             var exception = Record.Exception(() => SystemRefreshService.NotifySettingChange());
@@ -41,6 +46,7 @@ public class SystemRefreshServiceTests
     [Fact]
     public void NotifyTaskbarSettingChange_DoesNotThrow()
     {
+        DisposableWindows.Require();
         var exception = Record.Exception(() => SystemRefreshService.NotifyTaskbarSettingChange());
         Assert.Null(exception);
     }
@@ -48,6 +54,7 @@ public class SystemRefreshServiceTests
     [Fact]
     public void RefreshDesktop_DoesNotThrow()
     {
+        DisposableWindows.Require();
         var exception = Record.Exception(() => SystemRefreshService.RefreshDesktop());
         Assert.Null(exception);
     }
@@ -58,7 +65,7 @@ public class SystemRefreshServiceTests
         // 0x1033 is LVM_REFRESH. A bogus handle must make the send fail fast instead of
         // blocking, and the refresh path must swallow that as a no-op.
         var exception = Record.Exception(() =>
-            SystemRefreshService.Notify(new IntPtr(0x12345678), 0x1033, IntPtr.Zero)
+            SystemRefreshService.Notify(IntPtr.Zero, 0x1033, IntPtr.Zero)
         );
 
         Assert.Null(exception);
@@ -67,6 +74,7 @@ public class SystemRefreshServiceTests
     [Fact]
     public void UpdatePerUserSystemParameters_DoesNotThrow()
     {
+        DisposableWindows.Require();
         var exception = Record.Exception(() =>
             SystemRefreshService.UpdatePerUserSystemParameters()
         );
@@ -76,6 +84,7 @@ public class SystemRefreshServiceTests
     [Fact]
     public void NotifyThemeChanged_DoesNotThrow()
     {
+        DisposableWindows.Require();
         var exception = Record.Exception(() => SystemRefreshService.NotifyThemeChanged());
         Assert.Null(exception);
     }
@@ -83,6 +92,7 @@ public class SystemRefreshServiceTests
     [Fact]
     public void RefreshDesktopIconVisibilityFromRegistry_DoesNotThrow()
     {
+        DisposableWindows.Require();
         var exception = Record.Exception(() =>
             SystemRefreshService.RefreshDesktopIconVisibilityFromRegistry()
         );

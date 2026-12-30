@@ -1,11 +1,8 @@
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Test.Infrastructure;
 
 namespace optimizerDuck.Test.Services.OptimizationServices;
 
-/// <summary>
-///     Live shell32 tests: real Recycle Bin state, no mocks. Nothing here destroys user data: the
-///     queries only read, and the one emptying call targets an invalid root, which shell32 refuses.
-/// </summary>
 public class RecycleBinServiceTests
 {
     [Fact]
@@ -52,6 +49,7 @@ public class RecycleBinServiceTests
     [Fact]
     public void Empty_InvalidRoot_FailsWithError()
     {
+        DisposableWindows.Require();
         var (succeeded, errorCode) = RecycleBinService.Empty("not-a-drive");
 
         Assert.False(succeeded);

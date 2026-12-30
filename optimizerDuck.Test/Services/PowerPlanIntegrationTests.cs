@@ -1,15 +1,15 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Domain.Optimizations.Models.Power;
 using optimizerDuck.Services.System;
+using optimizerDuck.Test.Infrastructure;
 
 namespace optimizerDuck.Test.Services;
 
-/// <summary>
-/// Windows integration tests against real powrprof.dll. No mocks:
-/// every test touches the live API and restores what it changed.
-/// </summary>
 public class PowerPlanIntegrationTests
 {
+    private const string ProcessorGroup = "54533251-82be-4824-96c1-47b60b740d00";
+    private const string MaximumProcessorState = "bc5038f7-23e0-4960-96da-33abaf5935ec";
+
     [Fact]
     public void ListSchemes_ContainsActiveScheme()
     {
@@ -69,16 +69,8 @@ public class PowerPlanIntegrationTests
     ///     SUB_PROCESSOR, which every Windows 10/11 installation exposes.
     /// </summary>
     [Theory]
-    [InlineData(
-        "54533251-82be-4824-96c1-47b60b740d00",
-        "bc5038f7-23e0-4960-96da-33abaf5935ec",
-        PowerValueKind.Range
-    )]
-    [InlineData(
-        "54533251-82be-4824-96c1-47b60b740d00",
-        "94d3a615-a899-4ac5-ae2b-e4d8f634367f",
-        PowerValueKind.Indexed
-    )]
+    [InlineData(ProcessorGroup, MaximumProcessorState, PowerValueKind.Range)]
+    [InlineData(ProcessorGroup, "94d3a615-a899-4ac5-ae2b-e4d8f634367f", PowerValueKind.Indexed)]
     public void GetSetting_KnownRangeAndIndexedSettings_ReportDocumentedKind(
         string subgroupId,
         string settingId,
@@ -114,121 +106,108 @@ public class PowerPlanIntegrationTests
     [Fact]
     public void SettingValue_RoundTrip_RestoresExactValues()
     {
-        var service = new PowerPlanService(NullLogger<PowerPlanService>.Instance);
-        var activeId = service.GetActiveSchemeId();
-        Assert.NotNull(activeId);
-
-        // Find the first setting with readable AC/DC values.
-        PowerSetting? target = null;
-        foreach (var group in service.ListGroups(activeId.Value))
-        {
-            foreach (var setting in service.ListSettings(activeId.Value, group.Id))
+        WithInactiveCopy(
+            (service, id) =>
             {
-                target = setting;
-                break;
+                var original = ReadProcessorLimits(service, id);
+                var changed = (original.Ac == 99 ? 98u : 99u, original.Dc == 96 ? 95u : 96u);
+
+                WriteAndVerify(original, original);
+                WriteAndVerify(original, changed);
+                WriteAndVerify(changed, original);
+
+                void WriteAndVerify((uint Ac, uint Dc) previous, (uint Ac, uint Dc) next)
+                {
+                    var write = service.SetSetting(
+                        id,
+                        Guid.Parse(ProcessorGroup),
+                        Guid.Parse(MaximumProcessorState),
+                        next.Ac,
+                        next.Dc,
+                        NullLogger.Instance
+                    );
+                    Assert.True(write.Result.Ok, write.Result.Error);
+                    Assert.Equal(previous.Ac, write.PreviousAcValue);
+                    Assert.Equal(previous.Dc, write.PreviousDcValue);
+                    Assert.Equal(next, ReadProcessorLimits(service, id));
+                }
             }
-            if (target is not null)
-                break;
-        }
-        Assert.NotNull(target);
-
-        var origAc = service.GetSettingValue(
-            activeId.Value,
-            target.GroupId,
-            target.Id,
-            PowerSource.Ac
         );
-        var origDc = service.GetSettingValue(
-            activeId.Value,
-            target.GroupId,
-            target.Id,
-            PowerSource.Dc
-        );
-        Assert.NotNull(origAc);
-        Assert.NotNull(origDc);
-
-        try
-        {
-            // Write back the same values: exercises the write path with no semantic change.
-            var write = service.SetSetting(
-                activeId.Value,
-                target.GroupId,
-                target.Id,
-                origAc.Value,
-                origDc.Value,
-                NullLogger.Instance
-            );
-            Assert.True(write.Result.Ok);
-            Assert.Equal(origAc, write.PreviousAcValue);
-            Assert.Equal(origDc, write.PreviousDcValue);
-
-            var rereadAc = service.GetSettingValue(
-                activeId.Value,
-                target.GroupId,
-                target.Id,
-                PowerSource.Ac
-            );
-            var rereadDc = service.GetSettingValue(
-                activeId.Value,
-                target.GroupId,
-                target.Id,
-                PowerSource.Dc
-            );
-            Assert.Equal(origAc.Value, rereadAc);
-            Assert.Equal(origDc.Value, rereadDc);
-        }
-        finally
-        {
-            service.SetSetting(
-                activeId.Value,
-                target.GroupId,
-                target.Id,
-                origAc.Value,
-                origDc.Value,
-                NullLogger.Instance
-            );
-        }
     }
 
     [Fact]
     public void DeleteScheme_ActiveScheme_Refused()
     {
-        var service = new PowerPlanService(NullLogger<PowerPlanService>.Instance);
-        var activeId = service.GetActiveSchemeId();
-        Assert.NotNull(activeId);
-        var result = service.DeleteScheme(activeId.Value, NullLogger.Instance);
+        var id = Guid.NewGuid();
+        var service = new ActiveSchemeReader(id);
+
+        var result = service.DeleteScheme(id, NullLogger.Instance);
 
         Assert.False(result.Ok);
+        Assert.Contains("Refusing to delete the active power plan", result.Error);
     }
 
     [Fact]
     public void DuplicateAndDelete_Lifecycle_RoundTrips()
     {
-        var service = new PowerPlanService(NullLogger<PowerPlanService>.Instance);
-        var activeId = service.GetActiveSchemeId();
-        Assert.NotNull(activeId);
-        var dup = service.DuplicateScheme(activeId.Value, NullLogger.Instance);
-        var dupResult = dup.Result;
-        var dupId = dup.SchemeId;
-        Assert.True(dupResult.Ok);
-        Assert.NotNull(dupId);
-        Assert.True(service.SchemeExists(dupId.Value));
+        WithInactiveCopy(
+            (service, id) =>
+            {
+                var rename = service.SetSchemeName(id, "optimizerDuck test plan");
+                Assert.True(rename.Ok, rename.Error);
+                var renamed = service.GetScheme(id);
+                Assert.Equal("optimizerDuck test plan", renamed?.Name);
 
+                var describe = service.SetSchemeDescription(id, "test description");
+                Assert.True(describe.Ok, describe.Error);
+                Assert.Equal("test description", service.GetSchemeDescription(id));
+            }
+        );
+    }
+
+    private static void WithInactiveCopy(Action<PowerPlanService, Guid> test)
+    {
+        DisposableWindows.Require();
+        var service = new PowerPlanService(NullLogger<PowerPlanService>.Instance);
+        var before = service.ListSchemes().OrderBy(s => s.Id).ToArray();
+        var active = Assert.Single(before, s => s.IsActive);
+        var limits = ReadProcessorLimits(service, active.Id);
+
+        var duplicate = service.DuplicateScheme(active.Id, NullLogger.Instance);
+        Assert.True(duplicate.Result.Ok, duplicate.Result.Error);
+        Assert.NotNull(duplicate.SchemeId);
+        var id = duplicate.SchemeId.Value;
+        Assert.DoesNotContain(before, s => s.Id == id);
         try
         {
-            var rename = service.SetSchemeName(dupId.Value, "optimizerDuck test plan");
-            Assert.True(rename.Ok);
-            var renamed = service.GetScheme(dupId.Value);
-            Assert.Equal("optimizerDuck test plan", renamed?.Name);
-
-            var describe = service.SetSchemeDescription(dupId.Value, "test description");
-            Assert.True(describe.Ok);
+            Assert.True(service.SchemeExists(id));
+            Assert.Equal(active.Id, service.GetActiveSchemeId());
+            test(service, id);
         }
         finally
         {
-            var del = service.DeleteScheme(dupId.Value, NullLogger.Instance);
-            Assert.True(del.Ok);
-            Assert.False(service.SchemeExists(dupId.Value));
+            var deleted = service.DeleteScheme(id, NullLogger.Instance);
+            Assert.True(deleted.Ok, deleted.Error);
+            Assert.False(service.SchemeExists(id));
+            Assert.Equal(before, service.ListSchemes().OrderBy(s => s.Id).ToArray());
+            Assert.Equal(limits, ReadProcessorLimits(service, active.Id));
         }
+    }
+
+    private static (uint Ac, uint Dc) ReadProcessorLimits(PowerPlanService service, Guid id)
+    {
+        var group = Guid.Parse(ProcessorGroup);
+        var setting = Guid.Parse(MaximumProcessorState);
+        var ac = service.GetSettingValue(id, group, setting, PowerSource.Ac);
+        var dc = service.GetSettingValue(id, group, setting, PowerSource.Dc);
+        Assert.NotNull(ac);
+        Assert.NotNull(dc);
+        return (ac.Value, dc.Value);
+    }
+
+    private sealed class ActiveSchemeReader(Guid id)
+        : PowerPlanService(NullLogger<PowerPlanService>.Instance)
+    {
+        public override Guid? GetActiveSchemeId() => id;
     }
 }

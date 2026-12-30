@@ -4,6 +4,7 @@ using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Revert.Steps;
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Test.Infrastructure;
 
 namespace optimizerDuck.Test.Services.OptimizationServices;
 
@@ -62,9 +63,7 @@ public class ServiceProcessServiceTests
     [Fact]
     public async Task GetStartupTypeAsync_NonexistentService_ReturnsNotFound()
     {
-        var (_, notFound) = await ServiceProcessService.GetStartupTypeAsync(
-            "OptimizerDuckTest_Nonexistent_Service_12345"
-        );
+        var (_, notFound) = await ServiceProcessService.GetStartupTypeAsync(NewServiceName());
 
         Assert.True(notFound);
     }
@@ -158,9 +157,7 @@ public class ServiceProcessServiceTests
         );
     }
 
-    // sc.exe stays in this file only to create/inspect the scratch test service.
-
-    private const string TestServiceName = "odTestSvc";
+    private static string NewServiceName() => $"odTestSvc-{Guid.NewGuid():N}";
 
     private static bool IsElevated()
     {
@@ -170,23 +167,18 @@ public class ServiceProcessServiceTests
         );
     }
 
-    private async Task EnsureTestServiceAsync()
+    private static async Task<string> CreateTestServiceAsync()
     {
-        var (startType, notFound) = await ServiceProcessService.GetStartupTypeAsync(
-            TestServiceName
+        DisposableWindows.Require();
+        if (!IsElevated())
+            Assert.Skip("Service creation requires an elevated test host.");
+
+        var name = NewServiceName();
+        var (exitCode, _) = await RunScAsync(
+            $"create {name} binPath= \"{Environment.SystemDirectory}\\svchost.exe -k test\" start= demand"
         );
-        if (notFound)
-        {
-            var (exitCode, _) = await RunScAsync(
-                $"create {TestServiceName} binPath= \"C:\\Windows\\System32\\svchost.exe -k test\" start= demand"
-            );
-            Assert.Equal(0, exitCode);
-        }
-        else if (startType != ServiceStartupType.Manual)
-        {
-            var (exitCode, _) = await RunScAsync($"config {TestServiceName} start= demand");
-            Assert.Equal(0, exitCode);
-        }
+        Assert.Equal(0, exitCode);
+        return name;
     }
 
     private static async Task<(int ExitCode, string Stdout)> RunScAsync(string arguments)
@@ -194,7 +186,7 @@ public class ServiceProcessServiceTests
         using var process = System.Diagnostics.Process.Start(
             new System.Diagnostics.ProcessStartInfo
             {
-                FileName = "sc.exe",
+                FileName = Path.Combine(Environment.SystemDirectory, "sc.exe"),
                 Arguments = arguments,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
@@ -227,21 +219,24 @@ public class ServiceProcessServiceTests
         return (process.ExitCode, stdout);
     }
 
-    private static async Task DeleteTestServiceBestEffortAsync()
+    private static async Task DeleteTestServiceAsync(string name)
     {
-        try
+        var (exitCode, _) = await RunScAsync($"delete {name}");
+        Assert.Equal(0, exitCode);
+
+        // SCM can keep a service marked for deletion until other handles close.
+        var wait = System.Diagnostics.Stopwatch.StartNew();
+        while (!ServiceProcessService.GetStartupType(name).NotFound)
         {
-            await RunScAsync($"delete {TestServiceName}");
-        }
-        catch
-        {
-            // Cleanup must never mask the test assertion.
+            Assert.True(wait.Elapsed < TimeSpan.FromSeconds(5), $"SCM did not remove {name}.");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
         }
     }
 
     private static async Task StripChangeConfigFromAdminsAsync(string serviceName)
     {
-        var (_, output) = await RunScAsync($"sdshow {serviceName}");
+        var (readCode, output) = await RunScAsync($"sdshow {serviceName}");
+        Assert.Equal(0, readCode);
         var sddl = System
             .Text.RegularExpressions.Regex.Match(
                 output,
@@ -260,80 +255,82 @@ public class ServiceProcessServiceTests
         );
         Assert.NotEqual(sddl, patched);
 
-        var (_, set) = await RunScAsync($"sdset {serviceName} {patched}");
+        var (writeCode, set) = await RunScAsync($"sdset {serviceName} {patched}");
+        Assert.Equal(0, writeCode);
         Assert.Contains("SUCCESS", set, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public async Task ChangeServiceStartupTypeAsync_AlreadyConfigured_SkipsChange_ReturnsAlreadyConfigured()
     {
-        if (!IsElevated())
-            Assert.Skip("Service creation requires an elevated test host.");
-        await EnsureTestServiceAsync();
+        var serviceName = await CreateTestServiceAsync();
         try
         {
-            var (startType, _) = await ServiceProcessService.GetStartupTypeAsync(TestServiceName);
+            var (startType, _) = await ServiceProcessService.GetStartupTypeAsync(serviceName);
             Assert.NotNull(startType);
 
+            var call = NewCall();
             var result = await ServiceProcessService.ChangeServiceStartupTypeAsync(
-                NewCall(),
-                new ServiceItem(TestServiceName, startType.Value)
+                call,
+                new ServiceItem(serviceName, startType.Value)
             );
 
             Assert.True(result.Ok, result.Error);
+            var change = Assert.Single(call.Changes.Changes);
+            Assert.Equal(ChangeKind.Skip, change.Kind);
+            Assert.Null(change.Revert);
         }
         finally
         {
-            await DeleteTestServiceBestEffortAsync();
+            await DeleteTestServiceAsync(serviceName);
         }
     }
 
     [Fact]
     public async Task ChangeServiceStartupTypeAsync_Success_ChangesType_ReturnsSuccess()
     {
-        if (!IsElevated())
-            Assert.Skip("Service creation requires an elevated test host.");
-        await EnsureTestServiceAsync();
+        var serviceName = await CreateTestServiceAsync();
         try
         {
             var result = await ServiceProcessService.ChangeServiceStartupTypeAsync(
                 NewCall(),
-                new ServiceItem(TestServiceName, ServiceStartupType.Disabled)
+                new ServiceItem(serviceName, ServiceStartupType.Disabled)
             );
 
             Assert.True(result.Ok, result.Error);
-            var (startType, _) = await ServiceProcessService.GetStartupTypeAsync(TestServiceName);
+            var (startType, _) = await ServiceProcessService.GetStartupTypeAsync(serviceName);
             Assert.Equal(ServiceStartupType.Disabled, startType);
         }
         finally
         {
-            await DeleteTestServiceBestEffortAsync();
+            await DeleteTestServiceAsync(serviceName);
         }
     }
 
     [Fact]
     public async Task ChangeServiceStartupTypeAsync_NonexistentService_ReturnsNotFound()
     {
+        var serviceName = NewServiceName();
+        Assert.True(ServiceProcessService.GetStartupType(serviceName).NotFound);
         var call = NewCall();
         var result = await ServiceProcessService.ChangeServiceStartupTypeAsync(
             call,
-            new ServiceItem(
-                "OptimizerDuckTest_Nonexistent_Service_12345",
-                ServiceStartupType.Manual
-            )
+            new ServiceItem(serviceName, ServiceStartupType.Manual)
         );
 
-        // A missing service counts as a successful no-op.
         Assert.True(result.Ok, result.Error);
-        Assert.Null(Assert.Single(call.Changes.Changes).Revert);
+        var change = Assert.Single(call.Changes.Changes);
+        Assert.Equal(ChangeKind.NotApplicable, change.Kind);
+        Assert.Null(change.Revert);
+        var detail = Assert.IsType<ServiceStartupDetail>(change.Detail);
+        Assert.Equal(serviceName, detail.ServiceName);
+        Assert.Equal(ServiceProcessService.ServiceReasonNotFound, detail.Reason);
     }
 
     [Fact]
     public async Task ChangeServiceStartupTypeAsync_AllFourTypes_RoundTripThroughRead()
     {
-        if (!IsElevated())
-            Assert.Skip("Service creation requires an elevated test host.");
-        await EnsureTestServiceAsync();
+        var serviceName = await CreateTestServiceAsync();
         try
         {
             // Automatic runs first because the scratch service is created without the
@@ -353,7 +350,7 @@ public class ServiceProcessServiceTests
                 var call = NewCall();
                 var result = await ServiceProcessService.ChangeServiceStartupTypeAsync(
                     call,
-                    new ServiceItem(TestServiceName, target)
+                    new ServiceItem(serviceName, target)
                 );
                 Assert.True(result.Ok, $"{target}: {result.Error}");
 
@@ -362,11 +359,12 @@ public class ServiceProcessServiceTests
                 var revert = Assert.IsType<ServiceRevertStep>(
                     Assert.Single(call.Changes.Changes).Revert
                 );
+                Assert.Equal(serviceName, revert.ServiceName);
                 Assert.Equal(previousType, revert.OriginalStartupType);
                 previousType = target;
 
                 var (readBack, notFound) = await ServiceProcessService.GetStartupTypeAsync(
-                    TestServiceName
+                    serviceName
                 );
                 Assert.False(notFound, $"{target}: service reported as not found after the write");
                 Assert.Equal(target, readBack);
@@ -374,24 +372,22 @@ public class ServiceProcessServiceTests
         }
         finally
         {
-            await DeleteTestServiceBestEffortAsync();
+            await DeleteTestServiceAsync(serviceName);
         }
     }
 
     [Fact]
     public async Task ChangeServiceStartupTypeAsync_ProtectedServiceDacl_ReturnsAccessDenied()
     {
-        if (!IsElevated())
-            Assert.Skip("Service creation requires an elevated test host.");
-        await EnsureTestServiceAsync();
+        var serviceName = await CreateTestServiceAsync();
         try
         {
-            await StripChangeConfigFromAdminsAsync(TestServiceName);
+            await StripChangeConfigFromAdminsAsync(serviceName);
 
             var call = NewCall();
             var result = await ServiceProcessService.ChangeServiceStartupTypeAsync(
                 call,
-                new ServiceItem(TestServiceName, ServiceStartupType.Disabled)
+                new ServiceItem(serviceName, ServiceStartupType.Disabled)
             );
 
             // Windows protects this service, so the call is refused, not failed: it reports
@@ -400,10 +396,14 @@ public class ServiceProcessServiceTests
             var change = Assert.Single(call.Changes.Changes);
             Assert.Equal(ChangeKind.Refused, change.Kind);
             Assert.Null(change.Revert);
+            Assert.Equal(
+                ServiceStartupType.Manual,
+                ServiceProcessService.GetStartupType(serviceName).StartupType
+            );
         }
         finally
         {
-            await DeleteTestServiceBestEffortAsync();
+            await DeleteTestServiceAsync(serviceName);
         }
     }
 
@@ -425,21 +425,20 @@ public class ServiceProcessServiceTests
     [Fact]
     public async Task ChangeServiceStartupTypeAsync_DowngradeOnly_AlreadyStricter_SkipsWithoutChanging()
     {
-        if (!IsElevated())
-            Assert.Skip("Service creation requires an elevated test host.");
-        await EnsureTestServiceAsync();
+        var serviceName = await CreateTestServiceAsync();
         try
         {
-            await ServiceProcessService.ChangeServiceStartupTypeAsync(
+            var setup = await ServiceProcessService.ChangeServiceStartupTypeAsync(
                 NewCall(),
-                new ServiceItem(TestServiceName, ServiceStartupType.Disabled)
+                new ServiceItem(serviceName, ServiceStartupType.Disabled)
             );
+            Assert.True(setup.Ok, setup.Error);
 
             var call = NewCall();
             var result = await ServiceProcessService.ChangeServiceStartupTypeAsync(
                 call,
                 new ServiceItem(
-                    TestServiceName,
+                    serviceName,
                     ServiceStartupType.Manual,
                     ServiceChangeMode.DowngradeOnly
                 )
@@ -452,33 +451,32 @@ public class ServiceProcessServiceTests
             var detail = Assert.IsType<ServiceStartupDetail>(change.Detail);
             Assert.Equal(ServiceProcessService.ServiceReasonAlreadyStricter, detail.Reason);
 
-            var (currentType, _) = await ServiceProcessService.GetStartupTypeAsync(TestServiceName);
+            var (currentType, _) = await ServiceProcessService.GetStartupTypeAsync(serviceName);
             Assert.Equal(ServiceStartupType.Disabled, currentType);
         }
         finally
         {
-            await DeleteTestServiceBestEffortAsync();
+            await DeleteTestServiceAsync(serviceName);
         }
     }
 
     [Fact]
     public async Task ChangeServiceStartupTypeAsync_DowngradeOnly_LessStrict_DowngradesAndRecordsRevert()
     {
-        if (!IsElevated())
-            Assert.Skip("Service creation requires an elevated test host.");
-        await EnsureTestServiceAsync();
+        var serviceName = await CreateTestServiceAsync();
         try
         {
-            await ServiceProcessService.ChangeServiceStartupTypeAsync(
+            var setup = await ServiceProcessService.ChangeServiceStartupTypeAsync(
                 NewCall(),
-                new ServiceItem(TestServiceName, ServiceStartupType.Automatic)
+                new ServiceItem(serviceName, ServiceStartupType.Automatic)
             );
+            Assert.True(setup.Ok, setup.Error);
 
             var call = NewCall();
             var result = await ServiceProcessService.ChangeServiceStartupTypeAsync(
                 call,
                 new ServiceItem(
-                    TestServiceName,
+                    serviceName,
                     ServiceStartupType.Manual,
                     ServiceChangeMode.DowngradeOnly
                 )
@@ -490,12 +488,12 @@ public class ServiceProcessServiceTests
             var revert = Assert.IsType<ServiceRevertStep>(change.Revert);
             Assert.Equal(ServiceStartupType.Automatic, revert.OriginalStartupType);
 
-            var (currentType, _) = await ServiceProcessService.GetStartupTypeAsync(TestServiceName);
+            var (currentType, _) = await ServiceProcessService.GetStartupTypeAsync(serviceName);
             Assert.Equal(ServiceStartupType.Manual, currentType);
         }
         finally
         {
-            await DeleteTestServiceBestEffortAsync();
+            await DeleteTestServiceAsync(serviceName);
         }
     }
 }

@@ -14,6 +14,7 @@ using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Services.UI;
+using optimizerDuck.Test.Services.OptimizationServices;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.ViewModels;
 using optimizerDuck.UI.ViewModels.Pages;
@@ -31,15 +32,13 @@ public class ScheduledTasksToolRunTests
     [Fact]
     public async Task ToolRun_ThroughTheTaskProvider_RecordsChangeSkipAndIrreversible()
     {
-        var name = $"optimizerDuck_Test_{Guid.NewGuid():N}";
-        var fullPath = "\\" + name;
+        using var fixture = new TestScheduledTask();
+        var fullPath = fixture.FullPath;
         var runner = TestRunner.New(NewRevertManager());
         var subject = ToolSubjects.ScheduledTasks;
 
         try
         {
-            Assert.True(Register(name).Ok);
-
             var first = await RunAsync(runner, subject, context =>
                 ScheduledTaskService.DisableTask(context, fullPath)
             );
@@ -66,6 +65,7 @@ public class ScheduledTasksToolRunTests
 
             // A successful deletion leaves no undo steps.
             Assert.Equal(OptimizationSuccessResult.Success, third.Status);
+            fixture.AssertMissing();
             var deleted = Assert.Single(ChangeRecordStore.TryRead(subject.Id)!.Steps);
             Assert.Equal(ChangeKind.Irreversible, deleted.Kind);
             Assert.Equal(
@@ -77,7 +77,6 @@ public class ScheduledTasksToolRunTests
         }
         finally
         {
-            ScheduledTaskService.DeleteTask(NewCall(), fullPath);
             Cleanup(subject.Id);
         }
     }
@@ -193,8 +192,8 @@ public class ScheduledTasksToolRunTests
     {
         await RunInStaThreadAsync(async () =>
         {
-            var name = $"optimizerDuck_Test_{Guid.NewGuid():N}";
-            var fullPath = "\\" + name;
+            using var fixture = new TestScheduledTask();
+            var fullPath = fixture.FullPath;
             var logger = new CapturingLogger<OperationRunner>();
             var viewModelLogger = new CapturingLogger<ScheduledTasksViewModel>();
             var snackbar = new FakeSnackbarService();
@@ -202,6 +201,9 @@ public class ScheduledTasksToolRunTests
             var runner = TestRunner.New(revertManager, logger);
             var dialogs = new ContentDialogService();
             var revisions = new CrossPageEventBus();
+            var release = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
             var viewModel = new ScheduledTasksViewModel(
                 new ToolRunPresenter(
                     runner,
@@ -215,22 +217,47 @@ public class ScheduledTasksToolRunTests
             )
             {
                 InventoryRevisions = revisions,
+                ScanTasksAsync = _ => Task.FromResult(new ScheduledTaskScan([fixture.Model], true)),
+                SetTaskEnabledAsync = async (call, path, enable) =>
+                {
+                    Assert.Equal(fullPath, path);
+                    await release.Task;
+                    return await StartupManagerService.SetScheduledTaskEnabledAsync(
+                        call,
+                        path,
+                        enable
+                    );
+                },
             };
 
             try
             {
-                Assert.True(Register(name).Ok);
-
                 await viewModel.OnNavigatedToAsync();
-                var task = viewModel.Tasks.FirstOrDefault(t => t.FullPath == fullPath);
-                Assert.NotNull(task);
-                Assert.True(task!.IsEnabled);
+                var task = Assert.Single(viewModel.Tasks);
+                Assert.Equal(fullPath, task.FullPath);
+                Assert.True(task.IsEnabled);
 
-                // The second flip lands while the first run is still writing.
                 var first = viewModel.ToggleTaskCommand.ExecuteAsync(task);
-                await viewModel.ToggleTaskCommand.ExecuteAsync(task);
-                await first;
+                var duplicate = Task.CompletedTask;
+                try
+                {
+                    Assert.True(task.IsToggling);
+                    duplicate = viewModel.ToggleTaskCommand.ExecuteAsync(task);
+                    await duplicate.WaitAsync(
+                        TimeSpan.FromSeconds(5),
+                        TestContext.Current.CancellationToken
+                    );
+                }
+                finally
+                {
+                    release.TrySetResult();
+                    await Task.WhenAll(first, duplicate);
+                }
 
+                Assert.Equal(
+                    TaskEnabledState.Disabled,
+                    ScheduledTaskService.GetTaskEnabledState(fullPath)
+                );
                 Assert.Empty(snackbar.Shown);
                 Assert.False(task.IsToggling);
                 Assert.Single(logger.Started);
@@ -240,7 +267,6 @@ public class ScheduledTasksToolRunTests
             }
             finally
             {
-                ScheduledTaskService.DeleteTask(NewCall(), fullPath);
                 Cleanup(ToolSubjects.ScheduledTasks.Id);
             }
         });
@@ -786,26 +812,6 @@ public class ScheduledTasksToolRunTests
             TestContext.Current.CancellationToken
         );
     }
-
-    private static OpResult Register(string name)
-    {
-        return ScheduledTaskService.RegisterTask(
-            NewCall(),
-            "\\",
-            new ScheduledTaskModel
-            {
-                Name = name,
-                Path = "\\",
-                FullPath = "\\" + name,
-                ExecutablePath = "cmd.exe",
-                Arguments = "/c exit 0",
-                IsEnabled = true,
-            }
-        );
-    }
-
-    private static OpCall NewCall() =>
-        new() { Changes = new ChangeSet(), Logger = NullLogger.Instance };
 
     private static string RevertPath(Guid id) => Path.Combine(Shared.RevertDirectory, id + ".json");
 

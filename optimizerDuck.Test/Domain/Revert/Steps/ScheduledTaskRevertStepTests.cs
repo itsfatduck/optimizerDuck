@@ -1,7 +1,10 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Domain.Exceptions;
+using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
 using optimizerDuck.Domain.Revert.Steps;
+using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Test.TestDoubles;
 
 namespace optimizerDuck.Test.Domain.Revert.Steps;
@@ -11,15 +14,24 @@ public class ScheduledTaskRevertStepTests
     [Fact]
     public async Task ExecuteAsync_WithMissingTask_SucceedsBecauseThereIsNothingToRestore()
     {
-        // The provider reports a missing task as nothing to change, so the step reaches the
-        // branch it was written for: a task that no longer exists has nothing to restore.
+        var context = TestShell.Context();
         var step = new ScheduledTaskRevertStep
         {
-            FullPath = @"\NonExistent\OptimizerDuckTestTask",
+            FullPath = $@"\OptimizerDuckMissing-{Guid.NewGuid():N}",
             OriginalEnabled = true,
         };
+        Assert.Equal(
+            TaskEnabledState.NotFound,
+            ScheduledTaskService.GetTaskEnabledState(step.FullPath)
+        );
 
-        Assert.True(await step.ExecuteAsync(TestShell.Context(), NullLogger.Instance));
+        Assert.True(await step.ExecuteAsync(context, NullLogger.Instance));
+        var change = Assert.Single(context.Changes.Changes);
+        Assert.Equal(ChangeKind.NotApplicable, change.Kind);
+        Assert.Null(change.Revert);
+        var detail = Assert.IsType<ScheduledTaskEnableDetail>(change.Detail);
+        Assert.Equal(step.FullPath, detail.TaskPath);
+        Assert.Equal(ScheduledTaskService.TaskReasonNotFound, detail.Reason);
     }
 
     [Fact]

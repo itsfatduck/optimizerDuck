@@ -1,12 +1,8 @@
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Test.Infrastructure;
 
 namespace optimizerDuck.Test.Services.OptimizationServices;
 
-/// <summary>
-///     Live powrprof tests. The read path is checked against the hibernation file itself; the
-///     commit/removal path is only exercised when a call is refused, because actually changing the
-///     hibernation file on the test host is a system change (task 5.3 verifies it by hand).
-/// </summary>
 public class HibernationServiceTests
 {
     private static bool IsElevated()
@@ -40,9 +36,34 @@ public class HibernationServiceTests
         );
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public void ChangeTo_RefusedRemoval_PreservesStatusAndReadsBackState(bool? after)
+    {
+        var reads = new Queue<bool?>([true, after]);
+        var writes = new List<bool>();
+        var result = HibernationService.ChangeTo(false, reads.Dequeue, present =>
+        {
+            writes.Add(present);
+            return new(false, 0xC0000061u);
+        });
+
+        Assert.False(Assert.Single(writes));
+        Assert.Empty(reads);
+        Assert.True(result.Before);
+        Assert.Equal(after, result.After);
+        Assert.NotNull(result.Request);
+        Assert.False(result.Request.Succeeded);
+        Assert.Null(result.Request.ExceptionText);
+        Assert.Equal(0xC0000061u, result.Request.NativeStatus);
+    }
+
     [Fact]
     public void SetHibernationFile_WithoutPrivileges_IsRefusedWithStatus()
     {
+        DisposableWindows.Require();
         if (IsElevated())
         {
             Assert.Skip(

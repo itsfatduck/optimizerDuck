@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
@@ -19,7 +20,10 @@ namespace optimizerDuck.Test.Services.OptimizationServices;
 
 public class RegistryServiceTests : IDisposable
 {
-    private const string BaseTestKey = @"HKCU\Software\TestOptimizerDuck";
+    private readonly TestRegistryKey _registry = new();
+    private string BaseTestKey => _registry.Path;
+
+    public void Dispose() => _registry.Dispose();
 
     [DllImport(
         "advapi32.dll",
@@ -37,47 +41,39 @@ public class RegistryServiceTests : IDisposable
     );
 
     [Fact]
-    public void Write_WhenHklmDeniesTheWrite_RecordsAccessDeniedWithoutCompensation()
+    public void DisposingDeniedKey_PreservesAnotherFixture()
     {
-        if (!IsElevated())
-            Assert.Skip("The write to a protected hive is refused before its ACL is reached.");
+        using (var key = Registry.CurrentUser.CreateSubKey(_registry.NativePath))
+            key.SetValue("Sentinel", 42);
 
-        var call = NewCall();
-        var item = new RegistryItem(@"HKLM\SECURITY", "TestOptimizerDuckValue", 1);
-
-        var result = RegistryService.Write(call, item);
-
-        if (result.Ok)
+        using (var other = new TestRegistryKey())
         {
-            // A host running as SYSTEM can write this hive, so no refusal can be observed here.
-            RegistryService.DeleteValue(NewCall(), item);
-            Assert.Skip("This host can write HKLM\\SECURITY.");
+            Assert.NotEqual(_registry.NativePath, other.NativePath);
+            using var key = Registry.CurrentUser.CreateSubKey(other.NativePath);
+            other.Deny(RegistryRights.SetValue);
         }
+
+        using var remaining = Registry.CurrentUser.OpenSubKey(_registry.NativePath);
+        Assert.NotNull(remaining);
+        Assert.Equal(42, remaining.GetValue("Sentinel"));
+    }
+
+    [Fact]
+    public void Write_WhenAccessIsDenied_RecordsAccessDeniedWithoutCompensation()
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(_registry.NativePath);
+        key.SetValue("Value", 42);
+        _registry.Deny(RegistryRights.SetValue);
+        var call = NewCall();
+
+        var result = RegistryService.Write(call, new RegistryItem(BaseTestKey, "Value", 1));
 
         Assert.False(result.Ok);
         var change = Assert.Single(call.Changes.Changes);
         Assert.False(change.Ok);
-        // A protected hive is refused while its key is opened, which the service reports as its own
-        // wording; an ordinary ACL denial on the value write reports the shared access-denied text.
-        // Both are the same refusal to the caller, so the wording is not pinned to one of them.
-        Assert.NotNull(change.Error);
-        Assert.Contains(
-            change.Error,
-            new[]
-            {
-                ServiceStrings.CommonErrorAccessDenied,
-                ServiceStrings.RegistryErrorAccessDeniedProtectedHive,
-            }
-        );
+        Assert.Equal(ServiceStrings.RegistryErrorAccessDeniedProtectedHive, change.Error);
         Assert.Null(change.Revert);
-    }
-
-    private static bool IsElevated()
-    {
-        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
-        return new System.Security.Principal.WindowsPrincipal(identity).IsInRole(
-            System.Security.Principal.WindowsBuiltInRole.Administrator
-        );
+        Assert.Equal(42, key.GetValue("Value"));
     }
 
     private static OpCall NewCall() =>
@@ -86,117 +82,29 @@ public class RegistryServiceTests : IDisposable
     [Fact]
     public void Write_KeyAllowsSetValueButNotCreateSubKey_WritesValue()
     {
-        const string nativePath = @"Software\TestOptimizerDuck\SetValueOnly";
-        var path = $@"HKCU\{nativePath}";
-        var identity = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
-        var denyCreateSubKey = new RegistryAccessRule(
-            identity,
-            RegistryRights.CreateSubKey,
-            InheritanceFlags.None,
-            PropagationFlags.None,
-            AccessControlType.Deny
-        );
+        using var key = Registry.CurrentUser.CreateSubKey(_registry.NativePath);
+        _registry.Deny(RegistryRights.CreateSubKey);
 
-        using (var key = Registry.CurrentUser.CreateSubKey(nativePath))
-        {
-            var acl = key.GetAccessControl();
-            acl.AddAccessRule(denyCreateSubKey);
-            key.SetAccessControl(acl);
-        }
+        var result = RegistryService.Write(NewCall(), new RegistryItem(BaseTestKey, "Value", 1));
 
-        try
-        {
-            var result = RegistryService.Write(NewCall(), new RegistryItem(path, "Value", 1));
-
-            Assert.True(result.Ok, result.Error);
-            Assert.Equal(1, RegistryService.Read<int>(new RegistryItem(path, "Value")));
-        }
-        finally
-        {
-            const RegistryRights repairRights =
-                RegistryRights.ReadKey | RegistryRights.ChangePermissions;
-            using var key = Registry.CurrentUser.OpenSubKey(
-                nativePath,
-                RegistryKeyPermissionCheck.ReadWriteSubTree,
-                repairRights
-            );
-            if (key != null)
-            {
-                var acl = key.GetAccessControl();
-                acl.RemoveAccessRuleSpecific(denyCreateSubKey);
-                key.SetAccessControl(acl);
-            }
-        }
+        Assert.True(result.Ok, result.Error);
+        Assert.Equal(1, RegistryService.Read<int>(new RegistryItem(BaseTestKey, "Value")));
     }
 
     [Fact]
     public void DeleteValue_KeyAllowsSetValueButNotCreateSubKey_DeletesValue()
     {
-        const string nativePath = @"Software\TestOptimizerDuck\DeleteValueOnly";
-        var path = $@"HKCU\{nativePath}";
-        var identity = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
-        var denyCreateSubKey = new RegistryAccessRule(
-            identity,
-            RegistryRights.CreateSubKey,
-            InheritanceFlags.None,
-            PropagationFlags.None,
-            AccessControlType.Deny
+        using var key = Registry.CurrentUser.CreateSubKey(_registry.NativePath);
+        key.SetValue("ToDelete", 42);
+        _registry.Deny(RegistryRights.CreateSubKey);
+
+        var result = RegistryService.DeleteValue(
+            NewCall(),
+            new RegistryItem(BaseTestKey, "ToDelete")
         );
 
-        using (var key = Registry.CurrentUser.CreateSubKey(nativePath))
-        {
-            key.SetValue("ToDelete", 42);
-            var acl = key.GetAccessControl();
-            acl.AddAccessRule(denyCreateSubKey);
-            key.SetAccessControl(acl);
-        }
-
-        try
-        {
-            var result = RegistryService.DeleteValue(NewCall(), new RegistryItem(path, "ToDelete"));
-
-            Assert.True(result.Ok, result.Error);
-            Assert.Null(RegistryService.Read<int?>(new RegistryItem(path, "ToDelete")));
-        }
-        finally
-        {
-            const RegistryRights repairRights =
-                RegistryRights.ReadKey | RegistryRights.ChangePermissions;
-            using var key = Registry.CurrentUser.OpenSubKey(
-                nativePath,
-                RegistryKeyPermissionCheck.ReadWriteSubTree,
-                repairRights
-            );
-            if (key != null)
-            {
-                var acl = key.GetAccessControl();
-                acl.RemoveAccessRuleSpecific(denyCreateSubKey);
-                key.SetAccessControl(acl);
-            }
-        }
-    }
-
-    public RegistryServiceTests()
-    {
-        CleanupTestKey();
-    }
-
-    public void Dispose()
-    {
-        CleanupTestKey();
-    }
-
-    private static void CleanupTestKey()
-    {
-        try
-        {
-            using var hkcu = Registry.CurrentUser;
-            hkcu.DeleteSubKeyTree(@"Software\TestOptimizerDuck", false);
-        }
-        catch
-        {
-            // Ignore if it doesn't exist
-        }
+        Assert.True(result.Ok, result.Error);
+        Assert.Null(RegistryService.Read<int?>(new RegistryItem(BaseTestKey, "ToDelete")));
     }
 
     [Fact]
@@ -219,8 +127,9 @@ public class RegistryServiceTests : IDisposable
         var step = Assert.IsType<RegistryRevertStep>(change.Revert);
         Assert.Equal(RevertAction.CleanupCreatedKeys, step.Action);
         Assert.NotNull(step.CreatedSubKeys);
-        Assert.Contains(step.CreatedSubKeys, path =>
-            path.EndsWith(@"TestOptimizerDuck\CreatedByTest\Deeper", StringComparison.Ordinal)
+        Assert.Contains(
+            $@"HKEY_CURRENT_USER\{_registry.NativePath}\CreatedByTest\Deeper",
+            step.CreatedSubKeys
         );
     }
 
@@ -470,7 +379,10 @@ public class RegistryServiceTests : IDisposable
         finally
         {
             if (!writer.HasExited)
+            {
                 writer.Kill();
+                await writer.WaitForExitAsync(CancellationToken.None);
+            }
         }
         Assert.Equal(0, writer.ExitCode);
 
@@ -890,117 +802,47 @@ public class RegistryServiceTests : IDisposable
     [Fact]
     public void Write_WhenOpenSubKeyIsDenied_RecordsWriteDetail()
     {
-        const string nativePath = @"Software\TestOptimizerDuck\WriteDeniedDetail";
-        var path = $@"HKCU\{nativePath}";
-        var identity = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
-        var denySetValue = new RegistryAccessRule(
-            identity,
-            RegistryRights.SetValue,
-            InheritanceFlags.None,
-            PropagationFlags.None,
-            AccessControlType.Deny
-        );
+        var path = BaseTestKey;
+        using var key = Registry.CurrentUser.CreateSubKey(_registry.NativePath);
+        _registry.Deny(RegistryRights.SetValue);
 
-        using (var key = Registry.CurrentUser.CreateSubKey(nativePath))
-        {
-            var acl = key.GetAccessControl();
-            acl.AddAccessRule(denySetValue);
-            key.SetAccessControl(acl);
-        }
+        var call = NewCall();
+        var result = RegistryService.Write(call, new RegistryItem(path, "TargetValue", 2));
 
-        try
-        {
-            var call = NewCall();
-            var result = RegistryService.Write(call, new RegistryItem(path, "TargetValue", 2));
-
-            Assert.False(result.Ok);
-            var change = Assert.Single(call.Changes.Changes);
-            Assert.False(change.Ok);
-            Assert.Equal(ServiceStrings.RegistryErrorAccessDeniedProtectedHive, change.Error);
-            var detail = Assert.IsType<RegistryValueWriteDetail>(change.Detail);
-            Assert.Equal("registry.write", detail.Operation);
-            Assert.Equal(path, detail.Target);
-            Assert.Equal("TargetValue", detail.ValueName);
-            Assert.Equal(nameof(RegistryValueKind.DWord), detail.ValueType);
-            Assert.Null(detail.PreviousValue);
-            Assert.Equal("2", detail.NewValue);
-            Assert.True(detail.HasValuePair);
-        }
-        finally
-        {
-            const RegistryRights repairRights =
-                RegistryRights.ReadKey | RegistryRights.ChangePermissions;
-            using var key = Registry.CurrentUser.OpenSubKey(
-                nativePath,
-                RegistryKeyPermissionCheck.ReadWriteSubTree,
-                repairRights
-            );
-            if (key != null)
-            {
-                var acl = key.GetAccessControl();
-                acl.RemoveAccessRuleSpecific(denySetValue);
-                key.SetAccessControl(acl);
-            }
-
-            Registry.CurrentUser.DeleteSubKeyTree(nativePath, false);
-        }
+        Assert.False(result.Ok);
+        var change = Assert.Single(call.Changes.Changes);
+        Assert.False(change.Ok);
+        Assert.Equal(ServiceStrings.RegistryErrorAccessDeniedProtectedHive, change.Error);
+        var detail = Assert.IsType<RegistryValueWriteDetail>(change.Detail);
+        Assert.Equal("registry.write", detail.Operation);
+        Assert.Equal(path, detail.Target);
+        Assert.Equal("TargetValue", detail.ValueName);
+        Assert.Equal(nameof(RegistryValueKind.DWord), detail.ValueType);
+        Assert.Null(detail.PreviousValue);
+        Assert.Equal("2", detail.NewValue);
+        Assert.True(detail.HasValuePair);
     }
 
     [Fact]
     public void DeleteValue_WhenOpenSubKeyIsDenied_RecordsRemoveDetail()
     {
-        const string nativePath = @"Software\TestOptimizerDuck\DeleteDeniedDetail";
-        var path = $@"HKCU\{nativePath}";
-        var identity = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
-        var denySetValue = new RegistryAccessRule(
-            identity,
-            RegistryRights.SetValue,
-            InheritanceFlags.None,
-            PropagationFlags.None,
-            AccessControlType.Deny
-        );
+        var path = BaseTestKey;
+        using var key = Registry.CurrentUser.CreateSubKey(_registry.NativePath);
+        key.SetValue("Existing", 1, RegistryValueKind.DWord);
+        _registry.Deny(RegistryRights.SetValue);
 
-        using (var key = Registry.CurrentUser.CreateSubKey(nativePath))
-        {
-            key.SetValue("Existing", 1, RegistryValueKind.DWord);
-            var acl = key.GetAccessControl();
-            acl.AddAccessRule(denySetValue);
-            key.SetAccessControl(acl);
-        }
+        var call = NewCall();
+        var result = RegistryService.DeleteValue(call, new RegistryItem(path, "Existing"));
 
-        try
-        {
-            var call = NewCall();
-            var result = RegistryService.DeleteValue(call, new RegistryItem(path, "Existing"));
-
-            Assert.False(result.Ok);
-            var change = Assert.Single(call.Changes.Changes);
-            Assert.False(change.Ok);
-            Assert.Equal(ServiceStrings.RegistryErrorAccessDeniedProtectedHive, change.Error);
-            var detail = Assert.IsType<RegistryValueRemoveDetail>(change.Detail);
-            Assert.Equal("registry.delete", detail.Operation);
-            Assert.Equal(path, detail.Target);
-            Assert.Equal("Existing", detail.ValueName);
-            Assert.True(detail.HasValuePair);
-        }
-        finally
-        {
-            const RegistryRights repairRights =
-                RegistryRights.ReadKey | RegistryRights.ChangePermissions;
-            using var key = Registry.CurrentUser.OpenSubKey(
-                nativePath,
-                RegistryKeyPermissionCheck.ReadWriteSubTree,
-                repairRights
-            );
-            if (key != null)
-            {
-                var acl = key.GetAccessControl();
-                acl.RemoveAccessRuleSpecific(denySetValue);
-                key.SetAccessControl(acl);
-            }
-
-            Registry.CurrentUser.DeleteSubKeyTree(nativePath, false);
-        }
+        Assert.False(result.Ok);
+        var change = Assert.Single(call.Changes.Changes);
+        Assert.False(change.Ok);
+        Assert.Equal(ServiceStrings.RegistryErrorAccessDeniedProtectedHive, change.Error);
+        var detail = Assert.IsType<RegistryValueRemoveDetail>(change.Detail);
+        Assert.Equal("registry.delete", detail.Operation);
+        Assert.Equal(path, detail.Target);
+        Assert.Equal("Existing", detail.ValueName);
+        Assert.True(detail.HasValuePair);
     }
 
     [Fact]
@@ -1024,5 +866,64 @@ public class RegistryServiceTests : IDisposable
         Assert.Equal("1", detail.PreviousValue);
         Assert.Equal("not a number", detail.NewValue);
         Assert.True(detail.HasValuePair);
+    }
+}
+
+internal sealed class TestRegistryKey : IDisposable
+{
+    private RegistryAccessRule? _denied;
+
+    public string NativePath { get; } = $@"Software\TestOptimizerDuck_{Guid.NewGuid():N}";
+    public string Path => $@"HKCU\{NativePath}";
+
+    public TestRegistryKey()
+    {
+        using var existing = Registry.CurrentUser.OpenSubKey(NativePath);
+        Assert.Null(existing);
+    }
+
+    private RegistryKey OpenForPermissions() =>
+        Registry.CurrentUser.OpenSubKey(
+            NativePath,
+            RegistryKeyPermissionCheck.ReadWriteSubTree,
+            RegistryRights.ReadPermissions | RegistryRights.ChangePermissions
+        ) ?? throw new InvalidOperationException(NativePath);
+
+    public void Deny(RegistryRights rights)
+    {
+        using var key = OpenForPermissions();
+        using var identity = WindowsIdentity.GetCurrent();
+        _denied = new RegistryAccessRule(
+            identity.User!,
+            rights,
+            InheritanceFlags.None,
+            PropagationFlags.None,
+            AccessControlType.Deny
+        );
+        var acl = key.GetAccessControl();
+        acl.AddAccessRule(_denied);
+        key.SetAccessControl(acl);
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            if (_denied is not null)
+            {
+                using var key = OpenForPermissions();
+                var acl = key.GetAccessControl();
+                acl.RemoveAccessRuleSpecific(_denied);
+                key.SetAccessControl(acl);
+                using var restored = Registry.CurrentUser.OpenSubKey(NativePath, writable: true);
+                Assert.NotNull(restored);
+            }
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(NativePath, throwOnMissingSubKey: false);
+            using var remaining = Registry.CurrentUser.OpenSubKey(NativePath);
+            Assert.Null(remaining);
+        }
     }
 }
