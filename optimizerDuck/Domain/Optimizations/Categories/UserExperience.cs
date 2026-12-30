@@ -1,5 +1,4 @@
 using Microsoft.Win32;
-using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Attributes;
 using optimizerDuck.Domain.Conditions;
 using optimizerDuck.Domain.Optimizations.Models;
@@ -202,14 +201,15 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
     public sealed class DisableStartMenuWebSearch : DeclarativeOptimization
     {
         protected override RegistryItem[] RegistryItems { get; } =
-            BuildRegistryItems(Shared.IsWindows11OrGreater, Shared.IsWindows11_26H2OrGreater);
+            BuildRegistryItems(Environment.OSVersion.Version.Build);
 
-        internal static RegistryItem[] BuildRegistryItems(
-            bool isWindows11OrGreater,
-            bool isWindows11_26H2OrGreater
-        )
+        internal static RegistryItem[] BuildRegistryItems(int build)
         {
-            if (isWindows11_26H2OrGreater)
+            // Keep 26H1 on the existing user preference. Switching to device policy affects all users.
+            if (
+                build == WindowsBuilds.Windows11_26H1
+                || WindowsBuilds.IsWindows11_26H2OrGreater(build)
+            )
             {
                 return
                 [
@@ -223,7 +223,7 @@ public class UserExperience() : OptimizationCategoryBase(OptimizationCategoryOrd
 
             List<RegistryItem> items = [];
 
-            if (!isWindows11OrGreater)
+            if (build < WindowsBuilds.Windows11)
                 items.Add(StartMenuWebSearchRegistry.LegacyPreferenceOff);
 
             // Device policy is not interchangeable with the HKCU preference or Explorer policy.

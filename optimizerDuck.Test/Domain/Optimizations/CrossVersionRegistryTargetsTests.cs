@@ -20,6 +20,13 @@ public class CrossVersionRegistryTargetsTests
     }
 
     [Fact]
+    public void DisableSearchIndexing_RequiresRestartForARunningService() =>
+        Assert.Equal(
+            RestartRequirement.Reboot,
+            new BloatwareAndServices.DisableSearchIndexing().Metadata.RequiresRestart
+        );
+
+    [Fact]
     public void DisableAutoLogger_KeepsLwtNetLogAndExcludesWdiDiagnosticLoggers()
     {
         var items = GetDeclaredRegistryItems(new SecurityAndPrivacy.DisableAutoLogger());
@@ -78,10 +85,19 @@ public class CrossVersionRegistryTargetsTests
     }
 
     [Theory]
+    [InlineData(26200, false)]
+    [InlineData(26300, true)]
+    [InlineData(28000, false)]
+    public void Windows11Version_RecognizesTheSeparate26H1Branch(int build, bool is26H2) =>
+        Assert.Equal(is26H2, WindowsBuilds.IsWindows11_26H2OrGreater(build));
+
+    [Theory]
     [InlineData(18363, true, "BingSearchEnabled")]
     [InlineData(19041, true, "DisableSearchBoxSuggestions")]
     [InlineData(26100, false, "DisableSearchBoxSuggestions")]
+    [InlineData(26200, false, "DisableSearchBoxSuggestions")]
     [InlineData(26300, false, "DisableSearchBoxSuggestions")]
+    [InlineData(28000, false, "DisableSearchBoxSuggestions")]
     public void StartMenuWebSearch_OptimizeAndCustomizeTargetsByWindowsTier(
         int build,
         bool hasLegacyPreference,
@@ -92,10 +108,7 @@ public class CrossVersionRegistryTargetsTests
         const string explorer = @"HKCU\Software\Policies\Microsoft\Windows\Explorer";
         const string searchPolicy = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search";
         var isWindows11 = build >= WindowsBuilds.Windows11;
-        var optimize = UserExperience.DisableStartMenuWebSearch.BuildRegistryItems(
-            isWindows11,
-            build >= WindowsBuilds.Windows11_26H2
-        );
+        var optimize = UserExperience.DisableStartMenuWebSearch.BuildRegistryItems(build);
         var customize = Preferences.BingSearch.BuildRegistryToggles(
             isWindows11,
             build >= WindowsBuilds.Windows10_2004
@@ -107,7 +120,7 @@ public class CrossVersionRegistryTargetsTests
             new(searchPolicy, "DisableWebSearch", 1),
         ];
         RegistryItem[] expected =
-            build == 26300
+            build is 26300 or 28000
                 ?
                 [
                     new(
@@ -236,6 +249,17 @@ public class CrossVersionRegistryTargetsTests
         Assert.Contains(items, item =>
             item.Path.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
             && item.Name == "DisableThirdPartySuggestions"
+        );
+    }
+
+    [Fact]
+    public void Catalog_ConfirmsPermanentEffectsAndLabelsServiceDisruption()
+    {
+        Assert.True(new AI.DisableRecall().RequiresConfirmation);
+        Assert.True(new SecurityAndPrivacy.DisableBitLockerAutoEncryption().RequiresConfirmation);
+        Assert.Equal(
+            OptimizationRisk.Moderate,
+            new BloatwareAndServices.DisableUnusedLegacyServices().Risk
         );
     }
 
@@ -401,23 +425,20 @@ public class CrossVersionRegistryTargetsTests
     }
 
     [Fact]
-    public void TaskbarWidgets_Windows11_TargetsTaskbarDaAndAllowNewsAndInterestsWithoutWin10EnableFeeds()
+    public void TaskbarWidgets_OnlyChangesTheCurrentUsersButton()
     {
         var toggles = Preferences.TaskbarWidgets.BuildRegistryToggles();
 
-        Assert.Equal(2, toggles.Count);
-        var taskbarDa = Assert.Single(toggles, t => t.Name == "TaskbarDa");
+        var taskbarDa = Assert.Single(toggles);
+        Assert.Equal("TaskbarDa", taskbarDa.Name);
         Assert.Equal(
             @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
             taskbarDa.Path
         );
         Assert.False(taskbarDa.IsOptional);
 
-        var allowNews = Assert.Single(toggles, t => t.Name == "AllowNewsAndInterests");
-        Assert.Equal(@"HKLM\SOFTWARE\Policies\Microsoft\Dsh", allowNews.Path);
-        Assert.True(allowNews.IsOptional);
-
-        Assert.DoesNotContain(toggles, t => t.Name == "EnableFeeds");
+        Assert.Equal([1], taskbarDa.OnValues);
+        Assert.Equal([0], taskbarDa.OffValues);
     }
 
     [Fact]

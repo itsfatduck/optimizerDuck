@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using optimizerDuck.Domain.Conditions;
 
 namespace optimizerDuck.Common.Helpers;
 
@@ -291,5 +292,6 @@ public static class Shared
 
     /// <summary>Gets a value that indicates whether the OS is Windows 11 26H2 or later.</summary>
     public static bool IsWindows11_26H2OrGreater =>
-        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 26300);
+        OperatingSystem.IsWindows()
+        && WindowsBuilds.IsWindows11_26H2OrGreater(Environment.OSVersion.Version.Build);
 }

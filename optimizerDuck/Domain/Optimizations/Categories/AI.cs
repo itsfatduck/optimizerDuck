@@ -30,6 +30,7 @@ public class AI() : OptimizationCategoryBase(OptimizationCategoryOrder.AI)
         public override OptimizationMetadata Metadata { get; } =
             new()
             {
+                ConfirmBeforeApply = true,
                 Impacts =
                 [
                     Improves(ImpactArea.Privacy),

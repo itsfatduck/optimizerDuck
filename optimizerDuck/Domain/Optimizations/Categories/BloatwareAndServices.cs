@@ -57,7 +57,7 @@ public class BloatwareAndServices()
 
     [Optimization(
         Id = "1D6DCDDC-B7E0-4999-8360-A8EAAD6E136C",
-        Risk = OptimizationRisk.Safe,
+        Risk = OptimizationRisk.Moderate,
         Tags = OptimizationTags.System | OptimizationTags.Performance | OptimizationTags.Ram
     )]
     public class DisableUnusedLegacyServices : DeclarativeOptimization
@@ -279,6 +279,7 @@ public class BloatwareAndServices()
         public override OptimizationMetadata Metadata { get; } =
             new()
             {
+                RequiresRestart = RestartRequirement.Reboot,
                 Impacts =
                 [
                     Improves(ImpactArea.Storage),

@@ -1656,15 +1656,17 @@ internal static class WindowsProvider
 
     internal static DeviceKind MapChassisType(IEnumerable<ushort> types)
     {
+        var kind = DeviceKind.Unknown;
         foreach (var type in types)
             switch (type)
             {
                 case 8 or 9 or 10 or 11 or 14 or 30 or 31 or 32:
                     return DeviceKind.Laptop;
-                case >= 1 and <= 7 or 12 or 13 or >= 15 and <= 29 or >= 33 and <= 36:
-                    return DeviceKind.Desktop;
+                case >= 3 and <= 7 or 13 or >= 15 and <= 29 or >= 33 and <= 36:
+                    kind = DeviceKind.Desktop;
+                    break;
             }
-        return DeviceKind.Unknown;
+        return kind;
     }
 
     private static string? NullIfEmpty(string? text)

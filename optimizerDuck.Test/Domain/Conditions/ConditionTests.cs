@@ -74,6 +74,21 @@ public class ConditionTests
 
     #endregion
 
+    [Theory]
+    [InlineData(22631, true, ConditionState.Unsupported)]
+    [InlineData(26100, true, ConditionState.Available)]
+    [InlineData(26200, false, ConditionState.Unsupported)]
+    [InlineData(28000, null, ConditionState.Error)]
+    public void BatteryPercentage_RequiresWindowsSupportAndABattery(
+        int build,
+        bool? battery,
+        ConditionState expected
+    )
+    {
+        var result = BatteryPercentageCondition.Evaluate(Snapshot(build), () => battery);
+        Assert.Equal(expected, result.State);
+    }
+
     #region ConditionResult
 
     [Fact]

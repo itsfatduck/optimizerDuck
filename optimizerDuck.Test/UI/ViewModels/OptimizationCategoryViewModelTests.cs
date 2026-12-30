@@ -221,6 +221,55 @@ public sealed class OptimizationCategoryViewModelTests
         });
 
     [Fact]
+    public Task Recall_CancelShowsTheLossOfSnapshotsAndDoesNotApply() =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var systemInfo = TestSystemInfo.Create();
+            using var provider = CreateProvider(systemInfo);
+            var host = new ContentDialogHost();
+            provider.GetRequiredService<IContentDialogService>().SetDialogHost(host);
+            var item = new DisableRecall { OwnerType = typeof(AI) };
+            var vm = ActivatorUtilities.CreateInstance<OptimizationCategoryViewModel>(
+                provider,
+                new AI { Optimizations = [item] }
+            );
+
+            var toggle = vm.ToggleOptimizationCommand.ExecuteAsync(item);
+            var dialog = Assert.IsType<ContentDialog>(host.Content);
+            var content = Assert.IsType<StackPanel>(dialog.Content);
+            var warning = Assert.Single(content.Children.OfType<Wpf.Ui.Controls.InfoBar>());
+            Assert.True(warning.IsOpen);
+            Assert.NotEmpty(item.TradeOff);
+            Assert.Equal(item.TradeOff, warning.Message);
+            Assert.Equal(Wpf.Ui.Controls.ContentDialogButton.Close, dialog.DefaultButton);
+
+            dialog.Hide();
+            await toggle.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            Assert.False(item.Attempted);
+            Assert.False(vm.IsProcessing);
+            Assert.True(vm.ToggleOptimizationCommand.CanExecute(item));
+        });
+
+    [Optimization(
+        Id = "80acc110-f69e-43b6-81f6-853447980baf",
+        Risk = OptimizationRisk.Moderate,
+        Tags = OptimizationTags.Privacy
+    )]
+    private sealed class DisableRecall : AI.DisableRecall
+    {
+        public bool Attempted { get; private set; }
+
+        public override Task<ApplyResult> ApplyAsync(
+            IProgress<ProcessingProgress> progress,
+            OptimizationContext context
+        )
+        {
+            Attempted = true;
+            throw new InvalidOperationException("Cancel must leave Recall unchanged.");
+        }
+    }
+
+    [Fact]
     public Task ReplacedConfirmation_ReleasesTheToggleWithoutApplying() =>
         RunInStaThreadAsync(async () =>
         {

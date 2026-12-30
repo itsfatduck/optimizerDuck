@@ -1,5 +1,6 @@
 using System.IO;
 using Microsoft.Extensions.Logging;
+using Microsoft.Win32;
 using optimizerDuck.Common.Extensions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
@@ -38,8 +39,22 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
             0
         );
 
-        private static string DefaultModeFor(SystemInfo snapshot) =>
-            snapshot.Windows.DeviceKind == DeviceKind.Laptop ? ModeFastStartupOnly : ModeDisableAll;
+        private static readonly RegistryItem FastStartupPolicy = new(
+            @"HKLM\SOFTWARE\Policies\Microsoft\Windows\System",
+            "HiberbootEnabled"
+        );
+
+        private static string DefaultModeFor(
+            SystemInfo snapshot,
+            IReadOnlyDictionary<string, string>? previousSelections
+        ) =>
+            previousSelections.GetString(OptionKeyMode) switch
+            {
+                ModeDisableAll => ModeDisableAll,
+                _ when previousSelections is not { Count: > 0 }
+                        && snapshot.Windows.DeviceKind == DeviceKind.Desktop => ModeDisableAll,
+                _ => ModeFastStartupOnly,
+            };
 
         public override OptimizationMetadata Metadata { get; } =
             new()
@@ -75,7 +90,7 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
             [
                 SingleChoiceOption(
                     OptionKeyMode,
-                    previousSelections.GetString(OptionKeyMode, DefaultModeFor(snapshot)),
+                    DefaultModeFor(snapshot, previousSelections),
                     ModeFastStartupOnly,
                     ModeDisableAll
                 ) with
@@ -90,56 +105,80 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
             CancellationToken cancellationToken = default
         ) =>
             Task.FromResult(
-                ProbeMode(appliedOptions, HibernationService.IsHibernationFilePresent(), () =>
-                    StateProbe.RegistryMatches(FastStartupItem)
+                ProbeMode(appliedOptions, HibernationService.IsHibernationFilePresent(), item =>
+                    RegistryService.ReadValue(item)
                 )
             );
 
         internal static bool? ProbeMode(
             IReadOnlyDictionary<string, string>? appliedOptions,
             bool? hiberPresent,
-            Func<bool?> fastStartupDisabled
+            Func<RegistryItem, RegistryValueRead> read
         )
         {
             // Without a saved choice, AlreadyOptimal hides the picker for both modes.
-            if (appliedOptions is null)
+            var mode = appliedOptions.GetString(OptionKeyMode);
+            if (appliedOptions is null || mode == ModeDisableAll)
                 return !hiberPresent;
 
-            var mode = appliedOptions.GetString(OptionKeyMode);
-            if (mode == ModeFastStartupOnly)
+            if (mode != ModeFastStartupOnly || hiberPresent is null)
+                return null;
+            if (hiberPresent is false)
+                return true;
+
+            switch (FastStartupRequired(read(FastStartupPolicy)))
             {
-                if (hiberPresent is false)
-                    return true;
-                var disabled = fastStartupDisabled();
-                return hiberPresent is null && disabled != true ? null : disabled;
+                case true:
+                    return false;
+                case null:
+                    return null;
             }
 
-            return mode == ModeDisableAll ? !hiberPresent : null;
+            var local = read(FastStartupItem);
+            return local.State == RegistryReadState.Missing ? false : !ReadFlag(local);
         }
+
+        private static bool? FastStartupRequired(RegistryValueRead policy) =>
+            policy.State == RegistryReadState.Missing ? false : ReadFlag(policy);
+
+        private static bool? ReadFlag(RegistryValueRead value) =>
+            value switch
+            {
+                (RegistryReadState.Present, RegistryValueKind.DWord, 0) => false,
+                (RegistryReadState.Present, RegistryValueKind.DWord, 1) => true,
+                _ => null,
+            };
+
+        private static string? PolicyError(RegistryValueRead policy) =>
+            FastStartupRequired(policy) switch
+            {
+                true => Loc.Instance[
+                    "Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired"
+                ],
+                null => Loc.Instance[
+                    "Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown"
+                ],
+                false => null,
+            };
+
+        private static string ApplyError =>
+            Loc.Instance[
+                "Optimization.Apply.Error.Failed",
+                Loc.Instance["Optimizer.PowerManagement.DisableHibernateAndFastStartup.Name"]
+            ];
 
         public override Task<ApplyResult> ApplyAsync(
             IProgress<ProcessingProgress> progress,
             OptimizationContext context
         )
         {
-            var mode = context.Options.GetString(OptionKeyMode, DefaultModeFor(context.Snapshot));
-            mode = mode == ModeFastStartupOnly ? ModeFastStartupOnly : ModeDisableAll;
-            context.Changes.OptionBatch = new(
-                Guid.NewGuid(),
-                new Dictionary<string, string> { [OptionKeyMode] = mode }
-            );
-
-            if (mode == ModeFastStartupOnly)
-            {
-                RegistryService.Write(context, FastStartupItem);
-                context.Logger.LogInformation("Disabled Fast Startup while keeping hibernation");
-                return Task.FromResult(context.Changes.ToApplyResult());
-            }
-
             Apply(
                 context,
+                context.Options.GetString(OptionKeyMode),
                 HibernationService.IsHibernationFilePresent,
-                HibernationService.SetHibernationFile
+                HibernationService.SetHibernationFile,
+                item => RegistryService.ReadValue(item),
+                RegistryService.WriteIf
             );
 
             return Task.FromResult(context.Changes.ToApplyResult());
@@ -147,12 +186,30 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
 
         internal static OpResult Apply(
             OpCall call,
-            Func<bool?> read,
-            Func<bool, HibernationService.HibernationChangeResult> write
+            string mode,
+            Func<bool?> readHibernation,
+            Func<bool, HibernationService.HibernationChangeResult> setHibernation,
+            Func<RegistryItem, RegistryValueRead> readRegistry,
+            Func<OpCall, RegistryItem, Func<string?>, OpResult> writeRegistry
         )
         {
             call.CancellationToken.ThrowIfCancellationRequested();
-            var (before, after, request) = HibernationService.ChangeTo(false, read, write);
+            if (mode is not (ModeFastStartupOnly or ModeDisableAll))
+            {
+                call.Changes.Add(
+                    ServiceStrings.HibernationName,
+                    "Invalid hibernation mode",
+                    false,
+                    error: ApplyError
+                );
+                return OpResult.Fail(ApplyError);
+            }
+
+            call.Changes.OptionBatch ??= new(
+                Guid.NewGuid(),
+                new Dictionary<string, string> { [OptionKeyMode] = mode }
+            );
+            var before = readHibernation();
             if (before is false)
             {
                 call.Changes.AddSkip(
@@ -164,21 +221,33 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
                 return OpResult.Success();
             }
 
-            var disabled = before is true && after is false;
-            var revert =
-                before is true && after is not true
-                    ? new HibernationRevertStep { WasPresent = true }
-                    : null;
-            var succeeded = request is { Succeeded: true } && disabled;
-            var error = succeeded
-                ? null
-                : Loc.Instance[
-                    "Optimization.Apply.Error.Failed",
-                    Loc.Instance["Optimizer.PowerManagement.DisableHibernateAndFastStartup.Name"]
-                ];
+            if (before is null)
+                return Fail(ApplyError, ServiceStrings.HibernationErrorReadFailed);
+
+            if (mode == ModeFastStartupOnly)
+                return writeRegistry(call, FastStartupItem, () =>
+                {
+                    if (readHibernation() is not true)
+                        return ApplyError;
+                    if (PolicyError(readRegistry(FastStartupPolicy)) is { } reason)
+                        return reason;
+                    var local = readRegistry(FastStartupItem);
+                    return local.State == RegistryReadState.Missing || ReadFlag(local) is not null
+                        ? null
+                        : ApplyError;
+                });
+
+            if (PolicyError(readRegistry(FastStartupPolicy)) is { } policyError)
+                return Fail(policyError);
+
+            var request = setHibernation(false);
+            var after = readHibernation();
+            var disabled = after is false;
+            var revert = after is not true ? new HibernationRevertStep { WasPresent = true } : null;
+            var succeeded = request.Succeeded && disabled;
+            var error = succeeded ? null : ApplyError;
             var errorDetail = request switch
             {
-                null => ServiceStrings.HibernationErrorReadFailed,
                 { Succeeded: false } => request.ExceptionText
                     ?? ServiceStrings.Format(
                         ServiceStrings.HibernationErrorChangeFailed,
@@ -195,11 +264,37 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
                 revert,
                 error,
                 errorDetail,
-                succeeded ? null : retryCall => Task.FromResult(Apply(retryCall, read, write)),
+                succeeded ? null : Retry,
                 detail: new HibernationDetail { PreviousPresent = before, NewPresent = after },
                 mutationConfirmed: disabled
             );
             return succeeded ? OpResult.Success(revert) : OpResult.Fail(error!, errorDetail);
+
+            Task<OpResult> Retry(OpCall retryCall) =>
+                Task.FromResult(
+                    Apply(
+                        retryCall,
+                        mode,
+                        readHibernation,
+                        setHibernation,
+                        readRegistry,
+                        writeRegistry
+                    )
+                );
+
+            OpResult Fail(string message, string? detail = null)
+            {
+                call.Changes.Add(
+                    ServiceStrings.HibernationName,
+                    ServiceStrings.HibernationDescriptionDisable,
+                    false,
+                    error: message,
+                    errorDetail: detail,
+                    retry: Retry,
+                    detail: new HibernationDetail { PreviousPresent = before }
+                );
+                return OpResult.Fail(message, detail);
+            }
         }
     }
 
@@ -207,7 +302,7 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
         Id = "35EE4A79-9D2E-4D45-919E-2EE4922213E4",
         Risk = OptimizationRisk.Safe,
         Tags = OptimizationTags.Power | OptimizationTags.Network,
-        Condition = typeof(LaptopWindows10_2004OrGreaterCondition)
+        Condition = typeof(ModernStandbyCondition)
     )]
     public class DisableModernStandbyNetworking : DeclarativeOptimization
     {
@@ -237,6 +332,10 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
                         "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-power#acconnectivityinstandby_2"
                     ),
                     Source(
+                        "DCConnectivityInStandby_2 Power Policy CSP - Microsoft Learn",
+                        "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-power#dcconnectivityinstandby_2"
+                    ),
+                    Source(
                         "Modern Standby Network Connectivity - Microsoft Learn",
                         "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/modern-standby-network-connectivity"
                     ),
@@ -248,7 +347,7 @@ public class PowerManagement() : OptimizationCategoryBase(OptimizationCategoryOr
 
     [Optimization(
         Id = "805F993F-67F9-4F5A-8606-998EA9087CF0",
-        Risk = OptimizationRisk.Safe,
+        Risk = OptimizationRisk.Moderate,
         Tags = OptimizationTags.Latency | OptimizationTags.Performance
     )]
     public class DisableUSBPowerSaving : BaseOptimization

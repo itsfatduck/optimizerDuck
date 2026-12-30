@@ -6,6 +6,20 @@ namespace optimizerDuck.Test.Services;
 
 public class SystemInfoServiceTests
 {
+    [Theory]
+    [InlineData(new ushort[] { }, DeviceKind.Unknown)]
+    [InlineData(new ushort[] { 1 }, DeviceKind.Unknown)]
+    [InlineData(new ushort[] { 2 }, DeviceKind.Unknown)]
+    [InlineData(new ushort[] { 12 }, DeviceKind.Unknown)]
+    [InlineData(new ushort[] { 2, 9 }, DeviceKind.Laptop)]
+    [InlineData(new ushort[] { 3, 9 }, DeviceKind.Laptop)]
+    [InlineData(new ushort[] { 12, 31 }, DeviceKind.Laptop)]
+    [InlineData(new ushort[] { 1, 3 }, DeviceKind.Desktop)]
+    public void ChassisType_PrefersPortableEvidenceAndIgnoresInconclusiveCodes(
+        ushort[] types,
+        DeviceKind expected
+    ) => Assert.Equal(expected, WindowsProvider.MapChassisType(types));
+
     [Fact]
     public async Task RefreshAsync_SetsSnapshot()
     {

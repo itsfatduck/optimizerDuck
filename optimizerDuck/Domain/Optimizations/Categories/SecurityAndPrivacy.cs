@@ -821,6 +821,7 @@ public class SecurityAndPrivacy()
         public override OptimizationMetadata Metadata { get; } =
             new()
             {
+                ConfirmBeforeApply = true,
                 Impacts =
                 [
                     Improves(ImpactArea.Storage),
