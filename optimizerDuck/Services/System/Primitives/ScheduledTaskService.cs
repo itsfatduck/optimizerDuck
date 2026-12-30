@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32.TaskScheduler;
 using optimizerDuck.Domain.Execution;
@@ -28,6 +29,41 @@ internal readonly record struct ScheduledTaskScan(List<ScheduledTaskModel> Tasks
 /// </summary>
 public static class ScheduledTaskService
 {
+    private static Task? OpenTask(TaskService service, string fullPath) =>
+        OpenTask(fullPath, (folderPath, name) =>
+        {
+            // TaskService.GetTask masks every V2 lookup error. The collection indexer
+            // preserves the scheduler's error, including access denied.
+            using var folder = service.GetFolder(folderPath);
+            if (folder is null)
+            {
+                if (folderPath == "\\")
+                    throw new InvalidOperationException("Task Scheduler root unavailable.");
+                throw new DirectoryNotFoundException(folderPath);
+            }
+            using var tasks = folder.Tasks;
+            return tasks[name];
+        });
+
+    internal static Task? OpenTask(string fullPath, Func<string, string, Task> read)
+    {
+        var separator = fullPath.LastIndexOf('\\');
+        var folderPath = separator > 0 ? fullPath[..separator] : "\\";
+        var name = fullPath[(separator + 1)..];
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        try
+        {
+            return read(folderPath, name)
+                ?? throw new InvalidOperationException(
+                    $"Task Scheduler returned no task for {fullPath}."
+                );
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     ///     Reads whether a scheduled task exists and is enabled.
     /// </summary>
@@ -37,23 +73,8 @@ public static class ScheduledTaskService
     ///     The task state. A failed query reports <see cref="TaskEnabledState.Unknown"/>,
     ///     never "disabled".
     /// </returns>
-    public static TaskEnabledState GetTaskEnabledState(string fullPath, ILogger? logger = null)
-    {
-        try
-        {
-            using var ts = new TaskService();
-            var task = ts.GetTask(fullPath);
-            if (task is null)
-                return TaskEnabledState.NotFound;
-
-            return task.Enabled ? TaskEnabledState.Enabled : TaskEnabledState.Disabled;
-        }
-        catch (Exception ex)
-        {
-            logger?.LogWarning("Failed to check task state {Path}: {Error}", fullPath, ex.Message);
-            return TaskEnabledState.Unknown;
-        }
-    }
+    public static TaskEnabledState GetTaskEnabledState(string fullPath, ILogger? logger = null) =>
+        ReadTaskState(fullPath, logger, path => QueryTask(path, includeState: false)).Enabled;
 
     /// <summary>
     ///     Reads both the current Windows state label and enabled state of a scheduled task
@@ -62,17 +83,28 @@ public static class ScheduledTaskService
     public static (string? State, TaskEnabledState Enabled) GetTaskStateAndEnabled(
         string fullPath,
         ILogger? logger = null
+    ) => ReadTaskState(fullPath, logger, path => QueryTask(path, includeState: true));
+
+    private static (string? State, bool Enabled)? QueryTask(string fullPath, bool includeState)
+    {
+        using var ts = new TaskService();
+        using var task = OpenTask(ts, fullPath);
+        return task is null ? null : (includeState ? task.State.ToString() : null, task.Enabled);
+    }
+
+    internal static (string? State, TaskEnabledState Enabled) ReadTaskState(
+        string fullPath,
+        ILogger? logger,
+        Func<string, (string? State, bool Enabled)?> read
     )
     {
         try
         {
-            using var ts = new TaskService();
-            var task = ts.GetTask(fullPath);
-            if (task is null)
+            if (read(fullPath) is not { } task)
                 return (null, TaskEnabledState.NotFound);
 
             return (
-                task.State.ToString(),
+                task.State,
                 task.Enabled ? TaskEnabledState.Enabled : TaskEnabledState.Disabled
             );
         }
@@ -102,7 +134,7 @@ public static class ScheduledTaskService
         try
         {
             using var ts = new TaskService();
-            var task = ts.GetTask(fullPath);
+            using var task = OpenTask(ts, fullPath);
             if (task is null)
             {
                 call.Logger.LogInformation("Task {Path} not found, nothing to change", fullPath);
@@ -216,7 +248,7 @@ public static class ScheduledTaskService
         try
         {
             using var ts = new TaskService();
-            var task = ts.GetTask(fullPath);
+            using var task = OpenTask(ts, fullPath);
             if (task is null)
             {
                 call.Logger.LogInformation("Task {Path} not found, nothing to change", fullPath);
@@ -399,7 +431,7 @@ public static class ScheduledTaskService
         try
         {
             using var ts = new TaskService();
-            var task = ts.GetTask(fullPath)
+            using var task = OpenTask(ts, fullPath)
                 ?? throw new InvalidOperationException(
                     Loc.Instance["ScheduledTasks.Error.TaskNotFound", fullPath]
                 );
@@ -440,7 +472,7 @@ public static class ScheduledTaskService
         try
         {
             using var ts = new TaskService();
-            var task = ts.GetTask(fullPath)
+            using var task = OpenTask(ts, fullPath)
                 ?? throw new InvalidOperationException(
                     Loc.Instance["ScheduledTasks.Error.TaskNotFound", fullPath]
                 );
@@ -480,7 +512,7 @@ public static class ScheduledTaskService
         try
         {
             using var ts = new TaskService();
-            var task = ts.GetTask(fullPath);
+            using var task = OpenTask(ts, fullPath);
             return task?.State.ToString();
         }
         catch (Exception ex)
@@ -504,7 +536,7 @@ public static class ScheduledTaskService
         try
         {
             using var ts = new TaskService();
-            var task = ts.GetTask(fullPath)
+            using var task = OpenTask(ts, fullPath)
                 ?? throw new InvalidOperationException(
                     Loc.Instance["ScheduledTasks.Error.TaskNotFound", fullPath]
                 );

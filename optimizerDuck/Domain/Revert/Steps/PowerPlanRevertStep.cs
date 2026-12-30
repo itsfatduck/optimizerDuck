@@ -9,10 +9,8 @@ using optimizerDuck.Services.Configuration;
 namespace optimizerDuck.Domain.Revert.Steps;
 
 /// <summary>
-/// Restores the previous active power scheme and removes the installed
-/// optimizerDuck scheme. Verifies the restore by re-reading the active
-/// scheme; deleting the installed scheme is best-effort after a verified
-/// restore (a missing scheme at delete time counts as already reverted).
+/// Restores the previous active power scheme and verifies that the installed
+/// optimizerDuck scheme is gone unless both ids refer to the same scheme.
 /// </summary>
 public class PowerPlanRevertStep : IRevertStep
 {
@@ -32,8 +30,26 @@ public class PowerPlanRevertStep : IRevertStep
         ArgumentNullException.ThrowIfNull(context);
         var powerPlans = context.PowerPlans;
 
-        var restored = false;
-        if (PreviousSchemeId != Guid.Empty)
+        if (PreviousSchemeId == Guid.Empty && InstalledSchemeId == Guid.Empty)
+            throw new StepExecutionException(
+                Loc.Instance["Revert.PowerPlan.Error.NothingToDo"],
+                ""
+            );
+
+        // An interrupted cleanup can be retried after the user has chosen another plan.
+        var ownsPlan = InstalledSchemeId != Guid.Empty && InstalledSchemeId != PreviousSchemeId;
+        var restore = PreviousSchemeId != Guid.Empty;
+        if (ownsPlan && restore)
+        {
+            var current = powerPlans.GetActiveSchemeId();
+            if (current is null)
+                throw new StepExecutionException(
+                    Loc.Instance["Revert.PowerPlan.Error.VerifyFailed", PreviousSchemeId],
+                    null
+                );
+            restore = current == InstalledSchemeId;
+        }
+        if (restore)
         {
             var activation = powerPlans.SetActiveScheme(PreviousSchemeId, logger);
             var setActive = activation.Result;
@@ -59,39 +75,37 @@ public class PowerPlanRevertStep : IRevertStep
                 );
             if (activation.PreviousSchemeId is Guid previous && previous != PreviousSchemeId)
                 context.Changes.AddIrreversible(Type, Description);
-            restored = true;
         }
 
-        if (InstalledSchemeId != Guid.Empty)
+        if (ownsPlan)
         {
-            // Never delete the scheme we just restored: installing over the
-            // same GUID means previous == installed.
-            if (InstalledSchemeId != PreviousSchemeId)
+            var exists = powerPlans.ProbeSchemeExists(InstalledSchemeId);
+            if (exists is null)
+                throw CleanupFailure($"PowerEnumerate failed for {InstalledSchemeId}.");
+            if (exists.Value)
             {
-                if (powerPlans.SchemeExists(InstalledSchemeId))
-                {
-                    var deleted = powerPlans.DeleteScheme(InstalledSchemeId, logger);
-                    if (!deleted.Ok)
-                        throw new StepExecutionException(
-                            Loc.Instance[
-                                "Revert.PowerPlan.Error.DeleteFailed",
-                                deleted.Error ?? ""
-                            ],
-                            deleted.ErrorDetail
-                        );
-                    context.Changes.AddIrreversible(Type, Description);
-                }
+                var deleted = powerPlans.DeleteScheme(InstalledSchemeId, logger);
+                if (!deleted.Ok)
+                    throw new StepExecutionException(
+                        Loc.Instance["Revert.PowerPlan.Error.DeleteFailed", deleted.Error ?? ""],
+                        deleted.ErrorDetail
+                    );
+                var remaining = powerPlans.ProbeSchemeExists(InstalledSchemeId);
+                if (remaining is not false)
+                    throw CleanupFailure(
+                        remaining is true
+                            ? $"Power scheme {InstalledSchemeId} still exists."
+                            : $"PowerEnumerate failed after deleting {InstalledSchemeId}."
+                    );
+                context.Changes.AddIrreversible(Type, Description);
             }
         }
 
-        if (!restored && InstalledSchemeId == Guid.Empty)
-            throw new StepExecutionException(
-                Loc.Instance["Revert.PowerPlan.Error.NothingToDo"],
-                ""
-            );
-
         return Task.FromResult(true);
     }
+
+    private StepExecutionException CleanupFailure(string detail) =>
+        new(Loc.Instance["Revert.PowerPlan.Error.DeleteFailed", InstalledSchemeId], detail);
 
     /// <inheritdoc />
     public JsonObject ToData()

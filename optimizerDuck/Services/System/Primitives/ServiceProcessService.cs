@@ -30,16 +30,16 @@ public static partial class ServiceProcessService
         ILogger? logger = null
     )
     {
-        var (startupType, error) = QueryStartupType(serviceName);
+        var query = QueryStartupType(serviceName);
 
-        if (error != 0 && error != ErrorServiceDoesNotExist)
+        if (query.Error != 0 && !query.NotFound)
             logger?.LogWarning(
-                "[SERVICE][{Name}] opening the service failed with Win32 error {Error}",
+                "[SERVICE][{Name}] reading startup type failed with Win32 error {Error}",
                 serviceName,
-                error
+                query.Error
             );
 
-        return (startupType, error == ErrorServiceDoesNotExist);
+        return (query.StartupType, query.NotFound);
     }
 
     /// <summary>
@@ -67,9 +67,22 @@ public static partial class ServiceProcessService
     /// </param>
     /// <param name="item">The service item with the target startup type.</param>
     /// <returns>The outcome of the change request.</returns>
-    public static async Task<OpResult> ChangeServiceStartupTypeAsync(OpCall call, ServiceItem item)
+    public static Task<OpResult> ChangeServiceStartupTypeAsync(OpCall call, ServiceItem item) =>
+        Task.FromResult(ChangeServiceStartupType(call, item, QueryStartupType, SetStartupType));
+
+    internal static OpResult ChangeServiceStartupType(
+        OpCall call,
+        ServiceItem item,
+        Func<string, StartupQuery> queryStartupType,
+        Func<string, ServiceStartupType, StartTypeWrite> setStartupType
+    )
     {
         ArgumentNullException.ThrowIfNull(call);
+
+        Task<OpResult> RetryAsync(OpCall retryCall) =>
+            Task.FromResult(
+                ChangeServiceStartupType(retryCall, item, queryStartupType, setStartupType)
+            );
 
         var description = ServiceStrings.Format(
             ServiceStrings.ServiceDescriptionChange,
@@ -80,9 +93,10 @@ public static partial class ServiceProcessService
 
         try
         {
-            var (originalStartupType, notFound) = await GetStartupTypeAsync(item.Name, call.Logger);
+            var query = queryStartupType(item.Name);
+            var originalStartupType = query.StartupType;
 
-            if (notFound)
+            if (query.NotFound)
             {
                 sw.Stop();
                 var skipDescription = ServiceStrings.Format(
@@ -106,10 +120,12 @@ public static partial class ServiceProcessService
             {
                 sw.Stop();
                 var queryError = $"Could not query startup type for service '{item.Name}'";
+                var queryDetail = query.Error == 0 ? null : $"Win32 error {query.Error}";
                 call.Logger.LogInformation(
-                    "[SERVICE][{Name}][FAIL][D={Duration}] could not query startup type",
+                    "[SERVICE][{Name}][FAIL][D={Duration}] could not query startup type: {Error}",
                     item.Name,
-                    sw.Elapsed.FormatTime()
+                    sw.Elapsed.FormatTime(),
+                    queryDetail
                 );
                 call.Changes.Add(
                     ServiceStrings.ServiceName,
@@ -117,10 +133,11 @@ public static partial class ServiceProcessService
                     false,
                     null,
                     queryError,
-                    null,
-                    retryCall => ChangeServiceStartupTypeAsync(retryCall, item)
+                    queryDetail,
+                    RetryAsync,
+                    nativeErrorCode: query.Error == 0 ? null : query.Error
                 );
-                return MapToOpResult(ServiceChangeResult.Failed, null, queryError, null);
+                return MapToOpResult(ServiceChangeResult.Failed, null, queryError, queryDetail);
             }
 
             if (originalStartupType.Value == item.StartupType)
@@ -179,10 +196,10 @@ public static partial class ServiceProcessService
                 return MapToOpResult(ServiceChangeResult.AlreadyConfigured, null, null, null);
             }
 
-            var write = SetStartupType(item.Name, item.StartupType);
+            var write = setStartupType(item.Name, item.StartupType);
             var nativeError = write.Error;
 
-            var success = nativeError == 0;
+            var success = nativeError == 0 && write.ExceptionText is null;
             sw.Stop();
 
             string? errorDetail = null;
@@ -225,7 +242,7 @@ public static partial class ServiceProcessService
                 return MapToOpResult(ServiceChangeResult.Success, revertStep, null, null);
             }
 
-            if (nativeError == ErrorAccessDenied)
+            if (nativeError == ErrorAccessDenied && !write.StartTypeWritten)
             {
                 var accessDeniedError = ServiceStrings.Format(
                     ServiceStrings.ServiceInfoAccessDenied,
@@ -278,14 +295,17 @@ public static partial class ServiceProcessService
                 partialRevert,
                 error,
                 errorDetail,
-                retryCall => ChangeServiceStartupTypeAsync(retryCall, item),
+                RetryAsync,
                 detail: new ServiceStartupDetail
                 {
                     ServiceName = item.Name,
                     PreviousStartupType = originalStartupType,
-                    NewStartupType = write.StartTypeWritten ? item.StartupType : null,
                 },
-                nativeErrorCode: nativeError
+                nativeErrorCode: nativeError == 0 ? null : nativeError,
+                mutationConfirmed: write.StartTypeWritten
+                    && originalStartupType
+                        is ServiceStartupType.Manual
+                            or ServiceStartupType.Disabled
             );
             return MapToOpResult(ServiceChangeResult.Failed, partialRevert, error, errorDetail);
         }
@@ -311,7 +331,7 @@ public static partial class ServiceProcessService
                 null,
                 exceptionError,
                 exceptionDetail,
-                retryCall => ChangeServiceStartupTypeAsync(retryCall, item)
+                RetryAsync
             );
             return MapToOpResult(ServiceChangeResult.Failed, null, exceptionError, exceptionDetail);
         }
@@ -418,21 +438,26 @@ public static partial class ServiceProcessService
     /// </summary>
     private const int QueryServiceConfigBufferSize = 8 * 1024;
 
-    /// <summary>
-    ///     Reads the configured start type, and whether the delayed flag is set, through the SCM.
-    ///     The returned error is a Win32 code (0 on success).
-    /// </summary>
-    private static (ServiceStartupType? StartupType, int Error) QueryStartupType(string serviceName)
+    internal readonly record struct StartupQuery(
+        ServiceStartupType? StartupType,
+        int Error = 0,
+        bool NotFound = false
+    );
+
+    private static StartupQuery QueryStartupType(string serviceName)
     {
         var manager = OpenSCManager(null, null, ScManagerConnect);
         if (manager == IntPtr.Zero)
-            return (null, Marshal.GetLastWin32Error());
+            return new(null, Marshal.GetLastWin32Error());
 
         try
         {
             var service = OpenService(manager, serviceName, ServiceQueryConfig);
             if (service == IntPtr.Zero)
-                return (null, Marshal.GetLastWin32Error());
+            {
+                var error = Marshal.GetLastWin32Error();
+                return new(null, error, NotFound: error == ErrorServiceDoesNotExist);
+            }
 
             try
             {
@@ -440,24 +465,12 @@ public static partial class ServiceProcessService
                 try
                 {
                     if (!QueryServiceConfig(service, buffer, QueryServiceConfigBufferSize, out _))
-                        return (null, Marshal.GetLastWin32Error());
+                        return new(null, Marshal.GetLastWin32Error());
 
                     var startType = (uint)
                         Marshal.ReadInt32(buffer, QueryServiceConfigStartTypeOffset);
 
-                    return (
-                        startType switch
-                        {
-                            ScServiceAutoStart => IsDelayedAutoStart(service)
-                                ? ServiceStartupType.AutomaticDelayedStart
-                                : ServiceStartupType.Automatic,
-                            ScServiceDemandStart => ServiceStartupType.Manual,
-                            ScServiceDisabled => ServiceStartupType.Disabled,
-                            // Boot (0) and system (1) starts have no ServiceStartupType value.
-                            _ => null,
-                        },
-                        0
-                    );
+                    return ResolveStartupType(startType, () => QueryDelayedAutoStart(service));
                 }
                 finally
                 {
@@ -475,32 +488,51 @@ public static partial class ServiceProcessService
         }
     }
 
-    private static bool IsDelayedAutoStart(IntPtr service)
+    internal static StartupQuery ResolveStartupType(
+        uint startType,
+        Func<(bool? Delayed, int Error)> readDelayed
+    )
     {
-        var buffer = Marshal.AllocHGlobal(sizeof(int));
-        try
+        if (startType != ScServiceAutoStart)
+            return new(
+                startType switch
+                {
+                    ScServiceDemandStart => ServiceStartupType.Manual,
+                    ScServiceDisabled => ServiceStartupType.Disabled,
+                    _ => null,
+                }
+            );
+
+        var (delayed, error) = readDelayed();
+        if (delayed is null)
+            return new(null, error);
+        return new(
+            delayed.Value ? ServiceStartupType.AutomaticDelayedStart : ServiceStartupType.Automatic
+        );
+    }
+
+    private static (bool? Delayed, int Error) QueryDelayedAutoStart(IntPtr service)
+    {
+        if (
+            !QueryServiceConfig2(
+                service,
+                ServiceConfigDelayedAutoStartInfo,
+                out var info,
+                sizeof(int),
+                out _
+            )
+        )
         {
-            // A missing record means the flag is not set, not a failure.
-            return QueryServiceConfig2(
-                    service,
-                    ServiceConfigDelayedAutoStartInfo,
-                    buffer,
-                    sizeof(int),
-                    out _
-                )
-                && Marshal.ReadInt32(buffer) != 0;
+            return (null, Marshal.GetLastWin32Error());
         }
-        finally
-        {
-            Marshal.FreeHGlobal(buffer);
-        }
+        return (info.fDelayedAutostart != 0, 0);
     }
 
     /// <summary>
     ///     Outcome of a start type write: the Win32 error, and whether the start type itself was
     ///     written before a later call was refused.
     /// </summary>
-    private readonly record struct StartTypeWrite(
+    internal readonly record struct StartTypeWrite(
         int Error,
         bool StartTypeWritten,
         string? ExceptionText = null
@@ -596,7 +628,7 @@ public static partial class ServiceProcessService
                         // The interop itself threw after the start type was written, which is the
                         // same partial write a refused flag is. The throw text is the only honest
                         // reason, so the caller reports it instead of the error code.
-                        return new StartTypeWrite(Marshal.GetLastWin32Error(), true, ex.Message);
+                        return new StartTypeWrite(0, true, ex.Message);
                     }
                 }
 
@@ -657,7 +689,7 @@ public static partial class ServiceProcessService
     private static partial bool QueryServiceConfig2(
         IntPtr service,
         uint infoLevel,
-        IntPtr buffer,
+        out SERVICE_DELAYED_AUTO_START_INFO buffer,
         int bufferSize,
         out int bytesNeeded
     );

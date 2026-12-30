@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -29,6 +30,7 @@ public partial class PowerPlanService
 {
     private const uint ERROR_SUCCESS = 0;
     private const uint ERROR_MORE_DATA = 234;
+    private const uint ERROR_NO_MORE_ITEMS = 259;
     private const uint ACCESS_SCHEME = 16;
     private const uint ACCESS_SUBGROUP = 17;
     private const uint ACCESS_INDIVIDUAL_SETTING = 18;
@@ -114,20 +116,20 @@ public partial class PowerPlanService
     /// <summary>Checks whether a power scheme with the given id exists on this machine.</summary>
     /// <param name="schemeId">The id of the scheme to test.</param>
     /// <returns>
-    ///     <see langword="true" /> when a scheme with that id exists; otherwise,
-    ///     <see langword="false" />.
+    ///     <see langword="true" /> only when enumeration finds the requested id.
     /// </returns>
-    public bool SchemeExists(Guid schemeId)
+    public bool SchemeExists(Guid schemeId) => ProbeSchemeExists(schemeId) is true;
+
+    internal bool? ProbeSchemeExists(Guid schemeId)
     {
-        // No direct 'exists' API: a friendly-name read succeeds only for
-        // real schemes, so reuse it instead of guessing from a list.
         try
         {
-            return ReadSchemeNameRaw(schemeId) is not null;
+            return EnumerateGuids(ACCESS_SCHEME, null, null).Contains(schemeId);
         }
-        catch
+        catch (Exception ex)
         {
-            return false;
+            _logger.LogWarning(ex, "Failed to check power scheme {SchemeId}", schemeId);
+            return null;
         }
     }
 
@@ -422,13 +424,19 @@ public partial class PowerPlanService
     /// <returns>The outcome. A deleted scheme carries no revert step.</returns>
     public virtual OpResult DeleteScheme(Guid schemeId, ILogger? logger = null)
     {
-        var name = GetSchemeName(schemeId) ?? schemeId.ToString();
+        var active = GetActiveSchemeId();
+        if (active is null)
+        {
+            const string error = "Could not read the active power plan; refusing to delete.";
+            logger?.LogError("Refusing power-plan deletion: active scheme unreadable");
+            return OpResult.Fail(error, error);
+        }
 
-        if (GetActiveSchemeId() == schemeId)
+        if (active == schemeId)
         {
             var error = ServiceStrings.Format(
                 "Refusing to delete the active power plan {0}; activate another plan first.",
-                name
+                GetSchemeName(schemeId) ?? schemeId.ToString()
             );
             logger?.LogError("Refusing to delete active power plan {SchemeId}", schemeId);
             return OpResult.Fail(error, error);
@@ -1302,46 +1310,54 @@ public partial class PowerPlanService
         }
     }
 
-    private static IEnumerable<Guid> EnumerateGuids(uint access, Guid? schemeId, Guid? subgroupId)
+    private IEnumerable<Guid> EnumerateGuids(uint access, Guid? schemeId, Guid? subgroupId)
     {
         for (uint index = 0; ; index++)
         {
+            var (code, id) = ReadPowerGuid(access, schemeId, subgroupId, index);
+            if (code == ERROR_NO_MORE_ITEMS)
+                yield break;
+            if (code != ERROR_SUCCESS)
+                throw new Win32Exception((int)code);
+            yield return id;
+        }
+    }
+
+    internal virtual (uint Error, Guid Id) ReadPowerGuid(
+        uint access,
+        Guid? schemeId,
+        Guid? subgroupId,
+        uint index
+    )
+    {
+        var pScheme = IntPtr.Zero;
+        var pGroup = IntPtr.Zero;
+        try
+        {
+            if (schemeId is Guid scheme)
+                pScheme = AddrOf(ref scheme);
+            if (subgroupId is Guid group)
+                pGroup = AddrOf(ref group);
             uint size = 16;
-            var buffer = Marshal.AllocHGlobal(16);
-            try
-            {
-                Guid sCopy = schemeId ?? Guid.Empty;
-                Guid gCopy = subgroupId ?? Guid.Empty;
-                IntPtr pScheme = schemeId.HasValue ? AddrOf(ref sCopy) : IntPtr.Zero;
-                IntPtr pGroup = subgroupId.HasValue ? AddrOf(ref gCopy) : IntPtr.Zero;
-                uint code;
-                try
-                {
-                    code = PowerEnumerate(
-                        IntPtr.Zero,
-                        pScheme,
-                        pGroup,
-                        access,
-                        index,
-                        buffer,
-                        ref size
-                    );
-                }
-                finally
-                {
-                    if (pScheme != IntPtr.Zero)
-                        Marshal.FreeHGlobal(pScheme);
-                    if (pGroup != IntPtr.Zero)
-                        Marshal.FreeHGlobal(pGroup);
-                }
-                if (code != ERROR_SUCCESS)
-                    yield break;
-                yield return Marshal.PtrToStructure<Guid>(buffer);
-            }
-            finally
-            {
-                Marshal.FreeHGlobal(buffer);
-            }
+            var code = PowerEnumerate(
+                IntPtr.Zero,
+                pScheme,
+                pGroup,
+                access,
+                index,
+                out var id,
+                ref size
+            );
+            if (code == ERROR_SUCCESS && size != 16)
+                throw new InvalidDataException($"PowerEnumerate returned a {size}-byte GUID.");
+            return (code, id);
+        }
+        finally
+        {
+            if (pScheme != IntPtr.Zero)
+                Marshal.FreeHGlobal(pScheme);
+            if (pGroup != IntPtr.Zero)
+                Marshal.FreeHGlobal(pGroup);
         }
     }
 
@@ -1365,7 +1381,7 @@ public partial class PowerPlanService
         IntPtr SubGroupOfPowerSettingsGuid,
         uint AccessFlags,
         uint Index,
-        IntPtr Buffer,
+        out Guid Buffer,
         ref uint BufferSize
     );
 
