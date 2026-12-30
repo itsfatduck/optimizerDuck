@@ -2175,10 +2175,10 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>PC kamu sudah menggunakan pengaturan ini, jadi tidak ada yang perlu diubah.</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>Tidak ada yang perlu diubah: {0} sudah sesuai dengan PC ini.</value>
+    <value>Tidak ada perubahan pada {0}.</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>Tidak ada yang perlu diubah</value>
+    <value>Tidak ada perubahan</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>Data pemulihan untuk {0} tidak dapat dibaca, jadi tidak ada yang dipulihkan. File tetap disimpan di {1}.</value>
@@ -3319,5 +3319,11 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>Cadangan tidak dapat disimpan. Periksa folder cadangan dan coba lagi.</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>Mulai ulang tidak dapat dikonfirmasi. Periksa apakah Windows atau File Explorer sudah dimulai ulang sebelum mencoba lagi.</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>Beberapa pilihan sebelumnya tidak diketahui. Jika Anda mengonfirmasi, optimizerDuck akan mengurungkan perubahan yang tersimpan terlebih dahulu, lalu menerapkan pilihan Anda saja.</value>
   </data>
 </root>

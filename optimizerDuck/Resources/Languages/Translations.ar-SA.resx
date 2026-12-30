@@ -2160,10 +2160,10 @@
     <value>جهازك يستخدم هذا الإعداد بالفعل، لذا لا يلزم أي تغيير.</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>لا شيء لتغييره: {0} مطابق لهذا الجهاز بالفعل.</value>
+    <value>لم تُجرَ أي تغييرات على {0}.</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>لا شيء لتغييره</value>
+    <value>لم تُجرَ تغييرات</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>تعذّرت قراءة بيانات التراجع الخاصة بـ {0}، لذلك لم يتم التراجع عن أي شيء. تم الاحتفاظ بالملف في {1}.</value>
@@ -3304,6 +3304,12 @@
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>تعذر حفظ نسخة احتياطية. تحقق من مجلد النسخ الاحتياطية ثم أعد المحاولة.</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>تعذر تأكيد إعادة التشغيل. تحقق مما إذا كان Windows أو مستكشف الملفات قد أُعيد تشغيله قبل المحاولة مجددًا.</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>بعض اختياراتك السابقة غير معروفة. إذا أكدت، فسيتراجع optimizerDuck أولاً عن التغييرات المحفوظة ثم يطبّق الخيارات التي تحددها فقط.</value>
   </data>
 </root>
 

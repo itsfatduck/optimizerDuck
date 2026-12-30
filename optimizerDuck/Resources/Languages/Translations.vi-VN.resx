@@ -2110,10 +2110,10 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Máy của bạn đã ở sẵn cấu hình này nên không cần thay đổi gì thêm.</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>Không cần thay đổi: {0} đã đúng với máy này.</value>
+    <value>Không có thay đổi nào với {0}.</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>Không cần thay đổi</value>
+    <value>Không có thay đổi</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>Không đọc được dữ liệu hoàn tác của {0}, nên chưa hoàn tác gì. Tệp vẫn được giữ tại {1}.</value>
@@ -3254,5 +3254,11 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>Không thể lưu bản sao lưu. Hãy kiểm tra thư mục sao lưu rồi thử lại.</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>Chưa thể xác nhận việc khởi động lại. Hãy kiểm tra xem Windows hoặc File Explorer đã khởi động lại chưa trước khi thử lại.</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>Không xác định được một số lựa chọn trước đây. Nếu bạn xác nhận, optimizerDuck sẽ hoàn tác các thay đổi đã lưu rồi chỉ áp dụng những tùy chọn bạn chọn lần này.</value>
   </data>
 </root>

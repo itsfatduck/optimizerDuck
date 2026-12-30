@@ -18,7 +18,7 @@
     Style="{StaticResource PageRootStyle}"
     mc:Ignorable="d">
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
         <Grid ColumnDefinitions="*,Auto">
             <StackPanel Style="{StaticResource PageHeaderStyle}">
                 <ui:TextBlock Style="{StaticResource PageTitleStyle}" Text="{ext:Loc Bloatware.Header.Title}" />
@@ -37,8 +37,23 @@
                 Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}" />
         </Grid>
 
-        <controls:EmptyStateView
+        <ScrollViewer
             Grid.Row="1"
+            MaxHeight="144"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto"
+            Visibility="{Binding ViewModel.IsRemovalFailureOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <ui:InfoBar
+                Margin="0,0,0,12"
+                AutomationProperties.LiveSetting="Polite"
+                IsOpen="{Binding ViewModel.IsRemovalFailureOpen, Mode=TwoWay}"
+                Message="{Binding ViewModel.RemovalFailure}"
+                Severity="Error"
+                Title="{ext:Loc Bloatware.Remove.Failed.Title}" />
+        </ScrollViewer>
+
+        <controls:EmptyStateView
+            Grid.Row="2"
             ActionCommand="{Binding ViewModel.RefreshCommand}">
             <controls:EmptyStateView.Style>
                 <Style TargetType="controls:EmptyStateView">
@@ -67,13 +82,13 @@
         </controls:EmptyStateView>
 
         <controls:LoadingStateOverlay
-            Grid.Row="1"
+            Grid.Row="2"
             IsLoading="{Binding ViewModel.IsLoading}"
             Subtitle="{ext:Loc Bloatware.Loading.Hint}"
             Title="{ext:Loc Bloatware.Loading}" />
 
         <Grid
-            Grid.Row="1"
+            Grid.Row="2"
             RowDefinitions="Auto,Auto,*"
             Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}">
             <ui:InfoBar

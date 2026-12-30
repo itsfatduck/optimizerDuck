@@ -16,8 +16,9 @@
         <ResourceDictionary Source="BloatwareDialogItems.xaml" />
     </UserControl.Resources>
 
-    <Grid MinWidth="720">
+    <Grid Style="{StaticResource DialogRootStyle}">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -33,13 +34,20 @@
 
         <ui:TextBlock
             Grid.Row="1"
+            Margin="0,0,0,12"
+            Text="{ext:Loc Settings.Bloatware.RemoveProvisioned.Description}"
+            TextWrapping="Wrap"
+            Visibility="{Binding RemoveProvisioned, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+        <ui:TextBlock
+            Grid.Row="2"
             Margin="0,0,0,6"
             FontTypography="BodyStrong"
             Text="{ext:Loc BloatwareDialog.Confirmation.SelectedList}"
             TextWrapping="Wrap" />
 
         <ItemsControl
-            Grid.Row="2"
+            Grid.Row="3"
             MaxHeight="420"
             ItemsSource="{Binding Items}"
             ItemTemplate="{StaticResource BloatwareDialogItemTemplate}"

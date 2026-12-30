@@ -10,7 +10,7 @@ namespace optimizerDuck.Services.System.Primitives;
 ///     The captured output of a single child-process execution.
 /// </summary>
 /// <param name="ExitCode">
-///     The process exit code; <c>-1</c> on timeout, <c>-2</c> on exception.
+///     The process exit code; <c>-1</c> on timeout, <c>-2</c> on exception or cancellation before start.
 /// </param>
 /// <param name="Stdout">Raw captured standard output (not CLIXML-parsed).</param>
 /// <param name="Stderr">Raw captured standard error (not CLIXML-parsed).</param>
@@ -101,6 +101,16 @@ public sealed class ProcessRunner
                 if (e.Data != null)
                     stderrBuilder.AppendLine(e.Data);
             };
+
+            if (ct.IsCancellationRequested)
+                return new ProcessResult(
+                    -2,
+                    string.Empty,
+                    string.Empty,
+                    false,
+                    TimeSpan.Zero,
+                    Cancelled: true
+                );
 
             process.Start();
             var pid = TryGetPid(process);

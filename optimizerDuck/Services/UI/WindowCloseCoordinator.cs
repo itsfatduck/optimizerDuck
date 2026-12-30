@@ -11,7 +11,7 @@ internal sealed class WindowCloseCoordinator(OperationLifetime lifetime)
 
     internal async Task RequestCloseAsync(
         CancelEventArgs args,
-        Func<Task> handleRestart,
+        Func<Task<bool>> handleRestart,
         Action close
     )
     {
@@ -28,7 +28,11 @@ internal sealed class WindowCloseCoordinator(OperationLifetime lifetime)
             await lifetime.StopAsync();
             // Leave the original Closing event before invoking a second close.
             await Dispatcher.Yield(DispatcherPriority.Background);
-            await handleRestart();
+            if (!await handleRestart())
+            {
+                lifetime.Reopen();
+                return;
+            }
             _allowClose = true;
             close();
         }

@@ -2110,10 +2110,10 @@
     <value>PC はすでにこの設定になっているため、変更は不要です。</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>変更はありません。{0} は既にこの PC に一致しています。</value>
+    <value>{0} に変更は加えられませんでした。</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>変更はありません</value>
+    <value>変更なし</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>{0} の復元データを読み取れなかったため、何も復元していません。ファイルは {1} にそのまま残しています。</value>
@@ -3254,5 +3254,11 @@
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>バックアップを保存できませんでした。バックアップ フォルダーを確認して、もう一度お試しください。</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>再起動を確認できませんでした。もう一度試す前に、Windows またはエクスプローラーが再起動したかどうかを確認してください。</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>以前の選択内容の一部が不明です。確定すると、optimizerDuck は保存された変更を元に戻してから、今回選択したオプションのみを適用します。</value>
   </data>
 </root>

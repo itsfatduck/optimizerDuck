@@ -1,8 +1,12 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
+using optimizerDuck.Domain.Optimizations.Models.Services;
+using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.UI;
+using Wpf.Ui;
+using Wpf.Ui.Controls;
 
 namespace optimizerDuck.Test.UI;
 
@@ -38,10 +42,10 @@ public class WindowCloseCoordinatorTests
             Assert.True(closed);
             Assert.True(Assert.Single(decisions));
 
-            Task HandleRestart()
+            Task<bool> HandleRestart()
             {
                 decisions.Add(pendingRestart);
-                return Task.CompletedTask;
+                return Task.FromResult(true);
             }
         });
 
@@ -68,10 +72,69 @@ public class WindowCloseCoordinatorTests
 
             await coordinator.RequestCloseAsync(
                 args,
-                () => Task.CompletedTask,
+                () => Task.FromResult(true),
                 () => closed = true
             );
             Assert.True(closed);
+        });
+
+    [Theory]
+    [InlineData(ContentDialogResult.Primary, 5)]
+    [InlineData(ContentDialogResult.Secondary, -1)]
+    [InlineData(ContentDialogResult.Primary, -2)]
+    [InlineData(ContentDialogResult.Secondary, 0)]
+    [InlineData(ContentDialogResult.Primary, 0)]
+    public Task RestartCommand_OnlyExitsOnSuccess(ContentDialogResult choice, int exitCode) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var host = new ContentDialogHost();
+            var dialogs = new ContentDialogService();
+            dialogs.SetDialogHost(host);
+            var lifetime = new OperationLifetime();
+            var coordinator = new WindowCloseCoordinator(lifetime);
+            var called = new TaskCompletionSource<string>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var closed = false;
+            var request = coordinator.RequestCloseAsync(
+                new CancelEventArgs(),
+                () => App.TryRestartAsync(choice, FakeCommand, dialogs),
+                () => closed = true
+            );
+            var token = TestContext.Current.CancellationToken;
+            var command = await called.Task.WaitAsync(TimeSpan.FromSeconds(15), token);
+            Assert.Contains(
+                choice == ContentDialogResult.Primary ? "shutdown" : "explorer.exe",
+                command
+            );
+            if (exitCode != 0)
+            {
+                var message = Assert.IsType<ContentDialog>(host.Content);
+                Assert.Equal(Loc.Instance["Dialog.PendingChanges.RestartFailed"], message.Content);
+                message.Hide();
+            }
+            await request.WaitAsync(TimeSpan.FromSeconds(15), token);
+            Assert.Equal(exitCode == 0, closed);
+            if (!closed)
+            {
+                using var operation = lifetime.Enter();
+                Assert.False(operation.Token.IsCancellationRequested);
+            }
+
+            Task<ShellResult> FakeCommand(string text)
+            {
+                called.SetResult(text);
+                return Task.FromResult(
+                    new ShellResult
+                    {
+                        Command = text,
+                        ExitCode = exitCode,
+                        Stdout = "",
+                        Stderr = "",
+                        Duration = TimeSpan.Zero,
+                    }
+                );
+            }
         });
 
     private static Task RunInStaThreadAsync(Func<Task> action)

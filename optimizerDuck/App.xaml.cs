@@ -12,6 +12,7 @@ using Microsoft.Win32;
 using optimizerDuck.Common.Extensions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Configuration;
+using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.Customize;
@@ -554,10 +555,10 @@ public partial class App : Application
         }
     }
 
-    private async Task HandlePendingRestartAsync()
+    private async Task<bool> HandlePendingRestartAsync()
     {
         if (!HasPendingChanges)
-            return;
+            return true;
 
         _contentDialogService ??= _host!.Services.GetRequiredService<IContentDialogService>();
 
@@ -572,28 +573,41 @@ public partial class App : Application
             }
         );
 
-        switch (result)
+        if (result == ContentDialogResult.None)
+            return true;
+
+        var shell = _host!.Services.GetRequiredService<ShellService>();
+        return await TryRestartAsync(
+            result,
+            command => shell.QueryCMDAsync(command),
+            _contentDialogService
+        );
+    }
+
+    internal static async Task<bool> TryRestartAsync(
+        ContentDialogResult choice,
+        Func<string, Task<ShellResult>> run,
+        IContentDialogService dialogs
+    )
+    {
+        var command = choice switch
         {
-            case ContentDialogResult.Primary:
-                _logger.LogInformation("User chose to restart PC.");
+            ContentDialogResult.Primary => "shutdown /r /t 0",
+            ContentDialogResult.Secondary => "taskkill /f /im explorer.exe && start explorer.exe",
+            _ => throw new ArgumentOutOfRangeException(nameof(choice)),
+        };
+        var result = await run(command);
+        if (result.ExitCode == 0)
+            return true;
 
-                await _host!
-                    .Services.GetRequiredService<ShellService>()
-                    .QueryCMDAsync("shutdown /r /t 0");
-                break;
-
-            case ContentDialogResult.Secondary:
-                _logger.LogInformation("User chose to restart Explorer.");
-
-                await _host!
-                    .Services.GetRequiredService<ShellService>()
-                    .QueryCMDAsync("taskkill /f /im explorer.exe && start explorer.exe");
-                break;
-
-            case ContentDialogResult.None:
-                _logger.LogInformation("User chose to exit without applying changes.");
-
-                break;
-        }
+        await dialogs.ShowSimpleDialogAsync(
+            new SimpleContentDialogCreateOptions
+            {
+                Title = Loc.Instance["Dialog.PendingChanges.Title"],
+                Content = Loc.Instance["Dialog.PendingChanges.RestartFailed"],
+                CloseButtonText = Loc.Instance["Button.Close"],
+            }
+        );
+        return false;
     }
 }

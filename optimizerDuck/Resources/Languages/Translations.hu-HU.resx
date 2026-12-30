@@ -2175,10 +2175,10 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>A gép már ezt a beállítást használja, így nincs mit módosítani.</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>Nincs mit módosítani: {0} már megfelel ennek a gépnek.</value>
+    <value>A következő beállítás nem változott: {0}.</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>Nincs mit módosítani</value>
+    <value>Nem történt módosítás</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>A(z) {0} visszaállítási adatai nem olvashatók, ezért semmi sem állt vissza. A fájl megmaradt itt: {1}.</value>
@@ -3319,5 +3319,11 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>Nem sikerült menteni a biztonsági másolatot. Ellenőrizze a mentési mappát, majd próbálja újra.</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>Az újraindítást nem sikerült megerősíteni. Újabb próbálkozás előtt ellenőrizze, hogy újraindult-e a Windows vagy a Fájlkezelő.</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>Néhány korábbi választása ismeretlen. Ha megerősíti, az optimizerDuck először visszavonja a mentett módosításokat, majd csak a kiválasztott beállításokat alkalmazza.</value>
   </data>
 </root>

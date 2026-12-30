@@ -11,6 +11,28 @@ public class ShellServiceTests
         new(new ProcessRunner(120000, NullLogger<ProcessRunner>.Instance));
 
     [Fact]
+    public async Task ProcessRunner_AlreadyCancelled_DoesNotAttemptStartup()
+    {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken
+        );
+        cancellation.Cancel();
+
+        var result = await new ProcessRunner(1).RunAsync(
+            string.Empty,
+            string.Empty,
+            cancellation.Token
+        );
+
+        Assert.True(result.Cancelled);
+        Assert.False(result.TimedOut);
+        Assert.NotEqual(0, result.ExitCode);
+        Assert.Empty(result.Stdout);
+        Assert.Empty(result.Stderr);
+        Assert.Equal(TimeSpan.Zero, result.Duration);
+    }
+
+    [Fact]
     public async Task Cmd_ExitZero_ReturnsSuccessExitCode()
     {
         var shell = NewShell();

@@ -3553,7 +3553,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Nothing to change: {0} already matches this machine..
+        ///   Looks up a localized string similar to No changes were made to {0}..
         /// </summary>
         internal static string Optimization_Apply_NothingToDo {
             get {
@@ -3580,7 +3580,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Nothing to change.
+        ///   Looks up a localized string similar to No changes made.
         /// </summary>
         internal static string Optimization_Apply_Snackbar_NothingToDo_Title {
             get {
@@ -9615,6 +9615,24 @@ namespace optimizerDuck.Resources.Languages {
         internal static string Revert_Error_CannotSave {
             get {
                 return ResourceManager.GetString("Revert.Error.CannotSave", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The restart couldn't be confirmed. Check whether Windows or File Explorer restarted before you try again..
+        /// </summary>
+        internal static string Dialog_PendingChanges_RestartFailed {
+            get {
+                return ResourceManager.GetString("Dialog.PendingChanges.RestartFailed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Some of your earlier choices are unknown. If you confirm, optimizerDuck will undo the saved changes first, then apply only the options you select..
+        /// </summary>
+        internal static string Optimizer_Options_UnknownSelection {
+            get {
+                return ResourceManager.GetString("Optimizer.Options.UnknownSelection", resourceCulture);
             }
         }
     }

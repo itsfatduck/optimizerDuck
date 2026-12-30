@@ -2176,10 +2176,10 @@
     <value>На цьому ПК вже застосовано це значення, змінювати нічого не потрібно.</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>Немає потреби змінювати: налаштування {0} вже відповідають цій системі.</value>
+    <value>Параметр «{0}» не змінено.</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>Зміни не потрібні</value>
+    <value>Змін немає</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>Дані відкату для {0} пошкоджено або не вдалося прочитати, відкат скасовано. Файл збережено: {1}.</value>
@@ -3320,5 +3320,11 @@
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>Не вдалося зберегти резервну копію. Перевірте папку резервних копій і повторіть спробу.</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>Не вдалося підтвердити перезапуск. Перш ніж спробувати знову, перевірте, чи перезапущено Windows або Файловий провідник.</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>Деякі попередні налаштування невідомі. Після підтвердження optimizerDuck спочатку скасує збережені зміни, а потім застосує лише вибрані параметри.</value>
   </data>
 </root>

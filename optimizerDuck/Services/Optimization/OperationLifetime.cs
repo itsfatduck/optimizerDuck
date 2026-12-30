@@ -11,6 +11,15 @@ internal sealed class OperationLifetime
     private TaskCompletionSource? _stopped;
     private int _active;
 
+    internal bool IsStopping
+    {
+        get
+        {
+            lock (_gate)
+                return _stopped is not null;
+        }
+    }
+
     internal Lease Enter(CancellationToken cancellationToken = default) =>
         TryEnter(cancellationToken)
         ?? throw new OperationCanceledException(new CancellationToken(true));

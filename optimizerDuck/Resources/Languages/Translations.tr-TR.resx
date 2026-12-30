@@ -2109,10 +2109,10 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Bilgisayarınız zaten bu ayarı kullanıyor, değiştirilecek bir şey yok.</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>Değiştirilecek bir şey yok: {0} bu bilgisayarla zaten uyumlu.</value>
+    <value>{0} için değişiklik yapılmadı.</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>Değiştirilecek bir şey yok</value>
+    <value>Değişiklik yapılmadı</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>{0} için geri alma verileri okunamadı, bu nedenle hiçbir şey geri alınmadı. Dosya {1} konumunda saklandı.</value>
@@ -3253,5 +3253,11 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>Yedek kaydedilemedi. Yedekleme klasörünü kontrol edip yeniden deneyin.</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>Yeniden başlatma doğrulanamadı. Yeniden denemeden önce Windows veya Dosya Gezgini'nin yeniden başlatılıp başlatılmadığını kontrol edin.</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>Önceki seçimlerinizin bazıları bilinmiyor. Onaylarsanız optimizerDuck önce kaydedilen değişiklikleri geri alır, ardından yalnızca seçtiğiniz seçenekleri uygular.</value>
   </data>
 </root>

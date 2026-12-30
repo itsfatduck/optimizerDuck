@@ -2175,10 +2175,10 @@
     <value>سیستم شما هم‌اکنون از این تنظیم استفاده می‌کند و نیازی به تغییر نیست.</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>نیازی به تغییر نیست: تنظیمات {0} از قبل روی سیستم شما اعمال شده است.</value>
+    <value>تغییری در {0} انجام نشد.</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>نیازی به تغییر نیست</value>
+    <value>تغییری انجام نشد</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>فایل بازگردانی {0} قابل خواندن نبود، هیچ تغییری بازگردانده نشد. فایل در مسیر {1} باقی ماند.</value>
@@ -3319,5 +3319,11 @@
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>ذخیره نسخه پشتیبان ممکن نبود. پوشه پشتیبان را بررسی کنید و دوباره تلاش کنید.</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>راه‌اندازی مجدد تأیید نشد. پیش از تلاش دوباره بررسی کنید که Windows یا کاوشگر فایل دوباره راه‌اندازی شده است یا خیر.</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>برخی انتخاب‌های قبلی شما نامشخص است. در صورت تأیید، optimizerDuck ابتدا تغییرات ذخیره‌شده را برمی‌گرداند و سپس فقط گزینه‌هایی را که انتخاب می‌کنید اعمال می‌کند.</value>
   </data>
 </root>

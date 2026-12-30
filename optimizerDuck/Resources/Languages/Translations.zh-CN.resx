@@ -2126,10 +2126,10 @@
     <value>你的电脑已使用该设置，无需任何修改。</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>无需更改：{0} 已与此电脑匹配。</value>
+    <value>未对“{0}”做任何更改。</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>无需更改</value>
+    <value>未做更改</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>无法读取 {0} 的还原数据，因此未还原任何内容。文件保留在 {1}。</value>
@@ -3270,5 +3270,11 @@
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>无法保存备份。请检查备份文件夹，然后重试。</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>无法确认是否已重启。请先检查 Windows 或文件资源管理器是否已重启，然后再试。</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>无法确定之前的部分选择。确认后，optimizerDuck 将先撤销已保存的更改，然后只应用你这次选择的选项。</value>
   </data>
 </root>

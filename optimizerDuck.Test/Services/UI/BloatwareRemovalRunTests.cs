@@ -20,6 +20,32 @@ namespace optimizerDuck.Test.Services.UI;
 
 public class BloatwareRemovalRunTests
 {
+    [Fact]
+    public async Task RemoveAppXPackageAsync_AlreadyCancelled_DoesNotSubmitScript()
+    {
+        var service = new TestService(() =>
+            throw new InvalidOperationException("Unexpected launch.")
+        );
+        var call = new OpCall
+        {
+            Logger = NullLogger.Instance,
+            CancellationToken = new CancellationToken(canceled: true),
+        };
+        var package = new AppXPackage
+        {
+            Name = "Fixture",
+            PackageFullName = "Fixture_1.0.0.0_x64__fixture",
+            InstallLocation = string.Empty,
+            Publisher = "Fixture",
+            Version = "1.0.0.0",
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            service.RemoveAppXPackageAsync(call, package, removeProvisioned: true)
+        );
+        Assert.Empty(call.Changes.Changes);
+    }
+
     [Theory]
     [InlineData(
         "No installed package found for Fixture\nAppX removal finished.",

@@ -2118,10 +2118,10 @@
     <value>На этом ПК уже используется нужное значение, менять ничего не требуется.</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>Нечего менять: {0} уже соответствует этому компьютеру.</value>
+    <value>Параметр «{0}» не изменён.</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>Нечего менять</value>
+    <value>Изменений нет</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>Не удалось прочитать данные восстановления для {0}, поэтому ничего не восстановлено. Файл сохранён в {1}.</value>
@@ -3262,5 +3262,11 @@
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>Не удалось сохранить резервную копию. Проверьте папку резервных копий и повторите попытку.</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>Не удалось подтвердить перезапуск. Прежде чем повторить попытку, проверьте, перезапустилась ли система Windows или Проводник.</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>Некоторые предыдущие настройки неизвестны. После подтверждения optimizerDuck сначала отменит сохранённые изменения, а затем применит только выбранные параметры.</value>
   </data>
 </root>

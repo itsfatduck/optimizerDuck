@@ -2175,10 +2175,10 @@
     <value>המחשב שלך כבר משתמש בהגדרה זו, כך שאין צורך לשנות דבר.</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>אין מה לשנות: {0} כבר תואם למחשב הזה.</value>
+    <value>לא בוצעו שינויים ב־{0}.</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>אין מה לשנות</value>
+    <value>לא בוצעו שינויים</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>לא ניתן היה לקרוא את נתוני השחזור של {0}, ולכן דבר לא שוחזר. הקובץ נשמר במיקום {1}.</value>
@@ -3319,5 +3319,11 @@
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>לא ניתן לשמור גיבוי. יש לבדוק את תיקיית הגיבוי ולנסות שוב.</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>לא ניתן לאשר את ההפעלה מחדש. לפני ניסיון נוסף, כדאי לבדוק אם Windows או סייר הקבצים הופעלו מחדש.</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>חלק מהבחירות הקודמות שלך אינן ידועות. לאחר האישור, optimizerDuck יבטל תחילה את השינויים שנשמרו ולאחר מכן יחיל רק את האפשרויות שבחרת.</value>
   </data>
 </root>

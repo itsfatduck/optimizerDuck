@@ -2118,10 +2118,10 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
     <value>Seu PC já usa esta configuração, portanto nada precisa ser alterado.</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>Nada para alterar: {0} já corresponde a este PC.</value>
+    <value>Nenhuma alteração foi feita em {0}.</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>Nada para alterar</value>
+    <value>Nenhuma alteração feita</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>Não foi possível ler os dados de reversão de {0}, então nada foi revertido. O arquivo foi mantido em {1}.</value>
@@ -3262,5 +3262,11 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>Não foi possível salvar o backup. Verifique a pasta de backup e tente novamente.</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>Não foi possível confirmar a reinicialização. Antes de tentar de novo, verifique se o Windows ou o Explorador de Arquivos foi reiniciado.</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>Algumas escolhas anteriores são desconhecidas. Se você confirmar, o optimizerDuck desfará primeiro as alterações salvas e aplicará apenas as opções selecionadas.</value>
   </data>
 </root>

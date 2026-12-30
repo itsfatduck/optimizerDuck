@@ -249,6 +249,7 @@ public partial class BloatwareService(
         bool removeProvisioned
     )
     {
+        call.CancellationToken.ThrowIfCancellationRequested();
         var name = string.IsNullOrWhiteSpace(package.Name) ? package.PackageFullName : package.Name;
         if (string.IsNullOrWhiteSpace(package.PackageFullName))
         {
@@ -301,29 +302,45 @@ public partial class BloatwareService(
             $pkgFull = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{fullNameData}}'))
             $name = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{nameData}}'))
 
-            $installed = Get-AppxPackage -PackageTypeFilter Main,Bundle,Resource |
-                         Where-Object { $_.PackageFullName -eq $pkgFull -or ($name -and $_.Name -eq $name) }
+            $inventory = @(Get-AppxPackage -PackageTypeFilter Main,Bundle)
+            $selected = @($inventory | Where-Object { $_.PackageFullName -eq $pkgFull })
+            if ($selected.Count -eq 0) {
+                Write-Output "No installed package found for $pkgFull"
+                Write-Output '{{RemovalFinished}}'
+                return
+            }
+            if ($selected.Count -ne 1) { throw 'Ambiguous AppX package identity.' }
 
-            if (-not $installed) {
-                Write-Output "No installed package found for $name"
-            } else {
-                foreach ($p in $installed) {
-                    try {
-                        Remove-AppxPackage -Package $p.PackageFullName -ErrorAction Stop
-                        Write-Output "Removed: $($p.PackageFullName)"
-                    } catch {
-                        $reason = $_.Exception.Message
-                        # A bundle takes its main package with it. A failed lookup counts as installed.
-                        $remaining = try {
-                            Get-AppxPackage -PackageTypeFilter Main,Bundle,Resource -ErrorAction Stop |
-                                Where-Object { $_.PackageFullName -eq $p.PackageFullName }
-                        } catch { $p }
+            $main = $selected[0]
+            $related = @($inventory | Where-Object {
+                $main.PackageFamilyName -and $main.Version -and
+                $_.PackageFamilyName -eq $main.PackageFamilyName -and $_.Version -eq $main.Version
+            })
+            $bundle = @($related | Where-Object { $_.IsBundle })
+            $installed = $selected
+            if (-not $main.IsBundle -and $bundle.Count -eq 1 -and $related.Count -eq 2) {
+                $linked = $bundle[0].Dependencies | Where-Object {
+                    $_.PackageFullName -eq $pkgFull -or ($_ -is [string] -and $_ -eq $pkgFull)
+                }
+                if ($linked) { $installed = $bundle + $selected }
+            }
 
-                        if ($remaining) {
-                            Write-Output "Failed: $($p.PackageFullName). Error: $reason"
-                        } else {
-                            Write-Output "Already removed: $($p.PackageFullName)"
-                        }
+            foreach ($p in $installed) {
+                try {
+                    Remove-AppxPackage -Package $p.PackageFullName -ErrorAction Stop
+                    Write-Output "Removed: $($p.PackageFullName)"
+                } catch {
+                    $reason = $_.Exception.Message
+                    # A bundle takes its main package with it. A failed lookup counts as installed.
+                    $remaining = try {
+                        Get-AppxPackage -PackageTypeFilter Main,Bundle -ErrorAction Stop |
+                            Where-Object { $_.PackageFullName -eq $p.PackageFullName }
+                    } catch { $p }
+
+                    if ($remaining) {
+                        Write-Output "Failed: $($p.PackageFullName). Error: $reason"
+                    } else {
+                        Write-Output "Already removed: $($p.PackageFullName)"
                     }
                 }
             }
@@ -334,21 +351,29 @@ public partial class BloatwareService(
             script += """
                 Write-Output "Searching provisioned package..."
 
-                $prov = Get-AppxProvisionedPackage -Online |
-                        Where-Object { $name -and $_.DisplayName -eq $name }
-
-                if (-not $prov) {
-                    Write-Output "Provisioned package not found"
-                }
-                else {
-                    foreach ($p in $prov) {
-                        try {
-                            Remove-AppxProvisionedPackage -Online -PackageName $p.PackageName -ErrorAction Stop | Out-Null
-                            Write-Output "Removed provisioned package: $($p.PackageName)"
-                        }
-                        catch {
-                            Write-Output "Failed removing provisioned package: $($p.PackageName). Error: $($_.Exception.Message)"
-                        }
+                $provisioned = @(Get-AppxProvisionedPackage -Online)
+                $prov = @($provisioned | Where-Object {
+                    $_.DisplayName -eq $name -and $installed.PackageFullName -contains $_.PackageName
+                })
+                if ($prov.Count -eq 0) {
+                    $sameFamily = $provisioned | Where-Object {
+                        $id = $_.PackageName -split '_'
+                        $id.Count -eq 5 -and ($id[0] + '_' + $id[4]) -eq $main.PackageFamilyName
+                    }
+                    if ($sameFamily) {
+                        Write-Output "Failed removing provisioned package: $pkgFull. Package identity mismatch."
+                    } else {
+                        Write-Output "Provisioned package not found"
+                    }
+                } elseif ($prov.Count -gt 1) {
+                    Write-Output "Failed removing provisioned package: $pkgFull. Ambiguous package identity."
+                } else {
+                    $p = $prov[0]
+                    try {
+                        Remove-AppxProvisionedPackage -Online -PackageName $p.PackageName -ErrorAction Stop | Out-Null
+                        Write-Output "Removed provisioned package: $($p.PackageName)"
+                    } catch {
+                        Write-Output "Failed removing provisioned package: $($p.PackageName). Error: $($_.Exception.Message)"
                     }
                 }
 

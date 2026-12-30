@@ -2176,10 +2176,10 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Your PC already uses this setting, so nothing needs to change.</value>
   </data>
   <data name="Optimization.Apply.NothingToDo" xml:space="preserve">
-    <value>Nothing to change: {0} already matches this machine.</value>
+    <value>No changes were made to {0}.</value>
   </data>
   <data name="Optimization.Apply.Snackbar.NothingToDo.Title" xml:space="preserve">
-    <value>Nothing to change</value>
+    <value>No changes made</value>
   </data>
   <data name="Revert.Error.UnreadableData" xml:space="preserve">
     <value>Revert data for {0} could not be read, so nothing was reverted. The file was kept at {1}.</value>
@@ -3320,5 +3320,11 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
   </data>
   <data name="Revert.Error.CannotSave" xml:space="preserve">
     <value>Couldn't save a backup. Check the backup folder and try again.</value>
+  </data>
+  <data name="Dialog.PendingChanges.RestartFailed" xml:space="preserve">
+    <value>The restart couldn't be confirmed. Check whether Windows or File Explorer restarted before you try again.</value>
+  </data>
+  <data name="Optimizer.Options.UnknownSelection" xml:space="preserve">
+    <value>Some of your earlier choices are unknown. If you confirm, optimizerDuck will undo the saved changes first, then apply only the options you select.</value>
   </data>
 </root>
