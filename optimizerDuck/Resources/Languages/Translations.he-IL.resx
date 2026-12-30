@@ -549,7 +549,7 @@
     <value>השבתת חיסכון בחשמל ל-USB</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-    <value>מונע מ-Windows להשעות רכזות USB וציוד היקפי לחיסכון בחשמל כדי למנוע השהיה בעכבר, מקלדת ואודיו.</value>
+    <value>מבטל את החיסכון בצריכת החשמל ברכזות בסיס של USB שתומכות בהגדרה זו. ההשפעה תלויה במנהל ההתקן.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Name" xml:space="preserve">
     <value>החלת תוכנית צריכת חשמל ממוטבת</value>
@@ -686,7 +686,7 @@
     <value>מציג או מסתיר את לחצן הווידג׳טים בשורת המשימות. הווידג׳טים מספקים גישה מהירה לחדשות, למזג האוויר ולעדכונים.</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>כיבוי היישומונים מסיר את שירות הרשת שברקע שמאחזר חדשות ומזג אוויר, ומפחית שימוש ברשת ובזיכרון במצב סרק.</value>
+    <value>גם לאחר הסתרת הלחצן, לוח היישומונים נשאר זמין אם מדיניות Windows מאפשרת זאת.</value>
   </data>
   <data name="Customize.Preferences.TaskbarAlignment.Name" xml:space="preserve">
     <value>יישור שורת המשימות</value>
@@ -1674,7 +1674,7 @@
     <value>אחוז הסוללה</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>מציג את אחוז הסוללה הנוכחי לצד סמל הסוללה באזור ההודעות.</value>
+    <value>מציג את רמת הטעינה של הסוללה בשורת המשימות בגרסאות Build נתמכות של Windows 11.</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Warning" xml:space="preserve">
     <value>הקבצים יימחקו לצמיתות. פעולה זו אינה ניתנת לביטול.</value>
@@ -1740,7 +1740,7 @@
     <value>השבתת Delivery Optimization (P2P)</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>עוצר שיתוף עדכוני P2P בין מחשבים כך ש-Windows יוריד עדכונים אך ורק משרתי Microsoft.</value>
+    <value>מפסיק את שיתוף העדכונים עם מחשבים אחרים. Windows עדיין יכול להוריד עדכונים מ־Microsoft או ממטמון מנוהל.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>השבתת איתור המכשיר שלי</value>
@@ -1752,7 +1752,7 @@
     <value>השבתת פרסומות Microsoft 365 בהגדרות</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>מסיר כרזות פרסומיות של Microsoft 365 וחשבון מדף הבית של הגדרות Windows.</value>
+    <value>מצמצם את הצגת ההצעות השיווקיות הקשורות לחשבון באפליקציית ההגדרות במהדורות נתמכות של Windows 11. ייתכן שעדיין יופיעו הצעות אחרות.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>הסתרת קטע מומלצים בתפריט התחל</value>
@@ -1896,10 +1896,10 @@
     <value>הפעל רק כאשר מערכת הפעלה נוספת במחשב זה מתייחסת גם היא לשעון החומרה כ-UTC.</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>הגנה מפני דליפת DNS</value>
+    <value>הגבלת חיפושי שמות במקביל</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>משבית את פתרון השמות החכם מרובה-הרשתות כדי ששאילתות DNS לא יישלחו במקביל מכל מתאמי הרשת. מונע משאילתות לעקוף את מנהרת ה-VPN.</value>
+    <value>מבטל את מנגנון זיהוי השמות החכם שפועל במספר מתאמי רשת. שאילתות DNS עדיין עלולות לעקוף את חיבור ה־VPN.</value>
   </data>
   <data name="Customize.Preferences.CombineTaskbarButtons.Name" xml:space="preserve">
     <value>מיזוג לחצני שורת המשימות</value>
@@ -2748,7 +2748,7 @@
     <value>השבת אינדקס חיפוש Windows</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>עוצר את שירות הוספת האינדקס של חיפוש Windows כדי למנוע כתיבות דיסק וקפיצות CPU ברקע.</value>
+    <value>מונע את הפעלת השירות Windows Search. אם השירות כבר פועל, יש להפעיל מחדש את המחשב כדי להפסיק את יצירת האינדקס.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>חיפוש בתוכן קבצים בסייר הקבצים וחיפוש מיידי ב-Outlook יהיו איטיים יותר כי Windows נאלץ לסרוק תיקיות לפי דרישה.</value>
@@ -2814,7 +2814,7 @@
     <value>השבת שלמות זיכרון (HVCI)</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>מכבה את בדיקות האבטחה הווירטואליות Memory Integrity (HVCI) כדי להחזיר ביצועי CPU ויציבות זמני פריים במשחקים.</value>
+    <value>משבית את שלמות הזיכרון (HVCI) ובכך מחליש את ההגנה מפני מנהלי התקנים לא בטוחים. ההשפעה על משחקים, אם תהיה כזו, תלויה במחשב שלך.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>מחליש את הגנת הליבה של Windows מפני מנהלי התקנים זדוניים והזרקת קוד. Microsoft ממליצה להפעיל חזרה מחוץ למשחקים.</value>
@@ -2850,16 +2850,16 @@
     <value>מכבה את מצב Hibernate לחלוטין ומוחק את קובץ ההיברנציה לפינוי כמה גיגה-בייט.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>השבת רשת ב-Modern Standby</value>
+    <value>הגבלת Wi-Fi במצב Modern Standby</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>מנתק Wi-Fi ועוצר התעוררויות רשת ברקע בזמן שהמחשב הנייד ישן במצב Modern Standby.</value>
+    <value>מבקש מ־Windows להגביל את השימוש ב־Wi-Fi במצב שינה, גם כשהמחשב פועל על סוללה וגם כשהוא מחובר לחשמל. ייתכן שחיבור ה־Wi-Fi יישאר פעיל.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>בזמן שינה, דואר, עדכונים והתראות ימתינו עד שתעיר את המכשיר.</value>
+    <value>ייתכן שהודעות דואר אלקטרוני והתראות יגיעו רק כשהמחשב יתעורר ממצב שינה.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>רכזות USB והתקנים מחוברים נשארים עם אספקת חשמל במקום השעיה סלקטיבית, מה שמפחית מעט את הסוללה.</value>
+    <value>רכזות USB עלולות לצרוך יותר חשמל ולקצר את זמן הפעולה של המחשב על סוללה.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>שמירה על ליבות CPU פעילות מעלה חום, מהירות מאווררים וצריכת חשמל; מנהל המשימות עשוי להציג עומס גבוה מהאמיתי.</value>
@@ -2889,31 +2889,31 @@
     <value>אינו מפענח כוננים שכבר הוצפנו; כוננים חדשים יישארו לא מוצפנים ללא הפעלה ידנית.</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>ביצועים מהירים יותר</value>
+    <value>עשוי לשפר ביצועים</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>עלול להשפיע על הביצועים</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>השהיה נמוכה יותר</value>
+    <value>עשוי לקצר את זמן התגובה</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>עלול להוסיף השהיה</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>פחות שימוש ב-RAM</value>
+    <value>עשוי לחסוך בזיכרון RAM</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>צורך יותר RAM</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>חוסך מקום בדיסק</value>
+    <value>עשוי לחסוך מקום בדיסק</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>צורך יותר שטח דיסק</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>צריכת חשמל נמוכה יותר</value>
+    <value>עשוי לחסוך בחשמל</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>צריכת חשמל גבוהה יותר</value>
@@ -3075,7 +3075,7 @@
     <value>השבתת חיפוש באינטרנט בתפריט התחלה</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>כיבוי החיפוש באינטרנט בתפריט התחלה של Windows לטעינה מהירה יותר של תוצאות החיפוש המקומיות.</value>
+    <value>מבקש להציג תוצאות מקומיות בחיפוש בתפריט התחל. התמיכה משתנה בהתאם לגרסה ולמהדורה של Windows.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>מקסום הגבלת השהיית העדכונים</value>
@@ -3117,7 +3117,7 @@
     <value>מסיר אנימציות בשורת המשימות, שקיפות חלונות, Aero Peek וצללי אייקונים.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>תוצאות אינטרנט והצעות מקוונות לא יופיעו עוד בחיפוש בתפריט התחל. התנתק והתחבר מחדש אם השינוי לא נכנס לתוקף.</value>
+    <value>ייתכן שתוצאות והצעות מהאינטרנט ייעלמו. ייתכן שיהיה צורך לצאת מהחשבון ולהיכנס שוב.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>עדכוני אבטחה ואיכות יישארו מושהים למשך כל התקופה שתבחר לדחות בהגדרות Windows.</value>
@@ -3286,5 +3286,32 @@
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>הוחל לפני שנה</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>מצב Modern Standby אינו זמין</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>מחשב זה אינו תומך במצב סרק בצריכת חשמל נמוכה (S0).</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>לא זוהתה סוללה</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>כדי ש־Windows יוכל להציג את רמת הטעינה בשורת המשימות, נדרשת סוללה במחשב.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>מדיניות Windows מחייבת שימוש בהפעלה מהירה. יש להשאיר את מצב השינה (Hibernate) מופעל.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>לא ניתן היה לאמת את מדיניות ההפעלה המהירה. לא בוצעו שינויים.</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>כבר הוגדר ערך אחר. הערך נשאר ללא שינוי.</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>לא ניתן היה להכין את הסמל הריק של קיצור הדרך או לאמת אותו.</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>הגדרה זו נקבעת לפי מדיניות Windows.</value>
   </data>
 </root>

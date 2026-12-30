@@ -499,7 +499,7 @@
     <value>USB Güç Tasarrufunu Devre Dışı Bırak</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-    <value>Fare, klavye ve ses aygıtlarında uyanma gecikmesini önlemek için Windows'un USB kök hub'larını uyutmasını engeller.</value>
+    <value>Bu ayarı destekleyen USB kök hub'larında güç tasarrufunu kapatır. Etkisi sürücüye bağlıdır.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Name" xml:space="preserve">
     <value>Optimize Edilmiş Güç Planını Uygula</value>
@@ -630,7 +630,7 @@
     <value>Görev çubuğundaki Widget’lar düğmesini gösterir veya gizler. Widget’lar haber, hava durumu ve güncellemelere hızlı erişim sağlar.</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>Widget'ları kapatmak, haber ve hava durumu getiren arka plan web servisini kaldırır, boştaki ağ ve bellek kullanımını azaltır.</value>
+    <value>Windows ilkesi izin veriyorsa düğmeyi gizlediğinizde Pencere Öğeleri panosu kullanılabilir durumda kalır.</value>
   </data>
   <data name="Customize.Preferences.TaskbarAlignment.Name" xml:space="preserve">
     <value>Görev Çubuğu Hizalaması</value>
@@ -1608,7 +1608,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Pil Yüzdesi</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>Bildirim alanında pil simgesinin yanında geçerli pil yüzdesini gösterir.</value>
+    <value>Desteklenen Windows 11 derlemelerinde görev çubuğunda pil düzeyini gösterir.</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Warning" xml:space="preserve">
     <value>Dosyalar kalıcı olarak silinecektir. Bu işlem geri alınamaz.</value>
@@ -1674,7 +1674,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Delivery Optimization (P2P) kapat</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>Güncellemelerin yalnızca Microsoft sunucularından indirilmesi için PC'ler arası P2P güncelleme paylaşımını durdurur.</value>
+    <value>Güncelleştirmelerin diğer bilgisayarlarla paylaşımını durdurur. Windows bunları Microsoft'tan veya yönetilen bir önbellekten indirmeye devam edebilir.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>Cihazımı Bul'u Devre Dışı Bırak</value>
@@ -1686,7 +1686,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Ayarlar'daki Microsoft 365 Reklamlarını Devre Dışı Bırak</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>Windows Ayarları Giriş sayfasından Microsoft 365 ve hesap tanıtım afişlerini kaldırır.</value>
+    <value>Desteklenen Windows 11 sürümlerinde Ayarlar'daki hesap tanıtımlarını sınırlar. Başka öneriler görünmeye devam edebilir.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>Başlat Menüsünde Önerilenler Bölümünü Gizle</value>
@@ -1830,10 +1830,10 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Yalnızca bu makinedeki başka bir işletim sistemi de donanım saatini UTC olarak ele aldığında etkinleştirin.</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>DNS sızıntısı koruması</value>
+    <value>Paralel ad sorgularını sınırla</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>DNS sorgularının tüm ağ bağdaştırıcılarından aynı anda yarışmasını önlemek için Akıllı Çoklu Girişli Ad Çözümlemesini devre dışı bırakır. VPN kullanımında sorguların tüneli atlamasını engeller.</value>
+    <value>Ağ bağdaştırıcıları arasında akıllı ad çözümlemeyi kapatır. DNS sorguları yine de VPN dışında gerçekleşebilir.</value>
   </data>
   <data name="Customize.Preferences.CombineTaskbarButtons.Name" xml:space="preserve">
     <value>Görev çubuğu düğmelerini birleştir</value>
@@ -2682,7 +2682,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Windows Arama Dizinini Kapat</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>Dosya dizinlemesinin oluşturduğu arka plan disk yazımlarını ve CPU sıçramalarını ortadan kaldırmak için Windows Search dizin hizmetini durdurur.</value>
+    <value>Windows Search hizmetinin başlatılmasını engeller. Hizmet çalışıyorsa dizin oluşturmayı durdurmak için bilgisayarı yeniden başlatın.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>Dosya Gezgini'nde dosya içeriği aramaları ve Outlook anlık araması, Windows'un klasörleri istek üzerine taraması gerekeceği için yavaşlar.</value>
@@ -2748,7 +2748,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Bellek Bütünlüğünü (HVCI) Kapat</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>Oyunlarda CPU performansını ve kare süresi tutarlılığını geri kazanmak için Bellek Bütünlüğü (HVCI) sanallaştırma denetimini kapatır.</value>
+    <value>Bellek Bütünlüğü'nü (HVCI) kapatarak güvenli olmayan sürücülere karşı korumayı azaltır. Oyunlara etkisi bilgisayara göre değişir.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>Zararlı sürücülere ve kod enjeksiyonuna karşı Windows çekirdek korumasını düşürür. Microsoft oyun dışında yeniden açılmasını önerir.</value>
@@ -2784,16 +2784,16 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Hazırda bekletmeyi tamamen kapatır ve dosyasını silerek birkaç gigabayt depolama alanı açar.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>Modern Beklemede Ağı Kapat</value>
+    <value>Modern Bekleme'de Wi-Fi'yi sınırla</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>Dizüstü bilgisayar Modern Standby uyku modundayken Wi-Fi bağlantısını ve arka plan ağ uyanmalarını keser.</value>
+    <value>Windows'tan hem pilde hem de prize takılıyken uyku sırasında Wi-Fi'yi sınırlamasını ister. Bağlantı açık kalabilir.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>Uyku sırasında e-postalar, güncellemeler ve bildirimler ekranı uyandırana kadar bekler.</value>
+    <value>E-postalar ve bildirimler ancak bilgisayar uyandığında gelebilir.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>USB hub'ları ve bağlı aygıtlar seçici askıya alınmak yerine güç almaya devam eder, bu da dizüstü pil süresini biraz azaltır.</value>
+    <value>USB hub'ları daha fazla güç tüketerek pil süresini kısaltabilir.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>Çekirdekleri park dışı tutmak ısıyı, fan hızını ve güç tüketimini artırır; Görev Yöneticisi gerçek yükten yüksek CPU kullanımı gösterebilir.</value>
@@ -2823,31 +2823,31 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Zaten şifrelenmiş diskleri çözmez; yeni diskler elle etkinleştirilmedikçe şifresiz kalır.</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>Daha yüksek performans</value>
+    <value>Performans artabilir</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>Performansı etkileyebilir</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>Daha düşük gecikme</value>
+    <value>Gecikme azalabilir</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>Gecikmeyi artırabilir</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>Daha az RAM kullanımı</value>
+    <value>RAM kullanımı azalabilir</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>Daha fazla RAM kullanır</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>Disk alanı tasarrufu</value>
+    <value>Disk alanı kazanılabilir</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>Daha fazla disk kullanır</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>Daha az güç tüketimi</value>
+    <value>Güç tüketimi azalabilir</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>Daha yüksek güç tüketimi</value>
@@ -3009,7 +3009,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Başlat Menüsü Web Aramasını Devre Dışı Bırak</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>Windows Başlat Menüsü için web aramasını kapatır; yerel arama sonuçlarını daha hızlı yükler.</value>
+    <value>Başlat'ta arama yaparken yerel sonuçlar ister. Destek, Windows sürümüne ve edisyonuna göre değişir.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>Güncelleme duraklatma sınırını en üst düzeye çıkar</value>
@@ -3051,7 +3051,7 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
     <value>Görev çubuğu animasyonlarını, pencere saydamlığını, Aero Peek özelliğini ve simge gölgelerini kaldırır.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Web sonuçları ve çevrimiçi öneriler artık Başlat menüsü aramasında görünmez. Değişiklik uygulanmazsa oturumu kapatıp yeniden açın.</value>
+    <value>Web sonuçları ve öneriler kaybolabilir. Oturumu kapatıp yeniden açmanız gerekebilir.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Güvenlik ve kalite güncellemeleri, Windows Ayarları'nda ertelediğiniz süre boyunca duraklatılmış kalır.</value>
@@ -3220,5 +3220,32 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>1 yıl önce uygulandı</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>Modern Bekleme kullanılamıyor</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>Bu bilgisayar düşük güç tüketimli S0 boşta durumunu desteklemiyor.</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>Pil algılanmadı</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>Windows'un şarj düzeyini görev çubuğunda gösterebilmesi için sistem pilini algılaması gerekir.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>Bir Windows ilkesi Hızlı Başlatma'yı zorunlu kılıyor. Hazırda bekletmeyi açık bırakın.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>Hızlı Başlatma ilkesi doğrulanamadı. Değişiklik yapılmadı.</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>Başka bir değer zaten ayarlanmış. Bu değer değiştirilmedi.</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>Boş kısayol simgesi hazırlanamadı veya doğrulanamadı.</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>Bu ayarı bir Windows ilkesi yönetiyor.</value>
   </data>
 </root>

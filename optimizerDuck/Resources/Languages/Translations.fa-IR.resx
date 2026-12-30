@@ -586,7 +586,7 @@
     <value>غیرفعال‌سازی حالت صرفه‌جویی برق در پورت‌های USB</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-    <value>مانع تعلیق هاب‌های USB و تجهیزات متصل توسط Windows می‌شود تا تاخیر بیدار شدن ماوس، کیبورد و کارت صدا از بین برود.</value>
+    <value>صرفه‌جویی در مصرف انرژی را برای هاب‌های ریشهٔ USB که از این تنظیم پشتیبانی می‌کنند غیرفعال می‌کند. تأثیر این تغییر به درایور بستگی دارد.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Name" xml:space="preserve">
     <value>اعمال طرح انرژی بهینه‌شده</value>
@@ -729,7 +729,7 @@
     <value>دکمه ویجت‌ها را در نوار وظیفه نشان می‌دهد یا پنهان می‌کند. ویجت‌ها دسترسی سریع به اخبار، آب‌وهوا و اطلاعات دیگر را فراهم می‌کنند.</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>ویجت‌ها اخبار و آب‌وهوا را در پس‌زمینه دریافت می‌کنند که می‌تواند مصرف شبکه و حافظه را در حالت بیکاری افزایش دهد.</value>
+    <value>اگر سیاست Windows اجازه دهد، پس از پنهان کردن دکمه همچنان به پنل ویجت‌ها دسترسی دارید.</value>
   </data>
   <data name="Customize.Preferences.TaskbarAlignment.Name" xml:space="preserve">
     <value>تراز نوار وظیفه</value>
@@ -1636,10 +1636,10 @@
     <value>تنها زمانی فعال کنید که سیستم‌عامل دیگری (مانند لینوکس) روی این رایانه نصب بوده و از ساعت UTC استفاده می‌کند.</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>جلوگیری از نشت DNS</value>
+    <value>محدود کردن جست‌وجوی هم‌زمان نام‌ها</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>قابلیت Smart Multi-Homed Name Resolution را غیرفعال می‌کند تا درخواست‌های DNS به طور هم‌زمان از تمامی کارت‌های شبکه ارسال نشوند و هنگام استفاده از VPN، نشت DNS رخ ندهد.</value>
+    <value>قابلیت تشخیص هوشمند نام‌ها در چند آداپتور شبکه را غیرفعال می‌کند. درخواست‌های DNS همچنان ممکن است از مسیری خارج از VPN ارسال شوند.</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Power" xml:space="preserve">
     <value>تنظیمات انرژی و توان</value>
@@ -1881,7 +1881,7 @@
     <value>درصد باتری</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>میزان درصد شارژ باقی‌مانده را در کنار آیکون باتری در سینی سیستم (System Tray) نشان می‌دهد.</value>
+    <value>در بیلدهای پشتیبانی‌شدهٔ Windows 11، میزان شارژ باتری را در نوار وظیفه نمایش می‌دهد.</value>
   </data>
   <data name="Optimizer.AI" xml:space="preserve">
     <value>هوش مصنوعی (AI)</value>
@@ -1902,7 +1902,7 @@
     <value>غیرفعال‌سازی Delivery Optimization (P2P)</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>اشتراک‌گذاری P2P به‌روزرسانی‌ها بین رایانه‌ها را متوقف کرده و دانلود را تنها به سرورهای مایکروسافت محدود می‌کند.</value>
+    <value>اشتراک‌گذاری به‌روزرسانی‌ها با رایانه‌های دیگر را متوقف می‌کند. Windows همچنان می‌تواند به‌روزرسانی‌ها را از Microsoft یا از حافظهٔ پنهان مدیریت‌شده بارگیری کند.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>غیرفعال‌سازی Find My Device</value>
@@ -1914,7 +1914,7 @@
     <value>غیرفعال‌سازی تبلیغات Microsoft 365 در تنظیمات</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>بنرهای تبلیغاتی Microsoft 365 و حساب کاربری را از صفحه اصلی Settings ویندوز پاک می‌کند.</value>
+    <value>در ویرایش‌های پشتیبانی‌شدهٔ Windows 11، تبلیغات مربوط به حساب کاربری را در «تنظیمات» محدود می‌کند. ممکن است پیشنهادهای دیگری همچنان نمایش داده شوند.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>پنهان کردن بخش پیشنهادی (Recommended) در استارت</value>
@@ -2748,7 +2748,7 @@
     <value>غیرفعال‌سازی نمایه‌سازی جستجوی ویندوز</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>سرویس نمایه‌سازی Windows Search را متوقف می‌کند تا نوشتن‌های پس‌زمینه دیسک و جهش‌های CPU از بین بروند.</value>
+    <value>از شروع به کار سرویس Windows Search جلوگیری می‌کند. اگر این سرویس در حال اجراست، برای توقف نمایه‌سازی، رایانه را راه‌اندازی مجدد کنید.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>جست‌وجو در محتوای فایل‌ها در File Explorer و جست‌وجوی فوری Outlook کندتر می‌شود، زیرا ویندوز باید پوشه‌ها را هنگام درخواست اسکن کند.</value>
@@ -2814,7 +2814,7 @@
     <value>غیرفعال‌سازی یکپارچگی حافظه (HVCI)</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>بررسی امنیتی مجازی‌سازی Memory Integrity (HVCI) را برای بازگرداندن توان CPU و ثبات زمان فریم در بازی‌ها خاموش می‌کند.</value>
+    <value>یکپارچگی حافظه (HVCI) را غیرفعال می‌کند و در نتیجه محافظت در برابر درایورهای ناامن ضعیف‌تر می‌شود. تأثیر احتمالی این تغییر بر بازی‌ها به رایانهٔ شما بستگی دارد.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>حفاظت هسته Windows در برابر درایورهای مخرب و تزریق کد را کاهش می‌دهد. مایکروسافت توصیه می‌کند پس از بازی آن را روشن کنید.</value>
@@ -2850,16 +2850,16 @@
     <value>هایبرنیت را کامل خاموش کرده و فایل آن را حذف می‌کند تا چند گیگابایت فضا آزاد شود.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>قطع شبکه در Modern Standby</value>
+    <value>محدود کردن Wi-Fi در حالت Modern Standby</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>اتصال Wi-Fi و بیدار شدن شبکه در پس‌زمینه را هنگام خواب لپ‌تاپ در حالت Modern Standby قطع می‌کند.</value>
+    <value>از Windows می‌خواهد در حالت خواب، چه هنگام استفاده از باتری و چه هنگام اتصال به برق، استفاده از Wi-Fi را محدود کند. ممکن است اتصال Wi-Fi برقرار بماند.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>در زمان خواب دستگاه، دریافت ایمیل، آپدیت و اعلان‌ها تا بیدار کردن صفحه متوقف می‌شود.</value>
+    <value>ممکن است ایمیل‌ها و اعلان‌ها را فقط پس از خروج رایانه از حالت خواب دریافت کنید.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>هاب‌های USB و دستگاه‌های متصل به جای تعلیق انتخابی روشن می‌مانند که عمر باتری لپ‌تاپ را کمی کاهش می‌دهد.</value>
+    <value>ممکن است هاب‌های USB برق بیشتری مصرف کنند و شارژ باتری زودتر تمام شود.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>فعال ماندن هسته‌های CPU گرما، دور فن و مصرف برق را بالا می‌برد؛ Task Manager ممکن است بار CPU را بیش از مقدار واقعی نشان دهد.</value>
@@ -2889,31 +2889,31 @@
     <value>درایوهای رمزنگاری‌شده قبلی را باز نمی‌کند؛ درایوهای جدید بدون فعال‌سازی دستی رمزنگاری نمی‌شوند.</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>عملکرد سریع‌تر</value>
+    <value>احتمال بهبود عملکرد</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>ممکن است عملکرد را کاهش دهد</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>تاخیر کمتر</value>
+    <value>احتمال کاهش تأخیر</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>ممکن است تاخیر بیفزاید</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>مصرف کمتر RAM</value>
+    <value>احتمال کاهش مصرف رم</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>مصرف بیشتر RAM</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>صرفه‌جویی در فضا</value>
+    <value>احتمال آزاد شدن فضای دیسک</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>فضای بیشتری می‌گیرد</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>مصرف برق کمتر</value>
+    <value>احتمال کاهش مصرف انرژی</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>مصرف برق بیشتر</value>
@@ -3075,7 +3075,7 @@
     <value>غیرفعال‌سازی جست‌وجوی وب در منوی استارت</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>جست‌وجوی اینترنتی در منوی استارت را غیرفعال می‌کند تا نتایج جست‌وجوی فایل‌های داخلی سریع‌تر نمایش داده شوند.</value>
+    <value>درخواست می‌کند هنگام جست‌وجو در منوی استارت، نتایج محلی نمایش داده شوند. پشتیبانی از این قابلیت به نسخه و ویرایش Windows بستگی دارد.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>افزایش حداکثر زمان توقف آپدیت‌ها</value>
@@ -3117,7 +3117,7 @@
     <value>انیمیشن‌های نوار وظیفه، شفافیت پنجره‌ها، Aero Peek و سایه آیکون‌ها را حذف می‌کند.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>نتایج وب و پیشنهادهای آنلاین دیگر در جستجوی منوی شروع نمایش داده نمی‌شوند. اگر تغییر اعمال نشد، از حساب خارج و دوباره وارد شوید.</value>
+    <value>ممکن است نتایج و پیشنهادهای وب دیگر نمایش داده نشوند. شاید لازم باشد از حساب کاربری خارج شوید و دوباره وارد شوید.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>آپدیت‌های امنیتی و کیفی تا زمانی که در تنظیمات Windows Update به تعویق بیندازید متوقف می‌مانند.</value>
@@ -3286,5 +3286,32 @@
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>1 سال پیش اعمال شد</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>Modern Standby در دسترس نیست</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>این رایانه از حالت بیکار با مصرف انرژی پایین (S0) پشتیبانی نمی‌کند.</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>باتری شناسایی نشد</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>برای اینکه Windows بتواند میزان شارژ را در نوار وظیفه نشان دهد، رایانه باید باتری داشته باشد.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>طبق یکی از سیاست‌های Windows، گزینهٔ Fast Startup باید فعال باشد. Hibernation را فعال نگه دارید.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>بررسی سیاست Fast Startup ممکن نبود. هیچ تغییری اعمال نشد.</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>از قبل مقدار دیگری تنظیم شده است. این مقدار تغییر نکرد.</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>آماده‌سازی یا بررسی آیکون خالی میان‌بر ممکن نبود.</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>این تنظیم را یکی از سیاست‌های Windows کنترل می‌کند.</value>
   </data>
 </root>

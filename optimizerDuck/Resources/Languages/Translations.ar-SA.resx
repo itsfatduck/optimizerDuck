@@ -572,7 +572,7 @@
     <value>الأدوات المصغّرة</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>إيقاف الأدوات المصغّرة يزيل خدمة الويب التي تجلب الأخبار والطقس في الخلفية، ما يقلل استهلاك الشبكة والذاكرة أثناء الخمول.</value>
+    <value>حتى بعد إخفاء الزر، تظل لوحة الأدوات المصغّرة متاحة إذا سمحت بذلك سياسة Windows.</value>
   </data>
   <data name="Customize.Preferences.ToastNotifications.Description" xml:space="preserve">
     <value>يتحكم في إشعارات سطح المكتب، بما في ذلك التنبيهات التي تظهر على شاشة القفل.</value>
@@ -638,7 +638,7 @@
     <value>إعدادات الطاقة</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>يعرض نسبة البطارية الحالية بجوار أيقونة البطارية في منطقة الإعلام.</value>
+    <value>يعرض مستوى شحن البطارية على شريط المهام في بُنى Windows 11 المدعومة.</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Name" xml:space="preserve">
     <value>نسبة البطارية</value>
@@ -1150,7 +1150,7 @@
     <value>تعطيل توفير طاقة ‎USB‎</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-    <value>يمنع Windows من تعليق منافذ USB والأجهزة المتصلة لتجنب تأخر الاستيقاظ في الفأرة ولوحة المفاتيح وأجهزة الصوت.</value>
+    <value>يعطّل توفير الطاقة لموزّعات USB الجذرية التي تدعم هذا الإعداد. يعتمد تأثيره على برنامج التشغيل.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Error.ActivateFailed" xml:space="preserve">
     <value>فشل تفعيل خطة الطاقة الخاصة بـ‎optimizerDuck‎.</value>
@@ -1725,7 +1725,7 @@
     <value>تعطيل Delivery Optimization (P2P)</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>يوقف مشاركة التحديثات بنظام الند للند P2P بين أجهزة الكمبيوتر ليتم التنزيل فقط من خوادم Microsoft.</value>
+    <value>يوقف مشاركة التحديثات مع أجهزة الكمبيوتر الأخرى. يظل بإمكان Windows تنزيل التحديثات من Microsoft أو من ذاكرة تخزين مؤقت مُدارة.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>تعطيل العثور على جهازي</value>
@@ -1737,7 +1737,7 @@
     <value>تعطيل إعلانات Microsoft 365 في الإعدادات</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>يزيل إعلانات Microsoft 365 والحسابات الترويجية من الصفحة الرئيسية لإعدادات Windows.</value>
+    <value>يحدّ من العروض الترويجية المتعلقة بالحساب في «الإعدادات» على إصدارات Windows 11 المدعومة. قد تستمر اقتراحات أخرى في الظهور.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>إخفاء قسم الموصى به في قائمة ابدأ</value>
@@ -1881,10 +1881,10 @@
     <value>قم بالتمكين فقط عندما يتعامل نظام تشغيل آخر على هذا الجهاز مع ساعة العتاد كتوقيت UTC أيضاً.</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>الحماية من تسرب DNS</value>
+    <value>تقييد الاستعلامات المتوازية عن الأسماء</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>يعطل دقة الأسماء الذكية متعددة الشبكات لمنع إرسال استعلامات DNS عبر جميع محولات الشبكة في وقت واحد. يمنع الاستعلامات من تجاوز نفق VPN.</value>
+    <value>يعطّل تحليل الأسماء الذكي عبر محوّلات الشبكة. قد تظل استعلامات DNS تمرّ خارج اتصال VPN.</value>
   </data>
   <data name="Customize.Preferences.CombineTaskbarButtons.Name" xml:space="preserve">
     <value>دمج أزرار شريط المهام</value>
@@ -2733,7 +2733,7 @@
     <value>تعطيل فهرسة Windows Search</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>يوقف خدمة فهرسة بحث Windows لإلغاء عمليات الكتابة على القرص وارتفاعات المعالج CPU بالخلفية.</value>
+    <value>يمنع بدء تشغيل خدمة Windows Search. إذا كانت الخدمة قيد التشغيل، فأعد تشغيل الكمبيوتر لإيقاف الفهرسة.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>يصبح البحث داخل محتوى الملفات في مستكشف الملفات والبحث الفوري في Outlook أبطأ لأن Windows يضطر لفحص المجلدات عند الطلب.</value>
@@ -2799,7 +2799,7 @@
     <value>تعطيل تكامل الذاكرة (HVCI)</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>يوقف فحوصات الأمان الافتراضية Memory Integrity (HVCI) لاستعادة أداء CPU واستقرار زمن الإطار في الألعاب.</value>
+    <value>يعطّل تكامل الذاكرة (HVCI)، مما يُضعف الحماية من برامج التشغيل غير الآمنة. يختلف التأثير المحتمل على الألعاب من كمبيوتر إلى آخر.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>يقلل حماية نواة Windows ضد برامج التشغيل الضارة وحقن الشيفرة. تنصح Microsoft بإعادة تفعيله خارج أوقات اللعب.</value>
@@ -2835,16 +2835,16 @@
     <value>يوقف وضع Hibernate بالكامل ويحذف ملف الإسبات لاستعادة عدة غيغابايت من القرص.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>تعطيل الشبكة في Modern Standby</value>
+    <value>تقييد Wi-Fi في وضع Modern Standby</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>يفصل Wi-Fi ويوقف تنبيهات الشبكة في الخلفية أثناء نوم اللابتوب في وضع Modern Standby.</value>
+    <value>يطلب من Windows تقييد استخدام Wi-Fi أثناء السكون، سواء كان الكمبيوتر يعمل بالبطارية أو موصولًا بالكهرباء. قد يظل اتصال Wi-Fi نشطًا.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>أثناء النوم، تنتظر التطبيقات حتى توقظ الجهاز قبل مزامنة البريد والتحديثات والإشعارات.</value>
+    <value>قد لا تصلك رسائل البريد الإلكتروني والإشعارات إلا عند تنشيط الكمبيوتر من وضع السكون.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>تظل موزعات USB والأجهزة المتصلة مزودة بالطاقة بدلاً من التعليق الانتقائي مما يقلل بطارية اللابتوب قليلاً.</value>
+    <value>قد تستهلك موزّعات USB طاقة أكبر، مما يقلّل مدة تشغيل الكمبيوتر على البطارية.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>إبقاء أنوية CPU نشطة يرفع الحرارة وسرعة المروحة واستهلاك الطاقة؛ قد يعرض Task Manager نسبة استخدام أعلى من الحمل الفعلي.</value>
@@ -2874,31 +2874,31 @@
     <value>لا يفك تشفير الأقراص المشفرة سابقاً؛ وستبقى الأقراص الجديدة دون تشفير ما لم تفعّله يدوياً.</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>أداء أسرع</value>
+    <value>قد يحسّن الأداء</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>قد يؤثر على الأداء</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>كمون أقل</value>
+    <value>قد يقلّل زمن الاستجابة</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>قد يزيد الكمون</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>استهلاك RAM أقل</value>
+    <value>قد يقلّل استخدام الذاكرة</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>استهلاك RAM أعلى</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>توفير مساحة القرص</value>
+    <value>قد يوفّر مساحة على القرص</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>يستخدم مساحة قرص أكبر</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>استهلاك طاقة أقل</value>
+    <value>قد يقلّل استهلاك الطاقة</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>استهلاك طاقة أعلى</value>
@@ -3060,7 +3060,7 @@
     <value>تعطيل بحث الويب في قائمة ابدأ</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>يوقف البحث على الويب في قائمة ابدأ لتحميل نتائج البحث المحلية بشكل أسرع.</value>
+    <value>يطلب عرض نتائج محلية عند البحث في قائمة «ابدأ». يختلف الدعم حسب إصدار Windows ونسخته.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>زيادة الحد الأقصى لإيقاف التحديثات مؤقتاً</value>
@@ -3102,7 +3102,7 @@
     <value>يزيل حركات شريط المهام وشفافية النوافذ وAero Peek وظلال الأيقونات.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>لن تظهر نتائج الويب والاقتراحات عبر الإنترنت في بحث قائمة ابدأ بعد الآن. سجّل الخروج ثم الدخول مجددًا إذا لم يسري التغيير.</value>
+    <value>قد تختفي نتائج الويب والاقتراحات. قد تحتاج إلى تسجيل الخروج ثم تسجيل الدخول مجددًا.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>تظل تحديثات الأمان والجودة متوقفة طوال المدة التي تختار تأجيلها في Windows Settings.</value>
@@ -3271,6 +3271,33 @@
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>طُبِّق منذ سنة</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>وضع Modern Standby غير متاح</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>لا يدعم هذا الكمبيوتر حالة الخمول منخفضة الطاقة (S0).</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>لم يتم اكتشاف بطارية</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>يلزم وجود بطارية للنظام حتى يتمكن Windows من عرض مستوى شحنها على شريط المهام.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>تتطلب إحدى سياسات Windows تمكين بدء التشغيل السريع. أبقِ الإسبات مُمكّنًا.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>تعذّر التحقق من سياسة بدء التشغيل السريع. لم تُجرَ أي تغييرات.</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>هناك قيمة أخرى محددة بالفعل. تُركت كما هي.</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>تعذّر إعداد أيقونة الاختصار الفارغة أو التحقق منها.</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>تتحكم إحدى سياسات Windows في هذا الإعداد.</value>
   </data>
 </root>
 

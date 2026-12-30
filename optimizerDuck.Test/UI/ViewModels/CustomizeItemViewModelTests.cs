@@ -1,9 +1,10 @@
 using System.Globalization;
+using System.IO;
 using System.Windows.Threading;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Win32;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Attributes;
+using optimizerDuck.Domain.Customize.Categories;
 using optimizerDuck.Domain.Customize.Models;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Services;
@@ -13,6 +14,7 @@ using optimizerDuck.Services.History;
 using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Test.Services.OptimizationServices;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.ViewModels.Customize;
 using Wpf.Ui;
@@ -22,45 +24,21 @@ namespace optimizerDuck.Test.UI.ViewModels;
 
 public class CustomizeItemViewModelTests : IDisposable
 {
-    private const string TestKeyPath = @"HKCU\Software\TestOptimizerDuckCustomizeVm";
-    private const string TestKeyPathNative = @"Software\TestOptimizerDuckCustomizeVm";
+    private readonly TestRegistryKey _registry = new();
+    private string TestKeyPath => _registry.Path;
     private const string RegName = "DropdownVmTest";
 
-    public CustomizeItemViewModelTests()
-    {
-        CleanupTestKeys();
-    }
-
-    public void Dispose()
-    {
-        CleanupTestKeys();
-    }
-
-    private static void CleanupTestKeys()
-    {
-        try
-        {
-            using var hkcu = Registry.CurrentUser;
-            hkcu.DeleteSubKeyTree(TestKeyPathNative, false);
-        }
-        catch
-        {
-            // Ignore if it doesn't exist
-        }
-    }
+    public void Dispose() => _registry.Dispose();
 
     [CustomizeSetting(Icon = SymbolRegular.Settings24)]
-    private sealed class TestDropdownVmSetting : BaseCustomizeSetting
+    private sealed class TestDropdownVmSetting(string path) : BaseCustomizeSetting
     {
         public int ApplyCount;
 
         public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
 
         protected override IReadOnlyList<SettingOption>? GetOptions() =>
-            [
-                Option("OptionA", TestKeyPath, RegName, 1),
-                Option("OptionB", TestKeyPath, RegName, 2),
-            ];
+            [Option("OptionA", path, RegName, 1), Option("OptionB", path, RegName, 2)];
 
         public override async Task<OpResult> ApplyAsync(object? value, OpCall call)
         {
@@ -85,13 +63,16 @@ public class CustomizeItemViewModelTests : IDisposable
         public void Dispose() { }
     }
 
-    private static (
+    private (
         TestDropdownVmSetting setting,
         FakeRegistryWatcher watcher,
         CustomizeItemViewModel vm
     ) CreateVm()
     {
-        var setting = new TestDropdownVmSetting { OwnerType = typeof(TestDropdownVmSetting) };
+        var setting = new TestDropdownVmSetting(TestKeyPath)
+        {
+            OwnerType = typeof(TestDropdownVmSetting),
+        };
         var watcher = new FakeRegistryWatcher();
         var vm = new CustomizeItemViewModel(
             setting,
@@ -102,19 +83,19 @@ public class CustomizeItemViewModelTests : IDisposable
         return (setting, watcher, vm);
     }
 
-    private static void WriteValue(int value)
+    private void WriteValue(int value)
     {
         var call = new OpCall { Logger = NullLogger.Instance };
         RegistryService.Write(call, new RegistryItem(TestKeyPath, RegName, value));
     }
 
-    private static void DeleteValue()
+    private void DeleteValue()
     {
         var call = new OpCall { Logger = NullLogger.Instance };
         RegistryService.DeleteValue(call, new RegistryItem(TestKeyPath, RegName));
     }
 
-    private static object? ReadValue() =>
+    private object? ReadValue() =>
         RegistryService.Read<object>(new RegistryItem(TestKeyPath, RegName));
 
     private static async Task WaitUntilAsync(Func<bool> condition, int timeoutMs = 5000)
@@ -546,6 +527,43 @@ public class CustomizeItemViewModelTests : IDisposable
         ) => Shown.Add((title, message, appearance));
     }
 
+    [CustomizeSetting(Icon = SymbolRegular.ArrowForward24)]
+    private sealed class TestArrow : Desktop.ShortcutArrow
+    {
+        protected override Task ExecutePostActionAsync() => Task.CompletedTask;
+    }
+
+    [Fact]
+    public Task ShortcutArrow_ToggleRestoresDefaultWhenTheRegisteredIconIsGone() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var setting = new TestArrow
+            {
+                OwnerType = typeof(Desktop),
+                RegistryPath = TestKeyPath,
+                IconPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.ico"),
+            };
+            var overlay = new RegistryItem(TestKeyPath, "29", setting.IconPath);
+            Assert.True(
+                RegistryService.Write(new OpCall { Logger = NullLogger.Instance }, overlay).Ok
+            );
+            using var vm = new CustomizeItemViewModel(
+                setting,
+                NullLoggerFactory.Instance,
+                new FakeRegistryWatcher(),
+                TestRunner.New()
+            );
+
+            await vm.LoadStateAsync();
+            Assert.True(vm.ToggleCommand.CanExecute(null));
+            Assert.False(vm.IsEnabled);
+            vm.ToggleCommand.Execute(null);
+
+            await WaitUntilAsync(() => vm.IsEnabled && !vm.IsLoading);
+            Assert.Equal(RegistryReadState.Missing, RegistryService.ReadValue(overlay).State);
+            Assert.False(File.Exists(setting.IconPath));
+        });
+
     [Fact]
     public async Task Toggle_WhenApplyFails_ShowsErrorSnackbar()
     {
@@ -582,7 +600,7 @@ public class CustomizeItemViewModelTests : IDisposable
     }
 
     [CustomizeSetting(Icon = SymbolRegular.Settings24)]
-    private sealed class RegistryToggleVmSetting(bool partial) : BaseCustomizeSetting
+    private sealed class RegistryToggleVmSetting(string path, bool partial) : BaseCustomizeSetting
     {
         public int RefreshCount { get; private set; }
         protected override bool NeedsPostAction => true;
@@ -591,15 +609,15 @@ public class CustomizeItemViewModelTests : IDisposable
             partial
                 ?
                 [
-                    new() { Path = TestKeyPath, Name = RegName },
+                    new() { Path = path, Name = RegName },
                     new()
                     {
-                        Path = TestKeyPath,
+                        Path = path,
                         Name = "Rejected",
                         OnValues = ["not a DWORD"],
                     },
                 ]
-                : [new() { Path = TestKeyPath, Name = RegName }];
+                : [new() { Path = path, Name = RegName }];
 
         protected override Task ExecutePostActionAsync()
         {
@@ -619,7 +637,7 @@ public class CustomizeItemViewModelTests : IDisposable
     ) =>
         RunInStaThreadAsync(async () =>
         {
-            var setting = new RegistryToggleVmSetting(partial)
+            var setting = new RegistryToggleVmSetting(TestKeyPath, partial)
             {
                 OwnerType = typeof(RegistryToggleVmSetting),
             };
@@ -660,17 +678,18 @@ public class CustomizeItemViewModelTests : IDisposable
         });
 
     [CustomizeSetting(Icon = SymbolRegular.Settings24)]
-    private sealed class StringVmSetting : BaseCustomizeSetting
+    private sealed class StringVmSetting(string path) : BaseCustomizeSetting
     {
         public int ApplyCount { get; private set; }
         public override CustomizeControlType ControlType => CustomizeControlType.String;
-        public override object? CurrentValue => ReadValue();
+        public override object? CurrentValue =>
+            RegistryService.Read<object>(new RegistryItem(path, RegName));
 
         public override Task<OpResult> ApplyAsync(object? value, OpCall call)
         {
             ApplyCount++;
             return Task.FromResult(
-                RegistryService.Write(call, new RegistryItem(TestKeyPath, RegName, value))
+                RegistryService.Write(call, new RegistryItem(path, RegName, value))
             );
         }
     }
@@ -679,7 +698,7 @@ public class CustomizeItemViewModelTests : IDisposable
     public Task DebouncedTextEdit_OnlyWritesAndRecordsTheLastValue() =>
         RunInStaThreadAsync(async () =>
         {
-            var setting = new StringVmSetting { OwnerType = typeof(StringVmSetting) };
+            var setting = new StringVmSetting(TestKeyPath) { OwnerType = typeof(StringVmSetting) };
             using var vm = new CustomizeItemViewModel(
                 setting,
                 NullLoggerFactory.Instance,

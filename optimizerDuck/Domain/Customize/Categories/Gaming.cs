@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using optimizerDuck.Common.Extensions;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Attributes;
@@ -116,54 +117,80 @@ public class Gaming : LocalizedObject, ICustomizeCategory
     )]
     public class BackgroundRecording : BaseCustomizeSetting
     {
-        protected override CustomizeRefreshScope RefreshScope =>
-            CustomizeRefreshScope.Settings | CustomizeRefreshScope.PolicyUpdate;
+        private const string CapturePath =
+            @"HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR";
+        private const string StorePath = @"HKCU\System\GameConfigStore";
+        private static readonly RegistryItem Policy = new(
+            @"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR",
+            "AllowGameDVR"
+        );
 
-        protected override IEnumerable<RegistryToggle> RegistryToggles =>
-            [
-                new()
-                {
-                    Path = @"HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR",
-                    Name = "AppCaptureEnabled",
-                    OnValues = [1],
-                    OffValues = [0],
-                    DefaultValue = 1,
-                },
-                new()
-                {
-                    Path = @"HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR",
-                    Name = "HistoricalCaptureEnabled",
-                    OnValues = [1],
-                    OffValues = [0],
-                    DefaultValue = 0,
-                    IsOptional = true,
-                },
-                new()
-                {
-                    Path = @"HKCU\System\GameConfigStore",
-                    Name = "GameDVR_Enabled",
-                    OnValues = [1],
-                    OffValues = [0],
-                    DefaultValue = 1,
-                },
-                new()
-                {
-                    Path = @"HKCU\System\GameConfigStore",
-                    Name = "GameDVR_HistoricalCaptureEnabled",
-                    OnValues = [1],
-                    OffValues = [0],
-                    DefaultValue = 0,
-                    IsOptional = true,
-                },
-                new()
-                {
-                    Path = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR",
-                    Name = "AllowGameDVR",
-                    OnValues = [1],
-                    OffValues = [0],
-                    DefaultValue = 1,
-                },
-            ];
+        protected override CustomizeRefreshScope RefreshScope => CustomizeRefreshScope.Settings;
+
+        protected override IReadOnlyList<string> GetWatchedRegistryPaths() =>
+            [CapturePath, StorePath, Policy.Path];
+
+        public override Task<bool> GetStateAsync() =>
+            Task.Run(() => ReadState(item => RegistryService.ReadValue(item)));
+
+        internal static bool ReadState(Func<RegistryItem, RegistryValueRead> read)
+        {
+            if (ReadDWordFlag(read(Policy)) == false)
+                return false;
+
+            var capture = ReadDWordFlag(read(new RegistryItem(CapturePath, "AppCaptureEnabled")));
+            var dvr = ReadDWordFlag(read(new RegistryItem(StorePath, "GameDVR_Enabled")));
+            // Fall back to the legacy flag only when the primary preference is absent.
+            var history = ReadDWordFlag(
+                read(new RegistryItem(CapturePath, "HistoricalCaptureEnabled"))
+            )
+                ?? ReadDWordFlag(
+                    read(new RegistryItem(StorePath, "GameDVR_HistoricalCaptureEnabled"))
+                );
+
+            return capture != false && dvr != false && history == true;
+        }
+
+        public override async Task<OpResult> ApplyAsync(object? value, OpCall call)
+        {
+            if (value is not bool enabled)
+                return OpResult.Success();
+
+            var result = WritePreferences(
+                enabled,
+                RegistryService.ReadValue(Policy, call.Logger),
+                item => WriteIfAllowed(call, item, Policy)
+            );
+
+            if (call.Changes.HasConfirmedMutation)
+                await ExecutePostActionAsync();
+
+            return result;
+        }
+
+        internal static OpResult WritePreferences(
+            bool enabled,
+            RegistryValueRead policy,
+            Func<RegistryItem, OpResult> write
+        )
+        {
+            if (AllowPolicyError(policy) is { } error)
+                return OpResult.Fail(error);
+
+            var value = enabled ? 1 : 0;
+            var history = new RegistryItem(CapturePath, "HistoricalCaptureEnabled", value);
+            var legacy = new RegistryItem(StorePath, "GameDVR_HistoricalCaptureEnabled", value);
+            RegistryItem[] targets = enabled
+                ?
+                [
+                    new(CapturePath, "AppCaptureEnabled", 1),
+                    new(StorePath, "GameDVR_Enabled", 1),
+                    history,
+                    legacy,
+                ]
+                : [history, legacy];
+            return OpResult.FirstFailure(targets.Select(write).ToList());
+        }
     }
 
     [CustomizeSetting(
@@ -179,27 +206,16 @@ public class Gaming : LocalizedObject, ICustomizeCategory
 
         protected override IReadOnlyList<string> GetWatchedRegistryPaths() => [Path];
 
-        public override Task<bool> GetStateAsync()
-        {
-            return Task.Run(() =>
+        public override Task<bool> GetStateAsync() =>
+            Task.Run(() => ReadState(item => RegistryService.ReadValue(item)));
+
+        internal static bool ReadState(Func<RegistryItem, RegistryValueRead> read) =>
+            read(new RegistryItem(Path, "MouseSpeed")).StringFlags(missing: 0) switch
             {
-                // Mouse acceleration is ON if any of the values are non-zero
-                var mouseSpeed = RegistryService.Read<string>(new RegistryItem(Path, "MouseSpeed"));
-                var threshold1 = RegistryService.Read<string>(
-                    new RegistryItem(Path, "MouseThreshold1")
-                );
-                var threshold2 = RegistryService.Read<string>(
-                    new RegistryItem(Path, "MouseThreshold2")
-                );
-
-                var isNonZero =
-                    (int.TryParse(mouseSpeed, out var speed) && speed != 0)
-                    || (int.TryParse(threshold1, out var t1) && t1 != 0)
-                    || (int.TryParse(threshold2, out var t2) && t2 != 0);
-
-                return isNonZero;
-            });
-        }
+                0 => false,
+                1 or 2 => true,
+                _ => throw new IOException("Failed to read a valid mouse acceleration level."),
+            };
 
         public override async Task<OpResult> ApplyAsync(object? value, OpCall call)
         {

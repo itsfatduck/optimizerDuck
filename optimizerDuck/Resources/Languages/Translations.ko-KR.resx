@@ -499,7 +499,7 @@
   <value>USB 절전 기능 비활성화</value>
 </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-  <value>Windows가 유휴 USB 루트 허브와 주변기기를 절전 정지하는 것을 막아 마우스, 키보드, 오디오의 응답 지연을 줄입니다.</value>
+  <value>이 설정을 지원하는 USB 루트 허브의 전원 절약 기능을 끕니다. 효과는 드라이버에 따라 다릅니다.</value>
 </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Name" xml:space="preserve">
   <value>최적화 전원 계획 적용</value>
@@ -630,7 +630,7 @@
     <value>작업 표시줄의 위젯 단추를 표시하거나 숨깁니다. 위젯에서 뉴스, 날씨 및 업데이트를 빠르게 확인할 수 있습니다.</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>위젯을 끄면 뉴스와 날씨를 가져오는 백그라운드 웹 서비스가 제거되어 유휴 네트워크 및 메모리 사용량이 줄어듭니다</value>
+    <value>단추를 숨겨도 Windows 정책에서 허용하는 경우 위젯 보드를 계속 사용할 수 있습니다.</value>
   </data>
   <data name="Customize.Preferences.TaskbarAlignment.Name" xml:space="preserve">
     <value>작업 표시줄 정렬</value>
@@ -1608,7 +1608,7 @@
     <value>배터리 백분율</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>알림 영역의 배터리 아이콘 옆에 현재 배터리 백분율을 표시합니다.</value>
+    <value>지원되는 Windows 11 빌드에서 작업 표시줄에 배터리 잔량을 표시합니다.</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Warning" xml:space="preserve">
     <value>파일이 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.</value>
@@ -1674,7 +1674,7 @@
     <value>Delivery Optimization (P2P) 비활성화</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>PC 간 P2P 업데이트 공유를 중지하고 Microsoft 서버에서만 업데이트를 다운로드합니다.</value>
+    <value>다른 PC와 업데이트 공유를 중지합니다. Windows는 계속해서 Microsoft 또는 관리되는 캐시에서 업데이트를 다운로드할 수 있습니다.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>내 디바이스 찾기 비활성화</value>
@@ -1686,7 +1686,7 @@
     <value>설정의 Microsoft 365 광고 비활성화</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>Windows 설정 홈 페이지에서 Microsoft 365 및 계정 홍보 배너를 제거합니다.</value>
+    <value>지원되는 Windows 11 에디션에서 설정 앱에 표시되는 계정 관련 홍보 문구를 제한합니다. 다른 추천 항목은 계속 표시될 수 있습니다.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>시작 메뉴의 권장 섹션 숨기기</value>
@@ -1830,10 +1830,10 @@
     <value>이 컴퓨터의 다른 OS도 하드웨어 시계를 UTC로 처리하는 경우에만 활성화하십시오.</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>DNS 유출 방지</value>
+    <value>병렬 이름 조회 제한</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>스마트 다중 홈 이름 확인을 비활성화하여 모든 네트워크 어댑터에서 DNS 쿼리가 동시에 경쟁하며 전송되지 않도록 합니다. VPN 사용 시 쿼리가 터널을 우회하는 것을 방지합니다.</value>
+    <value>여러 네트워크 어댑터를 사용하는 스마트 이름 확인 기능을 끕니다. DNS 쿼리는 여전히 VPN을 우회할 수 있습니다.</value>
   </data>
   <data name="Customize.Preferences.CombineTaskbarButtons.Name" xml:space="preserve">
     <value>작업 표시줄 단추 결합</value>
@@ -2682,7 +2682,7 @@
     <value>Windows Search 인덱싱 끄기</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>Windows Search 색인 서비스를 중지해 백그라운드 파일 색인에 따른 디스크 쓰기와 CPU 급증을 없앱니다.</value>
+    <value>Windows Search 서비스가 시작되지 않도록 합니다. 서비스가 이미 실행 중이라면 PC를 다시 시작하여 인덱싱을 중지하세요.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>Windows가 요청 시 폴더를 직접 스캔해야 하므로 파일 탐색기의 파일 내용 검색과 Outlook 즉시 검색이 느려집니다.</value>
@@ -2748,7 +2748,7 @@
     <value>메모리 무결성 (HVCI) 비활성화</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>가상화 기반 메모리 무결성(HVCI) 검사를 꺼 게임에서 CPU 성능과 프레임 시간 일관성을 되찾습니다.</value>
+    <value>메모리 무결성(HVCI)을 끄면 안전하지 않은 드라이버에 대한 보호가 약해집니다. 게임에 미치는 영향은 PC에 따라 다릅니다.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>악성 드라이버 및 코드 인젝션에 대한 커널 보안 보호가 약해집니다. Microsoft는 게임 외 시간에는 다시 켜길 권장합니다.</value>
@@ -2784,16 +2784,16 @@
     <value>최대 절전 모드를 완전히 끄고 최대 절전 파일을 삭제해 수 기가바이트 공간을 확보합니다.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>모던 스탠바이 네트워크 차단</value>
+    <value>모던 스탠바이에서 Wi-Fi 사용 제한</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>노트북이 Modern Standby로 절전 중일 때 Wi-Fi 연결과 백그라운드 네트워크 깨우기를 끊습니다.</value>
+    <value>배터리를 사용할 때와 전원에 연결되어 있을 때 모두 절전 모드에서 Wi-Fi 사용을 제한하도록 Windows에 요청합니다. Wi-Fi 연결이 유지될 수도 있습니다.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>절전 중에는 화면을 깨우기 전까지 메일, 업데이트, 푸시 알림이 대기합니다.</value>
+    <value>PC가 절전 모드에서 깨어날 때까지 메일과 알림이 도착하지 않을 수 있습니다.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>USB 허브와 연결된 주변기기가 선택적 일시 중단으로 전환되지 않고 계속 전원을 유지하므로 노트북 배터리 수명이 약간 줄어듭니다.</value>
+    <value>USB 허브의 전력 소비가 늘어 배터리 사용 시간이 줄어들 수 있습니다.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>CPU 코어를 활성 상태로 유지하면 발열, 팬 소음, 전력 소모가 늘며 작업 관리자에 실제 부하보다 높은 사용률이 표시될 수 있습니다.</value>
@@ -2823,31 +2823,31 @@
     <value>이미 암호화된 드라이브는 해제되지 않으며, 새 드라이브는 수동으로 BitLocker를 켜기 전까지 암호화되지 않습니다.</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>성능 향상</value>
+    <value>성능이 향상될 수 있음</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>성능에 영향 가능</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>지연 시간 감소</value>
+    <value>지연 시간이 줄어들 수 있음</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>지연 시간 증가 가능</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>RAM 사용 감소</value>
+    <value>메모리 사용량이 줄어들 수 있음</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>RAM 사용 증가</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>디스크 공간 절약</value>
+    <value>디스크 공간을 절약할 수 있음</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>디스크 공간 더 사용</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>전력 소모 감소</value>
+    <value>전력 소비가 줄어들 수 있음</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>전력 소모 증가</value>
@@ -3009,7 +3009,7 @@
     <value>시작 메뉴 웹 검색 비활성화</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>Windows 시작 메뉴의 웹 검색을 끄면 로컬 검색 결과를 더 빠르게 불러올 수 있습니다.</value>
+    <value>시작 메뉴에서 검색할 때 로컬 결과를 표시하도록 Windows에 요청합니다. 지원 여부는 Windows 버전과 에디션에 따라 다릅니다.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>업데이트 일시 중지 한도 최대화</value>
@@ -3051,7 +3051,7 @@
     <value>작업 표시줄 애니메이션, 창 투명도, Aero Peek, 아이콘 그림자가 제거됩니다.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>웹 결과와 온라인 제안이 더 이상 시작 메뉴 검색에 표시되지 않습니다. 변경 사항이 적용되지 않으면 로그아웃한 후 다시 로그인하세요.</value>
+    <value>웹 검색 결과와 제안이 표시되지 않을 수 있습니다. 로그아웃한 후 다시 로그인해야 할 수도 있습니다.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Windows 설정에서 연기한 기간 동안 보안 업데이트와 품질 업데이트도 계속 일시 중지됩니다.</value>
@@ -3220,5 +3220,32 @@
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>1년 전에 적용됨</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>모던 스탠바이를 사용할 수 없음</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>이 PC는 S0 저전력 유휴 상태를 지원하지 않습니다.</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>배터리가 감지되지 않음</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>Windows에서 작업 표시줄에 배터리 잔량을 표시하려면 PC에 배터리가 있어야 합니다.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>Windows 정책에 따라 빠른 시작을 사용해야 합니다. 최대 절전 모드를 켜 두세요.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>빠른 시작 정책을 확인할 수 없어 아무것도 변경하지 않았습니다.</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>이미 다른 값이 설정되어 있어 변경하지 않았습니다.</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>바로 가기에 사용할 빈 아이콘을 준비하거나 확인할 수 없습니다.</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>Windows 정책에서 이 설정을 관리합니다.</value>
   </data>
 </root>

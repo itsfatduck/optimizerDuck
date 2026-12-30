@@ -546,7 +546,7 @@
     <value>Nonaktifkan Penghematan Daya USB</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-    <value>Mencegah Windows menangguhkan USB root hub dan periferal, menghilangkan jeda bangun pada mouse, keyboard, dan perangkat audio.</value>
+    <value>Menonaktifkan penghematan daya pada hub akar USB yang mendukung pengaturan ini. Dampaknya bergantung pada driver.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Name" xml:space="preserve">
     <value>Terapkan Paket Daya yang Dioptimalkan</value>
@@ -683,7 +683,7 @@
     <value>Menampilkan atau menyembunyikan tombol Widget di taskbar. Widget menyediakan akses cepat ke berita, cuaca, dan pembaruan lainnya.</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>Fitur Widget dapat mengambil berita dan cuaca di latar belakang, yang dapat meningkatkan penggunaan jaringan dan memori saat idle.</value>
+    <value>Saat tombol disembunyikan, panel Widget tetap tersedia jika diizinkan oleh kebijakan Windows.</value>
   </data>
   <data name="Customize.Preferences.TaskbarAlignment.Name" xml:space="preserve">
     <value>Perataan Taskbar</value>
@@ -1701,7 +1701,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Persentase Baterai</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>Menampilkan persentase baterai saat ini di samping ikon baterai di system tray.</value>
+    <value>Menampilkan tingkat baterai di taskbar pada build Windows 11 yang didukung.</value>
   </data>
   <data name="Customize.CustomOption" xml:space="preserve">
     <value>Kustom</value>
@@ -1740,7 +1740,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Nonaktifkan Delivery Optimization (P2P)</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>Menghentikan berbagi pembaruan peer-to-peer P2P antar PC sehingga Windows hanya mengunduh pembaruan dari server Microsoft.</value>
+    <value>Menghentikan berbagi pembaruan dengan PC lain. Windows tetap dapat mengunduh pembaruan dari Microsoft atau cache terkelola.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>Nonaktifkan Find My Device</value>
@@ -1752,7 +1752,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Nonaktifkan Iklan Microsoft 365 di Pengaturan</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>Menghapus banner promosi Microsoft 365 dan akun dari halaman Beranda Pengaturan Windows.</value>
+    <value>Membatasi promosi akun di Pengaturan pada edisi Windows 11 yang didukung. Saran lain mungkin tetap muncul.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>Sembunyikan Bagian Recommended di Start</value>
@@ -1896,10 +1896,10 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Aktifkan hanya jika OS lain di komputer ini juga memperlakukan jam perangkat keras sebagai UTC.</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>Perlindungan kebocoran DNS</value>
+    <value>Batasi kueri nama secara paralel</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>Menonaktifkan Smart Multi-Homed Name Resolution agar kueri DNS tidak dikirimkan secara bersamaan dari semua adaptor jaringan. Mencegah kueri melewati terowongan saat menggunakan VPN.</value>
+    <value>Menonaktifkan resolusi nama cerdas di beberapa adaptor jaringan. Kueri DNS masih dapat dikirim tanpa melalui VPN.</value>
   </data>
   <data name="Customize.Preferences.CombineTaskbarButtons.Name" xml:space="preserve">
     <value>Gabungkan tombol taskbar</value>
@@ -2748,7 +2748,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Matikan Pengindeksan Windows Search</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>Menghentikan layanan pengindeks Windows Search untuk menghilangkan penulisan disk latar belakang dan lonjakan CPU akibat pengindeksan file.</value>
+    <value>Mencegah layanan Windows Search dimulai. Jika layanan sudah berjalan, mulai ulang PC untuk menghentikan pengindeksan.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>Pencarian isi file di File Explorer dan pencarian instan di Outlook menjadi lebih lambat karena Windows harus memindai folder saat diminta.</value>
@@ -2814,7 +2814,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Matikan Memory Integrity (HVCI)</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>Mematikan pemeriksaan keamanan virtualisasi Memory Integrity (HVCI) untuk memulihkan performa CPU dan kestabilan frame-time saat bermain game.</value>
+    <value>Menonaktifkan Integritas Memori (HVCI) sehingga perlindungan terhadap driver yang tidak aman berkurang. Dampaknya pada game bergantung pada PC.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>Menurunkan perlindungan kernel Windows terhadap driver berbahaya dan injeksi kode. Microsoft menyarankan menyalakannya lagi di luar gaming.</value>
@@ -2850,16 +2850,16 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Mematikan Hibernate sepenuhnya dan menghapus file hibernasi untuk membebaskan beberapa gigabyte penyimpanan.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>Matikan Jaringan Modern Standby</value>
+    <value>Batasi Wi-Fi saat Siaga Modern</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>Memutus Wi-Fi dan menghentikan bangun jaringan latar saat laptop tidur dalam mode Modern Standby.</value>
+    <value>Meminta Windows membatasi Wi-Fi saat PC tidur, baik dengan baterai maupun saat terhubung ke listrik. Wi-Fi mungkin tetap tersambung.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>Saat tidur, email, pembaruan Windows, dan notifikasi menunggu sampai layar dibangunkan.</value>
+    <value>Email dan pemberitahuan mungkin baru diterima setelah PC aktif kembali.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>Hub USB dan perangkat terhubung tetap dialiri daya alih-alih masuk Selective Suspend, sedikit mengurangi daya tahan baterai laptop.</value>
+    <value>Hub USB dapat menggunakan lebih banyak daya sehingga baterai lebih cepat habis.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>Menjaga inti CPU tetap aktif menaikkan panas, kecepatan kipas, dan daya; Task Manager bisa menampilkan beban CPU lebih tinggi dari aslinya.</value>
@@ -2889,31 +2889,31 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Tidak mendekripsi drive yang sudah terenkripsi; drive baru dibiarkan tidak terenkripsi kecuali diaktifkan manual.</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>Performa lebih cepat</value>
+    <value>Dapat meningkatkan kinerja</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>Dapat memengaruhi performa</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>Latensi lebih rendah</value>
+    <value>Dapat mengurangi latensi</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>Dapat menambah latensi</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>RAM lebih hemat</value>
+    <value>Dapat menghemat RAM</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>Pakai lebih banyak RAM</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>Hemat ruang disk</value>
+    <value>Dapat menghemat ruang disk</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>Pakai lebih banyak ruang</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>Lebih hemat daya</value>
+    <value>Dapat menghemat daya</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>Daya lebih boros</value>
@@ -3075,7 +3075,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Nonaktifkan Pencarian Web Menu Start</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>Matikan pencarian web pada Menu Start Windows agar hasil pencarian lokal dimuat lebih cepat.</value>
+    <value>Meminta hasil lokal saat mencari di menu Mulai. Dukungan bergantung pada versi dan edisi Windows.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>Maksimalkan batas jeda pembaruan</value>
@@ -3117,7 +3117,7 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
     <value>Menghapus animasi taskbar, transparansi jendela, Aero Peek, dan bayangan ikon.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Hasil web dan saran online tidak akan muncul lagi di penelusuran menu Mulai. Keluar lalu masuk kembali jika perubahan belum berlaku.</value>
+    <value>Hasil dan saran web mungkin tidak muncul lagi. Anda mungkin perlu keluar lalu masuk kembali.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Pembaruan keamanan dan kualitas tetap dijeda selama jangka waktu yang Anda pilih di Pengaturan Windows.</value>
@@ -3286,5 +3286,32 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>Diterapkan 1 tahun yang lalu</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>Siaga Modern tidak tersedia</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>PC ini tidak mendukung status diam S0 berdaya rendah.</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>Baterai tidak terdeteksi</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>Windows memerlukan baterai sistem untuk menampilkan tingkat dayanya di taskbar.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>Kebijakan Windows mewajibkan Pengaktifan Cepat. Biarkan hibernasi aktif.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>Kebijakan Pengaktifan Cepat tidak dapat diverifikasi. Tidak ada perubahan yang dibuat.</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>Nilai lain sudah ditetapkan dan dibiarkan seperti semula.</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>Ikon kosong untuk pintasan tidak dapat disiapkan atau diverifikasi.</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>Kebijakan Windows mengatur pengaturan ini.</value>
   </data>
 </root>

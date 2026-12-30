@@ -29,6 +29,10 @@ public static partial class HibernationService
     /// </summary>
     private const int HiberFilePresentOffset = 8;
 
+    // SYSTEM_POWER_CAPABILITIES.AoAc follows WakeAlarmPresent in the Windows 10/11 SDK.
+    private const int AoAcOffset = 20;
+    private const int SystemBatteriesPresentOffset = 30;
+
     private const uint StatusSuccess = 0;
 
     /// <summary>
@@ -48,7 +52,13 @@ public static partial class HibernationService
     ///     Fast Startup depend on. Null when the capabilities could not be read, so a caller can
     ///     keep its own fail-safe default instead of treating "unknown" as "absent".
     /// </summary>
-    public static bool? IsHibernationFilePresent()
+    public static bool? IsHibernationFilePresent() => ReadCapability(HiberFilePresentOffset);
+
+    internal static bool? SupportsModernStandby() => ReadCapability(AoAcOffset);
+
+    internal static bool? HasSystemBattery() => ReadCapability(SystemBatteriesPresentOffset);
+
+    private static bool? ReadCapability(int offset)
     {
         var buffer = Marshal.AllocHGlobal(CapabilitiesBufferSize);
         try
@@ -64,7 +74,7 @@ public static partial class HibernationService
             if (status != StatusSuccess)
                 return null;
 
-            return Marshal.ReadByte(buffer, HiberFilePresentOffset) != 0;
+            return Marshal.ReadByte(buffer, offset) != 0;
         }
         catch
         {

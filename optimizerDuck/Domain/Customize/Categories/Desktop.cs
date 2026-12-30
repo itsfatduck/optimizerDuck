@@ -1,4 +1,7 @@
 using System.Collections.ObjectModel;
+using System.IO;
+using System.Security.Cryptography;
+using Microsoft.Win32;
 using optimizerDuck.Common.Extensions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
@@ -148,76 +151,168 @@ public class Desktop : LocalizedObject, ICustomizeCategory
     [CustomizeSetting(Section = nameof(Sections.Behaviors), Icon = SymbolRegular.ArrowForward24)]
     public class ShortcutArrow : BaseCustomizeSetting
     {
-        private const string Path =
+        private const string IconResource = "Icons.blank.ico";
+        private const string LegacyIcon = @"%windir%\System32\shell32.dll,-50";
+        private const string AlternateIcon = @"%windir%\System32\shell32.dll,50";
+
+        internal string RegistryPath { get; init; } =
             @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons";
 
-        private readonly string[] HiddenShortcutValues =
-        [
-            @"%windir%\System32\shell32.dll,-50",
-            @"%windir%\System32\shell32.dll,50",
-        ];
+        internal string IconPath { get; init; } =
+            Path.Combine(Shared.AssetsDirectory, nameof(Desktop), "blank.ico");
 
-        private bool IsHiddenShortcutOverlay(string value)
+        private enum Overlay
         {
-            if (
-                HiddenShortcutValues.Any(v =>
-                    string.Equals(value, v, StringComparison.OrdinalIgnoreCase)
-                )
-            )
-            {
-                return true;
-            }
-
-            var fileName = System.IO.Path.GetFileName(value);
-
-            if (string.IsNullOrWhiteSpace(fileName))
-                return false;
-
-            return fileName.Equals("blank.ico", StringComparison.OrdinalIgnoreCase)
-                || fileName.Equals("transparent.ico", StringComparison.OrdinalIgnoreCase)
-                || fileName.Equals("blankicon.ico", StringComparison.OrdinalIgnoreCase);
+            Default,
+            Packaged,
+            Legacy,
+            ExternalHidden,
+            Conflict,
+            Unreadable,
         }
 
         protected override CustomizeRefreshScope RefreshScope =>
             CustomizeRefreshScope.Associations | CustomizeRefreshScope.PolicyUpdate;
 
-        protected override IReadOnlyList<string> GetWatchedRegistryPaths() => [Path];
+        protected override IReadOnlyList<string> GetWatchedRegistryPaths() => [RegistryPath];
+
+        private Overlay Identify(RegistryValueRead current)
+        {
+            if (current.State == RegistryReadState.Missing)
+                return Overlay.Default;
+            if (current.State == RegistryReadState.Error)
+                return Overlay.Unreadable;
+            if (current.Matches(IconPath, RegistryValueKind.String))
+                return Overlay.Packaged;
+            if (current.Matches(LegacyIcon, RegistryValueKind.String))
+                return Overlay.Legacy;
+
+            // Older releases recognized both shell32 indices but wrote only -50 as REG_SZ.
+            if (
+                current.Value is string location
+                && (
+                    location.Equals(AlternateIcon, StringComparison.OrdinalIgnoreCase)
+                    || location.Equals(LegacyIcon, StringComparison.OrdinalIgnoreCase)
+                )
+            )
+                return Overlay.ExternalHidden;
+
+            return Overlay.Conflict;
+        }
 
         public override Task<bool> GetStateAsync()
         {
-            var value = RegistryService.Read<string>(new RegistryItem(Path, "29"));
-
-            if (string.IsNullOrWhiteSpace(value))
-                return Task.FromResult(true);
-
-            var isHidden = IsHiddenShortcutOverlay(value);
-
-            return Task.FromResult(!isHidden);
+            var overlay = Identify(RegistryService.ReadValue(new RegistryItem(RegistryPath, "29")));
+            return Task.FromResult(
+                overlay switch
+                {
+                    Overlay.Default => true,
+                    // A missing icon must not prevent the user from restoring the default arrow.
+                    Overlay.Legacy or Overlay.ExternalHidden or Overlay.Packaged => false,
+                    Overlay.Unreadable => throw new IOException(
+                        $"Failed to read registry value {RegistryPath}\\29."
+                    ),
+                    _ => throw new InvalidDataException(
+                        Loc.Instance["Customize.Error.OverrideConflict"]
+                    ),
+                }
+            );
         }
 
         public override async Task<OpResult> ApplyAsync(object? value, OpCall call)
         {
-            var isOn = value is bool b && b;
-
-            OpResult result;
-            if (isOn)
+            OpResult Fail(string key)
             {
-                result = RegistryService.DeleteValue(call, new RegistryItem(Path, "29"));
-            }
-            else
-            {
-                var outputPath = System.IO.Path.Combine(
-                    Shared.AssetsDirectory,
-                    nameof(Desktop),
-                    "blank.ico"
+                var error = Loc.Instance[key];
+                call.Changes.Add(
+                    ServiceStrings.RegistryName,
+                    $@"{RegistryPath}\29",
+                    false,
+                    error: error
                 );
-                EmbeddedResourceHelper.TryExtract("Icons.blank.ico", outputPath);
-
-                result = RegistryService.Write(call, new RegistryItem(Path, "29", outputPath));
+                return OpResult.Fail(error);
             }
 
-            await ExecutePostActionAsync();
-            return result;
+            call.CancellationToken.ThrowIfCancellationRequested();
+            if (value is not bool isOn)
+                return Fail("Customize.Snackbar.ApplyFailed.Title");
+
+            var item = new RegistryItem(RegistryPath, "29", IconPath);
+            var current = RegistryService.ReadValue(item, call.Logger);
+            var overlay = Identify(current);
+            if (overlay == Overlay.Unreadable)
+                return Fail("Customize.Snackbar.ApplyFailed.Title");
+            if (overlay == Overlay.Conflict || (isOn && overlay == Overlay.ExternalHidden))
+                return Fail("Customize.Error.OverrideConflict");
+
+            var visible = overlay == Overlay.Default;
+            if (isOn == visible)
+            {
+                if (overlay == Overlay.Packaged && !VerifyIcon())
+                    return Fail("Customize.Error.ShortcutIcon");
+
+                call.Changes.AddSkip(ServiceStrings.RegistryName, $@"{RegistryPath}\29");
+                return OpResult.Success();
+            }
+
+            if (!isOn && !VerifyIcon(prepare: true))
+                return Fail("Customize.Error.ShortcutIcon");
+
+            var result = isOn
+                ? RegistryService.DeleteValueIfMatches(
+                    call,
+                    new RegistryItem(RegistryPath, "29", current.Value, current.Kind)
+                )
+                : RegistryService.WriteIfMissing(call, item);
+
+            if (NeedsPostAction && call.Changes.HasConfirmedMutation)
+                await ExecutePostActionAsync();
+            if (!result.Ok)
+                return result;
+
+            var after = RegistryService.ReadValue(item, call.Logger);
+            if (
+                isOn
+                    ? after.State != RegistryReadState.Missing
+                    : !after.Matches(item.Value, item.Kind)
+            )
+                return Fail("Customize.Snackbar.ApplyFailed.Title");
+
+            return isOn || VerifyIcon() ? result : Fail("Customize.Error.ShortcutIcon");
+        }
+
+        private bool VerifyIcon(bool prepare = false)
+        {
+            try
+            {
+                if (prepare && !File.Exists(IconPath))
+                {
+                    var temp = $"{IconPath}.{Guid.NewGuid():N}";
+                    try
+                    {
+                        if (!EmbeddedResourceHelper.TryExtract(IconResource, temp))
+                            return false;
+
+                        File.Move(temp, IconPath);
+                    }
+                    finally
+                    {
+                        File.Delete(temp);
+                    }
+                }
+
+                using var embedded = typeof(ShortcutArrow).Assembly.GetManifestResourceStream(
+                    $"optimizerDuck.Resources.Embedded.{IconResource}"
+                );
+                using var icon = File.OpenRead(IconPath);
+                return embedded is not null
+                    && icon.Length == embedded.Length
+                    && SHA256.HashData(icon).AsSpan().SequenceEqual(SHA256.HashData(embedded));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
     }
 }

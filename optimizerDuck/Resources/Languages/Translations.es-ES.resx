@@ -1025,7 +1025,7 @@
 
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
 
-    <value>Impide que Windows suspenda concentradores raíz USB y periféricos, eliminando retrasos al despertar ratones, teclados o interfaces de audio.</value>
+    <value>Desactiva el ahorro de energía de los concentradores raíz USB compatibles. El efecto depende del controlador.</value>
 
   </data>
 
@@ -1301,7 +1301,7 @@
 
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
 
-    <value>Desactivar los widgets elimina el servicio en segundo plano que obtiene noticias y clima, reduciendo el uso de red y memoria.</value>
+    <value>Aunque ocultes el botón, el panel de widgets seguirá disponible si lo permite la directiva de Windows.</value>
 
   </data>
 
@@ -3218,7 +3218,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
 
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
 
-    <value>Muestra el porcentaje actual de batería junto al icono de batería en el área de notificación.</value>
+    <value>Muestra el nivel de batería en la barra de tareas de las compilaciones compatibles de Windows 11.</value>
 
   </data>
   
@@ -3323,7 +3323,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
 
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
 
-    <value>Detiene el intercambio P2P de actualizaciones entre equipos para descargar solo desde los servidores de Microsoft.</value>
+    <value>Deja de compartir actualizaciones con otros equipos. Windows aún puede descargarlas de Microsoft o de una caché administrada.</value>
 
   </data>
 
@@ -3347,7 +3347,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
 
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
 
-    <value>Quita los avisos promocionales de Microsoft 365 y de cuenta en la página de Inicio de Configuración de Windows.</value>
+    <value>Limita las promociones de cuentas en Configuración en las ediciones compatibles de Windows 11. Pueden seguir apareciendo otras sugerencias.</value>
 
   </data>
 
@@ -3590,10 +3590,10 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
     <value>Habilitar solo cuando otro sistema operativo en este equipo también use el reloj de hardware en UTC.</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>Protección contra fugas de DNS</value>
+    <value>Limitar las consultas de nombres en paralelo</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>Deshabilita la resolución de nombres multitarjeta inteligente para que las consultas DNS no compitan entre todos los adaptadores a la vez. Evita que las consultas eludan el túnel cuando se usa una VPN.</value>
+    <value>Desactiva la resolución inteligente de nombres entre adaptadores de red. Las consultas DNS podrían seguir pasando fuera de la VPN.</value>
   </data>
   <data name="Customize.Preferences.CombineTaskbarButtons.Name" xml:space="preserve">
     <value>Combinar botones de la barra de tareas</value>
@@ -4442,7 +4442,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
     <value>Desactivar indexación de Windows Search</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>Detiene el servicio de indexación de Windows Search para eliminar escrituras de disco y picos de CPU por indexar archivos.</value>
+    <value>Impide que se inicie el servicio Windows Search. Si ya está en ejecución, reinicia el equipo para detener la indización.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>Buscar dentro del contenido de los archivos en el Explorador y la búsqueda instantánea de Outlook irán más lentos al escanear carpetas bajo demanda.</value>
@@ -4508,7 +4508,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
     <value>Desactivar Integridad de memoria (HVCI)</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>Desactiva la seguridad de virtualización Memory Integrity (HVCI) para recuperar rendimiento de CPU y estabilidad de fotogramas en juegos.</value>
+    <value>Desactiva la integridad de memoria (HVCI), lo que reduce la protección frente a controladores no seguros. El efecto en los juegos depende del equipo.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>Reduce la protección del kernel frente a controladores maliciosos e inyección de código. Microsoft recomienda reactivarlo fuera de juegos.</value>
@@ -4544,16 +4544,16 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
     <value>Desactiva la hibernación por completo y elimina el archivo de hibernación para recuperar varios gigabytes.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>Desactivar red en Modern Standby</value>
+    <value>Limitar el Wi-Fi en el modo de espera moderno</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>Desconecta el Wi-Fi y detiene activaciones de red en segundo plano mientras el portátil duerme en Modern Standby.</value>
+    <value>Pide a Windows que limite el Wi-Fi durante la suspensión, tanto con batería como con alimentación de red. La conexión podría mantenerse.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>En suspensión, el correo, las actualizaciones y notificaciones esperarán hasta que despiertes la pantalla.</value>
+    <value>Es posible que los mensajes y las notificaciones no lleguen hasta que se reactive el equipo.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>Los concentradores y dispositivos USB siguen recibiendo energía en vez de usar suspensión selectiva, reduciendo levemente la batería.</value>
+    <value>Los concentradores USB pueden consumir más energía y reducir la autonomía de la batería.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>Mantener núcleos de CPU sin estacionar aumenta calor, ruido de ventiladores y consumo; el Administrador de tareas puede mostrar mayor uso en reposo.</value>
@@ -4583,31 +4583,31 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
     <value>No descifra unidades ya cifradas; las futuras unidades quedarán sin cifrar si no activas BitLocker.</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>Mayor rendimiento</value>
+    <value>Puede mejorar el rendimiento</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>Puede afectar el rendimiento</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>Menor latencia</value>
+    <value>Puede reducir la latencia</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>Puede aumentar latencia</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>Menos RAM usada</value>
+    <value>Puede usar menos RAM</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>Usa más RAM</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>Ahorra espacio</value>
+    <value>Puede ahorrar espacio en disco</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>Usa más espacio</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>Menor consumo eléctrico</value>
+    <value>Puede consumir menos energía</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>Mayor consumo</value>
@@ -4769,7 +4769,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
     <value>Desactivar búsqueda web en el menú Inicio</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>Desactiva la búsqueda web en el menú Inicio de Windows para cargar más rápido los resultados de búsqueda locales.</value>
+    <value>Solicita resultados locales al buscar en Inicio. La compatibilidad depende de la versión y la edición de Windows.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>Maximizar límite de pausa de actualizaciones</value>
@@ -4811,7 +4811,7 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
     <value>Elimina las animaciones de la barra de tareas, la transparencia de ventanas, Aero Peek y las sombras de iconos.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Los resultados web y las sugerencias en línea dejarán de aparecer en la búsqueda del menú Inicio. Cierra sesión y vuelve a iniciarla si el cambio no surte efecto.</value>
+    <value>Los resultados y las sugerencias web podrían desaparecer. Puede que tengas que cerrar sesión y volver a iniciarla.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Las actualizaciones de seguridad y calidad permanecen pausadas durante todo el tiempo que decidas aplazarlas en Windows.</value>
@@ -4980,5 +4980,32 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>Aplicado hace un año</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>Modo de espera moderno no disponible</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>Este equipo no admite el estado de inactividad de bajo consumo S0.</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>No se detectó ninguna batería</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>Windows necesita una batería del sistema para mostrar su carga en la barra de tareas.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>Una directiva de Windows requiere el inicio rápido. Mantén la hibernación activada.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>No se pudo comprobar la directiva de inicio rápido. No se realizó ningún cambio.</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>Ya hay otro valor configurado. Se ha conservado.</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>No se pudo preparar o comprobar el icono en blanco del acceso directo.</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>Una directiva de Windows controla esta opción.</value>
   </data>
 </root>

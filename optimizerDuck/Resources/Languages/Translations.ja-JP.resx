@@ -499,7 +499,7 @@
     <value>USB 省電力を無効化</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-    <value>USB ルートハブと接続機器のセレクティブサスペンドを防ぎ、マウスやキーボード、オーディオ機器の復帰遅延をなくします。</value>
+    <value>この設定に対応した USB ルート ハブの省電力機能を無効にします。効果はドライバーによって異なります。</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Name" xml:space="preserve">
     <value>最適化された電源プランを適用</value>
@@ -630,7 +630,7 @@
     <value>タスクバーのウィジェット ボタンを表示または非表示にします。ニュース、天気、更新情報などをすばやく確認できます。</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>ウィジェットをオフにすると、ニュースや天気を取得するバックグラウンド Web サービスが削除され、アイドル時のネットワークとメモリ使用量が減ります</value>
+    <value>ボタンを非表示にしても、Windows のポリシーで許可されていれば、ウィジェット ボードは引き続き利用できます。</value>
   </data>
   <data name="Customize.Preferences.TaskbarAlignment.Name" xml:space="preserve">
     <value>タスクバーの配置</value>
@@ -1609,7 +1609,7 @@
     <value>バッテリー残量</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>通知領域のバッテリー アイコンの横に現在の残量を表示します。</value>
+    <value>Windows 11 の対応ビルドで、タスク バーにバッテリー残量を表示します。</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Warning" xml:space="preserve">
     <value>ファイルは完全に削除されます。この操作は元に戻せません。</value>
@@ -1675,7 +1675,7 @@
     <value>Delivery Optimization (P2P) を無効化</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>PC 間での P2P 更新共有を停止し、Microsoft サーバーからのみ更新ファイルをダウンロードします。</value>
+    <value>他の PC との更新プログラムの共有を停止します。Windows は引き続き Microsoft または管理対象のキャッシュから更新プログラムをダウンロードできます。</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>デバイスの検索を無効にする</value>
@@ -1687,7 +1687,7 @@
     <value>設定の Microsoft 365 広告を無効にする</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>Windows 設定のホーム画面から Microsoft 365 やアカウント宣伝バナーを取り除きます。</value>
+    <value>Windows 11 の対応エディションで、[設定] に表示されるアカウント関連の宣伝を制限します。その他のおすすめは引き続き表示される場合があります。</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>スタート メニューのおすすめセクションを非表示にする</value>
@@ -1831,10 +1831,10 @@
     <value>このマシンの別の OS でもハードウェア クロックを UTC として扱っている場合にのみ有効にしてください。</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>DNS リーク保護</value>
+    <value>名前解決の並列処理を制限する</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>スマート マルチホーム名前解決を無効にし、すべてのネットワーク アダプターから同時に DNS クエリが送信されるのを防ぎます。VPN 使用時にクエリがトンネルをバイパスするのを防止します。</value>
+    <value>複数のネットワーク アダプターを使ったスマート名前解決を無効にします。DNS クエリは引き続き VPN を経由せずに送信される場合があります。</value>
   </data>
   <data name="Customize.Preferences.CombineTaskbarButtons.Name" xml:space="preserve">
     <value>タスクバーボタンを結合する</value>
@@ -2683,7 +2683,7 @@
     <value>Windows Searchインデックスを無効化</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>Windows Search インデクサー サービスを停止し、ファイル索引によるバックグラウンドのディスク書き込みと CPU 負荷をなくします。</value>
+    <value>Windows Search サービスの起動を防ぎます。既に実行中の場合は、インデックスの作成を停止するために PC を再起動してください。</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>オンデマンドでフォルダーを走査する必要があるため、エクスプローラーのファイル内検索や Outlook の即時検索が遅くなります。</value>
@@ -2749,7 +2749,7 @@
     <value>メモリ整合性 (HVCI)を無効化</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>仮想化セキュリティのメモリ整合性 (HVCI) チェックを無効化し、ゲーム時の CPU 性能とフレーム安定性を取り戻します。</value>
+    <value>メモリ整合性 (HVCI) を無効にするため、安全でないドライバーに対する保護が弱まります。ゲームへの影響の有無や程度は、お使いの PC によって異なります。</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>不正なドライバーやコード注入に対する Windows カーネル保護が低下します。Microsoft はゲーム時以外は有効化を推奨しています。</value>
@@ -2785,16 +2785,16 @@
     <value>休止状態を完全に無効化し、休止状態ファイルを削除して数 GB の空き容量を確保します。</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>モダンスタンバイ中の通信を遮断</value>
+    <value>モダン スタンバイ中の Wi-Fi を制限する</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>ノート PC がモダンスタンバイでスリープ中、Wi-Fi 接続とバックグラウンドネットワーク復帰を停止します。</value>
+    <value>バッテリー駆動時と電源接続時のどちらでも、スリープ中は Wi-Fi の使用を制限するよう Windows に要求します。Wi-Fi 接続が維持される場合もあります。</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>スリープ中はメール同期、Windows Update、プッシュ通知が画面を起こすまで待機します。</value>
+    <value>PC がスリープから復帰するまで、メールや通知が届かない場合があります。</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>USB ハブや接続機器がセレクティブ サスペンドに入らず常時通電となるため、ノート PC のバッテリー持続時間がわずかに短くなります。</value>
+    <value>USB ハブの消費電力が増え、バッテリー駆動時間が短くなる場合があります。</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>CPU コアを常時アクティブに保つため発熱・ファン音・消費電力が増えます。タスクマネージャーが実負荷より高い使用率を表示する場合があります。</value>
@@ -2824,31 +2824,31 @@
     <value>暗号化済みドライブは解除されず、新規ドライブは手動で有効化しない限り非暗号化のままになります。</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>パフォーマンス向上</value>
+    <value>パフォーマンスが向上する可能性</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>パフォーマンスに影響</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>低遅延化</value>
+    <value>遅延が減る可能性</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>遅延が増える可能性</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>RAM 消費を削減</value>
+    <value>メモリ使用量が減る可能性</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>RAM 消費が増加</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>ディスク容量を節約</value>
+    <value>ディスクの空き容量が増える可能性</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>ディスク使用量が増加</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>省電力化</value>
+    <value>消費電力が減る可能性</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>消費電力が増加</value>
@@ -3010,7 +3010,7 @@
     <value>スタートメニューのウェブ検索を無効化</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>Windows のスタートメニューのウェブ検索をオフにして、ローカル検索結果の読み込みを高速化します。</value>
+    <value>[スタート] で検索するときにローカルの検索結果を表示するよう Windows に要求します。対応状況は Windows のバージョンとエディションによって異なります。</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>更新プログラムの一時停止上限を最大化</value>
@@ -3052,7 +3052,7 @@
     <value>タスクバーのアニメーション、ウィンドウの透明効果、Aero Peek、アイコンの影が無効になります。</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Web の検索結果とオンライン候補は、スタート メニューの検索に表示されなくなります。変更が反映されない場合は、サインアウトしてから再度サインインしてください。</value>
+    <value>Web の検索結果や候補が表示されなくなる場合があります。いったんサインアウトしてから、再度サインインする必要がある場合があります。</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Windows 設定で延長した期間中、セキュリティ更新や品質更新も一時停止されたままになります。</value>
@@ -3221,5 +3221,32 @@
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>1 年前に適用</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>モダン スタンバイを利用できません</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>この PC は S0 低電力アイドル状態に対応していません。</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>バッテリーが検出されませんでした</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>Windows でタスク バーにバッテリー残量を表示するには、PC にバッテリーが必要です。</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>Windows のポリシーにより、高速スタートアップを有効にする必要があります。休止状態は有効のままにしてください。</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>高速スタートアップのポリシーを確認できませんでした。変更は行われませんでした。</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>別の値が既に設定されているため、変更しませんでした。</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>ショートカット用の空白アイコンの準備または確認に失敗しました。</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>この設定は Windows のポリシーで管理されています。</value>
   </data>
 </root>

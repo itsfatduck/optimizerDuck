@@ -99,31 +99,63 @@ public class Preferences : LocalizedObject, ICustomizeCategory
     )]
     public class TaskbarWidgets : BaseCustomizeSetting
     {
+        private static readonly RegistryItem Policy = new(
+            @"HKLM\SOFTWARE\Policies\Microsoft\Dsh",
+            "AllowNewsAndInterests"
+        );
+        private static readonly RegistryToggle Button = new()
+        {
+            Path = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
+            Name = "TaskbarDa",
+            DefaultValue = 1,
+        };
+
         protected override CustomizeRefreshScope RefreshScope =>
-            CustomizeRefreshScope.TaskbarSettings | CustomizeRefreshScope.PolicyUpdate;
+            CustomizeRefreshScope.TaskbarSettings;
 
         protected override IEnumerable<RegistryToggle> RegistryToggles => BuildRegistryToggles();
 
-        internal static IReadOnlyList<RegistryToggle> BuildRegistryToggles() =>
-            [
-                new()
-                {
-                    Path = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-                    Name = "TaskbarDa",
-                    OnValues = [1],
-                    OffValues = [0],
-                    DefaultValue = 1,
-                },
-                new()
-                {
-                    Path = @"HKLM\SOFTWARE\Policies\Microsoft\Dsh",
-                    Name = "AllowNewsAndInterests",
-                    OnValues = [1],
-                    OffValues = [0],
-                    DefaultValue = 1,
-                    IsOptional = true,
-                },
-            ];
+        internal static IReadOnlyList<RegistryToggle> BuildRegistryToggles() => [Button];
+
+        protected override IReadOnlyList<string> GetWatchedRegistryPaths() =>
+            [.. base.GetWatchedRegistryPaths(), Policy.Path];
+
+        public override Task<bool> GetStateAsync() =>
+            Task.Run(() => ReadState(item => RegistryService.ReadValue(item)));
+
+        internal static bool ReadState(Func<RegistryItem, RegistryValueRead> read) =>
+            ReadDWordFlag(read(Policy)) != false
+            && ReadDWordFlag(read(new RegistryItem(Button.Path, Button.Name))) != false;
+
+        public override async Task<OpResult> ApplyAsync(object? value, OpCall call)
+        {
+            if (value is not bool enabled)
+                return OpResult.Success();
+
+            var result = WritePreference(
+                enabled,
+                RegistryService.ReadValue(Policy, call.Logger),
+                item => WriteIfAllowed(call, item, Policy)
+            );
+
+            if (call.Changes.HasConfirmedMutation)
+                await ExecutePostActionAsync();
+
+            return result;
+        }
+
+        internal static OpResult WritePreference(
+            bool enabled,
+            RegistryValueRead policy,
+            Func<RegistryItem, OpResult> write
+        )
+        {
+            if (AllowPolicyError(policy) is { } error)
+                return OpResult.Fail(error);
+
+            var value = enabled ? Button.OnValues[0] : Button.OffValues[0];
+            return write(new RegistryItem(Button.Path, Button.Name, value, Button.ValueKind));
+        }
     }
 
     [CustomizeSetting(Section = nameof(Sections.Taskbar), Icon = SymbolRegular.DesktopMac24)]
@@ -556,36 +588,60 @@ public class Preferences : LocalizedObject, ICustomizeCategory
     )]
     public class ClassicContextMenu : BaseCustomizeSetting
     {
-        private const string BasePath =
+        internal string RegistryPath { get; init; } =
             @"HKCU\SOFTWARE\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
 
-        private const string InprocPath = BasePath + @"\InprocServer32";
+        private RegistryItem Override => new(RegistryPath + @"\InprocServer32", "", "");
 
         protected override CustomizeRefreshScope RefreshScope =>
             CustomizeRefreshScope.Default | CustomizeRefreshScope.PolicyUpdate;
 
-        protected override IReadOnlyList<string> GetWatchedRegistryPaths() => [BasePath];
+        protected override IReadOnlyList<string> GetWatchedRegistryPaths() => [RegistryPath];
 
         public override Task<bool> GetStateAsync()
         {
-            var exists = RegistryService.KeyExists(new RegistryItem(InprocPath));
-            return Task.FromResult(exists);
+            var item = Override;
+            var current = RegistryService.ReadValue(item);
+            if (current.State == RegistryReadState.Error)
+                throw new System.IO.IOException($"Failed to read registry value {item.Path}.");
+            if (current.State == RegistryReadState.Missing)
+                return Task.FromResult(false);
+            if (!current.Matches(item.Value, item.Kind))
+                throw new System.IO.InvalidDataException(
+                    Loc.Instance["Customize.Error.OverrideConflict"]
+                );
+
+            return Task.FromResult(true);
         }
 
         public override async Task<OpResult> ApplyAsync(object? value, OpCall call)
         {
-            var isOn = value is bool b && b;
+            call.CancellationToken.ThrowIfCancellationRequested();
+            if (value is not bool isOn)
+                return OpResult.Fail(Loc.Instance["Customize.Snackbar.ApplyFailed.Title"]);
 
-            OpResult result;
-            if (isOn)
-                result = RegistryService.Write(call, new RegistryItem(InprocPath, null, ""));
-            else
-                result = RegistryService.DeleteSubKeyTree(call, new RegistryItem(BasePath));
+            var item = Override;
+            // The CLSID and its subkeys may belong to other registrations.
+            var result = isOn
+                ? RegistryService.WriteIfMissing(call, item)
+                : RegistryService.DeleteValueIfMatches(call, item);
 
             if (NeedsPostAction && call.Changes.HasConfirmedMutation)
                 await ExecutePostActionAsync();
 
-            return result;
+            if (!result.Ok)
+                return result;
+
+            var current = RegistryService.ReadValue(item, call.Logger);
+            var verified = isOn
+                ? current.Matches(item.Value, item.Kind)
+                : current.State == RegistryReadState.Missing;
+            if (verified)
+                return result;
+
+            var error = Loc.Instance["Customize.Snackbar.ApplyFailed.Title"];
+            call.Changes.Add(ServiceStrings.RegistryName, item.Path, false, error: error);
+            return OpResult.Fail(error);
         }
     }
 

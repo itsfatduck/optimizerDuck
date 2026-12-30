@@ -2005,7 +2005,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The Widgets feature can fetch news and weather in the background, which may increase idle network and memory usage..
+        ///   Looks up a localized string similar to Hiding the button leaves the Widgets board available if Windows policy allows it..
         /// </summary>
         internal static string Customize_Preferences_TaskbarWidgets_Recommendation_Reason {
             get {
@@ -2131,7 +2131,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Disables Smart Multi-Homed Name Resolution so DNS queries stop racing out of every network adapter at once. Prevents queries from bypassing the tunnel when a VPN is in use..
+        ///   Looks up a localized string similar to Turns off smart name resolution across network adapters. DNS queries may still bypass your VPN..
         /// </summary>
         internal static string Customize_SystemFeatures_DisableSmartNameResolution_Description {
             get {
@@ -2140,7 +2140,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to DNS leak protection.
+        ///   Looks up a localized string similar to Limit parallel name lookups.
         /// </summary>
         internal static string Customize_SystemFeatures_DisableSmartNameResolution_Name {
             get {
@@ -2257,7 +2257,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Shows the current battery percentage next to the battery icon in the system tray..
+        ///   Looks up a localized string similar to Shows the battery level on the taskbar on supported builds of Windows 11..
         /// </summary>
         internal static string Customize_SystemFeatures_ShowBatteryPercentage_Description {
             get {
@@ -4381,7 +4381,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Stops the Windows Search indexer service to eliminate background disk writes and CPU spikes from file indexing..
+        ///   Looks up a localized string similar to Prevents the Windows Search service from starting. If it is running, restart your PC to stop indexing..
         /// </summary>
         internal static string Optimizer_BloatwareAndServices_DisableSearchIndexing_ShortDescription {
             get {
@@ -5731,7 +5731,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Turns off Windows Memory Integrity (HVCI) virtualization security checks to recover CPU performance and frame-time consistency in games..
+        ///   Looks up a localized string similar to Turns off Memory Integrity (HVCI), weakening protection against unsafe drivers. Any effect on games depends on your PC..
         /// </summary>
         internal static string Optimizer_Performance_DisableMemoryIntegrityHvci_ShortDescription {
             get {
@@ -5938,7 +5938,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Disable Modern Standby Network.
+        ///   Looks up a localized string similar to Limit Wi-Fi in Modern Standby.
         /// </summary>
         internal static string Optimizer_PowerManagement_DisableModernStandbyNetworking_Name {
             get {
@@ -5947,7 +5947,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Disconnects Wi-Fi and stops background network wakes while your laptop sleeps in Modern Standby..
+        ///   Looks up a localized string similar to Asks Windows to limit Wi-Fi during sleep, on battery and when plugged in. Wi-Fi may stay connected..
         /// </summary>
         internal static string Optimizer_PowerManagement_DisableModernStandbyNetworking_ShortDescription {
             get {
@@ -5956,7 +5956,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to While sleeping, apps wait until you wake the device before syncing email, updates, or push notifications..
+        ///   Looks up a localized string similar to Mail and notifications may arrive only when the PC wakes up..
         /// </summary>
         internal static string Optimizer_PowerManagement_DisableModernStandbyNetworking_TradeOff {
             get {
@@ -6001,7 +6001,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Prevents Windows from powering down USB root hubs and connected peripherals, avoiding wake-up delays for mice, keyboards, and audio devices..
+        ///   Looks up a localized string similar to Turns off power saving for USB root hubs that support this setting. The effect depends on the driver..
         /// </summary>
         internal static string Optimizer_PowerManagement_DisableUSBPowerSaving_ShortDescription {
             get {
@@ -6010,7 +6010,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to USB hubs and plugged-in devices stay powered instead of entering Selective Suspend, slightly lowering laptop battery life..
+        ///   Looks up a localized string similar to USB hubs may use more power and shorten battery life..
         /// </summary>
         internal static string Optimizer_PowerManagement_DisableUSBPowerSaving_TradeOff {
             get {
@@ -6262,7 +6262,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Stops peer-to-peer update sharing between PCs so Windows downloads updates only from Microsoft servers..
+        ///   Looks up a localized string similar to Stops sharing updates with other PCs. Windows can still download updates from Microsoft or a managed cache..
         /// </summary>
         internal static string Optimizer_SecurityAndPrivacy_DisableDeliveryOptimization_ShortDescription {
             get {
@@ -6514,7 +6514,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Lower latency.
+        ///   Looks up a localized string similar to May reduce latency.
         /// </summary>
         internal static string Optimizer_UI_Impact_Latency_Improves {
             get {
@@ -6532,7 +6532,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Less RAM used.
+        ///   Looks up a localized string similar to May use less RAM.
         /// </summary>
         internal static string Optimizer_UI_Impact_Memory_Improves {
             get {
@@ -6568,7 +6568,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Faster performance.
+        ///   Looks up a localized string similar to May improve performance.
         /// </summary>
         internal static string Optimizer_UI_Impact_Performance_Improves {
             get {
@@ -6586,7 +6586,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Lower power draw.
+        ///   Looks up a localized string similar to May use less power.
         /// </summary>
         internal static string Optimizer_UI_Impact_Power_Improves {
             get {
@@ -6658,7 +6658,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Saves disk space.
+        ///   Looks up a localized string similar to May save disk space.
         /// </summary>
         internal static string Optimizer_UI_Impact_Storage_Improves {
             get {
@@ -7153,7 +7153,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Removes Microsoft 365 and account promotional banners from the Windows Settings Home page..
+        ///   Looks up a localized string similar to Limits account promotions in Settings on supported Windows 11 editions. Other suggestions may still appear..
         /// </summary>
         internal static string Optimizer_UserExperience_DisableSettings365Ads_ShortDescription {
             get {
@@ -9016,7 +9016,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Turn off web search for Windows Start Menu to load the local search results faster..
+        ///   Looks up a localized string similar to Requests local results in Start search. Support varies by Windows version and edition..
         /// </summary>
         internal static string Optimizer_UserExperience_DisableStartMenuWebSearch_ShortDescription {
             get {
@@ -9142,7 +9142,7 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Web results and online suggestions will no longer appear in Start menu search..
+        ///   Looks up a localized string similar to Web results and suggestions may disappear. You may need to sign out and back in..
         /// </summary>
         internal static string Optimizer_UserExperience_DisableStartMenuWebSearch_TradeOff {
             get {
@@ -9516,6 +9516,87 @@ namespace optimizerDuck.Resources.Languages {
         internal static string Common_AppliedOneYearAgo {
             get {
                 return ResourceManager.GetString("Common.AppliedOneYearAgo", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Modern Standby unavailable.
+        /// </summary>
+        internal static string Condition_ModernStandby_Title {
+            get {
+                return ResourceManager.GetString("Condition.ModernStandby.Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This PC does not support the S0 low-power idle state..
+        /// </summary>
+        internal static string Condition_ModernStandby_Description {
+            get {
+                return ResourceManager.GetString("Condition.ModernStandby.Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to No battery detected.
+        /// </summary>
+        internal static string Condition_Battery_Title {
+            get {
+                return ResourceManager.GetString("Condition.Battery.Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Windows needs a system battery to show its charge on the taskbar..
+        /// </summary>
+        internal static string Condition_Battery_Description {
+            get {
+                return ResourceManager.GetString("Condition.Battery.Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A Windows policy requires Fast Startup. Leave hibernation enabled..
+        /// </summary>
+        internal static string Optimizer_PowerManagement_DisableHibernateAndFastStartup_Error_PolicyRequired {
+            get {
+                return ResourceManager.GetString("Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Could not verify the Fast Startup policy. No changes were made..
+        /// </summary>
+        internal static string Optimizer_PowerManagement_DisableHibernateAndFastStartup_Error_PolicyUnknown {
+            get {
+                return ResourceManager.GetString("Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Another value is already set. It was left unchanged..
+        /// </summary>
+        internal static string Customize_Error_OverrideConflict {
+            get {
+                return ResourceManager.GetString("Customize.Error.OverrideConflict", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Could not prepare or verify the blank shortcut icon..
+        /// </summary>
+        internal static string Customize_Error_ShortcutIcon {
+            get {
+                return ResourceManager.GetString("Customize.Error.ShortcutIcon", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A Windows policy controls this setting..
+        /// </summary>
+        internal static string Customize_Error_ManagedPolicy {
+            get {
+                return ResourceManager.GetString("Customize.Error.ManagedPolicy", resourceCulture);
             }
         }
     }

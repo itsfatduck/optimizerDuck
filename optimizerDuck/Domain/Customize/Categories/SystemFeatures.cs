@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
-using Microsoft.Win32;
+using System.IO;
 using optimizerDuck.Common.Extensions;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Attributes;
@@ -48,81 +47,42 @@ public class SystemFeatures : LocalizedObject, ICustomizeCategory
         protected override IReadOnlyList<string> GetWatchedRegistryPaths() =>
             [PathDefault, PathCurrent];
 
-        public override Task<bool> GetStateAsync()
-        {
-            return Task.Run(() =>
-            {
-                bool IsNumLockOn(string path)
-                {
-                    var raw = RegistryService.Read<object?>(new RegistryItem(path, ValueName));
-                    if (raw == null)
-                        return false;
-                    if (
-                        long.TryParse(
-                            raw.ToString(),
-                            NumberStyles.Integer,
-                            CultureInfo.InvariantCulture,
-                            out var v
-                        )
-                    )
-                        return (v & 2) == 2;
-                    return false;
-                }
+        private const uint NumLock = 2;
 
-                return IsNumLockOn(PathDefault) && IsNumLockOn(PathCurrent);
+        public override Task<bool> GetStateAsync() =>
+            Task.Run(() =>
+            {
+                static uint Read(string path) =>
+                    RegistryService
+                        .ReadValue(new RegistryItem(path, ValueName))
+                        .StringFlags(missing: 0)
+                    ?? throw new IOException($"Cannot read {path}:{ValueName}.");
+
+                return (Read(PathDefault) & Read(PathCurrent) & NumLock) != 0;
             });
-        }
 
         public override async Task<OpResult> ApplyAsync(object? value, OpCall call)
         {
-            var isOn = value is bool b && b;
-
-            var currentRaw = RegistryService.Read<object?>(
-                new RegistryItem(PathCurrent, ValueName)
-            );
-            var defaultRaw = RegistryService.Read<object?>(
-                new RegistryItem(PathDefault, ValueName)
-            );
-
-            var result = RegistryService.Write(
+            var enabled = value is true;
+            var current = RegistryService.WriteStringFlag(
                 call,
-                new RegistryItem(
-                    PathCurrent,
-                    ValueName,
-                    SetNumLockBit(currentRaw, isOn),
-                    RegistryValueKind.String
-                ),
-                new RegistryItem(
-                    PathDefault,
-                    ValueName,
-                    SetNumLockBit(defaultRaw, isOn),
-                    RegistryValueKind.String
-                )
+                new RegistryItem(PathCurrent, ValueName),
+                NumLock,
+                enabled,
+                missing: 0
+            );
+            var atLogon = RegistryService.WriteStringFlag(
+                call,
+                new RegistryItem(PathDefault, ValueName),
+                NumLock,
+                enabled,
+                missing: 0
             );
 
             if (NeedsPostAction && call.Changes.HasConfirmedMutation)
                 await ExecutePostActionAsync();
 
-            return result;
-        }
-
-        private static string SetNumLockBit(object? raw, bool enabled)
-        {
-            if (
-                !long.TryParse(
-                    raw?.ToString(),
-                    NumberStyles.Integer,
-                    CultureInfo.InvariantCulture,
-                    out var value
-                )
-            )
-            {
-                value = 0;
-            }
-
-            value = enabled ? value | 2 : value & ~2;
-
-            return value.ToString(CultureInfo.InvariantCulture);
+            return current.Ok ? atLogon : current;
         }
     }
 
@@ -261,7 +221,7 @@ public class SystemFeatures : LocalizedObject, ICustomizeCategory
     [CustomizeSetting(
         Section = nameof(Sections.Power),
         Icon = SymbolRegular.BatteryCharge24,
-        Condition = typeof(Windows11Condition)
+        Condition = typeof(BatteryPercentageCondition)
     )]
     public class ShowBatteryPercentage : BaseCustomizeSetting
     {

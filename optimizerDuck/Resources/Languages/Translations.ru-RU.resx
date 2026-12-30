@@ -500,7 +500,7 @@
     <value>Отключить энергосбережение USB</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-    <value>Запрещает Windows отключать корневые USB-концентраторы и периферию, устраняя задержку отклика мыши, клавиатуры и аудиоустройств.</value>
+    <value>Отключает энергосбережение на корневых USB-концентраторах с поддержкой этой функции. Результат зависит от драйвера.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Name" xml:space="preserve">
     <value>Применить оптимизированную схему питания</value>
@@ -631,7 +631,7 @@
     <value>Показывает или скрывает кнопку виджетов на панели задач. Виджеты обеспечивают быстрый доступ к новостям, погоде и обновлениям.</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>Отключение виджетов останавливает фоновую службу загрузки новостей, снижая использование сети и памяти в простое.</value>
+    <value>Если политика Windows разрешает, панель мини-приложений останется доступной и после скрытия кнопки.</value>
   </data>
   <data name="Customize.Preferences.TaskbarAlignment.Name" xml:space="preserve">
     <value>Выравнивание панели задач</value>
@@ -1617,7 +1617,7 @@
     <value>Процент заряда батареи</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>Показывает текущий процент заряда рядом со значком батареи в области уведомлений.</value>
+    <value>Показывает уровень заряда батареи на панели задач в поддерживаемых сборках Windows 11.</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Warning" xml:space="preserve">
     <value>Файлы будут удалены безвозвратно. Это действие невозможно отменить.</value>
@@ -1683,7 +1683,7 @@
     <value>Отключить Delivery Optimization (P2P)</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>Прекращает обмен обновлениями P2P между компьютерами, загружая обновления только с серверов Microsoft.</value>
+    <value>Отключает обмен обновлениями с другими компьютерами. Windows по-прежнему может скачивать их с серверов Microsoft или из управляемого кэша.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>Отключить «Поиск устройства»</value>
@@ -1695,7 +1695,7 @@
     <value>Отключить рекламу Microsoft 365 в настройках</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>Удаляет рекламные баннеры Microsoft 365 и учётной записи с главной страницы Параметров Windows.</value>
+    <value>Ограничивает рекламу, связанную с учётной записью, в параметрах поддерживаемых выпусков Windows 11. Другие рекомендации могут остаться.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>Скрыть раздел «Рекомендуемые» в меню «Пуск»</value>
@@ -1839,10 +1839,10 @@
     <value>Включайте только в том случае, если другая ОС на этом компьютере также использует аппаратные часы в формате UTC.</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>Защита от утечек DNS</value>
+    <value>Ограничить параллельные запросы имён</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>Отключает интеллектуальное разрешение многосетевых имен, предотвращая одновременную отправку DNS-запросов через все сетевые адаптеры. Исключает утечку DNS в обход туннеля VPN.</value>
+    <value>Отключает интеллектуальное разрешение имён через несколько сетевых адаптеров. DNS-запросы по-прежнему могут идти в обход VPN.</value>
   </data>
   <data name="Customize.Preferences.CombineTaskbarButtons.Name" xml:space="preserve">
     <value>Объединять кнопки панели задач</value>
@@ -2691,7 +2691,7 @@
     <value>Отключить индексирование Windows Search</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>Останавливает службу индексирования Windows Search, устраняя фоновую запись на диск и скачки нагрузки CPU.</value>
+    <value>Не позволяет службе Windows Search запускаться. Если она уже запущена, перезагрузите компьютер, чтобы остановить индексирование.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>Поиск по содержимому файлов в Проводнике и мгновенный поиск в Outlook замедлятся, так как Windows придётся сканировать папки по запросу.</value>
@@ -2757,7 +2757,7 @@
     <value>Отключить целостность памяти (HVCI)</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>Отключает проверку виртуализации Целостность памяти (HVCI) для возврата производительности CPU и стабильности времени кадра в играх.</value>
+    <value>Отключает целостность памяти (HVCI), ослабляя защиту от небезопасных драйверов. Влияние на игры зависит от компьютера.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>Снижает защиту ядра Windows от вредоносных драйверов и внедрения кода. Microsoft рекомендует включать её обратно вне игр.</value>
@@ -2793,16 +2793,16 @@
     <value>Полностью отключает гибернацию и удаляет её файл, освобождая несколько гигабайт.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>Отключить сеть в Modern Standby</value>
+    <value>Ограничить Wi-Fi в современном режиме ожидания</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>Отключает Wi-Fi и фоновые сетевые пробуждения во время сна ноутбука в режиме Modern Standby.</value>
+    <value>Запрашивает ограничение Wi-Fi во время сна как при питании от сети, так и от батареи. Соединение может оставаться активным.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>Во время сна почта, обновления и push-уведомления подождут пробуждения экрана.</value>
+    <value>Письма и уведомления могут прийти только после выхода компьютера из спящего режима.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>USB-концентраторы и подключённые устройства остаются под питанием вместо выборочного отключения, немного снижая автономность ноутбука.</value>
+    <value>USB-концентраторы могут потреблять больше энергии и сокращать время работы от батареи.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>Активные ядра CPU повышают нагрев, шум вентиляторов и расход энергии; Диспетчер задач может завышать загрузку CPU.</value>
@@ -2832,31 +2832,31 @@
     <value>Уже зашифрованные диски не расшифровываются; новые разделы останутся незашифрованными до ручного включения BitLocker.</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>Выше быстродействие</value>
+    <value>Может повысить производительность</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>Может снизить быстродействие</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>Меньше задержка</value>
+    <value>Может уменьшить задержку</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>Может добавить задержку</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>Меньше расход RAM</value>
+    <value>Может снизить расход ОЗУ</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>Больше расход RAM</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>Экономит место на диске</value>
+    <value>Может освободить место на диске</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>Больше места на диске</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>Меньше расход энергии</value>
+    <value>Может снизить энергопотребление</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>Выше энергопотребление</value>
@@ -3018,7 +3018,7 @@
     <value>Отключить веб-поиск в меню Пуск</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>Отключает веб-поиск в меню Пуск Windows, чтобы быстрее загружать локальные результаты поиска.</value>
+    <value>Запрашивает локальные результаты поиска в меню «Пуск». Поддержка зависит от версии и выпуска Windows.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>Максимальный срок приостановки обновлений</value>
@@ -3060,7 +3060,7 @@
     <value>Отключает анимацию панели задач, прозрачность окон, Aero Peek и тени значков.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Результаты поиска в Интернете и онлайн-предложения больше не будут отображаться в поиске меню Пуск. Если изменение не применилось, выйдите из учетной записи и войдите снова.</value>
+    <value>Веб-результаты и подсказки могут исчезнуть. Может потребоваться выйти из системы и снова войти.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Обновления безопасности и качества остаются на паузе на весь выбранный вами в Параметрах Windows срок.</value>
@@ -3229,5 +3229,32 @@
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>Применено год назад</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>Современный режим ожидания недоступен</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>Этот компьютер не поддерживает режим простоя S0 с низким энергопотреблением.</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>Батарея не обнаружена</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>Чтобы показать уровень заряда на панели задач, Windows должна обнаружить системную батарею.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>Политика Windows требует быстрого запуска. Оставьте гибернацию включённой.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>Не удалось проверить политику быстрого запуска. Изменения не внесены.</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>Уже задано другое значение. Оно сохранено без изменений.</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>Не удалось подготовить или проверить пустой значок ярлыка.</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>Этим параметром управляет политика Windows.</value>
   </data>
 </root>

@@ -1,5 +1,7 @@
+using System.IO;
 using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Win32;
 using optimizerDuck.Common.Extensions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
@@ -306,6 +308,38 @@ public abstract partial class BaseCustomizeSetting : LocalizedObject, ICustomize
     }
 
     protected virtual IEnumerable<RegistryToggle> RegistryToggles => [];
+
+    private protected static bool? ReadDWordFlag(RegistryValueRead value) =>
+        value switch
+        {
+            { State: RegistryReadState.Missing } => null,
+            (RegistryReadState.Present, RegistryValueKind.DWord, 1) => true,
+            (RegistryReadState.Present, RegistryValueKind.DWord, 0) => false,
+            _ => throw new IOException(Loc.Instance["Common.Unknown"]),
+        };
+
+    private protected static string? AllowPolicyError(RegistryValueRead value) =>
+        value switch
+        {
+            { State: RegistryReadState.Missing } => null,
+            (RegistryReadState.Present, RegistryValueKind.DWord, 1) => null,
+            (RegistryReadState.Present, RegistryValueKind.DWord, 0) => Loc.Instance[
+                "Customize.Error.ManagedPolicy"
+            ],
+            _ => Loc.Instance["Common.Unknown"],
+        };
+
+    private protected static OpResult WriteIfAllowed(
+        OpCall call,
+        RegistryItem item,
+        RegistryItem policy
+    )
+    {
+        call.CancellationToken.ThrowIfCancellationRequested();
+        return RegistryService.WriteIf(call, item, () =>
+            AllowPolicyError(RegistryService.ReadValue(policy))
+        );
+    }
 
     IReadOnlyList<string> ICustomizeSetting.WatchedRegistryPaths => GetWatchedRegistryPaths();
 

@@ -506,7 +506,7 @@
     <value>禁用 USB 节能</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-    <value>阻止 Windows 暂停空闲 USB 根集线器及外设供电，消除鼠标、键盘和音频设备的唤醒卡顿。</value>
+    <value>关闭支持此设置的 USB 根集线器的节能功能。实际效果取决于驱动程序。</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Name" xml:space="preserve">
     <value>应用高性能电源计划</value>
@@ -643,7 +643,7 @@
     <value>显示或隐藏任务栏上的小组件按钮。小组件可快速查看新闻、天气和更新。</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>关闭小组件可移除后台新闻天气服务，减少闲置网络与内存占用。</value>
+    <value>只要 Windows 策略允许，隐藏按钮后仍可使用小组件面板。</value>
   </data>
   <data name="Customize.Preferences.TaskbarAlignment.Name" xml:space="preserve">
     <value>任务栏对齐方式</value>
@@ -1467,10 +1467,10 @@
     <value>只在机器上还有另一个把硬件时钟当 UTC 的系统时开启。</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>DNS 防泄露</value>
+    <value>限制并行名称查询</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>关闭智能多宿主名称解析，DNS 查询不再同时从所有网卡抢发。使用 VPN 时可防止查询绕过隧道造成 DNS 泄露。</value>
+    <value>关闭跨多个网络适配器的智能名称解析。DNS 查询仍可能绕过 VPN。</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Power" xml:space="preserve">
     <value>电源设置</value>
@@ -1706,7 +1706,7 @@
     <value>电池百分比</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>在通知区域的电池图标旁显示当前电池百分比。</value>
+    <value>在支持此功能的 Windows 11 内部版本中，任务栏会显示电池电量。</value>
   </data>
   <data name="Customize.CustomOption" xml:space="preserve">
     <value>自定义</value>
@@ -1742,7 +1742,7 @@
     <value>禁用 Delivery Optimization (P2P)</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>停止电脑之间的 P2P 更新共享，仅从 Microsoft 服务器下载更新。</value>
+    <value>停止与其他电脑共享更新。Windows 仍可从 Microsoft 或托管缓存下载更新。</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>禁用查找我的设备</value>
@@ -1754,7 +1754,7 @@
     <value>禁用设置中的 Microsoft 365 广告</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>从 Windows 设置主页移除 Microsoft 365 和微软账户推广横幅。</value>
+    <value>在支持此功能的 Windows 11 版本中，限制“设置”里的帐户推广内容。其他建议仍可能显示。</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>隐藏开始菜单中的推荐部分</value>
@@ -2699,7 +2699,7 @@
     <value>禁用 Windows 搜索索引</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>停止 Windows Search 索引服务，消除文件索引造成的后台磁盘写入和 CPU 峰值。</value>
+    <value>阻止 Windows Search 服务启动。如果该服务正在运行，请重启电脑以停止编制索引。</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>在文件资源管理器中按文件内容搜索以及 Outlook 即时搜索会变慢，因为 Windows 需要按需扫描文件夹。</value>
@@ -2765,7 +2765,7 @@
     <value>禁用内存完整性 (HVCI)</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>关闭虚拟化安全检查内存完整性（HVCI），以找回游戏中的 CPU 性能与帧时间稳定性。</value>
+    <value>关闭内存完整性 (HVCI) 会削弱系统对不安全驱动程序的防护。是否影响游戏以及影响程度取决于你的电脑。</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>降低 Windows 内核针对恶意驱动和代码注入的防护。微软建议在游戏之外保持开启。</value>
@@ -2801,16 +2801,16 @@
     <value>彻底关闭休眠并删除休眠文件，可回收数 GB 存储空间。</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>关闭现代待机网络连接</value>
+    <value>限制现代待机期间的 Wi-Fi 使用</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>在笔记本处于新式待机（Modern Standby）睡眠期间断开 Wi-Fi 并停止后台网络唤醒。</value>
+    <value>无论使用电池还是接通电源，都会请求 Windows 在电脑睡眠期间限制 Wi-Fi 的使用。Wi-Fi 仍可能保持连接。</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>睡眠期间，邮件、系统更新和推送通知会等待屏幕唤醒后再同步。</value>
+    <value>你可能要等到电脑从睡眠中唤醒后才能收到邮件和通知。</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>USB 集线器和外接设备将保持供电而不进入选择性暂停，略微降低笔记本续航。</value>
+    <value>USB 集线器的耗电量可能会增加，导致电池续航时间缩短。</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>保持 CPU 核心活跃会增加发热、风扇噪音和功耗；部分设备上任务管理器显示的 CPU 占用率可能高于实际负载。</value>
@@ -2840,31 +2840,31 @@
     <value>不会解密已加密磁盘；新分区在不手动开启 BitLocker 时将保持未加密状态。</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>性能更快</value>
+    <value>可能提升性能</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>可能影响性能</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>延迟更低</value>
+    <value>可能降低延迟</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>可能增加延迟</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>节省内存</value>
+    <value>可能减少内存占用</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>占用更多内存</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>节省磁盘空间</value>
+    <value>可能节省磁盘空间</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>占用更多空间</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>更低功耗</value>
+    <value>可能降低功耗</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>功耗更高</value>
@@ -3026,7 +3026,7 @@
     <value>禁用开始菜单网络搜索</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>关闭 Windows 开始菜单的网页搜索功能，以便更快地加载本地搜索结果。</value>
+    <value>请求 Windows 在“开始”菜单的搜索结果中显示本地内容。支持情况取决于 Windows 的版本号和版本类型。</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>更新暂停上限拉满</value>
@@ -3068,7 +3068,7 @@
     <value>移除任务栏动画、窗口透明效果、Aero Peek 以及图标阴影。</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>网页结果和联机建议将不再显示在开始菜单搜索中。如果更改未生效，请注销后重新登录。</value>
+    <value>网页搜索结果和建议可能不再显示。你可能需要注销后重新登录。</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>在你在 Windows 设置中选择的延长期内，安全更新与质量更新将持续暂停。</value>
@@ -3237,5 +3237,32 @@
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>1 年前应用</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>现代待机不可用</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>此电脑不支持 S0 低功耗空闲状态。</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>未检测到电池</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>电脑需要配备系统电池，Windows 才能在任务栏上显示电池电量。</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>Windows 策略要求启用快速启动。请保持休眠功能开启。</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>无法验证快速启动策略。未做任何更改。</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>已设置其他值，因此未做更改。</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>无法准备或验证快捷方式所用的空白图标。</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>此设置由 Windows 策略控制。</value>
   </data>
 </root>

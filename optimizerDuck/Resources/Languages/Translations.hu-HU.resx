@@ -586,7 +586,7 @@
     <value>USB energiatakarékosság kikapcsolása</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-    <value>Megakadályozza az USB gyökérhubok és eszközök szelektív felfüggesztését az egér, billentyűzet és hangeszköz ébredési késései ellen.</value>
+    <value>Kikapcsolja az energiatakarékosságot a beállítást támogató USB-gyökérhubokon. A hatás az illesztőprogramtól függ.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Name" xml:space="preserve">
     <value>Optimalizált energiaterv alkalmazása</value>
@@ -729,7 +729,7 @@
     <value>Megjeleníti vagy elrejti a Widgetek gombot a tálcán. A widgetek gyors hozzáférést adnak hírekhez, időjáráshoz és egyéb frissítésekhez.</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>A Widgetek funkció a háttérben híreket és időjárást tölthet le, ami növelheti a tétlen hálózat- és memóriahasználatot.</value>
+    <value>A gomb elrejtése után a widgetek panelje továbbra is elérhető, ha a Windows-házirend engedi.</value>
   </data>
   <data name="Customize.Preferences.TaskbarAlignment.Name" xml:space="preserve">
     <value>Tálca igazítása</value>
@@ -1636,10 +1636,10 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Csak akkor kapcsold be, ha ezen a gépen egy másik operációs rendszer is UTC-ként kezeli a hardverórát.</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>DNS-szivárgás elleni védelem</value>
+    <value>Párhuzamos névfeloldás korlátozása</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>Kikapcsolja a Smart Multi-Homed Name Resolutiont, hogy a DNS-kérések ne versenyezzenek egyszerre minden hálózati adapteren. Megakadályozza, hogy VPN használatakor a kérések megkerüljék az alagutat.</value>
+    <value>Kikapcsolja a több hálózati adaptert használó intelligens névfeloldást. A DNS-lekérdezések továbbra is megkerülhetik a VPN-t.</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Power" xml:space="preserve">
     <value>Energiabeállítások</value>
@@ -1881,7 +1881,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Akkumulátor töltöttsége</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>Az aktuális akkumulátor-töltöttséget százalékban jeleníti meg az akkumulátor ikon mellett a rendszertálcán.</value>
+    <value>Megjeleníti az akkumulátor töltöttségét a tálcán a Windows 11 támogatott buildjeiben.</value>
   </data>
   <data name="Optimizer.AI" xml:space="preserve">
     <value>AI</value>
@@ -1902,7 +1902,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Delivery Optimization (P2P) letiltása</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>Leállítja a frissítések P2P megosztását más PC-kkel, így a frissítések csak a Microsoft szervereiről töltődnek le.</value>
+    <value>Leállítja a frissítések megosztását más gépekkel. A Windows továbbra is letöltheti őket a Microsofttól vagy egy felügyelt gyorsítótárból.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>Eszközkeresés kikapcsolása</value>
@@ -1914,7 +1914,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Microsoft 365 hirdetések kikapcsolása a Beállításokban</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>Eltávolítja a Microsoft 365 és fiókhirdetési sávokat a Windows Gépház kezdőlapjáról.</value>
+    <value>Korlátozza a fiókhoz kapcsolódó ajánlatokat a Gépházban a támogatott Windows 11-kiadásokon. Más javaslatok továbbra is megjelenhetnek.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>Ajánlott szakasz elrejtése a Startban</value>
@@ -2748,7 +2748,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Windows Keresés indexelés tiltása</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>Leállítja a Windows Keresés indexelő szolgáltatást, megszüntetve a háttérbeli lemezírást és CPU-terhelési csúcsokat.</value>
+    <value>Megakadályozza a Windows Search szolgáltatás indítását. Ha már fut, az indexelés leállításához indítsa újra a számítógépet.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>A Fájlkezelő fájltartalom-keresése és az Outlook azonnali keresése lassabb lesz, mert a Windowsnak igény szerint kell átvizsgálnia a mappákat.</value>
@@ -2814,7 +2814,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Memóriaintegritás (HVCI) tiltása</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>Kikapcsolja a Memóriaintegritás (HVCI) virtualizációs ellenőrzést a játékok CPU-teljesítményének és egyenletesebb képidejének növeléséhez.</value>
+    <value>Kikapcsolja a memóriaintegritást (HVCI), ami gyengíti a veszélyes illesztőprogramok elleni védelmet. A játékokra gyakorolt hatás gépenként eltérhet.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>Csökkenti a kernel védelmét a kártékony illesztőprogramok és kódbefecskendezés ellen. A Microsoft játékokon kívül az engedélyezést javasolja.</value>
@@ -2850,16 +2850,16 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Teljesen letiltja a hibernálást és törli a hibernációs fájlt több gigabájt felszabadításával.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>Modern Standby hálózat tiltása</value>
+    <value>Wi-Fi korlátozása modern készenlétben</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>Leválasztja a Wi-Fi-t és leállítja a háttérhálózati ébresztéseket, amíg a laptop Modern Standby alvó módban van.</value>
+    <value>Arra kéri a Windowst, hogy alvás közben akkumulátorról és hálózatról is korlátozza a Wi-Fi-t. A kapcsolat aktív maradhat.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>Alvás közben az e-mailek, frissítések és értesítések csak a kijelző felébresztése után érkeznek meg.</value>
+    <value>Előfordulhat, hogy a levelek és az értesítések csak a számítógép felébredésekor érkeznek meg.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>Az USB-elosztók és csatlakoztatott eszközök áram alatt maradnak szelektív felfüggesztés helyett, enyhén csökkentve az akkuidőt.</value>
+    <value>Az USB-hubok több energiát fogyaszthatnak, így csökkenhet az akkumulátor üzemideje.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>A parkolatlan CPU magok növelik a hőtermelést, a ventilátorhangot és a fogyasztást; a Feladatkezelő a valódi terhelésnél magasabb értéket mutathat.</value>
@@ -2889,31 +2889,31 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>A már titkosított meghajtókat nem fejti vissza; az új meghajtók kézi bekapcsolásig titkosítatlanok.</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>Gyorsabb működés</value>
+    <value>Javulhat a teljesítmény</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>Befolyásolhatja a teljesítményt</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>Kisebb késleltetés</value>
+    <value>Csökkenhet a késleltetés</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>Növelheti a késleltetést</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>Kevesebb RAM-igény</value>
+    <value>Kevesebb RAM-ot használhat</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>Több RAM-ot használ</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>Tárhelyet takarít meg</value>
+    <value>Lemezterület szabadulhat fel</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>Több tárhelyet foglal</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>Kisebb áramfelvétel</value>
+    <value>Csökkenhet a fogyasztás</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>Nagyobb fogyasztás</value>
@@ -3075,7 +3075,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Start menü webes keresésének kikapcsolása</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>Kikapcsolja a webes keresést a Windows Start menüben, hogy a helyi találatok gyorsabban betöltődjenek.</value>
+    <value>Helyi találatokat kér a Start menüben végzett kereséskor. A támogatás a Windows verziójától és kiadásától függ.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>Frissítésszüneteltetési korlát maximalizálása</value>
@@ -3117,7 +3117,7 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
     <value>Eltávolítja a tálcaanimációkat, az ablakok átlátszóságát, az Aero Peeket és az ikonárnyékokat.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>A webes találatok és az online javaslatok többé nem jelennek meg a Start menü keresésében. Ha a módosítás nem lép életbe, jelentkezzen ki, majd be újra.</value>
+    <value>A webes találatok és javaslatok eltűnhetnek. Előfordulhat, hogy ki kell jelentkeznie, majd újra be kell jelentkeznie.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>A biztonsági és minőségi frissítések addig szünetelnek, ameddig elhalasztod őket a Windows Gépházban.</value>
@@ -3286,5 +3286,32 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>1 évvel ezelőtt alkalmazva</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>A modern készenlét nem érhető el</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>A számítógép nem támogatja az alacsony fogyasztású S0 üresjárati állapotot.</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>Nem található akkumulátor</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>A Windows csak akkor tudja megjeleníteni a töltöttséget a tálcán, ha érzékeli a számítógép akkumulátorát.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>Egy Windows-házirend megköveteli a gyors rendszerindítást. Hagyja bekapcsolva a hibernálást.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>A gyors rendszerindítás házirendjét nem sikerült ellenőrizni. Nem történt módosítás.</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>Már be van állítva egy másik érték. Ez változatlan maradt.</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>A parancsikon üres ikonját nem sikerült előkészíteni vagy ellenőrizni.</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>Ezt a beállítást Windows-házirend szabályozza.</value>
   </data>
 </root>

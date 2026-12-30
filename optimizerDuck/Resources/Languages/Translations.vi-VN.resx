@@ -488,7 +488,7 @@
     <value>Tắt tiết kiệm điện cổng USB</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-    <value>Ngăn Windows tạm ngưng cấp nguồn cổng USB gốc và thiết bị gắn ngoài, tránh độ trễ khựng khi di chuột, gõ phím hay thiết bị âm thanh.</value>
+    <value>Tắt chế độ tiết kiệm điện trên các hub gốc USB có hỗ trợ. Hiệu quả tùy thuộc vào trình điều khiển.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Name" xml:space="preserve">
     <value>Áp dụng Power Plan tối ưu</value>
@@ -1531,7 +1531,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>End Task trên thanh tác vụ cho phép bạn kết thúc ứng dụng treo ngay lập tức mà không cần mở Task Manager.</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>Tắt widget loại bỏ dịch vụ web nền tìm nạp tin tức và thời tiết, giảm sử dụng mạng và bộ nhớ khi ở chế độ chờ.</value>
+    <value>Khi ẩn nút, bạn vẫn mở được bảng Tiện ích nếu chính sách Windows cho phép.</value>
   </data>
   <data name="Customize.SystemFeatures.NumLockOnBoot.Recommendation.Reason" xml:space="preserve">
     <value>Bật NumLock khi khởi động đảm bảo bàn phím số sẵn sàng ngay sau khi đăng nhập, tránh phải bật/tắt thủ công mỗi lần.</value>
@@ -1609,7 +1609,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Phần trăm pin</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>Hiển thị phần trăm pin hiện tại cạnh biểu tượng pin trong khu vực thông báo.</value>
+    <value>Hiển thị mức pin trên thanh tác vụ ở các bản dựng Windows 11 có hỗ trợ.</value>
   </data>
   <data name="DiskCleanup.Dialog.Confirmation.Warning" xml:space="preserve">
     <value>Các tệp sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác.</value>
@@ -1675,7 +1675,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Tắt Delivery Optimization (P2P)</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>Ngừng chia sẻ bản cập nhật ngang hàng P2P giữa các PC để Windows chỉ tải cập nhật trực tiếp từ máy chủ Microsoft.</value>
+    <value>Ngừng chia sẻ bản cập nhật với các máy khác. Windows vẫn có thể tải bản cập nhật từ Microsoft hoặc bộ nhớ đệm do tổ chức quản lý.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>Tắt Tìm thiết bị của tôi</value>
@@ -1687,7 +1687,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Tắt quảng cáo Microsoft 365 trong Cài đặt</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>Xóa các biểu ngữ quảng cáo Microsoft 365 và tài khoản khỏi trang chủ Cài đặt Windows.</value>
+    <value>Hạn chế nội dung quảng bá liên quan đến tài khoản trong Cài đặt trên các phiên bản Windows 11 có hỗ trợ. Các gợi ý khác vẫn có thể xuất hiện.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>Ẩn mục Đề xuất trong Start</value>
@@ -1831,10 +1831,10 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Chỉ bật khi một hệ điều hành khác trên máy cũng coi đồng hồ phần cứng là giờ UTC.</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>Bảo vệ chống rò rỉ DNS</value>
+    <value>Hạn chế phân giải tên song song</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>Vô hiệu hóa Smart Multi-Homed Name Resolution để các truy vấn DNS không gửi đồng loạt qua mọi card mạng. Ngăn truy vấn bỏ qua đường hầm khi đang sử dụng VPN.</value>
+    <value>Tắt tính năng phân giải tên thông minh trên nhiều bộ điều hợp mạng. Truy vấn DNS vẫn có thể đi ngoài VPN.</value>
   </data>
   <data name="Customize.Preferences.CombineTaskbarButtons.Name" xml:space="preserve">
     <value>Gộp nút thanh tác vụ</value>
@@ -2683,7 +2683,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Tắt lập chỉ mục Windows Search</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>Dừng dịch vụ lập chỉ mục Windows Search để loại bỏ thao tác ghi ổ đĩa và xung CPU chạy nền.</value>
+    <value>Ngăn dịch vụ Windows Search khởi động. Nếu dịch vụ đang chạy, hãy khởi động lại máy để dừng lập chỉ mục.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>Tìm kiếm nội dung bên trong tệp ở File Explorer và tìm kiếm tức thì trong Outlook sẽ chậm hơn do phải quét thư mục trực tiếp.</value>
@@ -2749,7 +2749,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Tắt Memory Integrity (HVCI)</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>Tắt kiểm tra ảo hóa Memory Integrity (HVCI) để lấy lại hiệu năng CPU và độ ổn định thời gian khung hình khi chơi game.</value>
+    <value>Tắt Tính toàn vẹn của bộ nhớ (HVCI), giảm khả năng bảo vệ trước trình điều khiển không an toàn. Ảnh hưởng khi chơi game tùy thuộc vào máy.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>Giảm lớp bảo vệ nhân Windows trước driver độc hại và chèn mã. Microsoft khuyên bật lại khi không chơi game.</value>
@@ -2785,16 +2785,16 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Tắt hoàn toàn chế độ ngủ đông và xóa tệp ngủ đông để thu hồi hàng gigabyte dung lượng lưu trữ.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>Ngắt mạng khi Modern Standby</value>
+    <value>Hạn chế Wi-Fi trong Modern Standby</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>Ngắt kết nối Wi-Fi và chặn các tác vụ đánh thức mạng chạy nền khi laptop ngủ ở chế độ Modern Standby.</value>
+    <value>Yêu cầu Windows hạn chế Wi-Fi khi máy ngủ, cả khi dùng pin lẫn khi cắm sạc. Wi-Fi vẫn có thể duy trì kết nối.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>Khi máy đang ngủ, email, bản cập nhật và thông báo đẩy sẽ đợi đến lúc bạn mở sáng màn hình mới đồng bộ.</value>
+    <value>Bạn có thể chỉ nhận được thư và thông báo sau khi máy thức dậy.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>Các hub USB và thiết bị cắm ngoài luôn được cấp nguồn thay vì tạm ngắt Selective Suspend, giảm nhẹ thời lượng pin laptop.</value>
+    <value>Hub USB có thể tiêu thụ nhiều điện hơn, làm pin nhanh hết hơn.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>Giữ nhân CPU không ngủ làm tăng nhiệt độ, tốc độ quạt và điện năng; Task Manager có thể hiển thị mức tải CPU cao hơn thực tế trên một số máy.</value>
@@ -2824,31 +2824,31 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Không giải mã các ổ đĩa đã mã hóa sẵn, và ổ cài mới sẽ không tự mã hóa bảo vệ dữ liệu nếu không tự bật BitLocker.</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>Hiệu năng cao hơn</value>
+    <value>Có thể tăng hiệu năng</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>Có thể giảm hiệu năng</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>Độ trễ thấp hơn</value>
+    <value>Có thể giảm độ trễ</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>Có thể tăng độ trễ</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>Tiết kiệm RAM</value>
+    <value>Có thể dùng ít RAM hơn</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>Tốn nhiều RAM hơn</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>Tiết kiệm ổ cứng</value>
+    <value>Có thể tiết kiệm dung lượng</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>Tốn thêm dung lượng</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>Tiết kiệm điện/pin</value>
+    <value>Có thể tiết kiệm điện</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>Hao điện/pin hơn</value>
@@ -3010,7 +3010,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Tắt tìm kiếm web trên Start Menu</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>Tắt tìm kiếm web trên Start Menu của Windows để tải kết quả tìm kiếm cục bộ nhanh hơn.</value>
+    <value>Yêu cầu Windows chỉ tìm trên máy khi bạn tìm kiếm trong Start. Mức hỗ trợ tùy thuộc vào phiên bản và ấn bản Windows.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>Tối đa hóa thời gian tạm dừng cập nhật</value>
@@ -3052,7 +3052,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Loại bỏ hiệu ứng thanh tác vụ, độ trong suốt cửa sổ, Aero Peek và bóng đổ biểu tượng.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Kết quả web và gợi ý trực tuyến sẽ không còn hiện khi tìm kiếm trong menu Start. Hãy đăng xuất rồi đăng nhập lại nếu thay đổi chưa có tác dụng.</value>
+    <value>Kết quả và gợi ý từ web có thể biến mất. Bạn có thể cần đăng xuất rồi đăng nhập lại.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Các bản cập nhật bảo mật và chất lượng sẽ bị tạm dừng trong suốt thời gian bạn chọn hoãn ở Windows Settings.</value>
@@ -3221,5 +3221,32 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>Đã áp dụng 1 năm trước</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>Không hỗ trợ Modern Standby</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>Máy này không hỗ trợ trạng thái nghỉ tiết kiệm điện S0.</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>Không phát hiện pin</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>Windows cần nhận diện được pin của máy để hiển thị mức pin trên thanh tác vụ.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>Chính sách Windows yêu cầu bật Khởi động nhanh. Hãy giữ chế độ ngủ đông.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>Không kiểm tra được chính sách Khởi động nhanh. Chưa có thay đổi nào.</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>Đã có giá trị khác. Giá trị đó được giữ nguyên.</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>Không thể tạo hoặc kiểm tra biểu tượng trống cho lối tắt.</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>Chính sách Windows kiểm soát cài đặt này.</value>
   </data>
 </root>

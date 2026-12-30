@@ -586,7 +586,7 @@
     <value>Disable USB Power Saving</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.ShortDescription" xml:space="preserve">
-    <value>Prevents Windows from powering down USB root hubs and connected peripherals, avoiding wake-up delays for mice, keyboards, and audio devices.</value>
+    <value>Turns off power saving for USB root hubs that support this setting. The effect depends on the driver.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.Name" xml:space="preserve">
     <value>Apply Optimized Power Plan</value>
@@ -729,7 +729,7 @@
     <value>Shows or hides the Widgets button on the taskbar. Widgets provide quick access to news, weather, and other updates.</value>
   </data>
   <data name="Customize.Preferences.TaskbarWidgets.Recommendation.Reason" xml:space="preserve">
-    <value>The Widgets feature can fetch news and weather in the background, which may increase idle network and memory usage.</value>
+    <value>Hiding the button leaves the Widgets board available if Windows policy allows it.</value>
   </data>
   <data name="Customize.Preferences.TaskbarAlignment.Name" xml:space="preserve">
     <value>Taskbar Alignment</value>
@@ -1637,10 +1637,10 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Enable only when another OS on this machine also treats the hardware clock as UTC.</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Name" xml:space="preserve">
-    <value>DNS leak protection</value>
+    <value>Limit parallel name lookups</value>
   </data>
   <data name="Customize.SystemFeatures.DisableSmartNameResolution.Description" xml:space="preserve">
-    <value>Disables Smart Multi-Homed Name Resolution so DNS queries stop racing out of every network adapter at once. Prevents queries from bypassing the tunnel when a VPN is in use.</value>
+    <value>Turns off smart name resolution across network adapters. DNS queries may still bypass your VPN.</value>
   </data>
   <data name="Customize.SystemFeatures.Section.Power" xml:space="preserve">
     <value>Power Settings</value>
@@ -1882,7 +1882,7 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Battery Percentage</value>
   </data>
   <data name="Customize.SystemFeatures.ShowBatteryPercentage.Description" xml:space="preserve">
-    <value>Shows the current battery percentage next to the battery icon in the system tray.</value>
+    <value>Shows the battery level on the taskbar on supported builds of Windows 11.</value>
   </data>
   <data name="Optimizer.AI" xml:space="preserve">
     <value>AI</value>
@@ -1903,7 +1903,7 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Disable Delivery Optimization (P2P)</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableDeliveryOptimization.ShortDescription" xml:space="preserve">
-    <value>Stops peer-to-peer update sharing between PCs so Windows downloads updates only from Microsoft servers.</value>
+    <value>Stops sharing updates with other PCs. Windows can still download updates from Microsoft or a managed cache.</value>
   </data>
   <data name="Optimizer.SecurityAndPrivacy.DisableFindMyDevice.Name" xml:space="preserve">
     <value>Disable Find My Device</value>
@@ -1915,7 +1915,7 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Disable Microsoft 365 Ads in Settings</value>
   </data>
   <data name="Optimizer.UserExperience.DisableSettings365Ads.ShortDescription" xml:space="preserve">
-    <value>Removes Microsoft 365 and account promotional banners from the Windows Settings Home page.</value>
+    <value>Limits account promotions in Settings on supported Windows 11 editions. Other suggestions may still appear.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartRecommended.Name" xml:space="preserve">
     <value>Hide Recommended Section in Start</value>
@@ -2749,7 +2749,7 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Disable Windows Search Indexing</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.ShortDescription" xml:space="preserve">
-    <value>Stops the Windows Search indexer service to eliminate background disk writes and CPU spikes from file indexing.</value>
+    <value>Prevents the Windows Search service from starting. If it is running, restart your PC to stop indexing.</value>
   </data>
   <data name="Optimizer.BloatwareAndServices.DisableSearchIndexing.TradeOff" xml:space="preserve">
     <value>File-content searches in File Explorer and instant search in Outlook run slower because Windows must scan folders on demand.</value>
@@ -2815,7 +2815,7 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Disable Memory Integrity (HVCI)</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.ShortDescription" xml:space="preserve">
-    <value>Turns off Windows Memory Integrity (HVCI) virtualization security checks to recover CPU performance and frame-time consistency in games.</value>
+    <value>Turns off Memory Integrity (HVCI), weakening protection against unsafe drivers. Any effect on games depends on your PC.</value>
   </data>
   <data name="Optimizer.Performance.DisableMemoryIntegrityHvci.TradeOff" xml:space="preserve">
     <value>Lowers Windows kernel protection against malicious drivers and code injection. Microsoft recommends turning it back on outside gaming.</value>
@@ -2851,16 +2851,16 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Turns off hibernation completely and deletes the hibernation file to reclaim several gigabytes of storage.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.Name" xml:space="preserve">
-    <value>Disable Modern Standby Network</value>
+    <value>Limit Wi-Fi in Modern Standby</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.ShortDescription" xml:space="preserve">
-    <value>Disconnects Wi-Fi and stops background network wakes while your laptop sleeps in Modern Standby.</value>
+    <value>Asks Windows to limit Wi-Fi during sleep, on battery and when plugged in. Wi-Fi may stay connected.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableModernStandbyNetworking.TradeOff" xml:space="preserve">
-    <value>While sleeping, apps wait until you wake the device before syncing email, updates, or push notifications.</value>
+    <value>Mail and notifications may arrive only when the PC wakes up.</value>
   </data>
   <data name="Optimizer.PowerManagement.DisableUSBPowerSaving.TradeOff" xml:space="preserve">
-    <value>USB hubs and plugged-in devices stay powered instead of entering Selective Suspend, slightly lowering laptop battery life.</value>
+    <value>USB hubs may use more power and shorten battery life.</value>
   </data>
   <data name="Optimizer.PowerManagement.InstallOptimizerDuckPowerPlan.TradeOff" xml:space="preserve">
     <value>Keeping CPU cores unparked increases heat, fan speed, and power draw; Task Manager may read higher CPU utilization than actual load on some systems.</value>
@@ -2890,31 +2890,31 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Does not decrypt already-encrypted drives, and leaves future drives unencrypted at rest unless you enable BitLocker manually.</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.Improves" xml:space="preserve">
-    <value>Faster performance</value>
+    <value>May improve performance</value>
   </data>
   <data name="Optimizer.UI.Impact.Performance.TradeOff" xml:space="preserve">
     <value>May affect performance</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.Improves" xml:space="preserve">
-    <value>Lower latency</value>
+    <value>May reduce latency</value>
   </data>
   <data name="Optimizer.UI.Impact.Latency.TradeOff" xml:space="preserve">
     <value>May add latency</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.Improves" xml:space="preserve">
-    <value>Less RAM used</value>
+    <value>May use less RAM</value>
   </data>
   <data name="Optimizer.UI.Impact.Memory.TradeOff" xml:space="preserve">
     <value>Uses more RAM</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.Improves" xml:space="preserve">
-    <value>Saves disk space</value>
+    <value>May save disk space</value>
   </data>
   <data name="Optimizer.UI.Impact.Storage.TradeOff" xml:space="preserve">
     <value>Uses more disk space</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.Improves" xml:space="preserve">
-    <value>Lower power draw</value>
+    <value>May use less power</value>
   </data>
   <data name="Optimizer.UI.Impact.Power.TradeOff" xml:space="preserve">
     <value>Higher power draw</value>
@@ -3076,7 +3076,7 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Disable Start Menu Web Search</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.ShortDescription" xml:space="preserve">
-    <value>Turn off web search for Windows Start Menu to load the local search results faster.</value>
+    <value>Requests local results in Start search. Support varies by Windows version and edition.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.Name" xml:space="preserve">
     <value>Maximize update pause limit</value>
@@ -3118,7 +3118,7 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
     <value>Removes taskbar animations, window transparency, Aero Peek, and icon shadows.</value>
   </data>
   <data name="Optimizer.UserExperience.DisableStartMenuWebSearch.TradeOff" xml:space="preserve">
-    <value>Web results and online suggestions will no longer appear in Start menu search. Sign out and back in if the change does not take effect.</value>
+    <value>Web results and suggestions may disappear. You may need to sign out and back in.</value>
   </data>
   <data name="Optimizer.UserExperience.MaximizeUpdatePauseLimit.TradeOff" xml:space="preserve">
     <value>Security and quality updates remain paused for as long as you choose to defer them in Windows Settings.</value>
@@ -3287,5 +3287,32 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
   </data>
   <data name="Common.AppliedOneYearAgo" xml:space="preserve">
     <value>Applied a year ago</value>
+  </data>
+  <data name="Condition.ModernStandby.Title" xml:space="preserve">
+    <value>Modern Standby unavailable</value>
+  </data>
+  <data name="Condition.ModernStandby.Description" xml:space="preserve">
+    <value>This PC does not support the S0 low-power idle state.</value>
+  </data>
+  <data name="Condition.Battery.Title" xml:space="preserve">
+    <value>No battery detected</value>
+  </data>
+  <data name="Condition.Battery.Description" xml:space="preserve">
+    <value>Windows needs a system battery to show its charge on the taskbar.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyRequired" xml:space="preserve">
+    <value>A Windows policy requires Fast Startup. Leave hibernation enabled.</value>
+  </data>
+  <data name="Optimizer.PowerManagement.DisableHibernateAndFastStartup.Error.PolicyUnknown" xml:space="preserve">
+    <value>Could not verify the Fast Startup policy. No changes were made.</value>
+  </data>
+  <data name="Customize.Error.OverrideConflict" xml:space="preserve">
+    <value>Another value is already set. It was left unchanged.</value>
+  </data>
+  <data name="Customize.Error.ShortcutIcon" xml:space="preserve">
+    <value>Could not prepare or verify the blank shortcut icon.</value>
+  </data>
+  <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
+    <value>A Windows policy controls this setting.</value>
   </data>
 </root>
