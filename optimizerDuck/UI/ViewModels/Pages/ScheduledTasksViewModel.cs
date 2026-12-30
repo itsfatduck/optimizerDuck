@@ -1,7 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -13,6 +10,7 @@ using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Services.UI;
 using optimizerDuck.UI.Dialogs;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -27,13 +25,17 @@ public partial class ScheduledTasksViewModel : ViewModel
     private readonly ILogger<ScheduledTasksViewModel> _logger;
     private readonly ToolRunPresenter _presenter;
     private readonly ISnackbarService _snackbarService;
-    private readonly HashSet<object> _suppressToggle = [];
     private Task _inventoryLoad = Task.CompletedTask;
     private long? _tasksRevision;
+    private bool _hasCurrentTasks;
     private bool _includesMicrosoft;
     private bool _active;
 
     internal Func<ScheduledTaskScope, Task<ScheduledTaskScan>> ScanTasksAsync { get; init; }
+    internal Func<OpCall, string, bool, Task<OpResult>> SetTaskEnabledAsync { get; init; } =
+        StartupManagerService.SetScheduledTaskEnabledAsync;
+    internal Func<string, (string? State, TaskEnabledState Enabled)> ReadTaskState { get; init; } =
+        path => ScheduledTaskService.GetTaskStateAndEnabled(path);
     internal CrossPageEventBus InventoryRevisions { get; init; } = CrossPageEventBus.Shared;
 
     [ObservableProperty]
@@ -42,6 +44,10 @@ public partial class ScheduledTasksViewModel : ViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotLoading))]
     [NotifyPropertyChangedFor(nameof(ShowRefreshButton))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleTaskCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunTaskCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StopTaskCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteTaskCommand))]
     private bool _isLoading;
 
     [ObservableProperty]
@@ -74,6 +80,7 @@ public partial class ScheduledTasksViewModel : ViewModel
 
     public bool HasResults => Tasks.Count > 0;
     public bool ShowRefreshButton => IsNotLoading;
+    private bool CanModifyTasks => IsNotLoading && _hasCurrentTasks;
 
     /// <inheritdoc />
     public override async Task OnNavigatedToAsync()
@@ -90,20 +97,31 @@ public partial class ScheduledTasksViewModel : ViewModel
     }
 
     [RelayCommand]
-    private Task Refresh()
-    {
-        // Invalidate the base of any pending expansion. Its result can no longer be merged.
-        _tasksRevision = null;
-        return EnsureInventoryAsync();
-    }
+    private Task Refresh() => EnsureInventoryAsync(force: true);
 
     private bool NeedsScan =>
         _tasksRevision != InventoryRevisions.ScheduledTasksRevision
         || (!HideMicrosoftTasks && !_includesMicrosoft);
 
-    private Task EnsureInventoryAsync()
+    private Task EnsureInventoryAsync(bool force = false)
     {
-        if (_inventoryLoad.IsCompleted && NeedsScan)
+        var pending = InventoryRevisions.HasPendingTaskToggles;
+        if (
+            force
+            || (
+                IsLoadingMore
+                && (_tasksRevision != InventoryRevisions.ScheduledTasksRevision || pending)
+            )
+        )
+        {
+            // A folder scan can only extend the same set of visible rows it started with.
+            _tasksRevision = null;
+            _hasCurrentTasks = false;
+            IsLoadingMore = false;
+            IsLoading = true;
+        }
+
+        if (_inventoryLoad.IsCompleted && (NeedsScan || pending))
             _inventoryLoad = LoadDataAsync();
 
         return _inventoryLoad;
@@ -114,7 +132,7 @@ public partial class ScheduledTasksViewModel : ViewModel
     {
         try
         {
-            Process.Start(new ProcessStartInfo("taskschd.msc") { UseShellExecute = true });
+            WindowsShell.Open("taskschd.msc");
         }
         catch (Exception ex)
         {
@@ -122,50 +140,69 @@ public partial class ScheduledTasksViewModel : ViewModel
         }
     }
 
-    [RelayCommand]
-    private async Task ToggleTask(ScheduledTaskModel? task)
+    private bool CanActOnTask(ScheduledTaskModel? task) =>
+        CanModifyTasks && task is { IsStateKnown: true };
+
+    [RelayCommand(CanExecute = nameof(CanActOnTask), AllowConcurrentExecutions = true)]
+    private Task ToggleTaskAsync(ScheduledTaskModel? task)
     {
-        if (task == null)
-            return;
+        if (task is null || !CanActOnTask(task) || task.IsToggling || !_allTasks.Contains(task))
+            return Task.CompletedTask;
 
-        var enable = task.IsEnabled;
-        var request = NewToolRequest(context =>
-            enable
-                ? ScheduledTaskService.EnableTask(context, task.FullPath)
-                : ScheduledTaskService.DisableTask(context, task.FullPath)
+        return InventoryRevisions.RunTaskToggleAsync(task.FullPath, () =>
+            ApplyTaskToggleAsync(task)
         );
-        var result = await _presenter.RunAsync(request);
-
-        if (
-            !await _presenter.ReportAsync(
-                request,
-                result,
-                FailureTitle,
-                InventoryRevisions.NotifyScheduledTasksChanged
-            )
-        )
-        {
-            await RefreshTaskState(task);
-            return;
-        }
-
-        _snackbarService.Show(
-            enable
-                ? Loc.Instance["ScheduledTasks.Snackbar.Enabled.Title"]
-                : Loc.Instance["ScheduledTasks.Snackbar.Disabled.Title"],
-            Loc.Instance["ScheduledTasks.Snackbar.Toggle.Message", task.Name],
-            ControlAppearance.Success,
-            new SymbolIcon { Symbol = SymbolRegular.CheckmarkCircle24, Filled = true },
-            TimeSpan.FromSeconds(3)
-        );
-
-        await RefreshTaskState(task);
     }
 
-    [RelayCommand]
+    private async Task ApplyTaskToggleAsync(ScheduledTaskModel task)
+    {
+        var enable = !task.IsEnabled;
+        task.StateReadVersion++;
+        task.IsToggling = true;
+        task.IsEnabled = enable;
+        try
+        {
+            var request = ToolRunPresenter.ToggleRequest(
+                ToolSubjects.ScheduledTasks,
+                task.Name,
+                _logger,
+                call => SetTaskEnabledAsync(call, task.FullPath, enable)
+            );
+
+            var live = await _presenter.ToggleTaskAsync(
+                request,
+                enable,
+                () => ReadTaskState(task.FullPath),
+                InventoryRevisions.NotifyScheduledTasksChanged,
+                FailureTitle
+            );
+            task.IsEnabled = live.Enabled ?? !enable;
+            if (!live.Enabled.HasValue && !live.Missing)
+            {
+                task.IsStateKnown = false;
+                ToggleTaskCommand.NotifyCanExecuteChanged();
+                RunTaskCommand.NotifyCanExecuteChanged();
+            }
+            if (live.State is not null || !task.IsStateKnown)
+            {
+                task.State = live.State ?? string.Empty;
+                task.NotifyStateChanged();
+            }
+            if (live.Missing)
+                _allTasks.Remove(task);
+            if (live.Missing || SortByIndex is 1 or 3)
+                ApplyFilter();
+        }
+        finally
+        {
+            task.IsToggling = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanActOnTask))]
     private async Task RunTask(ScheduledTaskModel? task)
     {
-        if (task == null)
+        if (task is null || !CanActOnTask(task) || !_allTasks.Contains(task))
             return;
 
         var request = NewToolRequest(context =>
@@ -184,13 +221,13 @@ public partial class ScheduledTasksViewModel : ViewModel
             TimeSpan.FromSeconds(3)
         );
 
-        await RefreshTaskState(task);
+        await RefreshTaskStateAsync(task);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanModifyTasks))]
     private async Task StopTask(ScheduledTaskModel? task)
     {
-        if (task == null)
+        if (task is null || !CanModifyTasks || !_allTasks.Contains(task))
             return;
 
         var request = NewToolRequest(context =>
@@ -209,13 +246,13 @@ public partial class ScheduledTasksViewModel : ViewModel
             TimeSpan.FromSeconds(3)
         );
 
-        await RefreshTaskState(task);
+        await RefreshTaskStateAsync(task);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanModifyTasks))]
     private async Task DeleteTask(ScheduledTaskModel? task)
     {
-        if (task == null)
+        if (task is null || !CanModifyTasks || !_allTasks.Contains(task))
             return;
 
         var dialog = new ContentDialog
@@ -227,7 +264,7 @@ public partial class ScheduledTasksViewModel : ViewModel
         };
 
         var result = await _contentDialogService.ShowAsync(dialog, CancellationToken.None);
-        if (result != ContentDialogResult.Primary)
+        if (result != ContentDialogResult.Primary || !CanModifyTasks || !_allTasks.Contains(task))
             return;
 
         var request = NewToolRequest(context =>
@@ -274,36 +311,9 @@ public partial class ScheduledTasksViewModel : ViewModel
         await _contentDialogService.ShowAsync(dialog, CancellationToken.None);
     }
 
-    private CancellationTokenSource? _searchCts;
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
 
-    partial void OnSearchTextChanged(string value) => ScheduleApplyFilter();
-
-    private void ScheduleApplyFilter()
-    {
-        _searchCts?.Cancel();
-        _searchCts?.Dispose();
-        _searchCts = new CancellationTokenSource();
-        var token = _searchCts.Token;
-
-        _ = Task.Run(
-            async () =>
-            {
-                try
-                {
-                    await Task.Delay(250, token).ConfigureAwait(false);
-                    if (!token.IsCancellationRequested)
-                        await UiThread.InvokeAsync(ApplyFilter, DispatcherPriority.Background);
-                }
-                catch (OperationCanceledException) { }
-            },
-            token
-        );
-    }
-
-    partial void OnSortByIndexChanged(int value)
-    {
-        ApplyFilter();
-    }
+    partial void OnSortByIndexChanged(int value) => ApplyFilter();
 
     partial void OnHideMicrosoftTasksChanged(bool value)
     {
@@ -316,13 +326,17 @@ public partial class ScheduledTasksViewModel : ViewModel
     /// <summary>
     ///     Re-reads the state and the enabled flag Windows reports for a task, without running it.
     /// </summary>
-    private async Task RefreshTaskState(ScheduledTaskModel task)
+    internal async Task RefreshTaskStateAsync(ScheduledTaskModel task)
     {
+        if (task.IsToggling)
+            await InventoryRevisions.WaitForTaskTogglesAsync();
+        var version = ++task.StateReadVersion;
         try
         {
-            var (newState, enabled) = await Task.Run(() =>
-                ScheduledTaskService.GetTaskStateAndEnabled(task.FullPath)
-            );
+            var (newState, enabled) = await Task.Run(() => ReadTaskState(task.FullPath));
+            if (task.StateReadVersion != version)
+                return;
+
             if (newState != null)
             {
                 task.State = newState;
@@ -331,9 +345,14 @@ public partial class ScheduledTasksViewModel : ViewModel
 
             if (enabled is TaskEnabledState.Enabled or TaskEnabledState.Disabled)
             {
-                task.PropertyChanged -= Task_PropertyChanged;
                 task.IsEnabled = enabled == TaskEnabledState.Enabled;
-                task.PropertyChanged += Task_PropertyChanged;
+                if (!task.IsStateKnown)
+                {
+                    task.IsStateKnown = true;
+                    task.NotifyStateChanged();
+                    ToggleTaskCommand.NotifyCanExecuteChanged();
+                    RunTaskCommand.NotifyCanExecuteChanged();
+                }
             }
         }
         catch (Exception ex)
@@ -346,17 +365,26 @@ public partial class ScheduledTasksViewModel : ViewModel
     {
         try
         {
+            if (InventoryRevisions.HasPendingTaskToggles)
+            {
+                IsLoading = true;
+                await InventoryRevisions.WaitForTaskTogglesAsync();
+            }
+
             while (NeedsScan)
             {
+                var expanding = _tasksRevision == InventoryRevisions.ScheduledTasksRevision;
+                IsLoading = !expanding;
+                if (!expanding)
+                    _hasCurrentTasks = false;
+                IsLoadingMore = expanding;
                 var revision = InventoryRevisions.ScheduledTasksRevision;
-                var expanding = _tasksRevision == revision;
                 var scope =
                     expanding ? ScheduledTaskScope.MicrosoftDescendants
                     : HideMicrosoftTasks ? ScheduledTaskScope.Visible
                     : ScheduledTaskScope.All;
-                IsLoading = !expanding;
-                IsLoadingMore = expanding;
                 var scan = await ScanTasksAsync(scope);
+                await InventoryRevisions.WaitForTaskTogglesAsync();
                 if (
                     revision != InventoryRevisions.ScheduledTasksRevision
                     || (expanding && _tasksRevision != revision)
@@ -367,14 +395,18 @@ public partial class ScheduledTasksViewModel : ViewModel
                     continue;
                 }
 
-                if (expanding)
-                    _allTasks.RemoveAll(task => task.IsMicrosoftTask);
-                else
-                    _allTasks.Clear();
-                _allTasks.AddRange(scan.Tasks);
-                _tasksRevision = scan.Succeeded || expanding ? revision : null;
-                _includesMicrosoft = scan.Succeeded && scope != ScheduledTaskScope.Visible;
-                ApplyFilter();
+                if (scan.Succeeded || scan.Tasks.Count != 0)
+                {
+                    if (expanding)
+                        _allTasks.RemoveAll(task => task.IsMicrosoftTask);
+                    else
+                        _allTasks.Clear();
+                    _allTasks.AddRange(scan.Tasks);
+                    _tasksRevision = scan.Succeeded || expanding ? revision : null;
+                    _includesMicrosoft = scan.Succeeded && scope != ScheduledTaskScope.Visible;
+                    ApplyFilter();
+                    _hasCurrentTasks = true;
+                }
                 if (!scan.Succeeded)
                 {
                     _logger.LogWarning(
@@ -408,15 +440,9 @@ public partial class ScheduledTasksViewModel : ViewModel
     private void ShowScanFailure()
     {
         if (_active)
-            _snackbarService.Show(
+            _presenter.ShowInventoryFailure(
                 FailureTitle,
-                Loc.Instance[
-                    "Error.Unhandled.Message",
-                    Loc.Instance["ScheduledTasks.Header.Title"]
-                ],
-                ControlAppearance.Caution,
-                null,
-                TimeSpan.FromSeconds(5)
+                Loc.Instance["ScheduledTasks.Header.Title"]
             );
     }
 
@@ -429,11 +455,19 @@ public partial class ScheduledTasksViewModel : ViewModel
             _logger,
             RevertPersistence.Disabled,
             (_, context) =>
-                Task.Run(() =>
-                {
-                    work(context);
-                    return context.Changes.ToApplyResult();
-                })
+                Task.Run(
+                    () =>
+                    {
+                        var result = work(context);
+                        return result.Ok
+                            ? context.Changes.ToApplyResult()
+                            : ApplyResult.False(
+                                result.Error
+                                    ?? Loc.Instance["Optimization.Apply.Error.AllStepsFailed"]
+                            );
+                    },
+                    context.CancellationToken
+                )
         );
 
     /// <summary>Gets the heading a failed action is reported under.</summary>
@@ -474,44 +508,9 @@ public partial class ScheduledTasksViewModel : ViewModel
         }
 
         if (!Tasks.SequenceEqual(filtered, ReferenceEqualityComparer.Instance))
-        {
-            foreach (var task in Tasks)
-                task.PropertyChanged -= Task_PropertyChanged;
-            foreach (var task in filtered)
-            {
-                task.PropertyChanged -= Task_PropertyChanged;
-                task.PropertyChanged += Task_PropertyChanged;
-            }
             Tasks.ReplaceAll(filtered);
-        }
 
         OnPropertyChanged(nameof(HasData));
         OnPropertyChanged(nameof(HasResults));
-    }
-
-    private async void Task_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (
-            e.PropertyName != nameof(ScheduledTaskModel.IsEnabled)
-            || sender is not ScheduledTaskModel task
-        )
-            return;
-
-        // Ignore a toggle that races the run already under way for this task.
-        if (!_suppressToggle.Add(task))
-            return;
-
-        try
-        {
-            await ToggleTask(task);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to toggle scheduled task {Name}", task.Name);
-        }
-        finally
-        {
-            _suppressToggle.Remove(task);
-        }
     }
 }

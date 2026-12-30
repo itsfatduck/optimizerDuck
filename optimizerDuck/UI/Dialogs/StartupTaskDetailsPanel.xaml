@@ -52,7 +52,10 @@
                                 FontTypography="Caption"
                                 Text="{ext:Loc ScheduledTasks.Header.Title}" />
                         </Border>
-                        <controls:TaskStateBadge Margin="8,0,0,0" IsEnabledState="{Binding IsEnabled}" />
+                        <controls:TaskStateBadge
+                            Margin="8,0,0,0"
+                            IsEnabledState="{Binding IsEnabled}"
+                            Visibility="{Binding IsStateKnown, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </DockPanel>
 
                     <ui:TextBlock
@@ -66,7 +69,7 @@
                     <controls:EmptyBadge Margin="0,2,0,0" Visibility="{Binding IsDescriptionEmpty, Converter={StaticResource BoolToVis}}" />
                     <ui:TextBlock
                         Margin="0,2,0,0"
-                        Appearance="Disabled"
+                        Appearance="Secondary"
                         FontTypography="Caption"
                         Text="{Binding TaskPath}"
                         TextTrimming="CharacterEllipsis" />

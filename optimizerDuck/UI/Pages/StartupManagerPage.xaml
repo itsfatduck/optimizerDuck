@@ -19,7 +19,6 @@
     mc:Ignorable="d">
 
     <Grid RowDefinitions="Auto, *">
-        <!--  Header  -->
         <StackPanel Style="{StaticResource PageHeaderStyle}">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -43,14 +42,12 @@
             </Grid>
         </StackPanel>
 
-        <!--  Loading Indicator  -->
         <controls:LoadingStateOverlay
             Grid.Row="1"
             IsLoading="{Binding ViewModel.IsLoading}"
             Subtitle="{ext:Loc StartupManager.Loading.Hint}"
             Title="{ext:Loc StartupManager.Loading}" />
 
-        <!--  Empty State (no data at all)  -->
         <controls:EmptyStateView
             Grid.Row="1"
             ActionButtonText="{ext:Loc StartupManager.Menu.Refresh}"
@@ -74,10 +71,8 @@
             </controls:EmptyStateView.Style>
         </controls:EmptyStateView>
 
-        <!--  Main Content  -->
         <ScrollViewer Grid.Row="1" Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}">
             <StackPanel>
-                <!--  ═══════════ Startup Apps Section ═══════════  -->
                 <ui:CardExpander
                     Margin="0,0,0,12"
                     AutomationProperties.Name="{ext:Loc StartupManager.Apps.Title}"
@@ -111,7 +106,6 @@
                     </ui:CardExpander.Header>
 
                     <StackPanel>
-                        <!--  Apps Toolbar  -->
                         <controls:ToolbarPanel Margin="0,0,0,12">
                             <ui:TextBox
                                 MinWidth="120"
@@ -119,7 +113,7 @@
                                 Icon="{ui:SymbolIcon Search24}"
                                 PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                                 Style="{StaticResource SearchBoxStyle}"
-                                Text="{Binding ViewModel.AppSearchText, UpdateSourceTrigger=PropertyChanged}" />
+                                Text="{Binding ViewModel.AppSearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
                             <ComboBox
                                 VerticalAlignment="Center"
                                 AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
@@ -144,7 +138,6 @@
                                 ToolTip="{ext:Loc StartupManager.Menu.OpenSettings}" />
                         </controls:ToolbarPanel>
 
-                        <!--  No search results (Apps)  -->
                         <controls:EmptyStateView Description="{ext:Loc Bloatware.Search.NoResults}" Symbol="SearchInfo24">
                             <controls:EmptyStateView.Visibility>
                                 <MultiBinding Converter="{StaticResource EmptyWhileNotLoadingConverter}">
@@ -154,7 +147,6 @@
                             </controls:EmptyStateView.Visibility>
                         </controls:EmptyStateView>
 
-                        <!--  Apps List  -->
                         <ui:VirtualizingItemsControl
                             IsTabStop="False"
                             ItemsSource="{Binding ViewModel.Apps}"
@@ -193,22 +185,17 @@
                                                 Margin="0,0,12,0"
                                                 VerticalAlignment="Center">
                                                 <ui:TextBlock
+                                                    HorizontalAlignment="Left"
                                                     FontTypography="BodyStrong"
                                                     Text="{Binding Name}"
                                                     TextTrimming="CharacterEllipsis"
                                                     TextWrapping="NoWrap"
                                                     ToolTip="{Binding Name}" />
-                                                <WrapPanel>
+                                                <WrapPanel Margin="0,2,0,0">
                                                     <ui:TextBlock
-                                                        Margin="0,2,12,0"
-                                                        FontTypography="Caption"
-                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                        Text="{Binding LocationDisplay}"
-                                                        TextTrimming="CharacterEllipsis"
-                                                        TextWrapping="NoWrap"
-                                                        ToolTip="{Binding LocationDisplay}" />
-                                                    <ui:TextBlock
-                                                        Margin="0,2,0,0"
+                                                        Margin="0,0,8,0"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center"
                                                         FontTypography="Caption"
                                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                         Text="{Binding Publisher}"
@@ -216,6 +203,15 @@
                                                         TextWrapping="NoWrap"
                                                         ToolTip="{Binding Publisher}"
                                                         Visibility="{Binding Publisher, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
+                                                    <Border HorizontalAlignment="Left" Style="{StaticResource SubtlePillStyle}">
+                                                        <ui:TextBlock
+                                                            FontTypography="Caption"
+                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                            Text="{Binding LocationDisplay}"
+                                                            TextTrimming="CharacterEllipsis"
+                                                            TextWrapping="NoWrap"
+                                                            ToolTip="{Binding LocationDisplay}" />
+                                                    </Border>
                                                 </WrapPanel>
                                                 <ui:TextBlock
                                                     Margin="0,2,0,0"
@@ -236,10 +232,11 @@
                                                 <ui:ToggleSwitch
                                                     Margin="0,0,12,0"
                                                     AutomationProperties.Name="{Binding Name}"
+                                                    Command="{Binding DataContext.ViewModel.ToggleAppCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
                                                     ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
-                                                    IsBusy="{Binding DataContext.ViewModel.IsTogglingApp, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                    IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                                    IsEnabled="{Binding DataContext.ViewModel.CanToggleApp, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    IsBusy="{Binding DataContext.ViewModel.ToggleAppCommand.IsRunning, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    IsChecked="{Binding IsEnabled, Mode=OneWay}"
                                                     OffContent="{ext:Loc Common.Toggle.Off}"
                                                     OnContent="{ext:Loc Common.Toggle.On}" />
                                                 <ui:SymbolIcon FontSize="16" Symbol="Open24" />
@@ -252,7 +249,6 @@
                     </StackPanel>
                 </ui:CardExpander>
 
-                <!--  ═══════════ Scheduled Tasks Section ═══════════  -->
                 <ui:CardExpander
                     Margin="0,0,0,12"
                     AutomationProperties.Name="{ext:Loc StartupManager.Tasks.Title}"
@@ -286,14 +282,13 @@
                     </ui:CardExpander.Header>
 
                     <StackPanel>
-                        <!--  Tasks Toolbar  -->
                         <controls:ToolbarPanel Margin="0,0,0,12">
                             <ui:TextBox
                                 AutomationProperties.HelpText="{ext:Loc StartupManager.Tasks.Title}"
                                 Icon="{ui:SymbolIcon Search24}"
                                 PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                                 Style="{StaticResource SearchBoxStyle}"
-                                Text="{Binding ViewModel.TaskSearchText, UpdateSourceTrigger=PropertyChanged}" />
+                                Text="{Binding ViewModel.TaskSearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
                             <ComboBox
                                 VerticalAlignment="Center"
                                 AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
@@ -326,7 +321,6 @@
                             </StackPanel>
                         </controls:ToolbarPanel>
 
-                        <!--  No search results (Tasks)  -->
                         <controls:EmptyStateView Description="{ext:Loc Bloatware.Search.NoResults}" Symbol="SearchInfo24">
                             <controls:EmptyStateView.Visibility>
                                 <MultiBinding Converter="{StaticResource EmptyWhileNotLoadingConverter}">
@@ -336,7 +330,6 @@
                             </controls:EmptyStateView.Visibility>
                         </controls:EmptyStateView>
 
-                        <!--  Tasks List  -->
                         <ui:VirtualizingItemsControl
                             IsTabStop="False"
                             ItemsSource="{Binding ViewModel.Tasks}"
@@ -370,6 +363,7 @@
                                                 Margin="0,0,12,0"
                                                 VerticalAlignment="Center">
                                                 <ui:TextBlock
+                                                    HorizontalAlignment="Left"
                                                     FontTypography="BodyStrong"
                                                     Text="{Binding TaskName}"
                                                     TextTrimming="CharacterEllipsis"
@@ -377,6 +371,7 @@
                                                     ToolTip="{Binding TaskName}" />
                                                 <ui:TextBlock
                                                     Margin="0,4,0,0"
+                                                    HorizontalAlignment="Left"
                                                     FontTypography="Caption"
                                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                     Text="{Binding Description}"
@@ -417,12 +412,10 @@
                                                 VerticalAlignment="Center"
                                                 Orientation="Horizontal">
                                                 <ui:ToggleSwitch
-                                                    Margin="0,0,12,0"
                                                     AutomationProperties.Name="{Binding TaskName, Mode=OneWay}"
-                                                    ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
-                                                    IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                                    OffContent="{ext:Loc Common.Toggle.Off}"
-                                                    OnContent="{ext:Loc Common.Toggle.On}" />
+                                                    Command="{Binding DataContext.ViewModel.ToggleTaskCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
+                                                    Style="{DynamicResource TaskToggleStyle}" />
                                                 <ui:Button
                                                     Width="32"
                                                     Height="32"

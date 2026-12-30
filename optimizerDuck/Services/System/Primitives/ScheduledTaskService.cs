@@ -105,8 +105,6 @@ public static class ScheduledTaskService
             var task = ts.GetTask(fullPath);
             if (task is null)
             {
-                // Nothing on this machine to configure, and nothing to undo either, so the step
-                // is recorded as not applicable rather than as a failure of the run.
                 call.Logger.LogInformation("Task {Path} not found, nothing to change", fullPath);
                 call.Changes.AddNotApplicable(
                     ServiceStrings.ScheduledTaskName,
@@ -125,7 +123,6 @@ public static class ScheduledTaskService
 
             if (!task.Enabled)
             {
-                // Already disabled: nothing to write, so there is nothing to undo either.
                 call.Logger.LogInformation("Task {Path} is already disabled, skipping", fullPath);
                 call.Changes.AddSkip(
                     ServiceStrings.ScheduledTaskName,
@@ -222,8 +219,6 @@ public static class ScheduledTaskService
             var task = ts.GetTask(fullPath);
             if (task is null)
             {
-                // Nothing on this machine to configure, and nothing to undo either, so the step
-                // is recorded as not applicable rather than as a failure of the run.
                 call.Logger.LogInformation("Task {Path} not found, nothing to change", fullPath);
                 call.Changes.AddNotApplicable(
                     ServiceStrings.ScheduledTaskName,
@@ -242,7 +237,6 @@ public static class ScheduledTaskService
 
             if (task.Enabled)
             {
-                // Already enabled: nothing to write, so there is nothing to undo either.
                 call.Logger.LogInformation("Task {Path} is already enabled, skipping", fullPath);
                 call.Changes.AddSkip(
                     ServiceStrings.ScheduledTaskName,
@@ -353,17 +347,7 @@ public static class ScheduledTaskService
             }
 
             if (extractIcons)
-            {
-                Parallel.ForEach(
-                    results,
-                    new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
-                    task =>
-                    {
-                        if (!string.IsNullOrWhiteSpace(task.ActionSummary))
-                            task.LogoImage = StartupManagerService.ExtractIcon(task.ActionSummary);
-                    }
-                );
-            }
+                LoadIcons(results);
         }
         catch (Exception ex)
         {
@@ -376,25 +360,31 @@ public static class ScheduledTaskService
 
     /// <summary>Returns startup-related tasks: those with a LogonTrigger or BootTrigger.</summary>
     /// <returns>A list of startup-related tasks ordered by name.</returns>
-    public static List<ScheduledTaskModel> GetStartupTasks(ILogger? logger = null)
+    public static List<ScheduledTaskModel> GetStartupTasks(ILogger? logger = null) =>
+        SelectStartupTasks(GetAllTasks(logger, extractIcons: false));
+
+    internal static List<ScheduledTaskModel> SelectStartupTasks(
+        IEnumerable<ScheduledTaskModel> tasks
+    )
     {
-        var startupTasks = GetAllTasks(logger, extractIcons: false)
+        var startup = tasks
             .Where(t => t.HasLogonTrigger || t.HasBootTrigger)
             .OrderBy(t => t.Name)
             .ToList();
+        LoadIcons(startup);
+        return startup;
+    }
 
+    private static void LoadIcons(List<ScheduledTaskModel> tasks) =>
         Parallel.ForEach(
-            startupTasks,
+            tasks,
             new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
             task =>
             {
                 if (!string.IsNullOrWhiteSpace(task.ActionSummary))
-                    task.LogoImage = StartupManagerService.ExtractIcon(task.ActionSummary);
+                    task.LogoImage ??= StartupManagerService.ExtractIcon(task.ActionSummary);
             }
         );
-
-        return startupTasks;
-    }
 
     /// <summary>Runs a scheduled task immediately.</summary>
     /// <param name="call">Optional call context used for change recording and logging.</param>

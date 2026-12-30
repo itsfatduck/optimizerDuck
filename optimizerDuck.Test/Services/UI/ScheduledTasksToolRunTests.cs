@@ -7,6 +7,7 @@ using optimizerDuck.Domain.Optimizations.Models;
 using optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
 using optimizerDuck.Domain.Optimizations.Models.StartupManager;
 using optimizerDuck.Domain.UI;
+using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.History;
 using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.Revert;
@@ -63,17 +64,15 @@ public class ScheduledTasksToolRunTests
                 ScheduledTaskService.DeleteTask(context, fullPath)
             );
 
-            // Deleting is irreversible, so the run is a success, not nothing to do.
+            // A successful deletion leaves no undo steps.
             Assert.Equal(OptimizationSuccessResult.Success, third.Status);
             var deleted = Assert.Single(ChangeRecordStore.TryRead(subject.Id)!.Steps);
             Assert.Equal(ChangeKind.Irreversible, deleted.Kind);
-            // The record carries the outcome the run was classified as.
             Assert.Equal(
                 nameof(OptimizationSuccessResult.Success),
                 ChangeRecordStore.TryRead(subject.Id)!.Outcome
             );
 
-            // The tool action went through the run lifecycle, which keeps no revert data.
             Assert.False(File.Exists(RevertPath(subject.Id)));
         }
         finally
@@ -125,6 +124,71 @@ public class ScheduledTasksToolRunTests
     }
 
     [Fact]
+    public Task RefreshTaskStateAsync_RunReadFinishesAfterToggle_KeepsNewerStateAsync() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var dialogs = new ContentDialogService();
+            var snackbar = new FakeSnackbarService();
+            var row = InventoryRow(@"\");
+            row.IsEnabled = true;
+            row.State = "Running";
+            var started = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            using var release = new ManualResetEventSlim();
+            var token = TestContext.Current.CancellationToken;
+            var reads = 0;
+            var vm = new ScheduledTasksViewModel(
+                new ToolRunPresenter(
+                    TestRunner.New(),
+                    dialogs,
+                    snackbar,
+                    NullLogger<ToolRunPresenter>.Instance
+                ),
+                dialogs,
+                snackbar,
+                NullLogger<ScheduledTasksViewModel>.Instance
+            )
+            {
+                InventoryRevisions = new CrossPageEventBus(),
+                ScanTasksAsync = _ => Task.FromResult(new ScheduledTaskScan([row], true)),
+                SetTaskEnabledAsync = (call, _, _) =>
+                {
+                    call.Changes.Add("Fixture", "Disable", true);
+                    return Task.FromResult(OpResult.Success());
+                },
+                ReadTaskState = _ =>
+                {
+                    if (Interlocked.Increment(ref reads) != 1)
+                        return ("Disabled", TaskEnabledState.Disabled);
+                    started.SetResult();
+                    release.Wait(token);
+                    return ("Running", TaskEnabledState.Enabled);
+                },
+            };
+            await vm.OnNavigatedToAsync();
+            var oldRead = vm.RefreshTaskStateAsync(row);
+            try
+            {
+                await started.Task.WaitAsync(token);
+                await vm.ToggleTaskCommand.ExecuteAsync(row);
+                release.Set();
+                await oldRead;
+
+                Assert.Equal(2, reads);
+                Assert.False(row.IsEnabled);
+                Assert.Equal("Disabled", row.State);
+                Assert.Empty(snackbar.Shown);
+            }
+            finally
+            {
+                release.Set();
+                await oldRead;
+                Cleanup(ToolSubjects.ScheduledTasks.Id);
+            }
+        });
+
+    [Fact]
     public async Task RepeatedToggle_ForOneTask_StartsOneRun()
     {
         await RunInStaThreadAsync(async () =>
@@ -163,22 +227,12 @@ public class ScheduledTasksToolRunTests
                 Assert.True(task!.IsEnabled);
 
                 // The second flip lands while the first run is still writing.
-                task.IsEnabled = false;
-                task.IsEnabled = true;
+                var first = viewModel.ToggleTaskCommand.ExecuteAsync(task);
+                await viewModel.ToggleTaskCommand.ExecuteAsync(task);
+                await first;
 
-                var settled = false;
-                for (var attempt = 0; attempt < 100 && !settled; attempt++)
-                {
-                    await Task.Delay(50);
-                    settled = snackbar.Shown.Count > 0 && !task.IsEnabled;
-                }
-
-                Assert.True(
-                    settled,
-                    $"started={logger.Started.Count} shown={snackbar.Shown.Count} "
-                        + $"switch={task.IsEnabled} vmLog={string.Join(" | ", viewModelLogger.Messages)} "
-                        + $"runLog={string.Join(" | ", logger.Messages)}"
-                );
+                Assert.Empty(snackbar.Shown);
+                Assert.False(task.IsToggling);
                 Assert.Single(logger.Started);
                 Assert.Equal(1L, revisions.ScheduledTasksRevision);
                 // The switch shows what Windows has, not what the dropped flip asked for.
@@ -191,6 +245,148 @@ public class ScheduledTasksToolRunTests
             }
         });
     }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public Task OnNavigatedToAsync_OtherPageIsToggling_WaitsAndReloadsCachedTaskAsync(
+        bool fromStartup,
+        bool expanding
+    ) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var revisions = new CrossPageEventBus();
+            var dialogs = new ContentDialogService();
+            var snackbar = new FakeSnackbarService();
+            var presenter = new ToolRunPresenter(
+                TestRunner.New(),
+                dialogs,
+                snackbar,
+                NullLogger<ToolRunPresenter>.Instance
+            );
+            var release = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var folders = new TaskCompletionSource<ScheduledTaskScan>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var enabled = fromStartup;
+            var writes = 0;
+            var scans = 0;
+            string? verifiedPath = null;
+
+            async Task<OpResult> WriteAsync(OpCall call, bool target)
+            {
+                writes++;
+                await release.Task;
+                enabled = target;
+                call.Changes.Add("Fixture", "Toggle", true);
+                return OpResult.Success();
+            }
+
+            (string?, TaskEnabledState) Read(string path)
+            {
+                verifiedPath = path;
+                return enabled
+                    ? ("Ready", TaskEnabledState.Enabled)
+                    : ("Disabled", TaskEnabledState.Disabled);
+            }
+
+            var scheduled = new ScheduledTasksViewModel(
+                presenter,
+                dialogs,
+                snackbar,
+                NullLogger<ScheduledTasksViewModel>.Instance
+            )
+            {
+                InventoryRevisions = revisions,
+                ScanTasksAsync = scope =>
+                {
+                    if (scope == ScheduledTaskScope.MicrosoftDescendants)
+                        return folders.Task;
+
+                    scans++;
+                    var row = InventoryRow(@"\Tools");
+                    row.IsEnabled = enabled;
+                    return Task.FromResult(new ScheduledTaskScan([row], true));
+                },
+                SetTaskEnabledAsync = (call, _, target) => WriteAsync(call, target),
+                ReadTaskState = Read,
+            };
+            var startup = new StartupManagerViewModel(
+                new StartupManagerService(NullLogger<StartupManagerService>.Instance),
+                presenter,
+                dialogs,
+                NullLogger<StartupManagerViewModel>.Instance
+            )
+            {
+                InventoryRevisions = revisions,
+                ScanAppsAsync = () => Task.FromResult(new List<StartupApp>()),
+                ScanTasksAsync = () =>
+                {
+                    scans++;
+                    return Task.FromResult<List<StartupTask>>([
+                        new StartupTask
+                        {
+                            TaskName = "Fixture",
+                            TaskPath = @"\Tools\",
+                            IsEnabled = enabled,
+                        },
+                    ]);
+                },
+                SetTaskEnabledAsync = (call, _, target) => WriteAsync(call, target),
+                ReadTaskState = Read,
+            };
+            ViewModel origin = fromStartup ? startup : scheduled;
+            ViewModel destination = fromStartup ? scheduled : startup;
+            await destination.OnNavigatedToAsync();
+            if (expanding)
+                scheduled.HideMicrosoftTasks = false;
+            await destination.OnNavigatedFromAsync();
+            await origin.OnNavigatedToAsync();
+            var startupRow = Assert.Single(startup.Tasks);
+            var scheduledRow = Assert.Single(scheduled.Tasks);
+            try
+            {
+                var write = fromStartup
+                    ? startup.ToggleTaskCommand.ExecuteAsync(startupRow)
+                    : scheduled.ToggleTaskCommand.ExecuteAsync(scheduledRow);
+                await origin.OnNavigatedFromAsync();
+                var returning = destination.OnNavigatedToAsync();
+                Assert.False(returning.IsCompleted);
+                Assert.True(fromStartup ? scheduled.IsLoading : startup.IsLoading);
+                if (expanding)
+                {
+                    Assert.False(scheduled.RunTaskCommand.CanExecute(scheduledRow));
+                    Assert.False(scheduled.DeleteTaskCommand.CanExecute(scheduledRow));
+                    folders.SetResult(new ScheduledTaskScan([], true));
+                }
+                Assert.Equal(2, scans);
+                await (
+                    fromStartup
+                        ? scheduled.ToggleTaskCommand.ExecuteAsync(scheduledRow)
+                        : startup.ToggleTaskCommand.ExecuteAsync(startupRow)
+                );
+                release.SetResult();
+                await Task.WhenAll(write, returning);
+                Assert.Equal(1, writes);
+                Assert.Equal(3, scans);
+                Assert.Equal(@"\Tools\Fixture", verifiedPath);
+                Assert.Equal(!fromStartup, Assert.Single(startup.Tasks).IsEnabled);
+                Assert.Equal(!fromStartup, Assert.Single(scheduled.Tasks).IsEnabled);
+                Assert.Empty(snackbar.Shown);
+            }
+            finally
+            {
+                folders.TrySetResult(new ScheduledTaskScan([], true));
+                release.TrySetResult();
+                var subject = fromStartup
+                    ? ToolSubjects.StartupManagerTasks
+                    : ToolSubjects.ScheduledTasks;
+                Cleanup(subject.Id);
+            }
+        });
 
     [Theory]
     [InlineData(false)]
@@ -306,6 +502,7 @@ public class ScheduledTasksToolRunTests
             vm.HideMicrosoftTasks = false;
             await vm.OnNavigatedFromAsync();
             var returning = vm.OnNavigatedToAsync();
+            Assert.True(vm.RunTaskCommand.CanExecute(direct));
             vm.HideMicrosoftTasks = true;
             pending.SetResult(new ScheduledTaskScan([child], true));
             await returning;
@@ -320,6 +517,83 @@ public class ScheduledTasksToolRunTests
                 [ScheduledTaskScope.Visible, ScheduledTaskScope.MicrosoftDescendants],
                 scans
             );
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task RefreshAsync_ScanFailed_KeepsCachedTasksReadOnlyUntilReentryAsync(bool throws) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var snackbar = new FakeSnackbarService();
+            var scans = 0;
+            var vm = Inventory(
+                _ =>
+                {
+                    if (++scans == 2)
+                        return throws
+                            ? throw new UnauthorizedAccessException()
+                            : Task.FromResult(new ScheduledTaskScan([], false));
+                    return Task.FromResult(new ScheduledTaskScan([InventoryRow(@"\Tools")], true));
+                },
+                snackbar
+            );
+            await vm.OnNavigatedToAsync();
+            var old = Assert.Single(vm.Tasks);
+            Assert.True(vm.ToggleTaskCommand.CanExecute(old));
+            if (throws)
+            {
+                await vm.OnNavigatedFromAsync();
+                vm.InventoryRevisions.NotifyScheduledTasksChanged();
+                await vm.OnNavigatedToAsync();
+            }
+            else
+                await vm.RefreshCommand.ExecuteAsync(null);
+
+            Assert.Same(old, Assert.Single(vm.Tasks));
+            Assert.True(vm.ShowRefreshButton);
+            Assert.False(vm.ToggleTaskCommand.CanExecute(old));
+            Assert.False(vm.RunTaskCommand.CanExecute(old));
+            Assert.False(vm.StopTaskCommand.CanExecute(old));
+            Assert.False(vm.DeleteTaskCommand.CanExecute(old));
+            Assert.Equal(
+                Loc.Instance[
+                    "Error.Unhandled.Message",
+                    Loc.Instance["ScheduledTasks.Header.Title"]
+                ],
+                Assert.Single(snackbar.Shown).Message
+            );
+
+            await vm.OnNavigatedFromAsync();
+            await vm.OnNavigatedToAsync();
+            Assert.Equal(3, scans);
+            var fresh = Assert.Single(vm.Tasks);
+            Assert.NotSame(old, fresh);
+            Assert.True(vm.ToggleTaskCommand.CanExecute(fresh));
+            Assert.True(vm.RunTaskCommand.CanExecute(fresh));
+            Assert.True(vm.StopTaskCommand.CanExecute(fresh));
+            Assert.True(vm.DeleteTaskCommand.CanExecute(fresh));
+            Assert.Single(snackbar.Shown);
+        });
+
+    [Fact]
+    public Task OnNavigatedToAsync_PartialScan_AllowsFreshRowsAndRetriesMissingFoldersAsync() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var snackbar = new FakeSnackbarService();
+            var scans = 0;
+            var vm = Inventory(
+                _ => Task.FromResult(new ScheduledTaskScan([InventoryRow(@"\Tools")], ++scans > 1)),
+                snackbar
+            );
+            await vm.OnNavigatedToAsync();
+            Assert.True(vm.ToggleTaskCommand.CanExecute(Assert.Single(vm.Tasks)));
+            Assert.Single(snackbar.Shown);
+            await vm.OnNavigatedFromAsync();
+            await vm.OnNavigatedToAsync();
+            Assert.Equal(2, scans);
+            Assert.True(vm.ToggleTaskCommand.CanExecute(Assert.Single(vm.Tasks)));
+            Assert.Single(snackbar.Shown);
         });
 
     [Theory]
@@ -353,6 +627,13 @@ public class ScheduledTasksToolRunTests
             if (!refresh)
                 vm.InventoryRevisions.NotifyScheduledTasksChanged();
             var updated = refresh ? vm.RefreshCommand.ExecuteAsync(null) : vm.OnNavigatedToAsync();
+            var stale = Assert.Single(vm.Tasks);
+            Assert.True(vm.IsLoading);
+            Assert.False(vm.IsLoadingMore);
+            Assert.False(vm.ToggleTaskCommand.CanExecute(stale));
+            Assert.False(vm.RunTaskCommand.CanExecute(stale));
+            Assert.False(vm.StopTaskCommand.CanExecute(stale));
+            Assert.False(vm.DeleteTaskCommand.CanExecute(stale));
             pending.SetResult(new ScheduledTaskScan([InventoryRow(@"\Microsoft\Deleted")], true));
             await updated;
             await vm.OnNavigatedToAsync();

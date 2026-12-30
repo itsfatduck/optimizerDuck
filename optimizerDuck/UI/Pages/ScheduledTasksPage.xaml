@@ -19,7 +19,6 @@
     mc:Ignorable="d">
 
     <Grid RowDefinitions="Auto, *">
-        <!--  Header  -->
         <StackPanel Style="{StaticResource PageHeaderStyle}">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -54,14 +53,12 @@
             </Grid>
         </StackPanel>
 
-        <!--  Loading Indicator  -->
         <controls:LoadingStateOverlay
             Grid.Row="1"
             IsLoading="{Binding ViewModel.IsLoading}"
             Subtitle="{ext:Loc ScheduledTasks.Loading.Hint}"
             Title="{ext:Loc ScheduledTasks.Loading}" />
 
-        <!--  Main Content  -->
         <Grid x:Name="TaskContent" Grid.Row="1">
             <Grid.Style>
                 <Style TargetType="Grid">
@@ -81,20 +78,17 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <!--  Toolbar  -->
             <Border
                 Grid.Row="0"
                 Margin="{StaticResource RowGap}"
                 Style="{StaticResource ToolbarSurfaceStyle}">
                 <controls:ToolbarPanel>
-                    <!--  Search  -->
                     <ui:TextBox
                         Icon="{ui:SymbolIcon Search24}"
                         PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                         Style="{StaticResource SearchBoxStyle}"
-                        Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                        Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
 
-                    <!--  Sort By  -->
                     <ComboBox
                         VerticalAlignment="Center"
                         AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
@@ -107,7 +101,6 @@
                         <controls:ToolbarChoice Icon="Flash24" Label="{ext:Loc Common.SortBy.State}" />
                     </ComboBox>
 
-                    <!--  Hide Microsoft  -->
                     <Grid HorizontalAlignment="Left" ColumnDefinitions="Auto,26">
                         <ui:ToggleSwitch
                             Margin="4,0,0,0"
@@ -127,14 +120,12 @@
                 </controls:ToolbarPanel>
             </Border>
 
-            <!--  No search results  -->
             <controls:EmptyStateView
                 Grid.Row="1"
                 Description="{ext:Loc Bloatware.Search.NoResults}"
                 Symbol="SearchInfo24"
                 Visibility="{Binding ViewModel.Tasks.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
 
-            <!--  Task List  -->
             <controls:ScheduledTaskList
                 x:Name="TaskList"
                 Grid.Row="1"
@@ -169,7 +160,6 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <!--  Task Logo  -->
                                 <Image
                                     Grid.Column="0"
                                     Width="36"
@@ -179,18 +169,17 @@
                                     Source="{Binding LogoImage}"
                                     Stretch="UniformToFill" />
 
-                                <!--  Task info  -->
                                 <StackPanel
                                     Grid.Column="1"
                                     Margin="0,0,12,0"
                                     VerticalAlignment="Center">
-                                    <!--  Row 1: Name + State badge  -->
                                     <Grid HorizontalAlignment="Left">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <ui:TextBlock
+                                            HorizontalAlignment="Left"
                                             VerticalAlignment="Center"
                                             FontTypography="BodyStrong"
                                             Text="{Binding Name}"
@@ -204,12 +193,13 @@
                                             IsDisabledState="{Binding IsDisabledState}"
                                             IsReady="{Binding IsReady}"
                                             IsRunning="{Binding IsRunning}"
-                                            State="{Binding StateDisplay}" />
+                                            State="{Binding StateDisplay}"
+                                            Visibility="{Binding IsStateKnown, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                     </Grid>
 
-                                    <!--  Row 2: Description  -->
                                     <ui:TextBlock
                                         Margin="0,4,0,0"
+                                        HorizontalAlignment="Left"
                                         FontTypography="Caption"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         Text="{Binding Description}"
@@ -218,7 +208,6 @@
                                         ToolTip="{Binding Description}"
                                         Visibility="{Binding Description, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
 
-                                    <!--  Row 3: Path  -->
                                     <ui:TextBlock
                                         Margin="0,2,0,0"
                                         HorizontalAlignment="Left"
@@ -231,13 +220,11 @@
                                         ToolTip="{Binding FullPath}"
                                         Visibility="{Binding FullPath, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
 
-                                    <!--  Row 4: Trigger badges  -->
                                     <controls:TriggerBadgeList
                                         Margin="0,4,0,0"
                                         ItemsSource="{Binding TriggerBadges}"
                                         Visibility="{Binding TriggerBadges.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}" />
 
-                                    <!--  Row 5: Action summary  -->
                                     <ui:TextBlock
                                         Margin="0,2,0,0"
                                         HorizontalAlignment="Left"
@@ -251,18 +238,15 @@
                                         Visibility="{Binding ActionSummary, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
                                 </StackPanel>
 
-                                <!--  Actions  -->
                                 <StackPanel
                                     Grid.Column="2"
                                     VerticalAlignment="Center"
                                     Orientation="Horizontal">
                                     <ui:ToggleSwitch
-                                        Margin="0,0,12,0"
                                         AutomationProperties.Name="{Binding Name, Mode=OneWay}"
-                                        ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
-                                        IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                        OffContent="{ext:Loc Common.Toggle.Off}"
-                                        OnContent="{ext:Loc Common.Toggle.On}" />
+                                        Command="{Binding ToggleTaskCommand, Source={StaticResource ScheduledTasksViewModel}}"
+                                        CommandParameter="{Binding}"
+                                        Style="{DynamicResource TaskToggleStyle}" />
                                     <ui:Button
                                         Width="32"
                                         Height="32"
@@ -276,7 +260,6 @@
                                         Icon="{ui:SymbolIcon Info24,
                                                              FontSize=16}"
                                         ToolTip="{ext:Loc ScheduledTasks.Action.Details}" />
-                                    <!--  Run: visible only when not running  -->
                                     <ui:Button
                                         Width="32"
                                         Height="32"
@@ -304,7 +287,6 @@
                                             </Style>
                                         </ui:Button.Style>
                                     </ui:Button>
-                                    <!--  Stop: visible only when running  -->
                                     <ui:Button
                                         Width="32"
                                         Height="32"

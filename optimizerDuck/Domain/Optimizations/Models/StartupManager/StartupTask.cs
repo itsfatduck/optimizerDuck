@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using optimizerDuck.Common.Extensions;
@@ -13,6 +14,14 @@ public partial class StartupTask : LocalizedObject
 {
     [ObservableProperty]
     private bool _isEnabled;
+
+    [ObservableProperty]
+    [property: JsonIgnore]
+    private bool _isToggling;
+
+    [ObservableProperty]
+    [property: JsonIgnore]
+    private bool _isStateKnown = true;
 
     [ObservableProperty]
     private ImageSource? _logoImage;

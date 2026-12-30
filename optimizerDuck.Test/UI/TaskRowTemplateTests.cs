@@ -1,8 +1,12 @@
 using System.IO.Packaging;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
+using System.Xml.Linq;
+using optimizerDuck.Domain.Optimizations.Models.StartupManager;
+using optimizerDuck.Services.Configuration;
 using optimizerDuck.UI.Controls;
 using Wpf.Ui.Markup;
 using static optimizerDuck.Test.UI.StaThread;
@@ -14,6 +18,37 @@ namespace optimizerDuck.Test.UI;
 
 public sealed class TaskRowTemplateTests
 {
+    [Fact]
+    public Task TaskToggle_OnlyShowsAnOnOrOffStateForAVerifiedRow() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var resources = LoadTaskToggleStyles();
+            var row = new StartupTask
+            {
+                TaskName = "Fixture",
+                TaskPath = @"\",
+                IsEnabled = true,
+            };
+            var toggle = new ToggleSwitch
+            {
+                Resources = resources,
+                Style = Assert.IsType<Style>(resources["TaskToggleStyle"]),
+                DataContext = row,
+            };
+            await LayoutAsync(toggle);
+            Assert.True(toggle.IsChecked);
+
+            row.IsStateKnown = false;
+            await LayoutAsync(toggle);
+            Assert.Null(toggle.IsChecked);
+            var label = Assert.IsType<TextBlock>(VisualTreeHelper.GetChild(toggle, 0));
+            Assert.Equal(Loc.Instance["Common.Unknown"], label.Text);
+
+            toggle.DataContext = new StartupTask { TaskName = "Other", TaskPath = @"\" };
+            await LayoutAsync(toggle);
+            Assert.False(toggle.IsChecked);
+        });
+
     [Fact]
     public Task ToggleReservesSpaceForBothLabelsAfterLanguageChanges() =>
         RunInStaThreadAsync(async () =>
@@ -89,6 +124,32 @@ public sealed class TaskRowTemplateTests
             badge.IsReady = false;
             await CheckAsync(SymbolRegular.Circle24);
         });
+
+    private static ResourceDictionary LoadTaskToggleStyles()
+    {
+        var styles = AppXaml.Load("UI/Styles/FluentDesign.xaml");
+        var key = XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml");
+        styles
+            .Elements()
+            .Where(element =>
+                (string?)element.Attribute(key) != "ControlGap"
+                && (string?)element.Attribute("TargetType") != "ui:ToggleSwitch"
+            )
+            .Remove();
+        styles.SetAttributeValue(
+            XNamespace.Xmlns + "ext",
+            "clr-namespace:optimizerDuck.Common.Extensions;assembly=optimizerDuck"
+        );
+        XNamespace ui = "http://schemas.lepo.co/wpfui/2022/xaml";
+        styles.AddFirst(
+            new XElement(
+                styles.Name.Namespace + "ResourceDictionary.MergedDictionaries",
+                new XElement(ui + "ThemesDictionary"),
+                new XElement(ui + "ControlsDictionary")
+            )
+        );
+        return (ResourceDictionary)XamlReader.Parse(styles.ToString());
+    }
 
     private static ResourceDictionary LoadStyles()
     {

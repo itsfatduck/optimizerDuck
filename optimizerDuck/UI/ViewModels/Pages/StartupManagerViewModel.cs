@@ -1,18 +1,16 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Execution;
-using optimizerDuck.Domain.Optimizations.Models;
+using optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
 using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
+using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Services.UI;
 using optimizerDuck.UI.Dialogs;
 using optimizerDuck.UI.ViewModels;
@@ -30,16 +28,19 @@ public partial class StartupManagerViewModel : ViewModel
     private readonly IContentDialogService _contentDialogService;
     private readonly ILogger<StartupManagerViewModel> _logger;
     private readonly ToolRunPresenter _presenter;
-    private readonly StartupManagerService _startupManagerService;
     private Task _inventoryLoad = Task.CompletedTask;
     private long? _appsRevision;
     private long? _tasksRevision;
+    private bool _active;
 
     internal Func<Task<List<StartupApp>>> ScanAppsAsync { get; init; }
     internal Func<Task<List<StartupTask>>> ScanTasksAsync { get; init; }
+    internal Func<OpCall, StartupApp, bool, Task<OpResult>> SetAppEnabledAsync { get; init; }
+    internal Func<OpCall, StartupTask, bool, Task<OpResult>> SetTaskEnabledAsync { get; init; }
+    internal Func<string, (string? State, TaskEnabledState Enabled)> ReadTaskState { get; init; } =
+        path => ScheduledTaskService.GetTaskStateAndEnabled(path);
     internal CrossPageEventBus InventoryRevisions { get; init; } = CrossPageEventBus.Shared;
 
-    // Per-section: Apps
     [ObservableProperty]
     private string _appSearchText = string.Empty;
 
@@ -47,21 +48,16 @@ public partial class StartupManagerViewModel : ViewModel
     private int _appSortByIndex;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanToggleApp))]
-    private bool _isTogglingApp;
-
-    internal Task PendingAppToggle { get; private set; } = Task.CompletedTask;
-
-    [ObservableProperty]
     private bool _hideMicrosoftTasks = true;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotLoading))]
-    [NotifyPropertyChangedFor(nameof(CanToggleApp))]
+    [NotifyPropertyChangedFor(nameof(HasData))]
     [NotifyPropertyChangedFor(nameof(ShowRefreshButton))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleAppCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleTaskCommand))]
     private bool _isLoading;
 
-    // Per-section: Tasks
     [ObservableProperty]
     private string _taskSearchText = string.Empty;
 
@@ -75,38 +71,52 @@ public partial class StartupManagerViewModel : ViewModel
         ILogger<StartupManagerViewModel> logger
     )
     {
-        _startupManagerService = startupManagerService;
         _presenter = presenter;
         _contentDialogService = contentDialogService;
         _logger = logger;
         ScanAppsAsync = startupManagerService.GetStartupAppsAsync;
         ScanTasksAsync = startupManagerService.GetStartupTasksAsync;
+        SetAppEnabledAsync = startupManagerService.ToggleStartupApp;
+        SetTaskEnabledAsync = startupManagerService.ToggleStartupTask;
     }
 
     public RangeObservableCollection<StartupApp> Apps { get; } = [];
     public RangeObservableCollection<StartupTask> Tasks { get; } = [];
 
     public bool IsNotLoading => !IsLoading;
-    public bool CanToggleApp => !IsLoading && !IsTogglingApp;
 
     public bool HasApps => _allApps.Count > 0;
     public bool HasTasks => _allTasks.Count > 0;
-    public bool HasData => HasApps || HasTasks;
+    public bool HasData => IsNotLoading && (HasApps || HasTasks);
 
     public bool HasResults => Apps.Count > 0 || Tasks.Count > 0;
-    public bool ShowRefreshButton => IsNotLoading && HasResults;
+    public bool ShowRefreshButton =>
+        IsNotLoading && (HasResults || _appsRevision is null || _tasksRevision is null);
+
+    private bool CanToggleApps => IsNotLoading && _appsRevision.HasValue;
+
+    private bool CanToggleTask(StartupTask? task) =>
+        IsNotLoading && _tasksRevision.HasValue && task is { IsStateKnown: true };
 
     /// <inheritdoc />
     public override async Task OnNavigatedToAsync()
     {
+        _active = true;
         await base.OnNavigatedToAsync();
 
         if (
             !_inventoryLoad.IsCompleted
+            || InventoryRevisions.HasPendingTaskToggles
             || _appsRevision != InventoryRevisions.PackagedStartupAppsRevision
             || _tasksRevision != InventoryRevisions.ScheduledTasksRevision
         )
             await EnsureInventoryAsync(force: false);
+    }
+
+    public override Task OnNavigatedFromAsync()
+    {
+        _active = false;
+        return base.OnNavigatedFromAsync();
     }
 
     [RelayCommand]
@@ -121,9 +131,7 @@ public partial class StartupManagerViewModel : ViewModel
     {
         try
         {
-            Process.Start(
-                new ProcessStartInfo("ms-settings:startupapps") { UseShellExecute = true }
-            );
+            WindowsShell.Open("ms-settings:startupapps");
         }
         catch (Exception ex)
         {
@@ -136,7 +144,7 @@ public partial class StartupManagerViewModel : ViewModel
     {
         try
         {
-            Process.Start(new ProcessStartInfo("taskschd.msc") { UseShellExecute = true });
+            WindowsShell.Open("taskschd.msc");
         }
         catch (Exception ex)
         {
@@ -170,14 +178,7 @@ public partial class StartupManagerViewModel : ViewModel
             if (!File.Exists(safePath) && !Directory.Exists(safePath))
                 return;
 
-            Process.Start(
-                new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = $"/select,\"{safePath}\"",
-                    UseShellExecute = false,
-                }
-            );
+            WindowsShell.RevealInExplorer(safePath, useShellExecute: false);
         }
         catch (Exception ex)
         {
@@ -201,71 +202,15 @@ public partial class StartupManagerViewModel : ViewModel
         await _contentDialogService.ShowAsync(dialog, CancellationToken.None);
     }
 
-    private CancellationTokenSource? _appSearchCts;
-    private CancellationTokenSource? _taskSearchCts;
+    partial void OnAppSearchTextChanged(string value) => ApplyAppFilter();
 
-    partial void OnAppSearchTextChanged(string value) => ScheduleApplyAppFilter();
+    partial void OnAppSortByIndexChanged(int value) => ApplyAppFilter();
 
-    private void ScheduleApplyAppFilter()
-    {
-        _appSearchCts?.Cancel();
-        _appSearchCts?.Dispose();
-        _appSearchCts = new CancellationTokenSource();
-        var token = _appSearchCts.Token;
+    partial void OnTaskSearchTextChanged(string value) => ApplyTaskFilter();
 
-        _ = Task.Run(
-            async () =>
-            {
-                try
-                {
-                    await Task.Delay(250, token).ConfigureAwait(false);
-                    if (!token.IsCancellationRequested)
-                        await UiThread.InvokeAsync(ApplyAppFilter, DispatcherPriority.Background);
-                }
-                catch (OperationCanceledException) { }
-            },
-            token
-        );
-    }
+    partial void OnTaskSortByIndexChanged(int value) => ApplyTaskFilter();
 
-    partial void OnAppSortByIndexChanged(int value)
-    {
-        ApplyAppFilter();
-    }
-
-    partial void OnTaskSearchTextChanged(string value) => ScheduleApplyTaskFilter();
-
-    private void ScheduleApplyTaskFilter()
-    {
-        _taskSearchCts?.Cancel();
-        _taskSearchCts?.Dispose();
-        _taskSearchCts = new CancellationTokenSource();
-        var token = _taskSearchCts.Token;
-
-        _ = Task.Run(
-            async () =>
-            {
-                try
-                {
-                    await Task.Delay(250, token).ConfigureAwait(false);
-                    if (!token.IsCancellationRequested)
-                        await UiThread.InvokeAsync(ApplyTaskFilter, DispatcherPriority.Background);
-                }
-                catch (OperationCanceledException) { }
-            },
-            token
-        );
-    }
-
-    partial void OnTaskSortByIndexChanged(int value)
-    {
-        ApplyTaskFilter();
-    }
-
-    partial void OnHideMicrosoftTasksChanged(bool value)
-    {
-        ApplyTaskFilter();
-    }
+    partial void OnHideMicrosoftTasksChanged(bool value) => ApplyTaskFilter();
 
     private Task EnsureInventoryAsync(bool force) =>
         _inventoryLoad.IsCompleted ? _inventoryLoad = LoadDataAsync(force) : _inventoryLoad;
@@ -275,8 +220,12 @@ public partial class StartupManagerViewModel : ViewModel
         IsLoading = true;
         try
         {
+            if (ToggleAppCommand.ExecutionTask is { IsCompleted: false } appToggle)
+                await appToggle;
+
             while (true)
             {
+                await InventoryRevisions.WaitForTaskTogglesAsync();
                 // Stamp the snapshot with the revision captured before its read began.
                 var appsRevision = InventoryRevisions.PackagedStartupAppsRevision;
                 var tasksRevision = InventoryRevisions.ScheduledTasksRevision;
@@ -284,45 +233,22 @@ public partial class StartupManagerViewModel : ViewModel
                 var scanTasks = force || _tasksRevision != tasksRevision;
                 if (!scanApps && !scanTasks)
                     break;
-
-                if (scanApps)
-                {
-                    while (!PendingAppToggle.IsCompleted)
-                        await PendingAppToggle;
-                    _appsRevision = null;
-                }
-                if (scanTasks)
-                    _tasksRevision = null;
-
-                var apps = scanApps ? ScanAppsAsync() : null;
-                var tasks = scanTasks ? ScanTasksAsync() : null;
-                if (apps is not null && tasks is not null)
-                    await Task.WhenAll(apps, tasks);
-
-                if (apps is not null)
-                {
-                    var snapshot = await apps;
-                    foreach (var app in _allApps)
-                        app.PropertyChanged -= App_PropertyChanged;
-                    _allApps.Clear();
-                    AddScannedApps(snapshot);
-                    _appsRevision = appsRevision;
-                }
-                if (tasks is not null)
-                {
-                    var snapshot = await tasks;
-                    _allTasks.Clear();
-                    _allTasks.AddRange(snapshot);
-                    ApplyTaskFilter();
-                    _tasksRevision = tasksRevision;
-                }
-
                 force = false;
+
+                await Task.WhenAll(
+                    scanApps ? LoadAppsAsync(appsRevision) : Task.CompletedTask,
+                    scanTasks ? LoadTasksAsync(tasksRevision) : Task.CompletedTask
+                );
             }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to load startup manager data");
+            if (_active)
+                _presenter.ShowInventoryFailure(
+                    Loc.Instance["Error.Unhandled.Title"],
+                    Loc.Instance["StartupManager.Header.Title"]
+                );
         }
         finally
         {
@@ -330,15 +256,31 @@ public partial class StartupManagerViewModel : ViewModel
         }
     }
 
-    internal void AddScannedApps(IEnumerable<StartupApp> apps)
+    private async Task LoadAppsAsync(long revision)
     {
-        foreach (var app in apps)
-        {
-            app.PropertyChanged += App_PropertyChanged;
-            _allApps.Add(app);
-        }
+        _appsRevision = null;
+        var snapshot = await ScanAppsAsync();
+        if (revision != InventoryRevisions.PackagedStartupAppsRevision)
+            return;
 
+        _allApps.Clear();
+        _allApps.AddRange(snapshot);
         ApplyAppFilter();
+        _appsRevision = revision;
+    }
+
+    private async Task LoadTasksAsync(long revision)
+    {
+        _tasksRevision = null;
+        var snapshot = await ScanTasksAsync();
+        await InventoryRevisions.WaitForTaskTogglesAsync();
+        if (revision != InventoryRevisions.ScheduledTasksRevision)
+            return;
+
+        _allTasks.Clear();
+        _allTasks.AddRange(snapshot);
+        ApplyTaskFilter();
+        _tasksRevision = revision;
     }
 
     private void ApplyAppFilter()
@@ -368,7 +310,8 @@ public partial class StartupManagerViewModel : ViewModel
             filteredApps.Add(app);
         }
 
-        Apps.ReplaceAll(filteredApps);
+        if (!Apps.SequenceEqual(filteredApps, ReferenceEqualityComparer.Instance))
+            Apps.ReplaceAll(filteredApps);
 
         OnPropertyChanged(nameof(HasApps));
         OnPropertyChanged(nameof(HasData));
@@ -378,9 +321,6 @@ public partial class StartupManagerViewModel : ViewModel
 
     private void ApplyTaskFilter()
     {
-        foreach (var task in Tasks)
-            task.PropertyChanged -= Task_PropertyChanged;
-
         var search = TaskSearchText.Trim();
         var hasSearch = !string.IsNullOrWhiteSpace(search);
 
@@ -408,12 +348,11 @@ public partial class StartupManagerViewModel : ViewModel
             )
                 continue;
 
-            task.PropertyChanged -= Task_PropertyChanged;
-            task.PropertyChanged += Task_PropertyChanged;
             filteredTasks.Add(task);
         }
 
-        Tasks.ReplaceAll(filteredTasks);
+        if (!Tasks.SequenceEqual(filteredTasks, ReferenceEqualityComparer.Instance))
+            Tasks.ReplaceAll(filteredTasks);
 
         OnPropertyChanged(nameof(HasTasks));
         OnPropertyChanged(nameof(HasData));
@@ -421,138 +360,82 @@ public partial class StartupManagerViewModel : ViewModel
         OnPropertyChanged(nameof(ShowRefreshButton));
     }
 
-    private readonly HashSet<object> _suppressToggle = [];
-
-    private void App_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    [RelayCommand(CanExecute = nameof(CanToggleApps))]
+    private Task ToggleAppAsync(StartupApp? app)
     {
-        if (
-            e.PropertyName != nameof(StartupApp.IsEnabled)
-            || sender is not StartupApp app
-            || IsTogglingApp
-        )
-            return;
+        if (ToggleAppCommand.ExecutionTask is { IsCompleted: false } pending)
+            return pending;
 
-        // A TwoWay update may already be queued when refresh disables the row.
-        if (IsLoading)
-        {
-            if (!_suppressToggle.Add(app))
-                return;
-            try
-            {
-                app.IsEnabled = !app.IsEnabled;
-            }
-            finally
-            {
-                _suppressToggle.Remove(app);
-            }
-            return;
-        }
-
-        IsTogglingApp = true;
-        PendingAppToggle = ToggleAppAsync(app, app.IsEnabled);
+        return app is null || !CanToggleApps || !_allApps.Contains(app)
+            ? Task.CompletedTask
+            : ApplyAppToggleAsync(app);
     }
 
-    private async Task ToggleAppAsync(StartupApp app, bool enable)
+    private async Task ApplyAppToggleAsync(StartupApp app)
     {
-        // Let the TwoWay binding finish updating the source before a failure can roll it back.
-        await Task.Yield();
-        var request = new OperationRequest(
+        var enable = !app.IsEnabled;
+        app.IsEnabled = enable;
+        var request = ToolRunPresenter.ToggleRequest(
             ToolSubjects.StartupManagerApps,
             app.Name,
             _logger,
-            RevertPersistence.Disabled,
-            async (_, context) =>
-            {
-                await _startupManagerService.ToggleStartupApp(context, app, enable);
-                return context.Changes.ToApplyResult();
-            }
+            call => SetAppEnabledAsync(call, app, enable)
         );
 
-        try
-        {
-            if (!await _presenter.RunInlineAsync(request))
-                app.IsEnabled = !enable;
-            else if (AppSortByIndex == 1)
-                ApplyAppFilter();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to toggle startup app {Name}", app.Name);
+        if (!await _presenter.RunInlineAsync(request))
             app.IsEnabled = !enable;
-        }
-        finally
-        {
-            IsTogglingApp = false;
-        }
+        if (AppSortByIndex == 1)
+            ApplyAppFilter();
     }
 
-    private async void Task_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    [RelayCommand(CanExecute = nameof(CanToggleTask), AllowConcurrentExecutions = true)]
+    private Task ToggleTaskAsync(StartupTask? task)
     {
-        if (e.PropertyName != nameof(StartupTask.IsEnabled) || sender is not StartupTask task)
-            return;
+        if (task is null || !CanToggleTask(task) || task.IsToggling || !_allTasks.Contains(task))
+            return Task.CompletedTask;
 
-        if (!_suppressToggle.Add(task))
-            return;
+        var fullPath = StartupManagerService.GetTaskPath(task);
+        return InventoryRevisions.RunTaskToggleAsync(fullPath, () =>
+            ApplyTaskToggleAsync(task, fullPath)
+        );
+    }
 
+    private async Task ApplyTaskToggleAsync(StartupTask task, string fullPath)
+    {
+        var enable = !task.IsEnabled;
+        task.IsToggling = true;
+        task.IsEnabled = enable;
         try
         {
-            var enable = task.IsEnabled;
-            var request = NewTaskRequest(task, enable);
-            var result = await _presenter.RunAsync(request);
-
-            if (
-                !await _presenter.ReportAsync(
-                    request,
-                    result,
-                    FailureTitle,
-                    InventoryRevisions.NotifyScheduledTasksChanged
-                )
-            )
+            var request = ToolRunPresenter.ToggleRequest(
+                ToolSubjects.StartupManagerTasks,
+                task.TaskName,
+                _logger,
+                call => SetTaskEnabledAsync(call, task, enable)
+            );
+            var live = await _presenter.ToggleTaskAsync(
+                request,
+                enable,
+                () => ReadTaskState(fullPath),
+                InventoryRevisions.NotifyScheduledTasksChanged,
+                Loc.Instance["StartupManager.Header.Title"]
+            );
+            task.IsEnabled = live.Enabled ?? !enable;
+            if (!live.Enabled.HasValue && !live.Missing)
             {
-                _logger.LogWarning(
-                    "Startup task toggle did not end as asked for {Name}: {Message}",
-                    task.TaskName,
-                    result.Message
-                );
-                task.IsEnabled = !task.IsEnabled;
+                task.IsStateKnown = false;
+                ToggleTaskCommand.NotifyCanExecuteChanged();
             }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to toggle startup task {Name}", task.TaskName);
-            task.IsEnabled = !task.IsEnabled;
+            if (live.Missing)
+                _allTasks.Remove(task);
+            if (live.Missing || TaskSortByIndex == 1)
+                ApplyTaskFilter();
         }
         finally
         {
-            _suppressToggle.Remove(task);
+            task.IsToggling = false;
         }
     }
-
-    /// <summary>Builds the run for one startup task toggle.</summary>
-    /// <param name="task">The startup task the user flipped.</param>
-    /// <param name="enable">
-    ///     <see langword="true" /> to enable the task; otherwise, <see langword="false" />.
-    /// </param>
-    private OperationRequest NewTaskRequest(StartupTask task, bool enable) =>
-        new(
-            ToolSubjects.StartupManagerTasks,
-            Loc.Instance["StartupManager.Header.Title"],
-            _logger,
-            RevertPersistence.Disabled,
-            async (_, context) =>
-            {
-                var result = await _startupManagerService.ToggleStartupTask(context, task, enable);
-
-                return result.Ok
-                    ? context.Changes.ToApplyResult()
-                    : ApplyResult.False(
-                        result.Error ?? Loc.Instance["Optimization.Apply.Error.AllStepsFailed"]
-                    );
-            }
-        );
-
-    /// <summary>Gets the heading a failed action is reported under.</summary>
-    private static string FailureTitle => Loc.Instance["StartupManager.Header.Title"];
 
     [GeneratedRegex(@"^(?:""([^""]+)""|([^\s]+))")]
     private static partial Regex QuotedOrFirstTokenRegex();

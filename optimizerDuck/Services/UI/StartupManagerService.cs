@@ -14,6 +14,7 @@ using Microsoft.Win32;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Optimizations.Models.StartupManager;
+using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System.Primitives;
 using StartupApp = optimizerDuck.Domain.Optimizations.Models.StartupManager.StartupApp;
 using StartupTask = optimizerDuck.Domain.Optimizations.Models.StartupManager.StartupTask;
@@ -97,7 +98,6 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
             var uwpEntries = ScanUwpStartupTasks();
             apps.AddRange(uwpEntries.Select(e => e.App));
 
-            // Parallel fetch expensive info (Icons, File version info)
             Parallel.ForEach(
                 apps,
                 new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
@@ -913,35 +913,31 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
     ///     enabled state and icons.
     /// </summary>
     /// <returns>A list of <see cref="StartupTask"/> instances sorted by name.</returns>
-    public Task<List<StartupTask>> GetStartupTasksAsync()
-    {
-        return Task.Run(() =>
-        {
-            try
-            {
-                var models = ScheduledTaskService.GetStartupTasks();
-                var tasks = models
-                    .Select(m => new StartupTask
-                    {
-                        TaskName = m.Name,
-                        TaskPath = m.Path,
-                        Description = m.Description,
-                        TriggerInfos = [.. m.TriggerInfos],
-                        ActionSummary = m.ActionSummary,
-                        IsEnabled = m.IsEnabled,
-                        LogoImage = m.LogoImage,
-                    })
-                    .OrderBy(t => t.TaskName)
-                    .ToList();
+    public Task<List<StartupTask>> GetStartupTasksAsync() =>
+        Task.Run(() =>
+            BuildStartupTasks(
+                ScheduledTaskService.ScanTasks(ScheduledTaskScope.All, logger, extractIcons: false)
+            )
+        );
 
-                return tasks;
-            }
-            catch (Exception ex)
+    internal static List<StartupTask> BuildStartupTasks(ScheduledTaskScan scan)
+    {
+        var tasks = ScheduledTaskService.SelectStartupTasks(scan.Tasks);
+        if (!scan.Succeeded && tasks.Count == 0)
+            throw new InvalidOperationException("Could not enumerate startup tasks.");
+
+        return tasks
+            .Select(m => new StartupTask
             {
-                logger.LogError(ex, "Failed to get scheduled tasks");
-                return [];
-            }
-        });
+                TaskName = m.Name,
+                TaskPath = m.Path,
+                Description = m.Description,
+                TriggerInfos = [.. m.TriggerInfos],
+                ActionSummary = m.ActionSummary,
+                IsEnabled = m.IsEnabled,
+                LogoImage = m.LogoImage,
+            })
+            .ToList();
     }
 
     /// <summary>
@@ -957,44 +953,36 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
     {
         ArgumentNullException.ThrowIfNull(call);
 
-        return Task.Run(() =>
-        {
-            try
+        return SetScheduledTaskEnabledAsync(call, GetTaskPath(task), enable);
+    }
+
+    internal static string GetTaskPath(StartupTask task) =>
+        task.TaskPath.TrimEnd('\\') + "\\" + task.TaskName;
+
+    internal static Task<OpResult> SetScheduledTaskEnabledAsync(
+        OpCall call,
+        string fullPath,
+        bool enable
+    ) =>
+        Task.Run(
+            () =>
             {
-                var fullPath = task.TaskPath.TrimEnd('\\') + "\\" + task.TaskName;
                 var result = enable
                     ? ScheduledTaskService.EnableTask(call, fullPath)
                     : ScheduledTaskService.DisableTask(call, fullPath);
 
-                // The provider reports a missing task as nothing to change, which is right for an
-                // optimization. From this list it is a stale entry the user cannot toggle, so the
-                // page says so instead of reporting a success that is not there.
-                if (
-                    result.Ok
-                    && call.Changes.Changes.Any(step => step.Kind == ChangeKind.NotApplicable)
-                )
-                    return OpResult.Fail(
-                        ServiceStrings.Format(
-                            ServiceStrings.ScheduledTaskInfoSkippedNotFound,
-                            fullPath
-                        )
-                    );
+                return TaskToggleResult(call, fullPath, result);
+            },
+            call.CancellationToken
+        );
 
-                if (!result.Ok)
-                    logger.LogError(
-                        "Failed to toggle task {Name}: {Error}",
-                        task.TaskName,
-                        result.Error
-                    );
+    internal static OpResult TaskToggleResult(OpCall call, string fullPath, OpResult result)
+    {
+        // The optimizer can skip a missing task. A toggle must report that its row is stale.
+        if (result.Ok && call.Changes.Changes.Any(step => step.Kind == ChangeKind.NotApplicable))
+            return OpResult.Fail(Loc.Instance["ScheduledTasks.Error.TaskNotFound", fullPath]);
 
-                return result;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Failed to toggle task {Name}", task.TaskName);
-                return OpResult.Fail(ex.Message, ex.ToString());
-            }
-        });
+        return result;
     }
 
     /// <summary>
@@ -1040,7 +1028,6 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
         if (iconSource != null)
             return iconSource;
 
-        // fallback to ExtractAssociatedIcon (32x32)
         using var icon = Icon.ExtractAssociatedIcon(path);
         if (icon != null)
         {
@@ -1092,7 +1079,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
     );
 
     private const uint SHGFI_ICON = 0x000000100;
-    private const uint SHGFI_LARGEICON = 0x000000000; // 48x48
+    private const uint SHGFI_LARGEICON = 0x000000000;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
     private struct SHFILEINFO

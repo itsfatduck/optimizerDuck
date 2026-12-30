@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using optimizerDuck.Common.Extensions;
@@ -11,9 +12,18 @@ namespace optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
 public partial class ScheduledTaskModel : LocalizedObject
 {
     internal const string MicrosoftRoot = @"\Microsoft";
+    internal int StateReadVersion { get; set; }
 
     [ObservableProperty]
     private bool _isEnabled;
+
+    [ObservableProperty]
+    [property: JsonIgnore]
+    private bool _isToggling;
+
+    [ObservableProperty]
+    [property: JsonIgnore]
+    private bool _isStateKnown = true;
 
     [ObservableProperty]
     private ImageSource? _logoImage;
@@ -29,14 +39,16 @@ public partial class ScheduledTaskModel : LocalizedObject
     ///     mapped through translations and unknown values are shown as-is.
     /// </summary>
     public string StateDisplay =>
-        State?.ToLowerInvariant() switch
-        {
-            "running" => Loc.Instance["ScheduledTasks.State.Running"],
-            "ready" => Loc.Instance["ScheduledTasks.State.Ready"],
-            "disabled" => Loc.Instance["ScheduledTasks.State.Disabled"],
-            "queued" => Loc.Instance["ScheduledTasks.State.Queued"],
-            _ => State ?? string.Empty,
-        };
+        !IsStateKnown
+            ? Loc.Instance["Common.Unknown"]
+            : State?.ToLowerInvariant() switch
+            {
+                "running" => Loc.Instance["ScheduledTasks.State.Running"],
+                "ready" => Loc.Instance["ScheduledTasks.State.Ready"],
+                "disabled" => Loc.Instance["ScheduledTasks.State.Disabled"],
+                "queued" => Loc.Instance["ScheduledTasks.State.Queued"],
+                _ => State ?? string.Empty,
+            };
 
     public required string Name { get; init; }
 

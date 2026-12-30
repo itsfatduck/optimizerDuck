@@ -2,8 +2,11 @@ using System.Buffers.Binary;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
 using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Optimizations.Models.StartupManager;
+using optimizerDuck.Services.Configuration;
+using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Services.UI;
 
 namespace optimizerDuck.Test.Services.UI;
@@ -143,9 +146,69 @@ public class StartupManagerServiceTests
     }
 
     [Fact]
+    public void BuildStartupTasks_EmptyScan_DistinguishesFailureFromNoTasks()
+    {
+        Assert.Empty(StartupManagerService.BuildStartupTasks(new ScheduledTaskScan([], true)));
+        Assert.Throws<InvalidOperationException>(() =>
+            StartupManagerService.BuildStartupTasks(new ScheduledTaskScan([], false))
+        );
+    }
+
+    [Fact]
+    public void BuildStartupTasks_PartialScan_KeepsOnlyReadableStartupTasks()
+    {
+        var startup = new ScheduledTaskModel
+        {
+            Name = "Startup",
+            Path = @"\Tools\",
+            FullPath = @"\Tools\Startup",
+            HasBootTrigger = true,
+            IsEnabled = true,
+        };
+        var other = new ScheduledTaskModel
+        {
+            Name = "Other",
+            Path = @"\Tools",
+            FullPath = @"\Tools\Other",
+        };
+        var tasks = StartupManagerService.BuildStartupTasks(
+            new ScheduledTaskScan([startup, other], false)
+        );
+        var row = Assert.Single(tasks);
+        Assert.Equal(startup.FullPath, StartupManagerService.GetTaskPath(row));
+        Assert.True(row.IsEnabled);
+        Assert.Throws<InvalidOperationException>(() =>
+            StartupManagerService.BuildStartupTasks(new ScheduledTaskScan([other], false))
+        );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ToggleStartupTask_PreCanceled_DoesNotEnterTheProviderAsync(bool enable)
+    {
+        var service = new StartupManagerService(NullLogger<StartupManagerService>.Instance);
+        var call = new OpCall
+        {
+            Logger = NullLogger.Instance,
+            CancellationToken = new CancellationToken(canceled: true),
+        };
+        var task = new StartupTask
+        {
+            TaskName = $"optimizerDuck_Test_Missing_{Guid.NewGuid():N}",
+            TaskPath = "\\",
+        };
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            service.ToggleStartupTask(call, task, enable)
+        );
+        Assert.Equal(call.CancellationToken, error.CancellationToken);
+        Assert.Empty(call.Changes.Changes);
+    }
+
+    [Fact]
     public async Task ToggleStartupTask_MissingTask_ReturnsFailure()
     {
-        // A toggle for a task that does not exist must report failure, never log success.
         var service = new StartupManagerService(NullLogger<StartupManagerService>.Instance);
         var call = new OpCall { Changes = new ChangeSet(), Logger = NullLogger.Instance };
         var task = new StartupTask
@@ -157,9 +220,14 @@ public class StartupManagerServiceTests
         var result = await service.ToggleStartupTask(call, task, true);
 
         Assert.False(result.Ok);
-        Assert.NotNull(result.Error);
+        Assert.Equal(
+            Loc.Instance[
+                "ScheduledTasks.Error.TaskNotFound",
+                StartupManagerService.GetTaskPath(task)
+            ],
+            result.Error
+        );
 
-        // The provider recorded what it found, and the service decided this list cannot act on it.
         Assert.Equal(ChangeKind.NotApplicable, Assert.Single(call.Changes.Changes).Kind);
     }
 
