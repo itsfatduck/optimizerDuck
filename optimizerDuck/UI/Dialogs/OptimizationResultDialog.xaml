@@ -13,7 +13,6 @@
     mc:Ignorable="d">
     <Grid Style="{StaticResource DialogRootStyle}">
         <StackPanel Style="{StaticResource DialogContentStackStyle}">
-            <!--  Header with failed count summary  -->
             <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
                 <ui:SymbolIcon
                     VerticalAlignment="Center"
@@ -62,12 +61,11 @@
                                         Symbol="{Binding Icon}" />
 
                                     <StackPanel Grid.Column="1">
-                                        <!--  Which step it was, and what kind of step  -->
                                         <Grid Margin="0,0,0,6" ColumnDefinitions="Auto,Auto,*">
                                             <Border Margin="0,0,8,0" VerticalAlignment="Center" Style="{StaticResource SubtlePillStyle}">
                                                 <ui:TextBlock
                                                     VerticalAlignment="Center"
-                                                    Appearance="Disabled"
+                                                    Appearance="Secondary"
                                                     FontTypography="Caption"
                                                     Text="{Binding Index, StringFormat=# {0}}" />
                                             </Border>
@@ -94,7 +92,6 @@
                                                 TextWrapping="Wrap" />
                                         </Grid>
 
-                                        <!--  What the step tried to do, in the UI language  -->
                                         <ui:TextBlock
                                             Margin="0,0,0,4"
                                             FontTypography="BodyStrong"
@@ -102,7 +99,6 @@
                                             TextWrapping="Wrap"
                                             Visibility="{Binding HasOperation, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-                                        <!--  The log text, only when the step carries nothing else  -->
                                         <ui:TextBlock
                                             Margin="0,0,0,4"
                                             FontTypography="BodyStrong"
@@ -110,7 +106,6 @@
                                             TextWrapping="Wrap"
                                             Visibility="{Binding ShowDescription, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-                                        <!--  The facts of the step  -->
                                         <ItemsControl
                                             Margin="0,0,0,4"
                                             ItemsSource="{Binding Fields}"
@@ -153,7 +148,6 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
 
-                                        <!--  Why it failed  -->
                                         <Border
                                             Margin="0,4,0,0"
                                             Padding="8,6"
@@ -180,7 +174,6 @@
                                             </Grid>
                                         </Border>
 
-                                        <!--  The raw failure text, for a support report  -->
                                         <Expander
                                             Margin="0,4,0,0"
                                             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"

@@ -20,6 +20,7 @@
     mc:Ignorable="d">
 
     <Page.Resources>
+        <optimizations:CardVisibilityConverter x:Key="CardVisibility" />
         <DataTemplate x:Key="BlockedOptimizationTemplate">
             <Grid RowDefinitions="Auto,Auto,Auto,*">
                 <ui:TextBlock
@@ -72,10 +73,11 @@
                 <Grid
                     Grid.Row="3"
                     Margin="0,12,0,0"
-                    MinHeight="40"
+                    MinHeight="32"
                     VerticalAlignment="Bottom"
                     ColumnDefinitions="Auto,*">
                     <ui:Button
+                        MinHeight="32"
                         Margin="0,0,8,0"
                         VerticalAlignment="Center"
                         Command="{Binding DataContext.ViewModel.HideConditionCommand, RelativeSource={RelativeSource AncestorType=Page}}"
@@ -108,7 +110,7 @@
 
         <DataTemplate x:Key="AlreadyOptimalBadgeTemplate">
             <controls:StateBadge
-                Margin="0,0,6,4"
+                Margin="0,0,6,2"
                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                 Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                 CommandParameter="{Binding}"
@@ -120,7 +122,7 @@
 
         <DataTemplate x:Key="DriftedBadgeTemplate">
             <controls:StateBadge
-                Margin="0,0,6,4"
+                Margin="0,0,6,2"
                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                 Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                 CommandParameter="{Binding}"
@@ -132,7 +134,7 @@
 
         <DataTemplate x:Key="UnverifiedBadgeTemplate">
             <controls:StateBadge
-                Margin="0,0,6,4"
+                Margin="0,0,6,2"
                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                 Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                 CommandParameter="{Binding}"
@@ -143,7 +145,7 @@
 
         <DataTemplate x:Key="AppliedBadgeTemplate">
             <controls:StateBadge
-                Margin="0,0,6,4"
+                Margin="0,0,6,2"
                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                 Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                 CommandParameter="{Binding}"
@@ -197,7 +199,6 @@
                     </StackPanel>
                 </Grid>
 
-                <!--  Semantic impact chips (max 3)  -->
                 <ItemsControl
                     IsTabStop="False"
                     Grid.Row="1"
@@ -270,7 +271,7 @@
                     RowDefinitions="Auto,Auto">
                     <WrapPanel Grid.ColumnSpan="2" HorizontalAlignment="Left">
                         <controls:StateBadge
-                            Margin="0,0,6,4"
+                            Margin="0,0,6,2"
                             Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                             Command="{Binding DataContext.ViewModel.ShowDetailsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                             CommandParameter="{Binding}"
@@ -310,11 +311,12 @@
                     <StackPanel
                         Grid.Row="1"
                         Grid.Column="1"
-                        MinHeight="40"
+                        MinHeight="32"
                         Margin="10,0,0,0"
                         VerticalAlignment="Center"
                         Orientation="Horizontal">
                         <ui:ToggleSwitch
+                            MinHeight="32"
                             HorizontalAlignment="Right"
                             AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                             Command="{Binding DataContext.ViewModel.ToggleOptimizationCommand, RelativeSource={RelativeSource AncestorType=Page}}"
@@ -324,6 +326,8 @@
                             IsEnabled="{Binding DataContext.ViewModel.IsProcessing, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource InverseBooleanConverter}}"
                             Visibility="{Binding State.ShowToggle, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <ui:Button
+                            MinWidth="32"
+                            MinHeight="32"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="{StaticResource ItemActionName}"
@@ -336,6 +340,8 @@
                             ToolTip="{ext:Loc Optimizer.Menu.Reconfigure}"
                             Visibility="{Binding CanReconfigure, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <ui:Button
+                            MinWidth="32"
+                            MinHeight="32"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="{StaticResource ItemActionName}"
@@ -366,7 +372,7 @@
 
         <DataTemplate x:Key="CardTemplate" DataType="{x:Type optimization:BaseOptimization}">
             <Border
-                Padding="16"
+                Padding="16,16,16,6"
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
@@ -385,18 +391,15 @@
     </Page.Resources>
 
     <Grid>
-        <!--  Main Content  -->
         <Grid RowDefinitions="Auto,*" Visibility="{Binding ViewModel.IsLoading, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-            <!--  Toolbar  -->
             <Border Grid.Row="0" Style="{StaticResource ToolbarSurfaceStyle}">
                 <controls:ToolbarPanel>
                     <ui:TextBox
                         Icon="{ui:SymbolIcon Search24}"
                         PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                         Style="{StaticResource SearchBoxStyle}"
-                        Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                        Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
 
-                    <!--  Filter by Risk  -->
                     <ComboBox
                         AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                         SelectedIndex="{Binding ViewModel.SelectedRiskFilterIndex}"
@@ -410,7 +413,6 @@
                         <controls:ToolbarChoice Icon="ShieldError24" Label="{ext:Loc Optimizer.UI.Risk.Risky}" />
                     </ComboBox>
 
-                    <!--  Sort By  -->
                     <ComboBox
                         AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                         SelectedIndex="{Binding ViewModel.SelectedSortByIndex}"
@@ -434,14 +436,12 @@
                 </controls:ToolbarPanel>
             </Border>
 
-            <!--  No search results  -->
             <controls:EmptyStateView
                 Grid.Row="1"
                 Description="{ext:Loc Bloatware.Search.NoResults}"
                 Symbol="SearchInfo24"
                 Visibility="{Binding ViewModel.Optimizations.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
 
-            <!--  Optimization Cards  -->
             <controls:InitialCardList
                 x:Name="Cards"
                 Grid.Row="1"
@@ -449,7 +449,7 @@
                 IsDataLoading="{Binding ViewModel.IsLoading}">
                 <ui:VirtualizingItemsControl
                     IsTabStop="False"
-                    ItemsSource="{Binding ViewModel.Optimizations}"
+                    ItemsSource="{Binding ViewModel.OrderedOptimizations}"
                     VirtualizingPanel.CacheLength="1"
                     VirtualizingPanel.CacheLengthUnit="Page"
                     VirtualizingStackPanel.VirtualizationMode="Recycling"
@@ -470,6 +470,14 @@
                         <Style TargetType="ContentPresenter">
                             <Setter Property="Margin" Value="0,0,12,12" />
                             <Setter Property="HorizontalAlignment" Value="Stretch" />
+                            <Setter Property="Visibility">
+                                <Setter.Value>
+                                    <MultiBinding Converter="{StaticResource CardVisibility}" Mode="OneWay">
+                                        <Binding />
+                                        <Binding Path="DataContext.ViewModel.VisibleCards" RelativeSource="{RelativeSource AncestorType=Page}" />
+                                    </MultiBinding>
+                                </Setter.Value>
+                            </Setter>
                         </Style>
                     </ui:VirtualizingItemsControl.ItemContainerStyle>
 
@@ -482,7 +490,6 @@
             </controls:InitialCardList>
         </Grid>
 
-        <!--  Loading Indicator  -->
         <controls:LoadingStateOverlay
             Subtitle="{ext:Loc Optimizations.Loading.Hint}"
             Title="{ext:Loc Optimizations.Loading}">

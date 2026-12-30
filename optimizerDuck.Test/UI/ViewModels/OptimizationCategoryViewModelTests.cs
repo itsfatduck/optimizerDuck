@@ -119,13 +119,20 @@ public sealed class OptimizationCategoryViewModelTests
             second.State.IsApplied = true;
             vm.SelectedSortByIndex = 0;
             Assert.Equal([second, replacement], vm.Optimizations);
+            var cards = vm.OrderedOptimizations;
+            Assert.Equal([second, replacement], cards);
             vm.HideApplied = true;
             Assert.Same(replacement, Assert.Single(vm.Optimizations));
+            Assert.Same(replacement, Assert.Single(vm.VisibleCards));
+            Assert.Same(cards, vm.OrderedOptimizations);
             replacement.State.MarkSessionAlreadyOptimal();
             vm.SelectedRiskFilterIndex = 1;
             Assert.Empty(vm.Optimizations);
+            Assert.Empty(vm.VisibleCards);
+            Assert.Same(cards, vm.OrderedOptimizations);
             vm.HideApplied = false;
             Assert.Equal([second, replacement], vm.Optimizations);
+            Assert.Same(cards, vm.OrderedOptimizations);
             return Task.CompletedTask;
         });
 

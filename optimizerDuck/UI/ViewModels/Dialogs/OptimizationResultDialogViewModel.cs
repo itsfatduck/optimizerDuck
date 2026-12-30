@@ -12,9 +12,6 @@ public class OptimizationResultDialogViewModel : LocalizedObject
         ChangeRecordOperation operation = ChangeRecordOperation.Apply
     )
     {
-        // The rows are built here so a failure list reads in the UI language, falling back to the
-        // English log text only when a step carries nothing else to show. The run the steps
-        // belong to decides whether they read as applied or as put back.
         FailedSteps = new ObservableCollection<ChangeRecordStepViewModel>(
             failedSteps.Select(step => new ChangeRecordStepViewModel(step, operation))
         );

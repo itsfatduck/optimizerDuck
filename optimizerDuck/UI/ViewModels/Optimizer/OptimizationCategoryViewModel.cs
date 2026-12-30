@@ -1,7 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -27,16 +27,9 @@ namespace optimizerDuck.UI.ViewModels.Optimizer;
 
 public partial class OptimizationCategoryViewModel : ViewModel
 {
-    #region Cache & Constants
-
-    private static readonly TimeSpan FilterDebounceDelay = TimeSpan.FromMilliseconds(250);
-
-    #endregion
-
     #region Dependencies & Constructor
 
     private readonly IReadOnlyList<IOptimization> _allOptimizations;
-    private CancellationTokenSource? _filterDebounceCts;
     private bool _active;
 
     private readonly IOptionsMonitor<AppSettings> _appOptionsMonitor;
@@ -88,7 +81,17 @@ public partial class OptimizationCategoryViewModel : ViewModel
     private bool _isProcessing;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VisibleCards))]
     private ObservableCollection<IOptimization> _optimizations = [];
+
+    public IReadOnlySet<IOptimization> VisibleCards { get; private set; } =
+        new HashSet<IOptimization>();
+
+    partial void OnOptimizationsChanged(ObservableCollection<IOptimization> value) =>
+        VisibleCards = value.ToHashSet<IOptimization>(ReferenceEqualityComparer.Instance);
+
+    [ObservableProperty]
+    private IReadOnlyList<IOptimization> _orderedOptimizations = [];
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -105,38 +108,13 @@ public partial class OptimizationCategoryViewModel : ViewModel
     public bool HasAppliedOptimizations =>
         _allOptimizations.Any(o => o.State.IsApplied || o.State.IsAlreadyOptimal);
 
-    partial void OnSearchTextChanged(string value) => ScheduleApplyFilter();
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
 
     partial void OnSelectedRiskFilterIndexChanged(int value) => ApplyFilter();
 
     partial void OnSelectedSortByIndexChanged(int value) => ApplyFilter();
 
     partial void OnHideAppliedChanged(bool value) => ApplyFilter();
-
-    private void ScheduleApplyFilter()
-    {
-        _filterDebounceCts?.Cancel();
-        _filterDebounceCts?.Dispose();
-        _filterDebounceCts = new CancellationTokenSource();
-        var token = _filterDebounceCts.Token;
-
-        _ = Task.Run(
-            async () =>
-            {
-                try
-                {
-                    await Task.Delay(FilterDebounceDelay, token).ConfigureAwait(false);
-                    if (!token.IsCancellationRequested)
-                        await UiThread.InvokeAsync(ApplyFilter, DispatcherPriority.Background);
-                }
-                catch (OperationCanceledException)
-                {
-                    // A newer keystroke cancelled the debounce delay.
-                }
-            },
-            token
-        );
-    }
 
     #endregion
 
@@ -170,9 +148,12 @@ public partial class OptimizationCategoryViewModel : ViewModel
             {
                 if (optimization is IConfigurableOptimization configurable)
                 {
+                    var id = optimization.Id;
                     var previousSelections = optimization.State.HasRevertData
                         ? optimization.State.LastAppliedOptions
-                        : ChangeRecordStore.TryRead(optimization.Id, _logger)?.SelectedOptions;
+                        : await Task.Run(() =>
+                            ChangeRecordStore.TryRead(id, _logger)?.SelectedOptions
+                        );
                     var optionsResult = await ShowOptionsDialogAsync(
                         optimization,
                         configurable,
@@ -275,12 +256,10 @@ public partial class OptimizationCategoryViewModel : ViewModel
                 _optimizationService.RevertAsync(optimization, p)
             );
 
-            var retryOutcome = await HandleRetryableFailuresAsync(
+            var (revertNotification, message) = await ResolveRevertNotificationAsync(
                 optimization,
-                revertResult.FailedSteps,
-                OptimizationOperation.Revert
+                revertResult
             );
-            var revertNotification = ResolveRevertNotificationState(revertResult, retryOutcome);
 
             if (revertNotification != OperationNotificationState.Success)
             {
@@ -288,7 +267,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
                 ShowOperationOutcomeSnackbar(
                     revertNotification,
                     OptimizationOperation.Revert,
-                    revertResult.Message
+                    message
                 );
                 LogOperationOutcome(revertNotification, "revert", optimization);
                 return;
@@ -328,6 +307,10 @@ public partial class OptimizationCategoryViewModel : ViewModel
         try
         {
             await RevertOptimizationAsync(optimization, restorePointCreated: false);
+        }
+        catch (OperationCanceledException)
+        {
+            await FinalizeOperationAsync(optimization);
         }
         finally
         {
@@ -370,7 +353,6 @@ public partial class OptimizationCategoryViewModel : ViewModel
             _optimizationService.ApplyAsync(optimization, p, selectedOptions)
         );
 
-        // A complete failure leaves nothing to retry.
         if (applyResult.Status == OptimizationSuccessResult.Failed)
         {
             ShowOperationOutcomeSnackbar(
@@ -384,8 +366,6 @@ public partial class OptimizationCategoryViewModel : ViewModel
             return;
         }
 
-        // Nothing to do changes nothing: preserve session AlreadyOptimal only when no revert
-        // exists and the optimization does not depend on per-run user options.
         if (applyResult.Status == OptimizationSuccessResult.NothingToDo)
         {
             await FinalizeOperationAsync(optimization);
@@ -396,7 +376,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
             )
             {
                 optimization.State.MarkSessionAlreadyOptimal();
-                OnPropertyChanged(nameof(HasAppliedOptimizations));
+                ApplyFilter();
             }
             else
             {
@@ -418,18 +398,15 @@ public partial class OptimizationCategoryViewModel : ViewModel
             return;
         }
 
-        var retryOutcome = await HandleRetryableFailuresAsync(
+        var (notificationState, message) = await ResolveApplyNotificationAsync(
             optimization,
-            applyResult.FailedSteps,
-            OptimizationOperation.Apply
+            applyResult
         );
-
-        var notificationState = ResolveApplyNotificationState(applyResult, retryOutcome);
         await FinalizeOperationAsync(optimization);
         ShowOperationOutcomeSnackbar(
             notificationState,
             OptimizationOperation.Apply,
-            applyResult.Message,
+            message,
             restorePointCreated
         );
 
@@ -458,18 +435,15 @@ public partial class OptimizationCategoryViewModel : ViewModel
             _optimizationService.RevertAsync(optimization, p)
         );
 
-        var retryOutcome = await HandleRetryableFailuresAsync(
+        var (notificationState, message) = await ResolveRevertNotificationAsync(
             optimization,
-            revertResult.FailedSteps,
-            OptimizationOperation.Revert
+            revertResult
         );
-
-        var notificationState = ResolveRevertNotificationState(revertResult, retryOutcome);
         await FinalizeOperationAsync(optimization);
         ShowOperationOutcomeSnackbar(
             notificationState,
             OptimizationOperation.Revert,
-            revertResult.Message,
+            message,
             restorePointCreated
         );
 
@@ -487,7 +461,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
             _systemInfoService.Snapshot,
             optimization
         );
-        OnPropertyChanged(nameof(HasAppliedOptimizations));
+        ApplyFilter();
     }
 
     private void LogOperationOutcome(
@@ -496,10 +470,10 @@ public partial class OptimizationCategoryViewModel : ViewModel
         IOptimization optimization
     )
     {
-        var level =
-            notificationState == OperationNotificationState.Success ? LogLevel.Information
-            : notificationState == OperationNotificationState.NothingToDo ? LogLevel.Information
-            : notificationState == OperationNotificationState.Partial ? LogLevel.Warning
+        var level = notificationState
+            is OperationNotificationState.Success
+                or OperationNotificationState.NothingToDo
+            ? LogLevel.Information
             : LogLevel.Warning;
 
         var pastTense = operationName switch
@@ -535,8 +509,9 @@ public partial class OptimizationCategoryViewModel : ViewModel
     {
         try
         {
+            var id = optimization.Id;
             var driftedRevert = optimization.State.IsDrifted
-                ? await RevertManager.GetRevertDigestAsync(optimization.Id)
+                ? await Task.Run(() => RevertManager.GetRevertDigestAsync(id))
                 : null;
             var dialogViewModel = new OptimizationDetailsViewModel(
                 optimization,
@@ -630,7 +605,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
     private void OnSnapshotRefreshed(object? sender, SystemInfo snapshot) =>
         _ = ReEvaluateConditionsAsync();
 
-    private void OnCultureChanged(object? sender, PropertyChangedEventArgs e) =>
+    protected override void OnLanguageChanged(CultureInfo newCulture) =>
         _ = ReEvaluateConditionsAsync();
 
     private Task ReEvaluateConditionsAsync() =>
@@ -661,7 +636,6 @@ public partial class OptimizationCategoryViewModel : ViewModel
         {
             _active = true;
             _systemInfoService.SnapshotRefreshed += OnSnapshotRefreshed;
-            Loc.Instance.PropertyChanged += OnCultureChanged;
         }
 
         await base.OnNavigatedToAsync();
@@ -682,7 +656,6 @@ public partial class OptimizationCategoryViewModel : ViewModel
     {
         _active = false;
         _systemInfoService.SnapshotRefreshed -= OnSnapshotRefreshed;
-        Loc.Instance.PropertyChanged -= OnCultureChanged;
         return base.OnNavigatedFromAsync();
     }
 
@@ -705,7 +678,20 @@ public partial class OptimizationCategoryViewModel : ViewModel
     /// </summary>
     private void ApplyFilter()
     {
-        var query = _allOptimizations.AsEnumerable();
+        var ordered = SelectedSortByIndex switch
+        {
+            1 => _allOptimizations.OrderBy(o => o.Name),
+            2 => _allOptimizations.OrderBy(o => o.Risk),
+            3 => _allOptimizations.OrderByDescending(o => o.State.IsApplied),
+            _ => _allOptimizations.OrderBy(o => o.Risk).ThenByDescending(o => o.State.IsApplied),
+        };
+
+        // UniformGrid realizes the entire category. Replacing its source rebuilds every card.
+        var cards = ordered.ToArray();
+        if (!OrderedOptimizations.SequenceEqual(cards, ReferenceEqualityComparer.Instance))
+            OrderedOptimizations = cards;
+
+        var query = OrderedOptimizations.AsEnumerable();
 
         if (!string.IsNullOrWhiteSpace(SearchText))
         {
@@ -737,14 +723,6 @@ public partial class OptimizationCategoryViewModel : ViewModel
 
         if (HideApplied)
             query = query.Where(o => !o.State.IsApplied && !o.State.IsAlreadyOptimal);
-
-        query = SelectedSortByIndex switch
-        {
-            1 => query.OrderBy(o => o.Name),
-            2 => query.OrderBy(o => o.Risk),
-            3 => query.OrderByDescending(o => o.State.IsApplied ? 1 : 0),
-            _ => query.OrderBy(o => o.Risk).ThenByDescending(o => o.State.IsApplied ? 1 : 0),
-        };
 
         var filtered = query.ToList();
         if (!Optimizations.SequenceEqual(filtered, ReferenceEqualityComparer.Instance))

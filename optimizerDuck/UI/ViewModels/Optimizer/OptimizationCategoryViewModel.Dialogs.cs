@@ -40,15 +40,17 @@ public partial class OptimizationCategoryViewModel
             IsFooterVisible = false,
         };
 
-        _ = _contentDialogService.ShowAsync(dialog, CancellationToken.None);
+        var presentation = _contentDialogService.ShowAsync(dialog, CancellationToken.None);
 
         try
         {
-            return await RestartPrompt.RunAsync(() => action(viewModel.ProgressReporter));
+            var progress = viewModel.ProgressReporter;
+            return await RestartPrompt.RunAsync(() => Task.Run(() => action(progress)));
         }
         finally
         {
             dialog.Hide();
+            await presentation;
         }
     }
 
@@ -141,25 +143,18 @@ public partial class OptimizationCategoryViewModel
         return result == ContentDialogResult.Primary;
     }
 
-    /// <summary>
-    ///     Handles the failed steps of one apply or revert, offering a retry while a failed step
-    ///     can still be re-run.
-    /// </summary>
-    private async Task<FailureResolutionOutcome> HandleRetryableFailuresAsync(
+    private async Task<int> RetryAndCountRemainingFailuresAsync(
         IOptimization optimization,
         IReadOnlyList<Change> failedSteps,
         OptimizationOperation operation
     )
     {
         if (failedSteps.Count == 0)
-            return FailureResolutionOutcome.NoFailures;
+            return 0;
 
         var remainingFailedSteps = failedSteps.OrderBy(s => s.Index).ToList();
         while (remainingFailedSteps.Count > 0)
         {
-            // Only offer Retry when a failed step can be re-run. A non-retryable failure
-            // (e.g. access denied on a Windows-protected service) must not loop the dialog
-            // with a button that cannot change anything.
             var canRetry = remainingFailedSteps.Any(s => s.Retry != null);
             var dialogViewModel = new OptimizationResultDialogViewModel(
                 remainingFailedSteps,
@@ -167,12 +162,10 @@ public partial class OptimizationCategoryViewModel
                     ? ChangeRecordOperation.Revert
                     : ChangeRecordOperation.Apply
             );
-            var dialogContent = new OptimizationResultDialog { DataContext = dialogViewModel };
-
             var dialog = new ContentDialog
             {
                 Title = BuildDialogTitle(optimization),
-                Content = dialogContent,
+                Content = dialogViewModel,
             };
             if (canRetry)
             {
@@ -186,33 +179,17 @@ public partial class OptimizationCategoryViewModel
 
             var result = await _contentDialogService.ShowAsync(dialog, CancellationToken.None);
             if (!canRetry || result != ContentDialogResult.Primary)
-                return FailureResolutionOutcome.Deferred;
+                break;
 
-            if (operation == OptimizationOperation.Revert)
-            {
-                var retryResult = await RunWithProcessingDialogAsync(optimization, progress =>
-                    OptimizationService.RetryRevertStepsAsync(
+            var retryResult = await RunWithProcessingDialogAsync(optimization, progress =>
+                operation == OptimizationOperation.Revert
+                    ? OptimizationService.RetryRevertStepsAsync(
                         optimization,
                         remainingFailedSteps,
                         _logger,
                         progress
                     )
-                );
-
-                remainingFailedSteps = retryResult.FailedSteps.OrderBy(s => s.Index).ToList();
-                if (remainingFailedSteps.Count == 0)
-                {
-                    await OptimizationService.UpdateOptimizationStateAsync(
-                        _systemInfoService.Snapshot,
-                        optimization
-                    );
-                    return FailureResolutionOutcome.Recovered;
-                }
-            }
-            else
-            {
-                var retryResult = await RunWithProcessingDialogAsync(optimization, progress =>
-                    OptimizationService.RetryFailedStepsWithResultsAsync(
+                    : OptimizationService.RetryFailedStepsWithResultsAsync(
                         remainingFailedSteps,
                         false,
                         _logger,
@@ -221,49 +198,88 @@ public partial class OptimizationCategoryViewModel
                         optimization.OptimizationKey,
                         progress
                     )
-                );
-
-                var newFailed = retryResult.FailedSteps.OrderBy(s => s.Index).ToList();
-
-                remainingFailedSteps = newFailed;
-                if (remainingFailedSteps.Count == 0)
-                    return FailureResolutionOutcome.Recovered;
-            }
+            );
+            remainingFailedSteps = retryResult.FailedSteps.OrderBy(s => s.Index).ToList();
         }
 
-        return FailureResolutionOutcome.Recovered;
+        return remainingFailedSteps.Count;
     }
 
-    private static OperationNotificationState ResolveApplyNotificationState(
-        OptimizationResult applyResult,
-        FailureResolutionOutcome retryOutcome
+    private async Task<OperationNotification> ResolveApplyNotificationAsync(
+        IOptimization optimization,
+        OptimizationResult result
     )
     {
-        if (
-            applyResult.Status == OptimizationSuccessResult.Success
-            || retryOutcome == FailureResolutionOutcome.Recovered
-        )
-            return OperationNotificationState.Success;
-
-        if (applyResult.Status == OptimizationSuccessResult.NothingToDo)
-            return OperationNotificationState.NothingToDo;
-
-        return retryOutcome == FailureResolutionOutcome.Deferred
-            ? OperationNotificationState.Partial
-            : OperationNotificationState.Failed;
+        var remaining = await RetryAndCountRemainingFailuresAsync(
+            optimization,
+            result.FailedSteps,
+            OptimizationOperation.Apply
+        );
+        return ResolveApplyNotification(optimization.Name, result, remaining);
     }
 
-    private static OperationNotificationState ResolveRevertNotificationState(
-        RevertResult revertResult,
-        FailureResolutionOutcome retryOutcome
+    private async Task<OperationNotification> ResolveRevertNotificationAsync(
+        IOptimization optimization,
+        RevertResult result
     )
     {
-        if (revertResult.Success || retryOutcome == FailureResolutionOutcome.Recovered)
-            return OperationNotificationState.Success;
+        var remaining = await RetryAndCountRemainingFailuresAsync(
+            optimization,
+            result.FailedSteps,
+            OptimizationOperation.Revert
+        );
+        return ResolveRevertNotification(optimization.Name, result, remaining);
+    }
 
-        return revertResult.AllStepsFailed
-            ? OperationNotificationState.Failed
-            : OperationNotificationState.Partial;
+    internal static OperationNotification ResolveApplyNotification(
+        string name,
+        OptimizationResult result,
+        int remaining
+    )
+    {
+        if (result.Status == OptimizationSuccessResult.Success)
+            return new(OperationNotificationState.Success, result.Message);
+        if (result.FailedSteps.Count == 0)
+            return new(OperationNotificationState.Failed, result.Message);
+        if (remaining == result.FailedSteps.Count || result.Exception is OperationCanceledException)
+            return new(OperationNotificationState.Partial, result.Message);
+
+        return remaining == 0
+            ? new(
+                OperationNotificationState.Success,
+                Loc.Instance["Optimization.Apply.Success", name]
+            )
+            : new(
+                OperationNotificationState.Partial,
+                Loc.Instance["Optimization.Apply.Error.FailedWithSteps", name, remaining]
+            );
+    }
+
+    internal static OperationNotification ResolveRevertNotification(
+        string name,
+        RevertResult result,
+        int remaining
+    )
+    {
+        if (result.Success)
+            return new(OperationNotificationState.Success, result.Message);
+        if (remaining == result.FailedSteps.Count || result.CleanupFailed)
+            return new(
+                result.AllStepsFailed
+                    ? OperationNotificationState.Failed
+                    : OperationNotificationState.Partial,
+                result.Message
+            );
+
+        return remaining == 0
+            ? new(
+                OperationNotificationState.Success,
+                Loc.Instance["Optimization.Revert.Success", name]
+            )
+            : new(
+                OperationNotificationState.Partial,
+                Loc.Instance["Optimization.Revert.Error.FailedWithSteps", name, remaining]
+            );
     }
 
     /// <summary>
@@ -358,93 +374,52 @@ public partial class OptimizationCategoryViewModel
             return (true, false);
         }
 
+        RestorePointResult resultState;
         try
         {
-            _logger.LogInformation("User accepted to create a restore point, starting creation");
-            var resultState = await _optimizationService.CreateRestorePointAsync();
-
-            switch (resultState)
-            {
-                case RestorePointResult.Success:
-                    if (!_appOptionsMonitor.CurrentValue.Optimize.ShowCompletionNotification)
-                    {
-                        _snackbarService.Show(
-                            Loc.Instance["RestorePoint.Snackbar.Success.Title"],
-                            Loc.Instance[
-                                "RestorePoint.Snackbar.Success.Message",
-                                Shared.RestorePointName
-                            ],
-                            ControlAppearance.Success,
-                            new SymbolIcon
-                            {
-                                Symbol = SymbolRegular.CheckmarkCircle24,
-                                Filled = true,
-                            },
-                            TimeSpan.FromSeconds(5)
-                        );
-                    }
-
-                    _logger.LogInformation("Successfully created restore point");
-                    return (true, true);
-
-                case RestorePointResult.FrequencyLimitReached:
-                    _snackbarService.Show(
-                        Loc.Instance["RestorePoint.Snackbar.Error.Title"],
-                        Loc.Instance["RestorePoint.Snackbar.Warning.LimitReached"],
-                        ControlAppearance.Caution,
-                        new SymbolIcon { Symbol = SymbolRegular.Warning24, Filled = true },
-                        TimeSpan.FromSeconds(5)
-                    );
-                    _logger.LogWarning("Restore point creation frequency limit reached");
-                    break;
-
-                case RestorePointResult.Failed:
-                default:
-                    _snackbarService.Show(
-                        Loc.Instance["RestorePoint.Snackbar.Error.Title"],
-                        Loc.Instance["RestorePoint.Snackbar.Error.Message"],
-                        ControlAppearance.Danger,
-                        new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
-                        TimeSpan.FromSeconds(5)
-                    );
-                    _logger.LogError("Failed to create restore point");
-                    break;
-            }
-
-            var failedMessage =
-                resultState == RestorePointResult.FrequencyLimitReached
-                    ? Loc.Instance["RestorePoint.Snackbar.Warning.LimitReached"]
-                    : "";
-            var failedResult = await _contentDialogService.ShowSimpleDialogAsync(
-                new SimpleContentDialogCreateOptions
-                {
-                    Title = Loc.Instance["RestorePoint.Snackbar.Error.Title"],
-                    Content =
-                        failedMessage + $"\n{Loc.Instance["RestorePoint.Snackbar.Error.Message"]}",
-                    PrimaryButtonText = Loc.Instance["Button.Skip"],
-                    CloseButtonText = Loc.Instance["Button.Cancel"],
-                },
-                CancellationToken.None
-            );
-
-            if (failedResult == ContentDialogResult.Primary)
-                return (true, false);
-
+            resultState = await _optimizationService.CreateRestorePointAsync();
+        }
+        catch (OperationCanceledException)
+        {
             return (false, false);
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            _logger.LogError(e, "Failed to create restore point");
-            _snackbarService.Show(
-                Loc.Instance["RestorePoint.Snackbar.Error.Title"],
-                Loc.Instance["RestorePoint.Snackbar.Error.Message"],
-                ControlAppearance.Caution,
-                new SymbolIcon { Symbol = SymbolRegular.Warning24, Filled = true },
-                TimeSpan.FromSeconds(5)
-            );
+            _logger.LogError(ex, "Failed to create a restore point");
+            resultState = RestorePointResult.Failed;
         }
 
-        return (true, false);
+        if (resultState == RestorePointResult.Success)
+        {
+            if (!_appOptionsMonitor.CurrentValue.Optimize.ShowCompletionNotification)
+                _snackbarService.Show(
+                    Loc.Instance["RestorePoint.Snackbar.Success.Title"],
+                    Loc.Instance["RestorePoint.Snackbar.Success.Message", Shared.RestorePointName],
+                    ControlAppearance.Success,
+                    new SymbolIcon { Symbol = SymbolRegular.CheckmarkCircle24, Filled = true },
+                    TimeSpan.FromSeconds(5)
+                );
+
+            return (true, true);
+        }
+
+        var message = Loc.Instance["RestorePoint.Snackbar.Error.Message"];
+        if (resultState == RestorePointResult.FrequencyLimitReached)
+            message = $"{Loc.Instance["RestorePoint.Snackbar.Warning.LimitReached"]}\n{message}";
+
+        var choice = await _contentDialogService.ShowSimpleDialogAsync(
+            new SimpleContentDialogCreateOptions
+            {
+                Title = Loc.Instance["RestorePoint.Snackbar.Error.Title"],
+                Content = message,
+                PrimaryButtonText = Loc.Instance["Button.Skip"],
+                CloseButtonText = Loc.Instance["Button.Cancel"],
+                DefaultButton = ContentDialogButton.Close,
+            },
+            CancellationToken.None
+        );
+
+        return (choice == ContentDialogResult.Primary, false);
     }
 
     /// <summary>
@@ -469,14 +444,12 @@ public partial class OptimizationCategoryViewModel
             TextWrapping = TextWrapping.Wrap,
         };
 
-    private enum FailureResolutionOutcome
-    {
-        NoFailures,
-        Recovered,
-        Deferred,
-    }
+    internal readonly record struct OperationNotification(
+        OperationNotificationState State,
+        string Message
+    );
 
-    private enum OperationNotificationState
+    internal enum OperationNotificationState
     {
         Success,
         Partial,
