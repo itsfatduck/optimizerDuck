@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Threading;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
@@ -148,6 +149,42 @@ public class CustomizeItemViewModelTests : IDisposable
         );
         Assert.Contains(TestKeyPath, watcher.WatchedPaths);
     }
+
+    [Fact]
+    public Task ChangeCulture_CustomSelection_RelabelsUntilRegistryRefresh() =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            WriteValue(99);
+            var original = Loc.CurrentCulture;
+            var (setting, watcher, vm) = CreateVm();
+            using var cleanup = vm;
+            using var subscriptions = watcher;
+            try
+            {
+                Loc.Instance.ChangeCulture(CultureInfo.GetCultureInfo("en-US"));
+                await vm.LoadStateAsync();
+                WriteValue(1);
+                Loc.Instance.ChangeCulture(CultureInfo.GetCultureInfo("vi-VN"));
+
+                Assert.Equal(99, vm.CurrentValue);
+                Assert.NotNull(vm.Options);
+                var option = Assert.Single(vm.Options, o => Equals(o.Value, vm.CurrentValue));
+                Assert.Equal(
+                    Loc.Instance[BaseCustomizeSetting.CustomOptionTranslationKey],
+                    option.DisplayName
+                );
+                Assert.Equal(1, ReadValue());
+                await vm.RefreshFromRegistryAsync();
+                Assert.Equal(1, vm.CurrentValue);
+                Assert.NotNull(vm.Options);
+                Assert.DoesNotContain(vm.Options, o => Equals(o.Value, 99));
+                Assert.Equal(0, setting.ApplyCount);
+            }
+            finally
+            {
+                Loc.Instance.ChangeCulture(original);
+            }
+        });
 
     [Fact]
     public async Task LoadState_MissingValue_ShowsNotSetOptionWithSentinel()

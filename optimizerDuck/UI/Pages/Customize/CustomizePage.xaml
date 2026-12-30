@@ -50,7 +50,7 @@
 
             <ui:VirtualizingItemsControl.ItemContainerStyle>
                 <Style TargetType="ContentPresenter">
-                    <Setter Property="Margin" Value="0,0,0,8" />
+                    <Setter Property="Margin" Value="0,0,0,4" />
                     <Setter Property="HorizontalAlignment" Value="Stretch" />
                 </Style>
             </ui:VirtualizingItemsControl.ItemContainerStyle>
@@ -64,19 +64,19 @@
                         Cursor="Hand">
                         <ui:CardAction.Icon>
                             <ui:SymbolIcon
-                                FontSize="24"
-                                Foreground="{DynamicResource AccentYellowBrush}"
+                                FontSize="20"
                                 Symbol="{Binding Icon}" />
                         </ui:CardAction.Icon>
                         <StackPanel>
                             <ui:TextBlock
-                                FontTypography="BodyStrong"
                                 Text="{Binding Name}"
                                 TextWrapping="Wrap" />
                             <ui:TextBlock
                                 Margin="0,2,0,0"
-                                Style="{StaticResource SecondaryTextStyle}"
-                                Text="{Binding Description}" />
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding Description}"
+                                TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:CardAction>
                 </DataTemplate>

@@ -1,14 +1,17 @@
-﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using optimizerDuck.UI.ViewModels.Customize;
+﻿using optimizerDuck.UI.ViewModels.Customize;
+using Wpf.Ui.Controls;
 
 namespace optimizerDuck.Domain.Customize.Models;
 
-public partial class CustomizeSection : ObservableObject
-{
-    [ObservableProperty]
-    private ObservableCollection<CustomizeItemViewModel> _features = [];
+public sealed record CustomizeSection(
+    string Name,
+    IReadOnlyList<CustomizeItemViewModel> Features,
+    SettingGroup? Group = null
+);
 
-    [ObservableProperty]
-    private string _name = string.Empty;
-}
+public sealed record SettingGroup(
+    string Title,
+    string Description,
+    SymbolRegular Icon,
+    IReadOnlyList<CustomizeItemViewModel> Features
+);

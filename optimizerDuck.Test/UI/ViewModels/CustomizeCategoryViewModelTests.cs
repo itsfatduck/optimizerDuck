@@ -41,8 +41,6 @@ public sealed class CustomizeCategoryViewModelTests
 
     private sealed class FakeRegistryWatcher : IRegistryWatcher
     {
-        // The view model only subscribes to this; the fake never raises it, so it needs no
-        // backing field and no warning about one.
         public event EventHandler<string>? RegistryKeyChanged
         {
             add { }
@@ -128,6 +126,7 @@ public sealed class CustomizeCategoryViewModelTests
                 Assert.Same(setting, item.Setting);
                 Assert.True(item.IsUnsupported);
                 Assert.True(item.HasLoaded);
+                Assert.False(item.ToggleCommand.CanExecute(null));
             }
             finally
             {
@@ -225,13 +224,68 @@ public sealed class CustomizeCategoryViewModelTests
         });
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public Task ToggleEditor_WhenStateDoesNotChange_RestoresTheReadback(bool fail) =>
+    [InlineData("ShowThisPc", "Customize.UI.DesktopIcons")]
+    [InlineData("TaskbarAlignment", "Customize.UI.TaskbarBehaviors")]
+    public Task SearchText_CollapsedGroup_FindsSettingsAndPreservesEditorState(
+        string feature,
+        string groupTitle
+    ) =>
         StaThread.RunInStaThreadAsync(async () =>
         {
-            var template = Assert.IsType<DataTemplate>(LoadEditors()[CustomizeControlType.Toggle]);
-            var editor = Assert.IsType<ToggleSwitch>(template.LoadContent());
+            using var service = TestSystemInfo.Create();
+            using var watcher = new FakeRegistryWatcher();
+            var setting = new TestSetting { Key = feature, ToggleState = true };
+            var vm = CreateViewModel(service, watcher, [setting, new TestSetting()]);
+            try
+            {
+                await vm.OnNavigatedToAsync();
+                var section = Assert.Single(vm.Sections);
+                using var other = Assert.Single(section.Features);
+                var group = Assert.IsType<SettingGroup>(section.Group);
+                using var row = Assert.Single(group.Features);
+                Assert.Same(setting, row.Setting);
+                Assert.Equal(Loc.Instance[groupTitle], group.Title);
+                Assert.False(vm.IsGroupExpanded);
+
+                vm.SearchText = group.Title;
+                var result = Assert.Single(vm.Sections);
+                Assert.Null(result.Group);
+                Assert.Same(row, Assert.Single(result.Features));
+
+                vm.SearchText = string.Empty;
+                vm.IsGroupExpanded = true;
+                vm.SelectedSortByIndex = 1;
+                await vm.OnNavigatedFromAsync();
+                await vm.OnNavigatedToAsync();
+
+                Assert.True(vm.IsGroupExpanded);
+                var restored = Assert.IsType<SettingGroup>(Assert.Single(vm.Sections).Group);
+                Assert.Same(row, Assert.Single(restored.Features));
+                Assert.True(row.IsEnabled);
+                Assert.Equal(1, setting.Reads);
+                Assert.Equal(0, setting.Applies);
+            }
+            finally
+            {
+                await vm.OnNavigatedFromAsync();
+            }
+        });
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public Task ToggleEditor_WhenStateDoesNotChange_RestoresTheReadback(
+        bool fail,
+        bool desktopIcon
+    ) =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            object key = desktopIcon ? "DesktopIconChoice" : CustomizeControlType.Toggle;
+            var template = Assert.IsType<DataTemplate>(LoadEditors()[key]);
+            var editor = Assert.IsAssignableFrom<ToggleButton>(template.LoadContent());
+            Assert.IsType(desktopIcon ? typeof(CheckBox) : typeof(ToggleSwitch), editor);
             var setting = new TestSetting { FailApply = fail, ToggleState = fail };
             using var watcher = new FakeRegistryWatcher();
             using var vm = new CustomizeItemViewModel(
@@ -245,6 +299,11 @@ public sealed class CustomizeCategoryViewModelTests
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Assert.Same(vm.ToggleCommand, editor.Command);
             Assert.Equal(setting.ToggleState, editor.IsChecked);
+            if (desktopIcon)
+                Assert.Equal(
+                    vm.Description,
+                    System.Windows.Automation.AutomationProperties.GetHelpText(editor)
+                );
 
             var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             vm.PropertyChanged += (_, e) =>
@@ -563,8 +622,11 @@ public sealed class CustomizeCategoryViewModelTests
     }
 
     [CustomizeSetting(Icon = SymbolRegular.Settings24)]
-    private sealed class TestSetting : BaseCustomizeSetting
+    private sealed class TestSetting : BaseCustomizeSetting, ICustomizeSetting
     {
+        public string? Key { get; init; }
+        string ICustomizeSetting.FeatureKey => Key ?? FeatureKey;
+
         public TestSetting(
             CustomizeControlType type = CustomizeControlType.Toggle,
             object? value = null

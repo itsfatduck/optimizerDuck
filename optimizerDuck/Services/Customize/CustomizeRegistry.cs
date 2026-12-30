@@ -4,6 +4,7 @@ using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Attributes;
 using optimizerDuck.Domain.Conditions;
+using optimizerDuck.Domain.Customize.Categories;
 using optimizerDuck.Domain.Customize.Models;
 using Wpf.Ui.Controls;
 
@@ -51,16 +52,25 @@ public class CustomizeRegistry
     {
         _logger.LogInformation("Discovering customize setting categories...");
 
+        // Existing history IDs include the nested setting type. Group these rows without moving the types.
+        var preferences = DiscoverSettings(typeof(Preferences))
+            .ToLookup(setting =>
+                setting switch
+                {
+                    BaseCustomizeSetting { SectionKey: nameof(Preferences.Sections.Taskbar) } =>
+                        typeof(TaskbarSettings),
+                    BaseCustomizeSetting { SectionKey: nameof(Preferences.Sections.Explorer) } =>
+                        typeof(FileExplorerSettings),
+                    _ => typeof(Preferences),
+                }
+            );
+
         var categories = CategoryDiscovery.Discover<ICustomizeCategory, ICustomizeSetting>(
             nameof(ICustomizeCategory.Features),
-            t => CategoryDiscovery.NestedItems<ICustomizeSetting>(t, (opt, owner) =>
-                {
-                    if (opt is BaseCustomizeSetting bo)
-                    {
-                        bo.OwnerType = owner;
-                        ConditionValidation.Validate(bo.ConditionType, bo.FeatureKey);
-                    }
-                }),
+            type =>
+                type == typeof(Preferences)
+                    ? [.. preferences[type]]
+                    : [.. preferences[type], .. DiscoverSettings(type)],
             c => (int)c.Order
         );
 
@@ -72,6 +82,16 @@ public class CustomizeRegistry
 
         Categories = categories;
     }
+
+    private static List<ICustomizeSetting> DiscoverSettings(Type owner) =>
+        CategoryDiscovery.NestedItems<ICustomizeSetting>(owner, (setting, category) =>
+        {
+            if (setting is BaseCustomizeSetting item)
+            {
+                item.OwnerType = category;
+                ConditionValidation.Validate(item.ConditionType, item.FeatureKey);
+            }
+        });
 
     /// <summary>Builds a navigation item for each registered category.</summary>
     /// <returns>The items, each mapped to its customize page.</returns>

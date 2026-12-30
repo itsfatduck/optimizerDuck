@@ -63,12 +63,14 @@ public abstract partial class BaseCustomizeSetting : LocalizedObject, ICustomize
     /// </summary>
     public Type? ConditionType => Meta.Condition;
 
+    internal string SectionKey => Meta.GetSectionName();
+
     /// <inheritdoc />
     public string Section
     {
         get
         {
-            var section = Meta.GetSectionName();
+            var section = SectionKey;
             return string.IsNullOrEmpty(section)
                 ? string.Empty
                 : Loc.Instance[$"Customize.{OwnerKey}.Section.{section}"];
@@ -84,42 +86,34 @@ public abstract partial class BaseCustomizeSetting : LocalizedObject, ICustomize
     ///     Never interpret <see langword="null" /> as "unset" for Dropdown settings; use
     ///     <see cref="MissingValueSentinel"/> instead.
     /// </summary>
-    public virtual object? CurrentValue
-    {
-        get
-        {
-            var options = GetOptions();
-            if (ControlType != CustomizeControlType.Dropdown || options == null)
-                return null;
+    public virtual object? CurrentValue => ReadDropdown()?.Value;
 
-            var resolution = ResolveDropdownValue(options);
-            return resolution.Matched
-                ? resolution.Value
-                : FallbackValueFor(options, resolution.Value);
-        }
+    /// <inheritdoc />
+    public virtual IReadOnlyList<SettingOption>? Options =>
+        ControlType == CustomizeControlType.Dropdown ? ReadDropdown()?.Options : GetOptions();
+
+    // A registry change between two reads could leave the selected value outside its own list.
+    internal (IReadOnlyList<SettingOption> Options, object? Value)? ReadDropdown()
+    {
+        if (ControlType != CustomizeControlType.Dropdown || GetOptions() is not { } options)
+            return null;
+
+        var resolution = ResolveDropdownValue(options);
+        if (resolution.Matched)
+            return (options, resolution.Value);
+
+        var value = FallbackValueFor(options, resolution.Value);
+        return ([.. options, CreateCustomOption(value)], value);
     }
 
-    /// <summary>
-    ///     Gets the options displayed for a Dropdown setting: the declared options plus,
-    ///     when the current registry value falls outside them, a memory-only "Custom"/"Not
-    ///     set" option reflecting the actual value. It is derived from the live registry
-    ///     state and never persisted; it disappears once the value returns to a declared
-    ///     option.
-    /// </summary>
-    public virtual IReadOnlyList<SettingOption>? Options
+    internal IReadOnlyList<SettingOption>? LocalizedOptions(object? selected)
     {
-        get
-        {
-            var options = GetOptions();
-            if (ControlType != CustomizeControlType.Dropdown || options == null)
-                return options;
+        if (ControlType != CustomizeControlType.Dropdown || GetOptions() is not { } options)
+            return Options;
 
-            var resolution = ResolveDropdownValue(options);
-            if (resolution.Matched)
-                return options;
-
-            return [.. options, CreateCustomOption(FallbackValueFor(options, resolution.Value))];
-        }
+        return selected is null || options.Any(option => Equals(option.Value, selected))
+            ? options
+            : [.. options, CreateCustomOption(selected)];
     }
 
     /// <summary>
@@ -319,13 +313,11 @@ public abstract partial class BaseCustomizeSetting : LocalizedObject, ICustomize
     {
         var fromToggles = RegistryToggles.Select(t => t.Path);
 
-        // From ALL Dropdown option bindings (not just primary)
         var fromOptions =
-            ControlType == CustomizeControlType.Dropdown && Options != null
-                ? Options
-                    .Where(o => o.Bindings != null)
-                    .SelectMany(o => o.Bindings!)
-                    .Select(b => b.Path)
+            ControlType == CustomizeControlType.Dropdown && GetOptions() is { } options
+                ? options
+                    .SelectMany(option => option.Bindings ?? [])
+                    .Select(binding => binding.Path)
                 : [];
 
         return [.. fromToggles.Concat(fromOptions).Distinct(StringComparer.OrdinalIgnoreCase)];

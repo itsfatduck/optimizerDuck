@@ -32,10 +32,15 @@ public partial class CustomizeViewModel : ViewModel
     {
         IsLoading = true;
 
-        await _registry.EnsurePreloadedAsync().ConfigureAwait(false);
-
-        ReloadCategories();
-        IsLoading = false;
+        try
+        {
+            await _registry.EnsurePreloadedAsync();
+            ReloadCategories();
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     private void ReloadCategories()
@@ -73,10 +78,6 @@ public partial class CustomizeCategoryItemViewModel : LocalizedObject
     [ObservableProperty]
     private Type? _categoryType;
 
-    /// <summary>
-    ///     Gets or sets the category whose name and description this card forwards. The forwarded
-    ///     strings re-resolve on every culture change.
-    /// </summary>
     public ICustomizeCategory? Source { get; set; }
 
     public string Description => Source?.Description ?? string.Empty;

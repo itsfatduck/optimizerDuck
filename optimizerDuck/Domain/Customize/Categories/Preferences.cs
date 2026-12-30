@@ -18,11 +18,13 @@ namespace optimizerDuck.Domain.Customize.Categories;
 [CustomizeCategory(PageType = typeof(PreferencesFeatureCategory))]
 public class Preferences : LocalizedObject, ICustomizeCategory
 {
-    private enum Sections
+    internal enum Sections
     {
         Taskbar,
         Appearance,
         Explorer,
+        Windows,
+        Notifications,
     }
 
     public string Name => Loc.Instance[$"Customize.{nameof(Preferences)}.Name"];
@@ -233,7 +235,7 @@ public class Preferences : LocalizedObject, ICustomizeCategory
     }
 
     [CustomizeSetting(
-        Section = nameof(Sections.Explorer),
+        Section = nameof(Sections.Notifications),
         Icon = SymbolRegular.AlertOff24,
         Recommendation = RecommendationState.Off
     )]
@@ -255,7 +257,7 @@ public class Preferences : LocalizedObject, ICustomizeCategory
     }
 
     [CustomizeSetting(
-        Section = nameof(Sections.Explorer),
+        Section = nameof(Sections.Notifications),
         Icon = SymbolRegular.Lightbulb24,
         Recommendation = RecommendationState.Off
     )]
@@ -276,7 +278,7 @@ public class Preferences : LocalizedObject, ICustomizeCategory
             ];
     }
 
-    [CustomizeSetting(Section = nameof(Sections.Explorer), Icon = SymbolRegular.Alert24)]
+    [CustomizeSetting(Section = nameof(Sections.Notifications), Icon = SymbolRegular.Alert24)]
     public class ToastNotifications : BaseCustomizeSetting
     {
         protected override CustomizeRefreshScope RefreshScope => CustomizeRefreshScope.Settings;
@@ -326,7 +328,7 @@ public class Preferences : LocalizedObject, ICustomizeCategory
     }
 
     [CustomizeSetting(
-        Section = nameof(Sections.Explorer),
+        Section = nameof(Sections.Windows),
         Icon = SymbolRegular.Grid24,
         Condition = typeof(Windows11Condition)
     )]
@@ -410,7 +412,7 @@ public class Preferences : LocalizedObject, ICustomizeCategory
     }
 
     [CustomizeSetting(
-        Section = nameof(Sections.Explorer),
+        Section = nameof(Sections.Windows),
         Icon = SymbolRegular.DocumentText24,
         Recommendation = RecommendationState.On
     )]
@@ -431,7 +433,7 @@ public class Preferences : LocalizedObject, ICustomizeCategory
             ];
     }
 
-    [CustomizeSetting(Section = nameof(Sections.Explorer), Icon = SymbolRegular.CursorClick24)]
+    [CustomizeSetting(Section = nameof(Sections.Windows), Icon = SymbolRegular.CursorClick24)]
     public class WindowShake : BaseCustomizeSetting
     {
         protected override CustomizeRefreshScope RefreshScope => CustomizeRefreshScope.Default;

@@ -2,38 +2,20 @@ using optimizerDuck.UI.ViewModels.Pages;
 
 namespace optimizerDuck.UI.Pages.Customize.Categories;
 
-public sealed class PreferencesFeatureCategory : CustomizeCategoryPage
-{
-    public PreferencesFeatureCategory(CustomizeCategoryViewModel viewModel)
-        : base(viewModel)
-    {
-        InitializeComponent();
-    }
-}
+public sealed class PreferencesFeatureCategory(CustomizeCategoryViewModel viewModel)
+    : CustomizeCategoryPage(viewModel);
 
-public sealed class SystemFeatureCategory : CustomizeCategoryPage
-{
-    public SystemFeatureCategory(CustomizeCategoryViewModel viewModel)
-        : base(viewModel)
-    {
-        InitializeComponent();
-    }
-}
+public sealed class SystemFeatureCategory(CustomizeCategoryViewModel viewModel)
+    : CustomizeCategoryPage(viewModel);
 
-public sealed class GamingFeatureCategory : CustomizeCategoryPage
-{
-    public GamingFeatureCategory(CustomizeCategoryViewModel viewModel)
-        : base(viewModel)
-    {
-        InitializeComponent();
-    }
-}
+public sealed class TaskbarFeatureCategory(CustomizeCategoryViewModel viewModel)
+    : CustomizeCategoryPage(viewModel);
 
-public sealed class DesktopFeatureCategory : CustomizeCategoryPage
-{
-    public DesktopFeatureCategory(CustomizeCategoryViewModel viewModel)
-        : base(viewModel)
-    {
-        InitializeComponent();
-    }
-}
+public sealed class FileExplorerFeatureCategory(CustomizeCategoryViewModel viewModel)
+    : CustomizeCategoryPage(viewModel);
+
+public sealed class GamingFeatureCategory(CustomizeCategoryViewModel viewModel)
+    : CustomizeCategoryPage(viewModel);
+
+public sealed class DesktopFeatureCategory(CustomizeCategoryViewModel viewModel)
+    : CustomizeCategoryPage(viewModel);

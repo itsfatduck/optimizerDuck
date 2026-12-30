@@ -3,7 +3,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:optimizerDuck.UI.Controls"
-    xmlns:converters="clr-namespace:optimizerDuck.Common.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="clr-namespace:optimizerDuck.Common.Extensions"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -23,31 +22,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="SettingEditors.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <converters:EqualityToVisibilityConverter x:Key="EqualityToVisibilityConverter" />
-            <converters:RecommendationForegroundConverter x:Key="RecommendationForegroundConverter" />
             <pages:SettingEditorSelector x:Key="EditorSelector" />
-
-            <Style x:Key="RecommendationForegroundTextBlockStyle" TargetType="ui:TextBlock">
-                <Setter Property="Foreground">
-                    <Setter.Value>
-                        <MultiBinding Converter="{StaticResource RecommendationForegroundConverter}">
-                            <Binding Path="Recommendation.State" />
-                            <Binding Path="ViewModel.CurrentApplicationTheme" RelativeSource="{RelativeSource AncestorType=Page}" />
-                        </MultiBinding>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <Style x:Key="RecommendationForegroundSymbolStyle" TargetType="ui:SymbolIcon">
-                <Setter Property="Foreground">
-                    <Setter.Value>
-                        <MultiBinding Converter="{StaticResource RecommendationForegroundConverter}">
-                            <Binding Path="Recommendation.State" />
-                            <Binding Path="ViewModel.CurrentApplicationTheme" RelativeSource="{RelativeSource AncestorType=Page}" />
-                        </MultiBinding>
-                    </Setter.Value>
-                </Setter>
-            </Style>
 
             <DataTemplate x:Key="EmptyTemplate" />
 
@@ -55,55 +30,37 @@
                 <Border
                     Padding="6,2"
                     HorizontalAlignment="Left"
+                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
                     CornerRadius="{StaticResource CornerRadiusSmall}"
                     Cursor="Help"
-                    ToolTip="{Binding RecommendationReason}"
-                    ToolTipService.HasDropShadow="True"
-                    ToolTipService.InitialShowDelay="50"
-                    ToolTipService.Placement="Top">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.On}">
-                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.Off}">
-                                    <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.Experimental}">
-                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBrush}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.Depends}">
-                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Grid ColumnDefinitions="*,Auto,Auto">
-                        <ui:TextBlock
+                    ToolTip="{Binding RecommendationReason}">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <ui:SymbolIcon
+                            x:Name="Mark"
                             Margin="0,0,5,0"
-                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Symbol="{Binding RecommendationIcon}" />
+                        <ui:TextBlock
+                            Grid.Column="1"
                             VerticalAlignment="Center"
                             FontTypography="Caption"
-                            Style="{StaticResource RecommendationForegroundTextBlockStyle}"
                             Text="{Binding RecommendationStateDisplay}"
                             TextWrapping="Wrap" />
-                        <ui:SymbolIcon
-                            Grid.Column="1"
-                            Margin="0,0,4,0"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource RecommendationForegroundSymbolStyle}"
-                            Symbol="{Binding RecommendationIcon}" />
-                        <ui:SymbolIcon
-                            Grid.Column="2"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource RecommendationForegroundSymbolStyle}"
-                            Symbol="QuestionCircle24" />
                     </Grid>
                 </Border>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.On}">
+                        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.Experimental}">
+                        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Recommendation.State}" Value="{x:Static models:RecommendationState.Depends}">
+                        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource SystemFillColorAttentionBrush}" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
             </DataTemplate>
 
             <DataTemplate x:Key="ConditionTemplate">
@@ -123,27 +80,38 @@
                 </Grid>
             </DataTemplate>
 
-            <!--  Shared setting card used by both the main category content and the Unsupported Settings expander  -->
+            <DataTemplate x:Key="SettingNameTemplate">
+                <WrapPanel>
+                    <ui:TextBlock
+                        Margin="0,0,10,0"
+                        VerticalAlignment="Center"
+                        Text="{Binding Name}"
+                        TextWrapping="Wrap" />
+                    <ContentPresenter
+                        x:Name="Recommendation"
+                        Content="{Binding}"
+                        ContentTemplate="{StaticResource EmptyTemplate}" />
+                </WrapPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding HasRecommendation}" Value="True">
+                        <Setter TargetName="Recommendation" Property="ContentTemplate" Value="{StaticResource RecommendationTemplate}" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+
             <DataTemplate x:Key="SettingCardTemplate">
-                <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
+                <ui:CardControl IsTabStop="False">
                     <ui:CardControl.Icon>
                         <ui:SymbolIcon Symbol="{Binding Icon}" />
                     </ui:CardControl.Icon>
                     <ui:CardControl.Header>
                         <StackPanel VerticalAlignment="Center">
-                            <WrapPanel>
-                                <ui:TextBlock
-                                    Margin="0,0,10,0"
-                                    VerticalAlignment="Center"
-                                    FontTypography="BodyStrong"
-                                    Text="{Binding Name}"
-                                    TextWrapping="Wrap" />
-                                <ContentPresenter
-                                    x:Name="Recommendation"
-                                    Content="{Binding}"
-                                    ContentTemplate="{StaticResource EmptyTemplate}" />
-                            </WrapPanel>
+                            <ContentPresenter
+                                x:Name="Label"
+                                Content="{Binding}"
+                                ContentTemplate="{StaticResource SettingNameTemplate}" />
                             <ui:TextBlock
+                                x:Name="Description"
                                 Margin="0,2,0,0"
                                 FontTypography="Caption"
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -155,28 +123,33 @@
                                 ContentTemplate="{StaticResource EmptyTemplate}" />
                         </StackPanel>
                     </ui:CardControl.Header>
-                    <StackPanel
-                        HorizontalAlignment="Right"
-                        Orientation="Horizontal">
-                        <ContentPresenter Content="{Binding}" ContentTemplateSelector="{StaticResource EditorSelector}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <ContentPresenter
+                            x:Name="Editor"
+                            VerticalAlignment="Center"
+                            Content="{Binding}"
+                            ContentTemplateSelector="{StaticResource EditorSelector}" />
                         <ui:Button
                             Margin="8,0,0,0"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="{StaticResource ItemActionName}"
                             Command="{Binding DataContext.ViewModel.ViewSourceOnGitHubCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                             CommandParameter="{Binding}"
-                            Cursor="Hand"
+                            Grid.Column="1"
                             Icon="{ui:SymbolIcon Code24}"
                             Style="{StaticResource TransparentButtonStyle}"
                             ToolTip="{ext:Loc Optimizer.Menu.ViewSource}" />
-                    </StackPanel>
+                    </Grid>
                 </ui:CardControl>
                 <DataTemplate.Triggers>
-                    <DataTrigger Binding="{Binding HasRecommendation}" Value="True">
-                        <Setter TargetName="Recommendation" Property="ContentTemplate" Value="{StaticResource RecommendationTemplate}" />
+                    <DataTrigger Binding="{Binding IsDesktopIcon}" Value="True">
+                        <Setter TargetName="Label" Property="ContentTemplate" Value="{StaticResource DesktopIconChoice}" />
+                        <Setter TargetName="Description" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="Editor" Property="Content" Value="{x:Null}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsUnsupported}" Value="True">
                         <Setter TargetName="Condition" Property="ContentTemplate" Value="{StaticResource ConditionTemplate}" />
+                        <Setter TargetName="Editor" Property="IsEnabled" Value="False" />
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>
@@ -185,11 +158,50 @@
                 <ContentPresenter Content="{Binding}" Initialized="OnCardInitialized" />
             </DataTemplate>
 
-            <!--  Shared section template used by both the main list and the Unsupported Settings expander  -->
+            <DataTemplate DataType="{x:Type models:SettingGroup}">
+                <ui:CardExpander
+                    Margin="0,0,0,4"
+                    AutomationProperties.Name="{Binding Title}"
+                    ContentPadding="0"
+                    IsExpanded="{Binding DataContext.ViewModel.IsGroupExpanded, RelativeSource={RelativeSource AncestorType=Page}, Mode=TwoWay}">
+                    <ui:CardExpander.Icon>
+                        <ui:SymbolIcon Symbol="{Binding Icon}" />
+                    </ui:CardExpander.Icon>
+                    <ui:CardExpander.Header>
+                        <StackPanel VerticalAlignment="Center">
+                            <ui:TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                            <ui:TextBlock
+                                Margin="0,2,0,0"
+                                FontTypography="Caption"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding Description}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ui:CardExpander.Header>
+                    <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource SettingSlotTemplate}" ItemsSource="{Binding Features}">
+                        <ItemsControl.Resources>
+                            <Style BasedOn="{StaticResource DefaultUiCardControlStyle}" TargetType="ui:CardControl">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0,0,0,1" />
+                                <Setter Property="CornerRadius" Value="0" />
+                                <Setter Property="Padding" Value="16,10" />
+                            </Style>
+                        </ItemsControl.Resources>
+                    </ItemsControl>
+                </ui:CardExpander>
+            </DataTemplate>
+
             <DataTemplate x:Key="SettingSectionTemplate">
                 <StackPanel Margin="0,0,0,20">
                     <ui:TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{Binding Name}" />
-                    <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource SettingSlotTemplate}" ItemsSource="{Binding Features}" />
+                    <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource SettingSlotTemplate}" ItemsSource="{Binding Features}">
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="Margin" Value="0,0,0,4" />
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                    </ItemsControl>
+                    <ContentPresenter Content="{Binding Group}" />
                 </StackPanel>
             </DataTemplate>
         </ResourceDictionary>
@@ -208,7 +220,7 @@
                     Margin="0,0,12,0"
                     VerticalAlignment="Center"
                     FontSize="30"
-                    Foreground="{DynamicResource AccentYellowBrush}"
+
                     Symbol="{Binding ViewModel.CategoryIcon}" />
                 <ui:TextBlock
                     Grid.Column="1"
@@ -229,7 +241,7 @@
                     Icon="{ui:SymbolIcon Search24}"
                     PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                     Style="{StaticResource SearchBoxStyle}"
-                    Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                    Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
 
                 <ComboBox
                     Margin="0"
@@ -253,7 +265,6 @@
                 HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <!--  Main category content (unsupported settings are excluded)  -->
                     <ui:VirtualizingItemsControl
                         IsTabStop="False"
                         ItemTemplate="{StaticResource SettingSectionTemplate}"
@@ -269,7 +280,6 @@
                         </ItemsControl.ItemsPanel>
                     </ui:VirtualizingItemsControl>
 
-                    <!--  Unsupported Settings expander  -->
                     <ui:CardExpander
                         Margin="0,0,0,20"
                         AutomationProperties.Name="{Binding ViewModel.UnsupportedSettingsHeader}"

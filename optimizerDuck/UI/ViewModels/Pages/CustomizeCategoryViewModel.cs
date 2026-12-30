@@ -1,7 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Windows.Media;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -16,7 +14,6 @@ using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.System;
 using optimizerDuck.UI.ViewModels.Customize;
 using Wpf.Ui;
-using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
 namespace optimizerDuck.UI.ViewModels.Pages;
@@ -25,15 +22,12 @@ public partial class CustomizeCategoryViewModel : ViewModel
 {
     #region Observable Properties
 
-    [ObservableProperty]
-    private ApplicationTheme _currentApplicationTheme = ApplicationTheme.Unknown;
-
-    public string CategoryDescription => _currentCategory?.Description ?? string.Empty;
+    public string CategoryDescription => _currentCategory.Description;
 
     [ObservableProperty]
     private SymbolRegular _categoryIcon;
 
-    public string CategoryName => _currentCategory?.Name ?? string.Empty;
+    public string CategoryName => _currentCategory.Name;
 
     [ObservableProperty]
     private bool _isLoading = true;
@@ -58,6 +52,9 @@ public partial class CustomizeCategoryViewModel : ViewModel
         Loc.Instance["Customize.UI.UnsupportedSettings.Header", UnsupportedSettingsCount];
 
     [ObservableProperty]
+    private bool _isGroupExpanded;
+
+    [ObservableProperty]
     private int _selectedSortByIndex;
 
     #endregion
@@ -65,7 +62,7 @@ public partial class CustomizeCategoryViewModel : ViewModel
     #region Lifecycle
 
     private readonly List<CustomizeItemViewModel> _allSettings = [];
-    private readonly ICustomizeCategory? _currentCategory;
+    private readonly ICustomizeCategory _currentCategory;
     private readonly ILogger<CustomizeCategoryViewModel> _logger;
     private readonly SystemInfoService _systemInfoService;
     private bool _active;
@@ -86,9 +83,6 @@ public partial class CustomizeCategoryViewModel : ViewModel
 
         CategoryIcon = _currentCategory.Icon;
 
-        CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
-
-        _allSettings.Clear();
         foreach (var setting in _currentCategory.Features)
             _allSettings.Add(
                 new CustomizeItemViewModel(
@@ -103,23 +97,24 @@ public partial class CustomizeCategoryViewModel : ViewModel
 
     protected override async Task InitializeOnceAsync()
     {
-        var snapshot = await _systemInfoService.EnsureSnapshotAsync();
-        if (snapshot.IsUnknown)
-            _logger.LogWarning(
-                "System snapshot is unavailable; conditions fail open for this session"
-            );
-
-        await UiThread.InvokeAsync(async () =>
+        IsLoading = true;
+        try
         {
+            var snapshot = await _systemInfoService.EnsureSnapshotAsync();
+            if (snapshot.IsUnknown)
+                _logger.LogWarning(
+                    "System snapshot is unavailable; conditions fail open for this session"
+                );
+
             await LoadUnreadSettingsAsync();
             RefreshSections();
+        }
+        finally
+        {
             IsLoading = false;
-        });
+        }
     }
 
-    /// <summary>
-    ///     Evaluates the compatibility condition of every setting against the system snapshot.
-    /// </summary>
     private void EvaluateConditions(SystemInfo snapshot)
     {
         ConditionEvaluator.EvaluateAll(
@@ -144,46 +139,56 @@ public partial class CustomizeCategoryViewModel : ViewModel
         HasUnsupportedSettings = UnsupportedSettingsCount > 0;
     }
 
-    /// <summary>
-    ///     Groups settings into sections, placing settings without a section under the "Other"
-    ///     header last.
-    /// </summary>
     private static ObservableCollection<CustomizeSection> GroupIntoSections(
-        IEnumerable<CustomizeItemViewModel> settings
+        IEnumerable<CustomizeItemViewModel> settings,
+        bool groupDetails = false
     )
     {
+        var other = Loc.Instance["Common.Other"];
+        var sections = settings
+            .GroupBy(item => string.IsNullOrEmpty(item.Section) ? other : item.Section)
+            .OrderBy(group => group.Key == other)
+            .ThenBy(group => group.Key);
+
         return new ObservableCollection<CustomizeSection>(
-            settings
-                .GroupBy(f =>
-                    string.IsNullOrEmpty(f.Section) ? Loc.Instance["Common.Other"] : f.Section
-                )
-                .OrderBy(g => g.Key == Loc.Instance["Common.Other"] ? 1 : 0)
-                .ThenBy(g => g.Key)
-                .Select(g => new CustomizeSection
-                {
-                    Name = g.Key,
-                    Features = new ObservableCollection<CustomizeItemViewModel>([.. g]),
-                })
+            sections.Select(group =>
+            {
+                if (!groupDetails)
+                    return new CustomizeSection(group.Key, [.. group]);
+
+                var details = group
+                    .Where(item => item.IsTaskbarBehavior || item.IsDesktopIcon)
+                    .ToArray();
+                if (details.Length == 0)
+                    return new CustomizeSection(group.Key, [.. group]);
+
+                var icons = details[0].IsDesktopIcon;
+                var expander = new SettingGroup(
+                    Loc.Instance[
+                        icons ? "Customize.UI.DesktopIcons" : "Customize.UI.TaskbarBehaviors"
+                    ],
+                    Loc.Instance[
+                        icons
+                            ? "Customize.UI.DesktopIconsDescription"
+                            : "Customize.UI.TaskbarBehaviorsDescription"
+                    ],
+                    icons ? SymbolRegular.ViewDesktop24 : SymbolRegular.SlideTransition24,
+                    details
+                );
+                return new CustomizeSection(
+                    group.Key,
+                    [.. group.Where(item => !item.IsTaskbarBehavior && !item.IsDesktopIcon)],
+                    expander
+                );
+            })
         );
     }
 
-    private void OnThemeChanged(ApplicationTheme currentApplicationTheme, Color systemAccent)
-    {
-        _ = UiThread.InvokeAsync(() =>
-        {
-            if (_active && CurrentApplicationTheme != currentApplicationTheme)
-                CurrentApplicationTheme = currentApplicationTheme;
-        });
-    }
-
-    /// <inheritdoc />
     public override async Task OnNavigatedToAsync()
     {
         if (!_active)
         {
             _active = true;
-            CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
-            ApplicationThemeManager.Changed += OnThemeChanged;
             _systemInfoService.SnapshotRefreshed += OnSnapshotRefreshed;
         }
 
@@ -206,26 +211,17 @@ public partial class CustomizeCategoryViewModel : ViewModel
         return _stateLoad;
     }
 
-    /// <inheritdoc />
     public override Task OnNavigatedFromAsync()
     {
         _active = false;
-        ApplicationThemeManager.Changed -= OnThemeChanged;
         _systemInfoService.SnapshotRefreshed -= OnSnapshotRefreshed;
 
         return base.OnNavigatedFromAsync();
     }
 
-    /// <summary>
-    ///     Re-evaluates every condition and rebuilds the partitions when the system snapshot is
-    ///     refreshed.
-    /// </summary>
     private void OnSnapshotRefreshed(object? sender, SystemInfo snapshot) =>
         _ = ReEvaluateConditionsAsync();
 
-    /// <summary>
-    ///     Re-evaluates every condition and rebuilds the partitions on a language change.
-    /// </summary>
     protected override void OnLanguageChanged(CultureInfo newCulture) =>
         _ = ReEvaluateConditionsAsync();
 
@@ -240,34 +236,10 @@ public partial class CustomizeCategoryViewModel : ViewModel
 
     #region Filtering & Sorting
 
-    private CancellationTokenSource? _searchCts;
-
     partial void OnSearchTextChanged(string value)
     {
         if (!IsLoading)
-            ScheduleApplyFilter();
-    }
-
-    private void ScheduleApplyFilter()
-    {
-        _searchCts?.Cancel();
-        _searchCts?.Dispose();
-        _searchCts = new CancellationTokenSource();
-        var token = _searchCts.Token;
-
-        _ = Task.Run(
-            async () =>
-            {
-                try
-                {
-                    await Task.Delay(250, token).ConfigureAwait(false);
-                    if (!token.IsCancellationRequested)
-                        await UiThread.InvokeAsync(ApplyFilters, DispatcherPriority.Background);
-                }
-                catch (OperationCanceledException) { }
-            },
-            token
-        );
+            ApplyFilters();
     }
 
     partial void OnSelectedSortByIndexChanged(int value)
@@ -278,37 +250,40 @@ public partial class CustomizeCategoryViewModel : ViewModel
 
     private void ApplyFilters()
     {
-        if (_currentCategory == null)
-            return;
-
-        // Master list keeps every setting; unsupported ones are partitioned out below.
-        var filtered = _allSettings.Where(static f => !f.IsUnsupported).AsEnumerable();
-
-        if (!string.IsNullOrWhiteSpace(SearchText))
+        var query = SearchText.Trim();
+        var filtered = _allSettings.Where(static item => !item.IsUnsupported);
+        if (query.Length > 0)
         {
-            filtered = filtered.Where(f =>
-                f.Name.Contains(SearchText, StringComparison.InvariantCultureIgnoreCase)
-                || f.Description.Contains(SearchText, StringComparison.InvariantCultureIgnoreCase)
+            bool Matches(string text) =>
+                text.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+
+            filtered = filtered.Where(item =>
+                Matches(item.Name)
+                || Matches(item.Description)
+                || Matches(item.Section)
+                || (
+                    item.IsTaskbarBehavior && Matches(Loc.Instance["Customize.UI.TaskbarBehaviors"])
+                )
+                || (item.IsDesktopIcon && Matches(Loc.Instance["Customize.UI.DesktopIcons"]))
             );
         }
 
-        var sortedSettings = SelectedSortByIndex switch
-        {
-            1 => filtered.OrderByDescending(f => f.IsEnabled).ThenBy(f => f.Name),
-            _ => filtered.OrderBy(f => f.Name),
-        };
+        var sorted =
+            SelectedSortByIndex == 1
+                ? filtered.OrderByDescending(item => item.IsEnabled).ThenBy(item => item.Name)
+                : filtered.OrderBy(item => item.Name);
 
-        var sections = GroupIntoSections(sortedSettings);
-        // Replacing an unchanged source makes WPF recreate every editor on re-entry.
+        var sections = GroupIntoSections(sorted, groupDetails: query.Length == 0);
         if (
             Sections.Count != sections.Count
-            || Sections
+            || !Sections
                 .Zip(sections)
-                .Any(pair =>
-                    pair.First.Name != pair.Second.Name
-                    || !pair.First.Features.SequenceEqual(
-                        pair.Second.Features,
-                        ReferenceEqualityComparer.Instance
+                .All(pair =>
+                    pair.First.Name == pair.Second.Name
+                    && pair.First.Features.SequenceEqual(pair.Second.Features)
+                    && pair.First.Group?.Title == pair.Second.Group?.Title
+                    && (pair.First.Group?.Features ?? []).SequenceEqual(
+                        pair.Second.Group?.Features ?? []
                     )
                 )
         )

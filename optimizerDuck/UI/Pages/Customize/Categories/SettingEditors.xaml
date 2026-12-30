@@ -7,6 +7,17 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <converters:ObjectToNullableDoubleConverter x:Key="ObjectToNullableDoubleConverter" />
 
+    <DataTemplate x:Key="DesktopIconChoice">
+        <CheckBox
+            VerticalAlignment="Center"
+            AutomationProperties.HelpText="{Binding Description, Mode=OneWay}"
+            AutomationProperties.Name="{Binding Name, Mode=OneWay}"
+            Command="{Binding ToggleCommand}"
+            IsChecked="{Binding IsEnabled, Mode=OneWay}">
+            <ui:TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+        </CheckBox>
+    </DataTemplate>
+
     <DataTemplate x:Key="{x:Static models:CustomizeControlType.Toggle}">
         <ui:ToggleSwitch
             AutomationProperties.Name="{Binding Name, Mode=OneWay}"

@@ -51,10 +51,7 @@ public class BaseCustomizeSettingTests : IDisposable
         public override Task<bool> GetStateAsync() => Task.Run(() => State);
     }
 
-    private sealed class EmptyTogglesSetting : BaseCustomizeSetting
-    {
-        // No overrides, so the base GetStateAsync reads empty toggles and returns false.
-    }
+    private sealed class EmptyTogglesSetting : BaseCustomizeSetting { }
 
     private sealed class OscillatingStateSetting : BaseCustomizeSetting
     {
@@ -213,7 +210,6 @@ public class BaseCustomizeSettingTests : IDisposable
     [Fact]
     public async Task GetStateWithRetryAsync_WithNoToggles_ReturnsFalse()
     {
-        // Empty toggles, so the base GetStateAsync returns false.
         var setting = new EmptyTogglesSetting();
 
         var result = await setting.GetStateWithRetryAsync(maxRetries: 2, delayMs: 10);
@@ -278,7 +274,6 @@ public class BaseCustomizeSettingTests : IDisposable
     [Fact]
     public void WatchedRegistryPaths_WhenNoToggles_ReturnsEmpty()
     {
-        // StableStateSetting declares no toggles, so the path list is empty.
         ICustomizeSetting setting = new StableStateSetting();
 
         var paths = setting.WatchedRegistryPaths;
@@ -405,17 +400,13 @@ public class BaseCustomizeSettingTests : IDisposable
     {
         var setting = new DefaultScopeSetting { OwnerType = typeof(DefaultScopeSetting) };
 
-        // With RefreshScope = None the base ApplyAsync skips ExecutePostActionAsync;
-        // NeedsPostAction is false, so no refresh runs.
         Assert.False(GetNeedsPostAction(setting));
-        Assert.True((await setting.ApplyAsync(false, NewCall())).Ok); // must not throw
+        Assert.True((await setting.ApplyAsync(false, NewCall())).Ok);
     }
 
     [Fact]
     public async Task ApplyAsync_WhenRefreshScopeIsSet_RunsWithoutThrowing()
     {
-        // Every declared scope variant must produce a working ApplyAsync that touches
-        // the registry and runs the refresh pipeline on a real Windows host.
         var settings = new BaseCustomizeSetting[]
         {
             new DefaultExplorerScopeSetting { OwnerType = typeof(DefaultExplorerScopeSetting) },
@@ -631,7 +622,7 @@ public class BaseCustomizeSettingTests : IDisposable
             OffValues = [0],
         };
 
-        toggle.SetState(true, NewCall()); // Should delete the key
+        toggle.SetState(true, NewCall());
 
         var value = RegistryService.Read<object>(new RegistryItem(TestKeyPath, "NullSetTest"));
         Assert.Null(value);
@@ -1236,7 +1227,6 @@ public class BaseCustomizeSettingTests : IDisposable
     {
         var setting = new TestMultiBindingDropdown { OwnerType = typeof(TestMultiBindingDropdown) };
 
-        // Both keys hold 1, so the option "On" matches.
         RegistryService.Write(NewCall(), new RegistryItem(TestKeyPath, "Key1", 1));
         RegistryService.Write(
             NewCall(),
@@ -1362,7 +1352,6 @@ public class BaseCustomizeSettingTests : IDisposable
             OwnerType = typeof(TestMultiBindingWithDefaultDropdown),
         };
 
-        // Both keys absent, so the option "Always" matches.
         RegistryService.DeleteValue(NewCall(), new RegistryItem(TestKeyPath, "Glom1"));
         RegistryService.DeleteValue(
             NewCall(),
@@ -1371,7 +1360,6 @@ public class BaseCustomizeSettingTests : IDisposable
 
         Assert.Equal(0, setting.CurrentValue);
 
-        // Applying "Never" writes both keys.
         Assert.True((await setting.ApplyAsync(2, NewCall())).Ok);
         Assert.Equal(2, setting.CurrentValue);
         Assert.Equal(2, RegistryService.Read<int>(new RegistryItem(TestKeyPath, "Glom1")));

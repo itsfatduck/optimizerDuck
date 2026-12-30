@@ -1,4 +1,11 @@
+using System.Reflection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using optimizerDuck.Domain.Abstractions;
+using optimizerDuck.Domain.Attributes;
+using optimizerDuck.Domain.Customize.Categories;
+using optimizerDuck.Domain.Customize.Models;
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Services.Customize;
 using optimizerDuck.Services.Optimization;
 
@@ -60,6 +67,57 @@ public class CatalogPreloadTests
         Assert.NotEmpty(catalog);
         await preload().WaitAsync(ct);
         Assert.Same(catalog, getCategories());
+    }
+
+    [Fact]
+    public async Task Customize_SeparatePagesPreserveEachSettingAndItsHistory()
+    {
+        var registry = new CustomizeRegistry(NullLogger<CustomizeRegistry>.Instance);
+        await registry.EnsurePreloadedAsync();
+
+        var pages = registry.Categories;
+        var settings = pages.SelectMany(page => page.Features).ToArray();
+        var declared = typeof(Preferences)
+            .Assembly.GetTypes()
+            .Where(type =>
+                type.IsNestedPublic
+                && !type.IsAbstract
+                && typeof(ICustomizeSetting).IsAssignableFrom(type)
+            );
+        Assert.Equal(
+            declared.OrderBy(type => type.FullName),
+            settings.Select(item => item.GetType()).OrderBy(type => type.FullName)
+        );
+        Assert.All(settings, setting =>
+            Assert.Equal(
+                setting.GetType().DeclaringType,
+                Assert.IsAssignableFrom<BaseCustomizeSetting>(setting).OwnerType
+            )
+        );
+        var routes = pages.Select(page =>
+            page.GetType().GetCustomAttribute<CustomizeCategoryAttribute>()?.PageType
+        );
+        Assert.All(routes, route => Assert.NotNull(route));
+        Assert.Distinct(routes);
+
+        var alignment = pages
+            .OfType<TaskbarSettings>()
+            .Single()
+            .Features.OfType<Preferences.TaskbarAlignment>()
+            .Single();
+        var hidden = pages
+            .OfType<FileExplorerSettings>()
+            .Single()
+            .Features.OfType<Preferences.ShowHiddenFiles>()
+            .Single();
+        Assert.Equal(
+            Guid.Parse("072f43f6-4e60-97e2-2c5d-daa95eca9bbe"),
+            ToolSubjects.Customize(alignment).Id
+        );
+        Assert.Equal(
+            Guid.Parse("02d7ba3b-058a-b80f-e4db-0677f1c34413"),
+            ToolSubjects.Customize(hidden).Id
+        );
     }
 
     private static (

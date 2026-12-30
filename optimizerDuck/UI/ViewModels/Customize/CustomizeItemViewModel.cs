@@ -7,6 +7,7 @@ using optimizerDuck.Common.Extensions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Conditions;
+using optimizerDuck.Domain.Customize.Categories;
 using optimizerDuck.Domain.Customize.Models;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.UI;
@@ -40,6 +41,8 @@ public partial class CustomizeItemViewModel(
     private bool _disposed;
 
     private readonly HashSet<string> _watchedPaths = new(StringComparer.OrdinalIgnoreCase);
+    private int _readRevision;
+    private bool _syncingSelection;
 
     [ObservableProperty]
     public partial bool HasLoaded { get; private set; }
@@ -47,16 +50,11 @@ public partial class CustomizeItemViewModel(
     public ICustomizeSetting Setting => setting;
     public CustomizeControlType ControlType => setting.ControlType;
 
-    // Populated by LoadStateAsync: materializing Options here would perform registry
-    // I/O on the UI thread during construction.
     [ObservableProperty]
     private IReadOnlyList<SettingOption>? _options;
 
     public SymbolRegular Icon => setting.Icon;
 
-    /// <summary>
-    ///     Gets the setting description, resolved against the current culture on every read.
-    /// </summary>
     public string Description => setting.Description;
 
     [ObservableProperty]
@@ -70,12 +68,29 @@ public partial class CustomizeItemViewModel(
 
     public string Section => setting.Section;
 
+    internal bool IsTaskbarBehavior =>
+        setting.FeatureKey
+            is nameof(Preferences.TaskbarAlignment)
+                or nameof(Preferences.CombineTaskbarButtons)
+                or nameof(Preferences.TaskbarAnimations)
+                or nameof(Preferences.TaskbarLastActiveClick)
+                or nameof(Preferences.TaskbarEndTask);
+
+    public bool IsDesktopIcon =>
+        setting.FeatureKey
+            is nameof(Desktop.ShowThisPc)
+                or nameof(Desktop.ShowRecycleBin)
+                or nameof(Desktop.ShowNetwork)
+                or nameof(Desktop.ShowUserFiles)
+                or nameof(Desktop.ShowControlPanel);
+
     [ObservableProperty]
     private object? _currentValue;
 
     /// <summary>Gets or sets the evaluated compatibility result for this setting.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsUnsupported))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleCommand))]
     [NotifyPropertyChangedFor(nameof(ConditionTitle))]
     [NotifyPropertyChangedFor(nameof(ConditionDescription))]
     private ConditionResult _conditionResult = ConditionResult.Available;
@@ -121,10 +136,6 @@ public partial class CustomizeItemViewModel(
     public string? RecommendationReason =>
         Recommendation != null ? Loc.Instance[Recommendation.ReasonTranslationKey] : null;
 
-    /// <summary>
-    ///     Loads the setting state, options and value, then subscribes to registry changes. The
-    ///     registry reads run on the thread pool.
-    /// </summary>
     public async Task LoadStateAsync()
     {
         try
@@ -132,13 +143,13 @@ public partial class CustomizeItemViewModel(
             var (state, options, current) = await Task.Run(async () =>
                 {
                     var s = await setting.GetStateAsync().ConfigureAwait(false);
-                    return (s, setting.Options, setting.CurrentValue);
+                    var selection = ReadSelection();
+                    return (s, selection.Options, selection.Value);
                 })
                 .ConfigureAwait(true);
 
             IsEnabled = state;
-            UpdateOptions(options);
-            CurrentValue = current;
+            PublishSelection(options, current);
             HasLoaded = true;
             if (ControlType == CustomizeControlType.Toggle)
                 ToggleCommand.NotifyCanExecuteChanged();
@@ -152,25 +163,40 @@ public partial class CustomizeItemViewModel(
         }
     }
 
-    /// <summary>Publishes the options only when the list of values changed.</summary>
-    private void UpdateOptions(IReadOnlyList<SettingOption>? options)
-    {
-        if (HasSameOptionValues(Options, options))
-            return;
+    private (IReadOnlyList<SettingOption>? Options, object? Value) ReadSelection() =>
+        setting is BaseCustomizeSetting data && data.ReadDropdown() is { } dropdown
+            ? dropdown
+            : (setting.Options, setting.CurrentValue);
 
-        Options = options;
+    private void PublishSelection(
+        IReadOnlyList<SettingOption>? options,
+        object? current,
+        bool relabel = false
+    )
+    {
+        _syncingSelection = true;
+        try
+        {
+            if (relabel || !HasSameOptionValues(Options, options))
+                Options = options;
+            CurrentValue = current;
+        }
+        finally
+        {
+            _syncingSelection = false;
+        }
     }
 
-    /// <summary>
-    ///     Re-publishes the options so their display text re-resolves in the new language.
-    /// </summary>
     protected override void OnLanguageChanged(CultureInfo newCulture)
     {
-        if (!HasLoaded)
+        if (!HasLoaded || Options is null)
             return;
         try
         {
-            Options = setting.Options;
+            var options = setting is BaseCustomizeSetting data
+                ? data.LocalizedOptions(CurrentValue)
+                : setting.Options;
+            PublishSelection(options, CurrentValue, relabel: true);
         }
         catch (Exception ex)
         {
@@ -198,7 +224,7 @@ public partial class CustomizeItemViewModel(
 
     private void SubscribeToRegistryChanges()
     {
-        if (_disposed)
+        if (_disposed || _watchedPaths.Count > 0)
             return;
 
         foreach (var path in setting.WatchedRegistryPaths)
@@ -219,16 +245,9 @@ public partial class CustomizeItemViewModel(
         if (!_watchedPaths.Contains(path))
             return;
 
-        // The watcher raises on a background thread, so the refresh is marshalled to the UI
-        // thread. UiThread.InvokeAsync resolves to the Func<Task> overload, so the refresh task
-        // is observed. Without a WPF Application (unit tests) it runs inline.
         _ = UiThread.InvokeAsync(RefreshFromRegistryAsync);
     }
 
-    /// <summary>
-    ///     Re-reads the live registry state and republishes the options and the selection value.
-    ///     Runs on the UI thread when called from <see cref="OnRegistryKeyChanged"/>.
-    /// </summary>
     internal async Task RefreshFromRegistryAsync()
     {
         try
@@ -236,13 +255,19 @@ public partial class CustomizeItemViewModel(
             if (_executor.IsApplying)
                 return;
 
-            // The property assignments run on the UI thread; the registry reads stay off it.
-            IsEnabled = await Task.Run(() =>
-                setting.GetStateWithRetryAsync(maxRetries: 4, delayMs: 80)
-            );
-            var options = await Task.Run(() => setting.Options);
-            UpdateOptions(options);
-            CurrentValue = await Task.Run(() => setting.CurrentValue);
+            var revision = ++_readRevision;
+            var (enabled, options, current) = await Task.Run(async () =>
+            {
+                var state = await setting.GetStateWithRetryAsync(maxRetries: 4, delayMs: 80);
+                var selection = ReadSelection();
+                return (state, selection.Options, selection.Value);
+            });
+
+            if (_disposed || revision != _readRevision)
+                return;
+
+            IsEnabled = enabled;
+            PublishSelection(options, current);
         }
         catch (Exception ex)
         {
@@ -257,21 +282,27 @@ public partial class CustomizeItemViewModel(
     [RelayCommand(CanExecute = nameof(CanToggle))]
     private void Toggle()
     {
-        // The first call marks the executor busy synchronously, so a same-tick second click
-        // is ignored.
         if (!CanToggle() || _executor.IsApplying)
             return;
         _ = _executor.ApplyWithDebounceAsync(!IsEnabled, ApplyCoreAsync, debounceMs: 0);
     }
 
-    private bool CanToggle() => HasLoaded && !IsLoading;
+    private bool CanToggle() => HasLoaded && !IsLoading && !IsUnsupported;
 
     partial void OnCurrentValueChanged(object? value)
     {
-        if (!HasLoaded || ControlType == CustomizeControlType.Toggle)
+        if (
+            _syncingSelection
+            || !HasLoaded
+            || IsUnsupported
+            || ControlType == CustomizeControlType.Toggle
+        )
             return;
 
-        if (Equals(value, setting.CurrentValue))
+        if (
+            value is null
+            && ControlType is CustomizeControlType.Dropdown or CustomizeControlType.Option
+        )
             return;
 
         var debounce = ControlType == CustomizeControlType.String ? 400 : 0;
@@ -281,6 +312,7 @@ public partial class CustomizeItemViewModel(
     private async Task ApplyCoreAsync(object? valueToApply)
     {
         using var operation = OperationLifetime.Shared.Enter();
+        _readRevision++;
         var wasEnabled = IsEnabled;
         var modifiedSystem = false;
         IsLoading = true;
@@ -363,11 +395,8 @@ public partial class CustomizeItemViewModel(
 
             if (ControlType != CustomizeControlType.Toggle)
             {
-                var (options, current) = await Task.Run(() =>
-                    (setting.Options, setting.CurrentValue)
-                );
-                UpdateOptions(options);
-                CurrentValue = current;
+                var (options, current) = await Task.Run(ReadSelection);
+                PublishSelection(options, current);
             }
         }
         catch (Exception ex)

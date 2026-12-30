@@ -5,5 +5,7 @@ public enum CustomizeOrder
     System,
     Desktop,
     UserExperience,
+    Taskbar,
+    FileExplorer,
     Gaming,
 }

@@ -4,6 +4,8 @@
     xmlns:behaviors="clr-namespace:optimizerDuck.UI.Behaviors"
     xmlns:controls="clr-namespace:optimizerDuck.UI.Controls"
     xmlns:converters="clr-namespace:optimizerDuck.Common.Converters"
+    xmlns:dialogVm="clr-namespace:optimizerDuck.UI.ViewModels.Dialogs"
+    xmlns:dialogs="clr-namespace:optimizerDuck.UI.Dialogs"
     xmlns:ext="clr-namespace:optimizerDuck.Common.Extensions"
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
@@ -20,10 +22,6 @@
     <Thickness x:Key="ToolbarPadding">8,6</Thickness>
     <Thickness x:Key="ControlGap">0,0,8,0</Thickness>
     <Thickness x:Key="RowGap">0,0,0,8</Thickness>
-
-    <Color x:Key="AccentYellowColor">#FFFFD114</Color>
-    <SolidColorBrush x:Key="AccentYellowBrush" Color="{StaticResource AccentYellowColor}" />
-    <SolidColorBrush x:Key="AccentYellowMutedBrush" Color="#33FFD114" />
 
     <MultiBinding x:Key="ItemActionName" StringFormat="{}{0}, {1}">
         <Binding Path="ToolTip" RelativeSource="{RelativeSource Self}" />
@@ -92,7 +90,7 @@
             <Trigger Property="IsRunning" Value="True">
                 <Setter TargetName="Surface" Property="Background" Value="{DynamicResource AccentButtonBackground}" />
                 <Setter TargetName="StateIcon" Property="Symbol" Value="Play24" />
-                <Setter TargetName="StateIcon" Property="Foreground" Value="{DynamicResource TextFillColorInverseBrush}" />
+                <Setter TargetName="StateIcon" Property="Foreground" Value="{DynamicResource AccentButtonForeground}" />
             </Trigger>
             <Trigger Property="IsEnabledState" Value="True">
                 <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
@@ -234,26 +232,6 @@
         <Setter Property="AutomationProperties.Name" Value="{Binding PlaceholderText, RelativeSource={RelativeSource Self}}" />
     </Style>
 
-    <DataTemplate x:Key="ToggleStateLabelTemplate">
-        <Grid>
-            <TextBlock
-                x:Name="Off"
-                HorizontalAlignment="Left"
-                Text="{Binding TemplatedParent.OffContent, RelativeSource={RelativeSource TemplatedParent}}" />
-            <TextBlock
-                x:Name="On"
-                HorizontalAlignment="Left"
-                Text="{Binding TemplatedParent.OnContent, RelativeSource={RelativeSource TemplatedParent}}"
-                Visibility="Hidden" />
-        </Grid>
-        <DataTemplate.Triggers>
-            <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
-                <Setter TargetName="Off" Property="Visibility" Value="Hidden" />
-                <Setter TargetName="On" Property="Visibility" Value="Visible" />
-            </DataTrigger>
-        </DataTemplate.Triggers>
-    </DataTemplate>
-
     <Style BasedOn="{StaticResource {x:Type ui:TitleBarButton}}" TargetType="ui:TitleBarButton">
         <Style.Triggers>
             <Trigger Property="ButtonType" Value="Minimize">
@@ -277,6 +255,28 @@
         <Setter Property="Margin" Value="{StaticResource ControlGap}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style x:Key="TaskToggleStyle" BasedOn="{StaticResource {x:Type ui:ToggleSwitch}}" TargetType="ui:ToggleSwitch">
+        <Setter Property="Margin" Value="0,0,12,0" />
+        <Setter Property="ContentTemplate" Value="{DynamicResource ToggleStateLabelTemplate}" />
+        <Setter Property="IsBusy" Value="{Binding IsToggling}" />
+        <Setter Property="IsChecked" Value="{Binding IsEnabled, Mode=OneWay}" />
+        <Setter Property="OffContent" Value="{ext:Loc Common.Toggle.Off}" />
+        <Setter Property="OnContent" Value="{ext:Loc Common.Toggle.On}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsStateKnown}" Value="False">
+                <Setter Property="IsChecked" Value="{x:Null}" />
+                <Setter Property="AutomationProperties.HelpText" Value="{ext:Loc Common.Unknown}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ui:ToggleSwitch">
+                            <TextBlock VerticalAlignment="Center" Text="{ext:Loc Common.Unknown}" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
     <Style BasedOn="{StaticResource DefaultUiNumberBoxStyle}" TargetType="ui:NumberBox">
@@ -342,6 +342,10 @@
         </Style.Resources>
     </Style>
 
+    <DataTemplate DataType="{x:Type dialogVm:OptimizationResultDialogViewModel}">
+        <dialogs:OptimizationResultDialog />
+    </DataTemplate>
+
     <Style x:Key="DialogRootStyle" TargetType="Grid">
         <Setter Property="MinWidth" Value="420" />
     </Style>
@@ -353,7 +357,7 @@
     <Style x:Key="DialogIconStyle" TargetType="ui:SymbolIcon">
         <Setter Property="Margin" Value="0,0,6,0" />
         <Setter Property="FontSize" Value="44" />
-        <Setter Property="Foreground" Value="{DynamicResource AccentYellowBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorAttentionBrush}" />
     </Style>
 
     <Style x:Key="ContentPresenterGridItemStyle" TargetType="ContentPresenter">
