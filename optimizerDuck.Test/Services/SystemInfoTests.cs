@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
 using optimizerDuck.Common.Converters;
+using optimizerDuck.Domain.Conditions;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
 using optimizerDuck.UI.ViewModels.Pages;
@@ -160,6 +161,41 @@ public class SystemInfoTests
     }
 
     [Fact]
+    public void Memory_MissingSampleRetainsInstalledCapacityWithoutClaimingFullUsage()
+    {
+        const long capacity = 16L << 30;
+        MemoryModuleInfo[] modules = [new() { CapacityBytes = capacity, SpeedMTps = 3200 }];
+
+        var missing = MemoryProvider.FromSample(null, modules);
+        Assert.Equal(capacity, missing.TotalBytes);
+        Assert.Equal(3200, missing.SpeedMTps);
+        Assert.False(missing.HasUsage);
+        Assert.Equal(0L, missing.AvailableBytes);
+        Assert.Equal(0L, missing.UsedBytes);
+        Assert.Equal(0d, missing.UsedPercent);
+
+        var full = MemoryProvider.FromSample(
+            new NativeMemory.MEMORYSTATUSEX { ullTotalPhys = capacity },
+            modules
+        );
+        Assert.True(full.HasUsage);
+        Assert.Equal(0L, full.AvailableBytes);
+        Assert.Equal(capacity, full.UsedBytes);
+        Assert.Equal(100d, full.UsedPercent);
+
+        var invalid = MemoryProvider.FromSample(
+            new NativeMemory.MEMORYSTATUSEX
+            {
+                ullTotalPhys = capacity,
+                ullAvailPhys = capacity + 1,
+            },
+            modules
+        );
+        Assert.False(invalid.HasUsage);
+        Assert.Equal(0d, invalid.UsedPercent);
+    }
+
+    [Fact]
     public void LiveMemory_TotalsPositive()
     {
         var mem = MemoryProvider.Get();
@@ -172,6 +208,26 @@ public class SystemInfoTests
         var storage = DiskProvider.GetFull();
         Assert.NotEmpty(storage.Volumes);
         Assert.All(storage.Volumes, v => Assert.True(v.TotalBytes > 0));
+    }
+
+    [Fact]
+    public void ProcessorCounts_RequireEverySocketForEachHardwareTotal()
+    {
+        Assert.Equal(8, CpuProvider.SumProcessorCounts([8]));
+        Assert.Equal(16, CpuProvider.SumProcessorCounts([8, 8]));
+        Assert.Equal(32, CpuProvider.SumProcessorCounts([16, 16]));
+        Assert.Equal(0, CpuProvider.SumProcessorCounts([8, null]));
+        Assert.Equal(0, CpuProvider.SumProcessorCounts([0, 8]));
+        Assert.Equal(0, CpuProvider.SumProcessorCounts([]));
+
+        Assert.Equal(
+            Loc.Instance["Common.Unknown"],
+            DashboardViewModel.FormatCpuCounts(CpuInfo.Unknown)
+        );
+        Assert.Equal(
+            Loc.Instance["Dashboard.SystemInfo.Cpu.Threads", 32],
+            DashboardViewModel.FormatCpuCounts(new CpuInfo { ThreadCount = 32 })
+        );
     }
 
     [Theory]
@@ -295,6 +351,94 @@ public class SystemInfoTests
         Assert.Same(nvidia, GpuProvider.GetPrimary([amd, nvidia]));
     }
 
+    [Fact]
+    public void PrimaryGpu_RanksDedicatedVideoMemoryAndLabelsSharedCapacitySeparately()
+    {
+        static GpuInfo Adapter(GpuVendor vendor, nuint dedicated, nuint shared)
+        {
+            var memory = GpuProvider.AdapterMemory(dedicated << 30, shared << 30);
+            return new GpuInfo
+            {
+                Vendor = vendor,
+                VramMB = memory.Dedicated,
+                SharedMemoryMB = memory.Shared,
+            };
+        }
+
+        var integrated = Adapter(GpuVendor.Intel, 0, 16);
+        var discrete = Adapter(GpuVendor.Amd, 8, 16);
+        Assert.Null(integrated.VramMB);
+        Assert.Equal(16384, integrated.SharedMemoryMB);
+        Assert.Equal(8192, discrete.VramMB);
+        Assert.Same(discrete, GpuProvider.GetPrimary([integrated, discrete]));
+        Assert.Same(integrated, GpuProvider.GetPrimary([integrated]));
+        Assert.Equal(
+            Loc.Instance[
+                "Dashboard.SystemInfo.Gpu.SharedMemory",
+                16d.ToString("F1", Loc.CurrentCulture)
+            ],
+            DashboardViewModel.FormatGpuMemory(integrated)
+        );
+        Assert.Equal(
+            Loc.Instance["Dashboard.SystemInfo.Gpu.Memory", 8d.ToString("F1", Loc.CurrentCulture)],
+            DashboardViewModel.FormatGpuMemory(discrete)
+        );
+
+        var unknown = Adapter(GpuVendor.Nvidia, 0, 0);
+        Assert.Same(unknown, GpuProvider.GetPrimary([GpuInfo.Unknown, unknown]));
+        Assert.Equal(Loc.Instance["Common.Unknown"], DashboardViewModel.FormatGpuMemory(unknown));
+    }
+
+    [Fact]
+    public void Storage_OnlyReusesResolvedDisksForTheSameVolume()
+    {
+        var disk = new DiskProvider.Disk("Fixture SSD", StorageMediaType.Ssd);
+        var disks = new Dictionary<int, DiskProvider.Disk> { [5] = disk };
+        var partitions = new Dictionary<string, int?> { ["C:"] = 5, ["X:"] = null };
+        Assert.Same(
+            disk,
+            DiskProvider.ResolveDisk("C:", disks, partitions, _ =>
+                throw new InvalidOperationException()
+            )
+        );
+        Assert.Null(DiskProvider.ResolveDisk("Q:", disks, partitions, _ => null));
+        Assert.Null(DiskProvider.ResolveDisk("X:", disks, partitions, _ => 5));
+        var resolved = Assert.IsType<DiskProvider.Disk>(
+            DiskProvider.ResolveDisk("R:", disks, partitions, _ => 5)
+        );
+
+        var removable = new StorageVolume
+        {
+            DriveLetter = "R:",
+            VolumeId = "one",
+            IsRemovable = true,
+        };
+        var first = new StorageInfo
+        {
+            Volumes = [removable with { Model = resolved.Model, MediaType = resolved.MediaType }],
+        };
+        var tick = Assert.Single(
+            DiskProvider.ReuseTopology([removable with { FreeBytes = 123 }], first).Volumes
+        );
+        Assert.Equal(disk.Model, tick.Model);
+        Assert.Equal(disk.MediaType, tick.MediaType);
+        Assert.Equal(123L, tick.FreeBytes);
+        Assert.True(tick.IsRemovable);
+
+        var swapped = removable with { VolumeId = "two" };
+        Assert.Equal(swapped, Assert.Single(DiskProvider.ReuseTopology([swapped], first).Volumes));
+        var unreadable = removable with { VolumeId = null };
+        Assert.Equal(
+            unreadable,
+            Assert.Single(DiskProvider.ReuseTopology([unreadable], first).Volumes)
+        );
+        var refreshed = new StorageInfo { Volumes = [swapped with { Model = "Replacement" }] };
+        Assert.Equal(
+            "Replacement",
+            Assert.Single(DiskProvider.ReuseTopology([swapped], refreshed).Volumes).Model
+        );
+    }
+
     [Theory]
     [InlineData("Samsung SSD 980 PRO NVMe", StorageMediaType.Nvme)]
     [InlineData("WD Blue 3D NAND SSD", StorageMediaType.Ssd)]
@@ -386,8 +530,52 @@ public class SystemInfoTests
     {
         Assert.Equal(new List<int> { 0 }, SecurityProvider.ToServiceIds(new ushort[] { 0 }));
         Assert.Equal(new List<int> { 1, 2 }, SecurityProvider.ToServiceIds(new uint[] { 1, 2 }));
-        Assert.Equal(new List<int>(), SecurityProvider.ToServiceIds(null));
+        Assert.Null(SecurityProvider.ToServiceIds(null));
         Assert.Equal(new List<int> { 2 }, SecurityProvider.ToServiceIds(2));
+    }
+
+    [Fact]
+    public void MemoryIntegrity_MissingOrMalformedRuntimeDataLeavesConditionUnknown()
+    {
+        object?[] unreadable =
+        [
+            null,
+            "2",
+            true,
+            new object?[] { 1, null },
+            new object[] { 1, "bad" },
+            new[] { -1 },
+            new[] { uint.MaxValue },
+        ];
+        foreach (var value in unreadable)
+        {
+            var state = SecurityProvider.MapMemoryIntegrity(SecurityProvider.ToServiceIds(value));
+            Assert.Equal(VbsState.Unknown, state);
+            var snapshot = SystemInfo.Unknown with
+            {
+                IsUnknown = false,
+                Security = new SecurityInfo
+                {
+                    MemoryIntegrity = state,
+                    VirtualizationBasedSecurity = VbsState.Enabled,
+                },
+            };
+            Assert.Equal(
+                ConditionState.Error,
+                new MemoryIntegritySupportedCondition().Evaluate(snapshot).State
+            );
+        }
+
+        Assert.Equal(
+            VbsState.Disabled,
+            SecurityProvider.MapMemoryIntegrity(
+                SecurityProvider.ToServiceIds(Array.Empty<ushort>())
+            )
+        );
+        Assert.Equal(
+            VbsState.Enabled,
+            SecurityProvider.MapMemoryIntegrity(SecurityProvider.ToServiceIds(new uint[] { 1, 2 }))
+        );
     }
 
     [Fact]

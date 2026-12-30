@@ -51,7 +51,22 @@ public partial class DashboardViewModel : ViewModel
     private StorageInfo _runtimeStorage = StorageInfo.Unknown;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MemoryTotalText))]
     private MemoryInfo _runtimeMemory = MemoryInfo.Unknown;
+
+    public string MemoryTotalText =>
+        RuntimeMemory.TotalBytes > 0
+            ? Loc.Instance[
+                "Dashboard.SystemInfo.Ram.Total",
+                RuntimeMemory.TotalGB.ToString("F1", Loc.CurrentCulture)
+            ]
+            : Loc.Instance["Common.Unknown"];
+
+    [ObservableProperty]
+    private string _cpuCountsText = Loc.Instance["Common.Unknown"];
+
+    [ObservableProperty]
+    private string _gpuMemoryText = Loc.Instance["Common.Unknown"];
 
     [ObservableProperty]
     private SystemInfo _systemInfo = SystemInfo.Unknown;
@@ -180,6 +195,7 @@ public partial class DashboardViewModel : ViewModel
     protected override void OnLanguageChanged(CultureInfo newCulture)
     {
         ApplyDisplayTexts(SystemInfo);
+        OnPropertyChanged(nameof(MemoryTotalText));
     }
 
     #region Property Changed
@@ -263,6 +279,7 @@ public partial class DashboardViewModel : ViewModel
         var generation = ++_generation;
         _updateTimer.Stop();
         var pendingRefresh = _refresh is { IsCompleted: false } running ? running : null;
+        var cached = !_systemInfoService.Snapshot.IsUnknown;
         IsLoading = refresh || !IsInitialized || pendingRefresh is not null;
         HasSystemInfoLoadFailed = false;
 
@@ -278,6 +295,8 @@ public partial class DashboardViewModel : ViewModel
 
             if (pendingRefresh is not null)
                 await pendingRefresh;
+            else if (cached && generation == _generation)
+                await _systemInfoService.RefreshPowerAsync();
         }
         catch (Exception ex)
         {
@@ -346,7 +365,8 @@ public partial class DashboardViewModel : ViewModel
         (MemoryInfo Memory, StorageInfo Storage)? live = null
     )
     {
-        if (!ReferenceEquals(SystemInfo, snapshot))
+        var previous = SystemInfo;
+        if (!ReferenceEquals(previous, snapshot))
         {
             SystemInfo = snapshot;
             ApplyDisplayTexts(snapshot);
@@ -354,7 +374,13 @@ public partial class DashboardViewModel : ViewModel
         else if (live is null)
             return;
 
-        var (memory, storage) = live ?? (snapshot.Memory, snapshot.Storage);
+        var (memory, storage) = live
+            ?? (
+                ReferenceEquals(previous.Memory, snapshot.Memory) ? RuntimeMemory : snapshot.Memory,
+                ReferenceEquals(previous.Storage, snapshot.Storage)
+                    ? RuntimeStorage
+                    : snapshot.Storage
+            );
         RuntimeMemory = memory;
         if (!RuntimeStorage.Volumes.SequenceEqual(storage.Volumes))
             RuntimeStorage = storage;
@@ -378,6 +404,8 @@ public partial class DashboardViewModel : ViewModel
             snapshot.Windows.Edition
         );
         PowerPlanText = FormatPowerPlan(snapshot.Power);
+        CpuCountsText = FormatCpuCounts(snapshot.Cpu);
+        GpuMemoryText = FormatGpuMemory(snapshot.PrimaryGpu);
     }
 
     internal static string FormatEditionDisplay(string? rawEditionId, WindowsEdition edition)
@@ -402,11 +430,36 @@ public partial class DashboardViewModel : ViewModel
         return text == key ? edition.ToString() : text;
     }
 
+    internal static string FormatCpuCounts(CpuInfo cpu)
+    {
+        var loc = Loc.Instance;
+        var counts = new List<string>(2);
+        if (cpu.CoreCount > 0)
+            counts.Add(loc["Dashboard.SystemInfo.Cpu.Cores", cpu.CoreCount]);
+        if (cpu.ThreadCount > 0)
+            counts.Add(loc["Dashboard.SystemInfo.Cpu.Threads", cpu.ThreadCount]);
+        return counts.Count > 0 ? string.Join(" / ", counts) : loc["Common.Unknown"];
+    }
+
+    internal static string FormatGpuMemory(GpuInfo? gpu)
+    {
+        if (gpu?.VramMB is > 0)
+            return Loc.Instance["Dashboard.SystemInfo.Gpu.Memory", Gigabytes(gpu.VramMB.Value)];
+        if (gpu?.SharedMemoryMB is > 0)
+            return Loc.Instance[
+                "Dashboard.SystemInfo.Gpu.SharedMemory",
+                Gigabytes(gpu.SharedMemoryMB.Value)
+            ];
+        return Loc.Instance["Common.Unknown"];
+
+        static string Gigabytes(int mb) => (mb / 1024.0).ToString("F1", Loc.CurrentCulture);
+    }
+
     private static string FormatPowerPlan(PowerInfo power)
     {
-        // Live name from Windows; GUID fallback when the name is unreadable.
-        var label = power.SchemeName ?? power.SchemeId?.ToString();
-        return string.IsNullOrWhiteSpace(label) ? Loc.Instance["Common.Unknown"] : label;
+        if (power.SchemeId is not { } id)
+            return Loc.Instance["Common.Unknown"];
+        return string.IsNullOrWhiteSpace(power.SchemeName) ? id.ToString() : power.SchemeName;
     }
 
     private static string FormatUptime(TimeSpan uptime)

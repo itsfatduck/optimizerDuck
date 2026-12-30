@@ -96,6 +96,230 @@ public sealed class SystemInfoRecoveryTests
     }
 
     [Fact]
+    public async Task LateCpu_UpdatesConditionsWithoutDashboardPollingOrWaitingOnOtherSections()
+    {
+        var clock = new ScanClock();
+        var cpu = new TaskCompletionSource<CpuInfo>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var security = new TaskCompletionSource<SecurityInfo>();
+        using var service = NewService(
+            clock,
+            Known with
+            {
+                Cpu = () => cpu.Task,
+                Security = () => security.Task,
+            }
+        );
+        var ct = TestContext.Current.CancellationToken;
+        var initial = service.RefreshAsync(ct);
+        clock.FireDeadline();
+        var partial = await initial;
+        var condition = new AmdCpuCondition();
+        Assert.Equal(ConditionState.Error, condition.Evaluate(partial).State);
+        var published = new TaskCompletionSource<SystemInfo>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        service.SnapshotRefreshed += (_, snapshot) => published.TrySetResult(snapshot);
+
+        cpu.SetResult(FixtureCpu);
+        var updated = await published.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        Assert.Same(FixtureCpu, updated.Cpu);
+        Assert.Same(SecurityInfo.Unknown, updated.Security);
+        Assert.Same(updated, await service.EnsureSnapshotAsync(ct));
+        Assert.Equal(ConditionResult.Available, condition.Evaluate(updated));
+        security.SetResult(FixtureSecurity);
+    }
+
+    [Fact]
+    public async Task MissingMemoryModules_KeepLiveSampleAndRetryAfterCooldown()
+    {
+        var clock = new ScanClock();
+        var sample = new NativeMemory.MEMORYSTATUSEX { ullTotalPhys = 1024, ullAvailPhys = 256 };
+        var attempts = 0;
+        using var service = NewService(
+            clock,
+            Known with
+            {
+                Memory = () =>
+                    Task.FromResult(
+                        MemoryProvider.FromSample(
+                            sample,
+                            ++attempts == 1
+                                ? null
+                                : [new MemoryModuleInfo { CapacityBytes = 1024, SpeedMTps = 3200 }]
+                        )
+                    ),
+            }
+        );
+
+        var partial = await service.RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(1024L, partial.Memory.TotalBytes);
+        Assert.True(partial.Memory.HasUsage);
+        Assert.Equal(75d, partial.Memory.UsedPercent);
+        Assert.Empty(partial.Memory.Modules);
+        service.RefreshIncomplete();
+        Assert.Equal(1, attempts);
+
+        clock.Advance(SystemInfoService.RetryInterval);
+        service.RefreshIncomplete();
+        service.RefreshIncomplete();
+        Assert.Equal(3200, service.Snapshot.Memory.SpeedMTps);
+        Assert.Single(service.Snapshot.Memory.Modules);
+        clock.Advance(SystemInfoService.RetryInterval);
+        service.RefreshIncomplete();
+        Assert.Equal(2, attempts);
+    }
+
+    [Fact]
+    public async Task ManualRefresh_RetriesMissingProcessorCountsWithoutPollingKnownHardware()
+    {
+        var clock = new ScanClock();
+        var complete = FixtureCpu with { CoreCount = 8, ThreadCount = 16 };
+        var calls = 0;
+        using var service = NewService(
+            clock,
+            Known with
+            {
+                Cpu = () => Task.FromResult(++calls == 1 ? FixtureCpu : complete),
+            }
+        );
+        var ct = TestContext.Current.CancellationToken;
+        Assert.Same(FixtureCpu, (await service.RefreshAsync(ct)).Cpu);
+        clock.Advance(SystemInfoService.RetryInterval);
+        service.RefreshIncomplete();
+        Assert.Equal(1, calls);
+        Assert.Same(complete, (await service.RefreshAsync(ct)).Cpu);
+        Assert.Same(complete, (await service.RefreshAsync(ct)).Cpu);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task PartialModuleCapacities_NeverBecomeTotalsAndCanBeRetried()
+    {
+        var clock = new ScanClock();
+        var first = new MemoryModuleInfo { CapacityBytes = 8L << 30 };
+        MemoryModuleInfo[] incomplete = [first, new()];
+        var missing = MemoryProvider.FromSample(null, incomplete);
+        Assert.Equal(0L, missing.TotalBytes);
+        Assert.False(missing.HasUsage);
+        Assert.True(missing.ModuleReadFailed);
+
+        var sample = new NativeMemory.MEMORYSTATUSEX
+        {
+            ullTotalPhys = 16UL << 30,
+            ullAvailPhys = 4UL << 30,
+        };
+        var attempts = 0;
+        using var service = NewService(
+            clock,
+            Known with
+            {
+                Memory = () =>
+                    Task.FromResult(
+                        MemoryProvider.FromSample(
+                            sample,
+                            ++attempts == 1 ? incomplete : [first, first]
+                        )
+                    ),
+            }
+        );
+        var initial = await service.RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(16L << 30, initial.Memory.TotalBytes);
+        Assert.Equal(75d, initial.Memory.UsedPercent);
+        Assert.True(initial.Memory.ModuleReadFailed);
+        clock.Advance(SystemInfoService.RetryInterval);
+        service.RefreshIncomplete();
+        Assert.False(service.Snapshot.Memory.ModuleReadFailed);
+        Assert.Equal(2, attempts);
+    }
+
+    [Fact]
+    public async Task Dispose_LeavesActiveAndQueuedRefreshesAbleToFinishWithoutPublication()
+    {
+        var clock = new ScanClock();
+        var cpu = new TaskCompletionSource<CpuInfo>();
+        var blocked = new TaskCompletionSource<MemoryInfo>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var reads = 0;
+        var powerReads = 0;
+        using var service = NewService(
+            clock,
+            Known with
+            {
+                Cpu = () => cpu.Task,
+                Memory = () => ++reads == 1 ? Known.Memory() : blocked.Task,
+                Power = () =>
+                {
+                    powerReads++;
+                    return PowerInfo.Unknown;
+                },
+            }
+        );
+        var ct = TestContext.Current.CancellationToken;
+        var deadline = TimeSpan.FromSeconds(5);
+        var first = service.RefreshAsync(ct);
+        clock.FireDeadline();
+        var partial = await first;
+        var notifications = 0;
+        service.SnapshotRefreshed += (_, _) => notifications++;
+        var active = service.RefreshAsync(ct);
+        var queued = service.RefreshAsync(ct);
+        var power = service.RefreshPowerAsync();
+        Assert.False(active.IsCompleted);
+        Assert.False(queued.IsCompleted);
+        cpu.SetResult(FixtureCpu);
+        try
+        {
+            await Task.Run(service.Dispose, ct).WaitAsync(deadline, ct);
+        }
+        finally
+        {
+            blocked.TrySetResult(MemoryInfo.Unknown);
+        }
+
+        await Task.WhenAll(active, queued, power).WaitAsync(deadline, ct);
+        Assert.Same(partial, await active);
+        Assert.Same(partial, await queued);
+        service.RefreshIncomplete();
+        await service.RefreshPowerAsync();
+        Assert.Same(partial, await service.RefreshAsync(ct));
+        Assert.Same(partial, service.Snapshot);
+        Assert.Equal(2, reads);
+        Assert.Equal(1, powerReads);
+        Assert.Equal(0, notifications);
+    }
+
+    [Fact]
+    public async Task CancellationDuringPowerRead_DoesNotPublishSnapshot()
+    {
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken
+        );
+        using var service = NewService(
+            new ScanClock(),
+            Known with
+            {
+                Power = () =>
+                {
+                    caller.Cancel();
+                    return PowerInfo.Unknown;
+                },
+            }
+        );
+        var publications = 0;
+        service.SnapshotRefreshed += (_, _) => publications++;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            service.RefreshAsync(caller.Token)
+        );
+
+        Assert.Same(SystemInfo.Unknown, service.Snapshot);
+        Assert.Equal(0, publications);
+    }
+
+    [Fact]
     public async Task CallerCancellationDoesNotPublishOrRestartAnInFlightProbe()
     {
         var clock = new ScanClock();

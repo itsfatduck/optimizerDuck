@@ -165,6 +165,7 @@ public sealed record GpuInfo
     public string? Name { get; init; }
     public GpuVendor Vendor { get; init; } = GpuVendor.Unknown;
     public int? VramMB { get; init; }
+    public int? SharedMemoryMB { get; init; }
 
     /// <summary>Driver version exactly as Windows reports it, e.g. NVIDIA <c>32.0.15.8195</c>.</summary>
     public string? DriverVersion { get; init; }
@@ -199,13 +200,27 @@ public sealed record MemoryModuleInfo
     public string? Slot { get; init; }
 }
 
-/// <summary>Memory facts. Totals from GlobalMemoryStatusEx (Task Manager accuracy).</summary>
+/// <summary>Memory usage from GlobalMemoryStatusEx, with installed capacity as a fallback.</summary>
 public sealed record MemoryInfo
 {
     public static readonly MemoryInfo Unknown = new() { Modules = [] };
 
+    private readonly long? _availableBytes;
+
+    public MemoryInfo() { }
+
+    internal MemoryInfo(long? availableBytes) => _availableBytes = availableBytes;
+
     public long TotalBytes { get; init; }
-    public long AvailableBytes { get; init; }
+    public long AvailableBytes
+    {
+        get => _availableBytes.GetValueOrDefault();
+        init => _availableBytes = value;
+    }
+
+    public bool HasUsage =>
+        TotalBytes > 0 && _availableBytes is >= 0 && _availableBytes <= TotalBytes;
+    internal bool ModuleReadFailed { get; init; }
 
     /// <summary>Max configured clock across modules, MT/s. Null when unreported.</summary>
     public int? SpeedMTps { get; init; }
@@ -217,7 +232,7 @@ public sealed record MemoryInfo
 
     public required IReadOnlyList<MemoryModuleInfo> Modules { get; init; }
 
-    public long UsedBytes => Math.Max(0, TotalBytes - AvailableBytes);
+    public long UsedBytes => HasUsage ? TotalBytes - AvailableBytes : 0;
     public double TotalGB => TotalBytes / (1024.0 * 1024.0 * 1024.0);
     public long TotalKB => TotalBytes / 1024;
     public double UsedPercent => TotalBytes > 0 ? UsedBytes * 100.0 / TotalBytes : 0;
@@ -267,6 +282,7 @@ public sealed record PowerInfo
 public sealed record StorageVolume
 {
     public required string DriveLetter { get; init; }
+    internal string? VolumeId { get; init; }
     public bool IsSystemDrive { get; init; }
     public string? Label { get; init; }
     public string? FileSystem { get; init; }

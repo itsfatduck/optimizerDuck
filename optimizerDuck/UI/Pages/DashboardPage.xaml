@@ -258,9 +258,7 @@
                                     <ui:TextBlock FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
                                         <Run Text="{Binding ViewModel.SystemInfo.Cpu.Vendor, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}" />
                                         <Run Text="·" />
-                                        <Run Text="{ext:Loc Dashboard.SystemInfo.Cpu.Cores, {Binding ViewModel.SystemInfo.Cpu.CoreCount, Mode=OneWay}}" />
-                                        <Run Text="/" />
-                                        <Run Text="{ext:Loc Dashboard.SystemInfo.Cpu.Threads, {Binding ViewModel.SystemInfo.Cpu.ThreadCount, Mode=OneWay}}" />
+                                        <Run Text="{Binding ViewModel.CpuCountsText, Mode=OneWay}" />
                                     </ui:TextBlock>
                                 </StackPanel>
 
@@ -319,10 +317,12 @@
                                 </Grid.RowDefinitions>
 
                                 <StackPanel Grid.Row="0">
-                                    <ui:TextBlock FontTypography="BodyStrong">
-                                        <Run Text="{ext:Loc Dashboard.SystemInfo.Ram.Total, {Binding ViewModel.RuntimeMemory.TotalBytes, Converter={StaticResource BytesToGBConverter}}}" />
-                                    </ui:TextBlock>
-                                    <ui:TextBlock FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
+                                    <ui:TextBlock FontTypography="BodyStrong" Text="{Binding ViewModel.MemoryTotalText, Mode=OneWay}" />
+                                    <ui:TextBlock
+                                        FontTypography="Caption"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{Binding ViewModel.RuntimeMemory.HasUsage, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <Run Text="{ext:Loc Dashboard.SystemInfo.Ram.Used, {Binding ViewModel.RuntimeMemory.UsedBytes, Converter={StaticResource BytesToGBConverter}}}" />
                                         <Run Text="·" />
                                         <Run Text="{ext:Loc Dashboard.SystemInfo.Ram.Available, {Binding ViewModel.RuntimeMemory.AvailableBytes, Converter={StaticResource BytesToGBConverter}}}" />
@@ -335,7 +335,8 @@
                                     Margin="0,8,0,0"
                                     Maximum="100"
                                     Style="{StaticResource UsageBarStyle}"
-                                    Value="{Binding ViewModel.RuntimeMemory.UsedPercent, Mode=OneWay}" />
+                                    Value="{Binding ViewModel.RuntimeMemory.UsedPercent, Mode=OneWay}"
+                                    Visibility="{Binding ViewModel.RuntimeMemory.HasUsage, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                                 <WrapPanel
                                     Grid.Row="2"
@@ -345,7 +346,8 @@
                                         Margin="0,0,4,4"
                                         Padding="6,2"
                                         Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                        CornerRadius="{StaticResource CornerRadiusSmall}">
+                                        CornerRadius="{StaticResource CornerRadiusSmall}"
+                                        Visibility="{Binding ViewModel.RuntimeMemory.Modules.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
                                         <ui:TextBlock FontTypography="Caption">
                                             <Run Text="{ext:Loc Dashboard.SystemInfo.Ram.Modules, {Binding ViewModel.RuntimeMemory.Modules.Count, Mode=OneWay}}" />
                                         </ui:TextBlock>
@@ -402,9 +404,7 @@
                                         Padding="6,2"
                                         Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                                         CornerRadius="{StaticResource CornerRadiusSmall}">
-                                        <ui:TextBlock FontTypography="Caption">
-                                            <Run Text="{ext:Loc Dashboard.SystemInfo.Gpu.Memory, {Binding ViewModel.SystemInfo.PrimaryGpu.VramMB, Converter={StaticResource MBToGBConverter}, Mode=OneWay}}" />
-                                        </ui:TextBlock>
+                                        <ui:TextBlock FontTypography="Caption" Text="{Binding ViewModel.GpuMemoryText, Mode=OneWay}" />
                                     </Border>
                                     <Border
                                         Margin="0,0,4,4"

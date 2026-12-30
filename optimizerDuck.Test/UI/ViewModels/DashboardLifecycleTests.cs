@@ -1,6 +1,7 @@
 using System.Windows.Data;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Common.Helpers;
+using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.ViewModels;
@@ -177,21 +178,27 @@ public sealed class DashboardLifecycleTests
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
             var calls = 0;
-            using var service = TestSystemInfo.Create(memory: () =>
-                ++calls == 1 ? Task.FromResult(MemoryInfo.Unknown) : scan.Task
+            var power = new PowerInfo { SchemeId = Guid.NewGuid(), SchemeName = "Initial" };
+            using var service = TestSystemInfo.Create(
+                power: () => power,
+                memory: () => ++calls == 1 ? Task.FromResult(MemoryInfo.Unknown) : scan.Task
             );
             var vm = CreateDashboard(service);
             try
             {
                 await vm.OnNavigatedToAsync();
+                Assert.Equal("Initial", vm.PowerPlanText);
                 var refresh = vm.RefreshCommand.ExecuteAsync(null);
                 Assert.False(vm.IsPolling);
                 await vm.OnNavigatedFromAsync();
+                power = new PowerInfo { SchemeId = Guid.NewGuid(), SchemeName = "Replacement" };
                 var visit = vm.OnNavigatedToAsync();
                 Assert.False(visit.IsCompleted);
                 var memory = new MemoryInfo { TotalBytes = 2048, Modules = [] };
                 scan.SetResult(memory);
                 await Task.WhenAll(refresh, visit);
+                Assert.Equal("Replacement", vm.PowerPlanText);
+                Assert.Same(power, service.Snapshot.Power);
                 Assert.Same(memory, vm.RuntimeMemory);
                 Assert.True(vm.IsPolling);
                 Assert.False(vm.IsLoading);
@@ -232,6 +239,96 @@ public sealed class DashboardLifecycleTests
                 await vm.OnNavigatedToAsync();
                 Assert.False(vm.HasSystemInfoLoadFailed);
                 Assert.True(vm.IsPolling);
+            }
+            finally
+            {
+                await vm.OnNavigatedFromAsync();
+            }
+        });
+
+    [Fact]
+    public Task Reentry_ReconcilesTheActivePowerPlanAndKeepsItAcrossTicks() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var originalId = Guid.NewGuid();
+            var original = new PowerInfo { SchemeId = originalId, SchemeName = "Original" };
+            var replacement = new PowerInfo
+            {
+                SchemeId = Guid.NewGuid(),
+                SchemeName = "Replacement",
+            };
+            var power = original;
+            var scans = 0;
+            using var service = TestSystemInfo.Create(
+                power: () => power,
+                memory: () =>
+                {
+                    scans++;
+                    return Task.FromResult(MemoryInfo.Unknown);
+                }
+            );
+            var vm = CreateDashboard(service);
+            try
+            {
+                await vm.OnNavigatedToAsync();
+                Assert.Equal("Original", vm.PowerPlanText);
+                await VisitWithAsync(replacement, "Replacement");
+                await VisitWithAsync(original, "Original");
+                await VisitWithAsync(original with { SchemeName = " " }, originalId.ToString());
+                await VisitWithAsync(PowerInfo.Unknown, Loc.Instance["Common.Unknown"]);
+                Assert.Equal(1, scans);
+            }
+            finally
+            {
+                await vm.OnNavigatedFromAsync();
+            }
+
+            async Task VisitWithAsync(PowerInfo current, string expected)
+            {
+                await vm.OnNavigatedFromAsync();
+                power = current;
+                await vm.OnNavigatedToAsync();
+                Assert.Equal(expected, vm.PowerPlanText);
+                await vm.UpdateRuntimeInfoAsync();
+                Assert.Equal(current, vm.SystemInfo.Power);
+                Assert.Equal(expected, vm.PowerPlanText);
+            }
+        });
+
+    [Fact]
+    public Task MemoryTick_DistinguishesAnUnavailableSampleFromZeroFreeBytes() =>
+        RunInStaThreadAsync(async () =>
+        {
+            using var service = TestSystemInfo.Create();
+            var memory = new MemoryInfo { TotalBytes = 16L << 30, Modules = [] };
+            var vm = CreateDashboard(service, () => Task.FromResult((memory, StorageInfo.Unknown)));
+            try
+            {
+                await vm.OnNavigatedToAsync();
+                Assert.Equal(Loc.Instance["Common.Unknown"], vm.MemoryTotalText);
+                await vm.UpdateRuntimeInfoAsync();
+                Assert.False(vm.RuntimeMemory.HasUsage);
+                Assert.Equal(0d, vm.RuntimeMemory.UsedPercent);
+                Assert.Equal(
+                    Loc.Instance[
+                        "Dashboard.SystemInfo.Ram.Total",
+                        16d.ToString("F1", Loc.CurrentCulture)
+                    ],
+                    vm.MemoryTotalText
+                );
+
+                memory = memory with { AvailableBytes = 0 };
+                await vm.UpdateRuntimeInfoAsync();
+                Assert.True(vm.RuntimeMemory.HasUsage);
+                Assert.Equal(100d, vm.RuntimeMemory.UsedPercent);
+
+                memory = memory with { AvailableBytes = 8L << 30 };
+                await vm.UpdateRuntimeInfoAsync();
+                Assert.Equal(50d, vm.RuntimeMemory.UsedPercent);
+
+                memory = new MemoryInfo { TotalBytes = 16L << 30, Modules = [] };
+                await vm.UpdateRuntimeInfoAsync();
+                Assert.False(vm.RuntimeMemory.HasUsage);
             }
             finally
             {

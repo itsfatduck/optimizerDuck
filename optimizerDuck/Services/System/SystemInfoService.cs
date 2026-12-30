@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
 using System.Management;
@@ -313,7 +313,7 @@ internal static class PowerReader
 
 internal static class CpuProvider
 {
-    /// <summary>Registry (fast) + one targeted WMI row for caches/virtualization.</summary>
+    /// <summary>Registry identity and per-processor WMI hardware counts.</summary>
     public static CpuInfo Get()
     {
         try
@@ -337,51 +337,58 @@ internal static class CpuProvider
                 }
             }
 
-            var threads = Environment.ProcessorCount;
-            int? cores = null;
-            int? maxMHz = null;
-            int? l2kb = null;
-            int? l3kb = null;
-            bool? virtualization = null;
+            var hardware = WmiHelper.Query(
+                "SELECT NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, L2CacheSize, L3CacheSize, VirtualizationFirmwareEnabled FROM Win32_Processor",
+                static rows =>
+                {
+                    if (rows.Count == 0)
+                        return CpuInfo.Unknown;
 
-            var row = WmiHelper.QueryFirst(
-                "SELECT NumberOfCores, MaxClockSpeed, L2CacheSize, L3CacheSize, VirtualizationFirmwareEnabled FROM Win32_Processor",
-                static mo =>
-                    (
-                        Cores: WmiHelper.GetInt(mo, "NumberOfCores"),
-                        MaxMHz: WmiHelper.GetInt(mo, "MaxClockSpeed"),
-                        L2: WmiHelper.GetInt(mo, "L2CacheSize"),
-                        L3: WmiHelper.GetInt(mo, "L3CacheSize"),
-                        Virt: WmiHelper.GetBool(mo, "VirtualizationFirmwareEnabled")
-                    )
-            );
-            if (row != default)
-            {
-                cores = row.Cores;
-                maxMHz = row.MaxMHz;
-                l2kb = row.L2;
-                l3kb = row.L3;
-                virtualization = row.Virt;
-            }
+                    var first = rows[0];
+                    return new CpuInfo
+                    {
+                        CoreCount = SumProcessorCounts(
+                            rows.Select(row => WmiHelper.GetInt(row, "NumberOfCores"))
+                        ),
+                        ThreadCount = SumProcessorCounts(
+                            rows.Select(row => WmiHelper.GetInt(row, "NumberOfLogicalProcessors"))
+                        ),
+                        MaxFrequencyMhz = WmiHelper.GetInt(first, "MaxClockSpeed"),
+                        L2CacheKB = WmiHelper.GetInt(first, "L2CacheSize"),
+                        L3CacheKB = WmiHelper.GetInt(first, "L3CacheSize"),
+                        VirtualizationFirmwareEnabled = WmiHelper.GetBool(
+                            first,
+                            "VirtualizationFirmwareEnabled"
+                        ),
+                    };
+                }
+            ) ?? CpuInfo.Unknown;
 
-            return new CpuInfo
+            return hardware with
             {
                 Name = string.IsNullOrWhiteSpace(name) ? null : name,
                 Vendor = DetectVendor(manufacturer),
                 Architecture = MapArchitecture(),
-                CoreCount = cores is > 0 ? cores.Value : threads,
-                ThreadCount = threads,
-                MaxFrequencyMhz = maxMHz ?? currentMHz,
+                MaxFrequencyMhz = hardware.MaxFrequencyMhz ?? currentMHz,
                 CurrentFrequencyMhz = currentMHz,
-                L2CacheKB = l2kb,
-                L3CacheKB = l3kb,
-                VirtualizationFirmwareEnabled = virtualization,
             };
         }
         catch
         {
             return CpuInfo.Unknown;
         }
+    }
+
+    internal static int SumProcessorCounts(IEnumerable<int?> counts)
+    {
+        var total = 0;
+        foreach (var count in counts)
+        {
+            if (count is null or <= 0 || count > int.MaxValue - total)
+                return 0;
+            total += count.Value;
+        }
+        return total;
     }
 
     internal static Architecture MapArchitecture()
@@ -410,57 +417,51 @@ internal static class CpuProvider
 
 internal static class MemoryProvider
 {
-    private static readonly Lazy<IReadOnlyList<MemoryModuleInfo>> _cachedModules = new(
-        LoadPhysicalModules,
-        LazyThreadSafetyMode.PublicationOnly
-    );
+    private static IReadOnlyList<MemoryModuleInfo>? _cachedModules;
 
-    /// <summary>Samples memory usage and loads module details when needed.</summary>
-    public static MemoryInfo Get() => Get(loadModules: true);
-
-    internal static MemoryInfo GetFast() => Get(loadModules: false);
-
-    private static MemoryInfo Get(bool loadModules)
+    public static MemoryInfo Get()
     {
-        try
-        {
-            // Totals first: empty/failed module enumeration never zeroes live totals.
-            var status = NativeMemory.GetMemoryStatus();
-            var modules = loadModules || _cachedModules.IsValueCreated ? _cachedModules.Value : [];
-            if (status is not { } s || s.ullTotalPhys == 0)
-                return FallbackFromModules(modules);
-
-            return new MemoryInfo
-            {
-                TotalBytes = (long)s.ullTotalPhys,
-                AvailableBytes = (long)s.ullAvailPhys,
-                SpeedMTps = MaxSpeed(modules),
-                Type = DominantType(modules),
-                OverclockProfile = MemoryProfileState.Unknown,
-                Modules = modules,
-            };
-        }
-        catch
-        {
-            return MemoryInfo.Unknown;
-        }
+        var cached = Volatile.Read(ref _cachedModules);
+        var modules = cached ?? LoadPhysicalModules();
+        var memory = FromSample(NativeMemory.GetMemoryStatus(), modules);
+        if (cached is null && !memory.ModuleReadFailed)
+            Volatile.Write(ref _cachedModules, memory.Modules);
+        return memory;
     }
 
-    private static MemoryInfo FallbackFromModules(IReadOnlyList<MemoryModuleInfo> modules)
+    internal static MemoryInfo GetFast() =>
+        FromSample(NativeMemory.GetMemoryStatus(), Volatile.Read(ref _cachedModules));
+
+    internal static MemoryInfo FromSample(
+        NativeMemory.MEMORYSTATUSEX? sample,
+        IReadOnlyList<MemoryModuleInfo>? modules
+    )
     {
-        // GlobalMemoryStatusEx failed: report installed capacity, zero live data.
-        long total = 0;
-        foreach (var m in modules)
-            total +=
-                m.CapacityBytes > 0 ? m.CapacityBytes : (long)(m.CapacityGB * 1024 * 1024 * 1024);
-        return new MemoryInfo
+        if (modules?.Any(m => m.CapacityBytes <= 0 && m.CapacityGB <= 0) == true)
+            modules = null;
+        var sticks = modules ?? [];
+        long total;
+        long? available = null;
+        if (sample is { ullTotalPhys: > 0 and <= long.MaxValue } status)
+        {
+            total = (long)status.ullTotalPhys;
+            if (status.ullAvailPhys <= status.ullTotalPhys)
+                available = (long)status.ullAvailPhys;
+        }
+        else
+        {
+            total = sticks.Sum(m =>
+                m.CapacityBytes > 0 ? m.CapacityBytes : (long)(m.CapacityGB * 1024 * 1024 * 1024)
+            );
+        }
+
+        return new MemoryInfo(available)
         {
             TotalBytes = total,
-            AvailableBytes = 0,
-            SpeedMTps = null,
-            Type = DominantType(modules),
-            OverclockProfile = MemoryProfileState.Unknown,
-            Modules = modules,
+            SpeedMTps = MaxSpeed(sticks),
+            Type = DominantType(sticks),
+            Modules = sticks,
+            ModuleReadFailed = modules is null,
         };
     }
 
@@ -494,9 +495,8 @@ internal static class MemoryProvider
         return best;
     }
 
-    private static IReadOnlyList<MemoryModuleInfo> LoadPhysicalModules()
+    private static IReadOnlyList<MemoryModuleInfo>? LoadPhysicalModules()
     {
-        // PublicationOnly retries failed WMI queries but caches an empty result.
         return WmiHelper.Query(
             "SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, Manufacturer, PartNumber, DeviceLocator FROM Win32_PhysicalMemory",
             static items =>
@@ -505,8 +505,6 @@ internal static class MemoryProvider
                 foreach (var mem in items)
                 {
                     var capacityBytes = WmiHelper.GetLong(mem, "Capacity") ?? 0;
-                    if (capacityBytes <= 0)
-                        continue;
                     var configured = WmiHelper.GetInt(mem, "ConfiguredClockSpeed");
                     var memType = MapMemoryType(WmiHelper.GetInt(mem, "SMBIOSMemoryType"));
                     var speed = WmiHelper.GetInt(mem, "Speed");
@@ -528,7 +526,7 @@ internal static class MemoryProvider
                 }
                 return list;
             }
-        ) ?? throw new InvalidOperationException("Win32_PhysicalMemory query failed.");
+        );
     }
 
     /// <summary>
@@ -562,9 +560,25 @@ internal static partial class DiskMediaDetector
     private const uint GENERIC_READ = 0x0;
     private const uint IOCTL_STORAGE_QUERY_PROPERTY = 0x2D1400;
 
-    private static readonly ConcurrentDictionary<string, StorageMediaType> MediaTypeCache = new(
-        StringComparer.OrdinalIgnoreCase
+    [LibraryImport(
+        "kernel32.dll",
+        EntryPoint = "GetVolumeNameForVolumeMountPointW",
+        StringMarshalling = StringMarshalling.Utf16
+    )]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetVolumeNameForVolumeMountPoint(
+        string mountPoint,
+        Span<char> name,
+        uint length
     );
+
+    internal static string? GetVolumeId(string root)
+    {
+        Span<char> name = stackalloc char[50];
+        return GetVolumeNameForVolumeMountPoint(root, name, (uint)name.Length)
+            ? name[..name.IndexOf('\0')].ToString()
+            : null;
+    }
 
     [LibraryImport(
         "kernel32.dll",
@@ -595,14 +609,7 @@ internal static partial class DiskMediaDetector
         IntPtr lpOverlapped
     );
 
-    /// <summary>Seek-penalty ioctl (fast, cached). Unknown when the handle/ioctl fails.</summary>
     public static StorageMediaType Detect(string driveLetter)
-    {
-        var key = driveLetter.TrimEnd('\\', '/').ToUpperInvariant();
-        return MediaTypeCache.GetOrAdd(key, static lk => DetectViaSeekPenalty(lk));
-    }
-
-    private static StorageMediaType DetectViaSeekPenalty(string driveLetter)
     {
         try
         {
@@ -686,143 +693,97 @@ internal static partial class DiskMediaDetector
 
 internal static class DiskProvider
 {
-    private sealed record PhysicalDiskInfo(
-        string DeviceID,
-        int DiskNumber,
-        string? Model,
-        string? SerialNumber,
-        StorageMediaType MediaType
-    );
+    internal sealed record Disk(string? Model, StorageMediaType MediaType);
 
-    // Physical topology changes ~never at runtime: cache successes, retry failures.
-    // The fast (2s-tick) path only reads these fields and never triggers a load.
-    private static readonly Lock _cacheLock = new();
-    private static IReadOnlyList<PhysicalDiskInfo>? _cachedDisks;
-    private static IReadOnlyDictionary<string, PhysicalDiskInfo>? _cachedDriveMap;
-    private static readonly IReadOnlyDictionary<string, PhysicalDiskInfo> EmptyMap = new Dictionary<
-        string,
-        PhysicalDiskInfo
-    >(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Full scan (first load / manual refresh): WMI topology + live sizes.</summary>
     public static StorageInfo GetFull()
     {
-        return BuildVolumes(resolveUnmapped: true);
-    }
-
-    /// <summary>
-    /// Live 2s-tick path: DriveInfo sizes + cached topology only. Never issues a new
-    /// WMI query, so the Dashboard timer cannot cause a WMI storm.
-    /// </summary>
-    public static StorageInfo GetFast()
-    {
-        return BuildVolumes(resolveUnmapped: false);
-    }
-
-    private static IReadOnlyList<PhysicalDiskInfo> GetOrLoadDisks()
-    {
-        if (_cachedDisks is { Count: > 0 } cached)
-            return cached;
-        lock (_cacheLock)
+        var volumes = ReadVolumes();
+        var disks = LoadDisks();
+        var partitions = LoadPartitions();
+        for (var i = 0; i < volumes.Count; i++)
         {
-            if (_cachedDisks is { Count: > 0 } fresh)
-                return fresh;
-            // Empty/failed loads are served once but never pinned: next full scan retries.
-            var loaded = LoadPhysicalDisks();
-            if (loaded.Count > 0)
-                _cachedDisks = loaded;
-            return loaded;
+            var volume = volumes[i];
+            if (volume.VolumeId is null)
+                continue;
+
+            var letter = volume.DriveLetter;
+            var disk = ResolveDisk(letter, disks, partitions, ResolveViaAssociators);
+            var media = disk?.MediaType ?? StorageMediaType.Unknown;
+            if (media == StorageMediaType.Unknown && disk?.Model is { } model)
+                media = InferFromModel(model);
+            if (media == StorageMediaType.Unknown)
+                media = DiskMediaDetector.Detect(letter);
+
+            // The mount point can change while the WMI queries are running.
+            if (DiskMediaDetector.GetVolumeId(letter + "\\") == volume.VolumeId)
+                volumes[i] = volume with { MediaType = media, Model = disk?.Model };
         }
+        return new StorageInfo { Volumes = volumes };
     }
 
-    private static IReadOnlyDictionary<string, PhysicalDiskInfo> GetOrLoadDriveMap(
-        IReadOnlyList<PhysicalDiskInfo> disks
-    )
+    public static StorageInfo GetFast() => GetFast(StorageInfo.Unknown);
+
+    internal static StorageInfo GetFast(StorageInfo previous) =>
+        ReuseTopology(ReadVolumes(), previous);
+
+    internal static StorageInfo ReuseTopology(List<StorageVolume> volumes, StorageInfo previous)
     {
-        if (_cachedDriveMap is { Count: > 0 } cached)
-            return cached;
-        lock (_cacheLock)
+        for (var i = 0; i < volumes.Count; i++)
         {
-            if (_cachedDriveMap is { Count: > 0 } fresh)
-                return fresh;
-            var built = BuildDriveToDiskMap(disks);
-            if (built.Count > 0)
-                _cachedDriveMap = built;
-            return built;
+            var volume = volumes[i];
+            if (volume.VolumeId is null)
+                continue;
+
+            var match = previous.Volumes.FirstOrDefault(v => v.VolumeId == volume.VolumeId);
+            if (match is not null)
+                volumes[i] = volume with { MediaType = match.MediaType, Model = match.Model };
         }
+        return new StorageInfo { Volumes = volumes };
     }
 
-    private static StorageInfo BuildVolumes(bool resolveUnmapped)
+    private static List<StorageVolume> ReadVolumes()
     {
+        DriveInfo[] drives;
         try
         {
-            // Fast path: cached topology only, zero new WMI queries.
-            var disks = resolveUnmapped ? GetOrLoadDisks() : _cachedDisks ?? [];
-            var driveMap = resolveUnmapped ? GetOrLoadDriveMap(disks) : _cachedDriveMap ?? EmptyMap;
-            var volumes = new List<StorageVolume>();
-            foreach (var drive in DriveInfo.GetDrives())
+            drives = DriveInfo.GetDrives();
+        }
+        catch (IOException)
+        {
+            return [];
+        }
+        var volumes = new List<StorageVolume>(drives.Length);
+        foreach (var drive in drives)
+        {
+            try
             {
-                StorageVolume? volume;
-                try
-                {
-                    if (!drive.IsReady)
-                        continue;
-                    volume = BuildVolume(drive, disks, driveMap, resolveUnmapped);
-                }
-                catch
-                {
-                    // One transient drive never fails the whole scan.
+                if (!drive.IsReady)
                     continue;
-                }
-                if (volume is not null)
-                    volumes.Add(volume);
+                var kind = drive.DriveType;
+                var label = drive.VolumeLabel;
+                var format = drive.DriveFormat;
+                volumes.Add(
+                    new StorageVolume
+                    {
+                        DriveLetter = drive.Name.TrimEnd('\\'),
+                        VolumeId = kind is DriveType.Fixed or DriveType.Removable
+                            ? DiskMediaDetector.GetVolumeId(drive.Name)
+                            : null,
+                        IsSystemDrive = DiskMediaDetector.IsSystemDrive(drive.Name),
+                        Label = string.IsNullOrWhiteSpace(label) ? "Local Disk" : label,
+                        FileSystem = string.IsNullOrWhiteSpace(format) ? null : format,
+                        TotalBytes = drive.TotalSize,
+                        FreeBytes = drive.AvailableFreeSpace,
+                        IsRemovable = kind == DriveType.Removable,
+                    }
+                );
             }
-            return new StorageInfo { Volumes = volumes };
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A drive can disappear during enumeration.
+            }
         }
-        catch
-        {
-            return StorageInfo.Unknown;
-        }
-    }
-
-    private static StorageVolume BuildVolume(
-        DriveInfo drive,
-        IReadOnlyList<PhysicalDiskInfo> disks,
-        IReadOnlyDictionary<string, PhysicalDiskInfo> driveMap,
-        bool resolveUnmapped
-    )
-    {
-        var letter = drive.Name.TrimEnd('\\');
-        var key = letter.TrimEnd(':');
-        driveMap.TryGetValue(key, out var disk);
-
-        if (disk is null && resolveUnmapped)
-            disk = ResolveViaAssociators(disks, letter);
-
-        var media = disk?.MediaType ?? StorageMediaType.Unknown;
-        if (media == StorageMediaType.Unknown && disk?.Model is { } model)
-            media = InferFromModel(model);
-        if (media == StorageMediaType.Unknown)
-        {
-            // Seek-penalty ioctl splits SSD/HDD reliably; NVMe comes only
-            // from the topology/model path above, never from here.
-            var probed = DiskMediaDetector.Detect(drive.Name);
-            if (probed != StorageMediaType.Unknown)
-                media = probed;
-        }
-
-        return new StorageVolume
-        {
-            DriveLetter = letter,
-            IsSystemDrive = DiskMediaDetector.IsSystemDrive(drive.Name),
-            Label = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? "Local Disk" : drive.VolumeLabel,
-            FileSystem = string.IsNullOrWhiteSpace(drive.DriveFormat) ? null : drive.DriveFormat,
-            TotalBytes = drive.TotalSize,
-            FreeBytes = drive.AvailableFreeSpace,
-            MediaType = media,
-            Model = disk?.Model,
-            IsRemovable = drive.DriveType == DriveType.Removable,
-        };
+        return volumes;
     }
 
     internal static StorageMediaType InferFromModel(string model)
@@ -851,208 +812,96 @@ internal static class DiskProvider
         return StorageMediaType.Unknown;
     }
 
-    private static IReadOnlyList<PhysicalDiskInfo> LoadPhysicalDisks()
+    private static Dictionary<int, Disk> LoadDisks()
     {
-        var disks = LoadViaMsftPhysicalDisk();
-        return disks.Count > 0 ? disks : LoadViaWin32DiskDrive();
-    }
-
-    private static List<PhysicalDiskInfo> LoadViaMsftPhysicalDisk()
-    {
-        try
-        {
-            return WmiHelper.Query(
-                "SELECT DeviceId, FriendlyName, SerialNumber, MediaType, BusType FROM MSFT_PhysicalDisk",
-                static items =>
-                {
-                    var list = new List<PhysicalDiskInfo>(items.Count);
-                    foreach (var disk in items)
-                    {
-                        var mediaValue = WmiHelper.GetInt(disk, "MediaType") ?? 0;
-                        var busValue = WmiHelper.GetInt(disk, "BusType") ?? 0;
-                        var media = mediaValue switch
-                        {
-                            // MSFT_PhysicalDisk MediaType: 3 HDD, 4 SSD, 5 SCM.
-                            3 => StorageMediaType.Hdd,
-                            4 => busValue == 17 ? StorageMediaType.Nvme : StorageMediaType.Ssd,
-                            _ => StorageMediaType.Unknown,
-                        };
-                        var deviceId = NullIfEmpty(WmiHelper.GetString(disk, "DeviceId")) ?? "";
-                        list.Add(
-                            new PhysicalDiskInfo(
-                                deviceId,
-                                TryParseDiskNumber(deviceId),
-                                NullIfEmpty(WmiHelper.GetString(disk, "FriendlyName")),
-                                NullIfEmpty(WmiHelper.GetString(disk, "SerialNumber"))?.Trim(),
-                                media
-                            )
-                        );
-                    }
-                    return list;
-                },
-                @"root\Microsoft\Windows\Storage"
-            ) ?? new List<PhysicalDiskInfo>();
-        }
-        catch
-        {
-            return new List<PhysicalDiskInfo>();
-        }
-    }
-
-    private static List<PhysicalDiskInfo> LoadViaWin32DiskDrive()
-    {
-        try
-        {
-            return WmiHelper.Query(
-                "SELECT DeviceID, Model, Index, MediaType, InterfaceType FROM Win32_DiskDrive",
-                static items =>
-                {
-                    var list = new List<PhysicalDiskInfo>(items.Count);
-                    foreach (var disk in items)
-                    {
-                        var model = NullIfEmpty(WmiHelper.GetString(disk, "Model"));
-                        var media = MapDriveMedia(
-                            WmiHelper.GetString(disk, "MediaType"),
-                            WmiHelper.GetString(disk, "InterfaceType")
-                        );
-                        list.Add(
-                            new PhysicalDiskInfo(
-                                WmiHelper.GetString(disk, "DeviceID") ?? "",
-                                WmiHelper.GetInt(disk, "Index") ?? -1,
-                                model,
-                                null,
-                                media != StorageMediaType.Unknown ? media
-                                    : model is not null ? InferFromModel(model)
-                                    : StorageMediaType.Unknown
-                            )
-                        );
-                    }
-                    return list;
-                }
-            ) ?? new List<PhysicalDiskInfo>();
-        }
-        catch
-        {
-            return new List<PhysicalDiskInfo>();
-        }
-    }
-
-    private static IReadOnlyDictionary<string, PhysicalDiskInfo> BuildDriveToDiskMap(
-        IReadOnlyList<PhysicalDiskInfo> disks
-    )
-    {
-        var map = new Dictionary<string, PhysicalDiskInfo>(StringComparer.OrdinalIgnoreCase);
-        try
-        {
-            var byNumber = disks
-                .Where(static d => d.DiskNumber >= 0)
-                .ToDictionary(static d => d.DiskNumber);
-            if (byNumber.Count == 0)
-                return map;
-
-            var rows = WmiHelper.Query(
-                "SELECT DriveLetter, DiskNumber FROM MSFT_Partition WHERE DriveLetter IS NOT NULL",
-                static items =>
-                {
-                    var list = new List<(string Letter, int Disk)>(items.Count);
-                    foreach (var p in items)
-                    {
-                        var letter = WmiHelper.GetString(p, "DriveLetter");
-                        var number = WmiHelper.GetInt(p, "DiskNumber");
-                        if (!string.IsNullOrEmpty(letter) && number.HasValue)
-                            list.Add((letter!, number.Value));
-                    }
-                    return list;
-                },
-                @"root\Microsoft\Windows\Storage"
-            ) ?? new List<(string, int)>();
-
-            foreach (var (letter, number) in rows)
-                if (byNumber.TryGetValue(number, out var info))
-                    map.TryAdd(letter.TrimEnd(':'), info);
-        }
-        catch
-        {
-            // Storage namespace missing on older OS: callers fall back per-drive.
-        }
-        return map;
-    }
-
-    /// <summary>Slow per-drive ASSOCIATORS fallback, used only by full scans.</summary>
-    private static PhysicalDiskInfo? ResolveViaAssociators(
-        IReadOnlyList<PhysicalDiskInfo> disks,
-        string letter
-    )
-    {
-        try
-        {
-            var byNumber = disks
-                .Where(static d => d.DiskNumber >= 0)
-                .ToDictionary(static d => d.DiskNumber);
-            var partitions = WmiHelper.Query(
-                $"ASSOCIATORS OF {{Win32_LogicalDisk.DeviceID='{WmiHelper.EscapeWql(letter)}'}} WHERE AssocClass=Win32_LogicalDiskToPartition",
-                static items =>
-                {
-                    var list = new List<string>(items.Count);
-                    foreach (var p in items)
-                        if (WmiHelper.GetString(p, "DeviceID") is { } id)
-                            list.Add(id);
-                    return list;
-                }
-            );
-            foreach (var partitionId in partitions ?? new List<string>())
+        // MSFT_Partition.DiskNumber corresponds to MSFT_Disk.Number.
+        var disks = WmiHelper.Query(
+            "SELECT Number, FriendlyName, Model, BusType FROM MSFT_Disk",
+            static rows =>
             {
-                var indexes = WmiHelper.Query(
-                    $"ASSOCIATORS OF {{Win32_DiskPartition.DeviceID='{WmiHelper.EscapeWql(partitionId)}'}} WHERE AssocClass=Win32_DiskDriveToDiskPartition",
-                    static items =>
-                    {
-                        var list = new List<(int Index, string Device)>(items.Count);
-                        foreach (var d in items)
-                            list.Add(
-                                (
-                                    WmiHelper.GetInt(d, "Index") ?? -1,
-                                    WmiHelper.GetString(d, "DeviceID") ?? ""
-                                )
-                            );
-                        return list;
-                    }
-                );
-                foreach (var (index, device) in indexes ?? new List<(int, string)>())
+                var result = new Dictionary<int, Disk>();
+                foreach (var row in rows)
                 {
-                    if (index >= 0 && byNumber.TryGetValue(index, out var info))
-                        return info;
-                    foreach (var entry in disks)
-                        if (
-                            !string.IsNullOrEmpty(entry.DeviceID)
-                            && string.Equals(
-                                entry.DeviceID,
-                                device,
-                                StringComparison.OrdinalIgnoreCase
+                    if (WmiHelper.GetInt(row, "Number") is not { } number)
+                        continue;
+                    var name = WmiHelper.GetString(row, "FriendlyName")
+                        ?? WmiHelper.GetString(row, "Model");
+                    var media =
+                        WmiHelper.GetInt(row, "BusType") == 17
+                            ? StorageMediaType.Nvme
+                            : StorageMediaType.Unknown;
+                    result.Add(number, new Disk(name, media));
+                }
+                return result;
+            },
+            @"root\Microsoft\Windows\Storage"
+        );
+        if (disks is { Count: > 0 })
+            return disks;
+
+        return WmiHelper.Query(
+            "SELECT Model, Index, MediaType, InterfaceType FROM Win32_DiskDrive",
+            static rows =>
+            {
+                var result = new Dictionary<int, Disk>();
+                foreach (var row in rows)
+                {
+                    if (WmiHelper.GetInt(row, "Index") is not { } number)
+                        continue;
+                    result.Add(
+                        number,
+                        new Disk(
+                            WmiHelper.GetString(row, "Model"),
+                            MapDriveMedia(
+                                WmiHelper.GetString(row, "MediaType"),
+                                WmiHelper.GetString(row, "InterfaceType")
                             )
                         )
-                            return entry;
+                    );
                 }
+                return result;
             }
-        }
-        catch
-        {
-            // Ignore: media falls back to probe/Unknown.
-        }
-
-        if (disks.Count == 1)
-            return disks[0];
-        return null;
+        ) ?? [];
     }
 
-    private static int TryParseDiskNumber(string? text)
+    private static Dictionary<string, int?> LoadPartitions() =>
+        WmiHelper.Query(
+            "SELECT DriveLetter, DiskNumber FROM MSFT_Partition WHERE DriveLetter IS NOT NULL",
+            static rows =>
+            {
+                var result = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
+                foreach (var row in rows)
+                {
+                    if (WmiHelper.GetString(row, "DriveLetter") is not { } letter)
+                        continue;
+                    var key = letter.TrimEnd(':') + ":";
+                    if (!result.TryAdd(key, WmiHelper.GetInt(row, "DiskNumber")))
+                        result[key] = null;
+                }
+                return result;
+            },
+            @"root\Microsoft\Windows\Storage"
+        ) ?? [];
+
+    internal static Disk? ResolveDisk(
+        string letter,
+        IReadOnlyDictionary<int, Disk> disks,
+        IReadOnlyDictionary<string, int?> partitions,
+        Func<string, int?> resolve
+    )
     {
-        return int.TryParse(text, out var n) ? n : -1;
+        if (disks.Count == 0)
+            return null;
+        if (!partitions.TryGetValue(letter, out var number))
+            number = resolve(letter);
+        return number is >= 0 ? disks.GetValueOrDefault(number.Value) : null;
     }
 
-    private static string? NullIfEmpty(string? text)
-    {
-        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-    }
+    private static int? ResolveViaAssociators(string letter) =>
+        WmiHelper.Query(
+            $"ASSOCIATORS OF {{Win32_LogicalDisk.DeviceID='{WmiHelper.EscapeWql(letter)}'}} WHERE AssocClass=Win32_LogicalDiskToPartition",
+            static rows => rows.Count == 1 ? WmiHelper.GetInt(rows[0], "DiskIndex") : null
+        );
 }
 
 internal static class DxgiHelper
@@ -1224,6 +1073,17 @@ internal static class GpuProvider
         };
     }
 
+    internal static (int? Dedicated, int? Shared) AdapterMemory(nuint dedicated, nuint shared)
+    {
+        return (Megabytes(dedicated), Megabytes(shared));
+
+        static int? Megabytes(nuint bytes)
+        {
+            var mb = (ulong)bytes / (1024 * 1024);
+            return mb is > 0 and <= int.MaxValue ? (int)mb : null;
+        }
+    }
+
     private static IReadOnlyList<GpuInfo> GetAllViaDxgi()
     {
         DxgiHelper.IDXGIFactory1? factory = null;
@@ -1245,11 +1105,7 @@ internal static class GpuProvider
                     var name = desc.Description?.Trim();
                     if (string.IsNullOrWhiteSpace(name) || IsVirtualAdapter(name))
                         continue;
-                    var dedicatedMB = (int)((long)desc.DedicatedVideoMemory / (1024 * 1024));
-                    var sharedMB = (int)((long)desc.SharedSystemMemory / (1024 * 1024));
-                    // iGPUs without a carve-out report 0 dedicated, so report the shared pool
-                    // that Task Manager labels shared GPU memory.
-                    var memoryMB = dedicatedMB > 0 ? dedicatedMB : sharedMB;
+                    var memory = AdapterMemory(desc.DedicatedVideoMemory, desc.SharedSystemMemory);
                     var vendor = DetectVendorById(desc.VendorId);
                     var match = FindWmiMatch(name, desc.VendorId, desc.DeviceId, wmiLookup);
                     gpus.Add(
@@ -1257,7 +1113,8 @@ internal static class GpuProvider
                         {
                             Name = name,
                             Vendor = vendor,
-                            VramMB = memoryMB > 0 ? memoryMB : null,
+                            VramMB = memory.Dedicated,
+                            SharedMemoryMB = memory.Shared,
                             DriverVersion = match?.DriverVersion,
                             DriverDisplayVersion = BrandDriverVersion(vendor, match?.DriverVersion),
                             DriverDate = match?.DriverDate,
@@ -1735,14 +1592,9 @@ internal static class FirmwareProvider
 
 internal static class SecurityProvider
 {
-    // VBS/HVCI source priority: Win32_DeviceGuard WMI (authoritative runtime
-    // state, same data msinfo32 shows) first, registry policy second. A missing
-    // registry value means "never configured", not "off", so registry alone
-    // cannot distinguish Disabled from Unknown.
+    // Registry policy can describe VBS configuration, but cannot confirm a running HVCI service.
     private const string DeviceGuardNamespace = @"root\Microsoft\Windows\DeviceGuard";
 
-    // SecurityServices id 2 == Memory integrity (HVCI). Full table: 0 none,
-    // 1 Credential Guard, 2 HVCI, 3 Secure Launch, 4 SMM measurement.
     private const int HypervisorEnforcedCodeIntegrityId = 2;
 
     public static SecurityInfo Get()
@@ -1760,12 +1612,7 @@ internal static class SecurityProvider
                         @"SYSTEM\CurrentControlSet\Control\DeviceGuard",
                         "EnableVirtualizationBasedSecurity"
                     ),
-                MemoryIntegrity = guard is not null
-                    ? MapMemoryIntegrity(guard.Running)
-                    : ReadDwordState(
-                        @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity",
-                        "Enabled"
-                    ),
+                MemoryIntegrity = MapMemoryIntegrity(guard?.Running),
             };
         }
         catch
@@ -1774,7 +1621,7 @@ internal static class SecurityProvider
         }
     }
 
-    private sealed record DeviceGuardState(int? Status, List<int> Running);
+    private sealed record DeviceGuardState(int? Status, List<int>? Running);
 
     private static DeviceGuardState? ReadDeviceGuard()
     {
@@ -1806,45 +1653,39 @@ internal static class SecurityProvider
     }
 
     /// <summary>Effective state: HVCI protects only when actually running.</summary>
-    internal static VbsState MapMemoryIntegrity(List<int> runningServices)
+    internal static VbsState MapMemoryIntegrity(List<int>? runningServices)
     {
+        if (runningServices is null)
+            return VbsState.Unknown;
         return runningServices.Contains(HypervisorEnforcedCodeIntegrityId)
             ? VbsState.Enabled
             : VbsState.Disabled;
     }
 
-    internal static List<int> ToServiceIds(object? value)
+    internal static List<int>? ToServiceIds(object? value)
     {
-        var ids = new List<int>();
-        switch (value)
+        if (value is not Array { Rank: 1 } entries)
+            return ServiceId(value) is { } single ? [single] : null;
+        if (entries.Length == 0 && value is not (ushort[] or uint[] or int[]))
+            return null;
+
+        var ids = new List<int>(entries.Length);
+        foreach (var item in entries)
         {
-            case Array arr:
-                foreach (var item in arr)
-                {
-                    try
-                    {
-                        ids.Add(Convert.ToInt32(item));
-                    }
-                    catch
-                    {
-                        // Skip one malformed entry, keep the rest.
-                    }
-                }
-                break;
-            case null:
-                break;
-            default:
-                try
-                {
-                    ids.Add(Convert.ToInt32(value));
-                }
-                catch
-                {
-                    // Unparseable single value: treat as no services.
-                }
-                break;
+            if (ServiceId(item) is not { } id)
+                return null;
+            ids.Add(id);
         }
         return ids;
+
+        static int? ServiceId(object? item) =>
+            item switch
+            {
+                ushort id => id,
+                uint id when id <= int.MaxValue => (int)id,
+                int id when id >= 0 => id,
+                _ => null,
+            };
     }
 
     private static SecureBootState ReadSecureBoot(FirmwareMode mode)
@@ -1938,6 +1779,8 @@ public sealed class SystemInfoService : IDisposable
 
     private readonly ILogger<SystemInfoService> _logger;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
+    private readonly Lock _lifetime = new();
+    private int _semaphoreUsers;
     private readonly TimeProvider _clock;
     private readonly Func<PowerInfo> _readPower;
     private readonly Section<CpuInfo> _cpu;
@@ -1948,6 +1791,7 @@ public sealed class SystemInfoService : IDisposable
     private readonly Section<StorageInfo> _storage;
     private readonly Section<SecurityInfo> _security;
     private SystemInfo _snapshot = SystemInfo.Unknown;
+    private volatile bool _disposed;
 
     public SystemInfoService(ILogger<SystemInfoService> logger, PowerPlanService? powerPlans = null)
         : this(logger, new ScanSources(), TimeProvider.System)
@@ -1973,7 +1817,9 @@ public sealed class SystemInfoService : IDisposable
             value != FirmwareInfo.Unknown
         );
         _gpus = new(sources.Gpus, [], value => value.Count > 0);
-        _memory = new(sources.Memory, MemoryInfo.Unknown, value => value.TotalBytes > 0);
+        _memory = new(sources.Memory, MemoryInfo.Unknown, value =>
+            value.TotalBytes > 0 && !value.ModuleReadFailed
+        );
         _storage = new(sources.Storage, StorageInfo.Unknown, value => value.Volumes.Count > 0);
         _security = new(sources.Security, SecurityInfo.Unknown, value =>
             value != SecurityInfo.Unknown
@@ -2009,31 +1855,63 @@ public sealed class SystemInfoService : IDisposable
 
     private async Task<SystemInfo> RefreshCoreAsync(bool onlyIfEmpty, CancellationToken ct)
     {
-        await _semaphore.WaitAsync(ct).ConfigureAwait(false);
+        if (!await EnterAsync(ct).ConfigureAwait(false))
+            return Snapshot;
         SystemInfo snapshot;
         try
         {
             if (onlyIfEmpty && !Snapshot.IsUnknown)
                 return Snapshot;
 
-            snapshot = await ScanAsync(ct).ConfigureAwait(false);
+            await ScanAsync(ct).ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
-            Volatile.Write(ref _snapshot, snapshot);
+            if (_disposed)
+                return Snapshot;
+            var power = _readPower();
+            ct.ThrowIfCancellationRequested();
+            Harvest();
+            _memory.ClearWhilePending();
+            _storage.ClearWhilePending();
+            _security.ClearWhilePending();
+            snapshot = Publish(BuildSnapshot(power));
         }
         finally
         {
-            _semaphore.Release();
+            Exit();
         }
 
         NotifySnapshotRefreshed(snapshot);
         return snapshot;
     }
 
-    // The Dashboard tick harvests finished probes and schedules due retries without waiting for WMI.
+    internal async Task RefreshPowerAsync()
+    {
+        if (!await EnterAsync().ConfigureAwait(false))
+            return;
+        SystemInfo snapshot;
+        try
+        {
+            var power = await Task.Run(_readPower).ConfigureAwait(false);
+            if (Snapshot.Power == power)
+                return;
+            snapshot = Publish(Snapshot with { Power = power });
+        }
+        finally
+        {
+            Exit();
+        }
+        NotifySnapshotRefreshed(snapshot);
+    }
+
+    // The Dashboard tick schedules due retries without waiting for WMI.
     internal void RefreshIncomplete()
     {
-        if (!_semaphore.Wait(0))
-            return;
+        lock (_lifetime)
+        {
+            if (_disposed || !_semaphore.Wait(0))
+                return;
+            _semaphoreUsers++;
+        }
 
         SystemInfo? snapshot = null;
         try
@@ -2041,20 +1919,28 @@ public sealed class SystemInfoService : IDisposable
             if (Snapshot.IsUnknown)
                 return;
 
-            if (Harvest())
-            {
-                snapshot = BuildSnapshot(Snapshot.Power);
-                Volatile.Write(ref _snapshot, snapshot);
-            }
             ScheduleScans();
+            if (Harvest())
+                snapshot = Publish(BuildSnapshot(Snapshot.Power));
         }
         finally
         {
-            _semaphore.Release();
+            Exit();
         }
 
         if (snapshot is not null)
             NotifySnapshotRefreshed(snapshot);
+    }
+
+    private SystemInfo Publish(SystemInfo snapshot)
+    {
+        lock (_lifetime)
+        {
+            if (_disposed)
+                return Snapshot;
+            Volatile.Write(ref _snapshot, snapshot);
+            return snapshot;
+        }
     }
 
     private void NotifySnapshotRefreshed(SystemInfo snapshot)
@@ -2062,6 +1948,8 @@ public sealed class SystemInfoService : IDisposable
         // Call handlers outside the scan lock; a failing subscriber must not hide other updates.
         foreach (EventHandler<SystemInfo> handler in SnapshotRefreshed?.GetInvocationList() ?? [])
         {
+            if (_disposed || !ReferenceEquals(snapshot, Snapshot))
+                return;
             try
             {
                 handler(this, snapshot);
@@ -2079,7 +1967,7 @@ public sealed class SystemInfoService : IDisposable
     /// </summary>
     public MemoryInfo GetLiveMemory()
     {
-        return MemoryProvider.GetFast();
+        return _disposed ? Snapshot.Memory : MemoryProvider.GetFast();
     }
 
     /// <summary>
@@ -2088,14 +1976,13 @@ public sealed class SystemInfoService : IDisposable
     /// </summary>
     public StorageInfo GetLiveStorage()
     {
-        return DiskProvider.GetFast();
+        return _disposed ? Snapshot.Storage : DiskProvider.GetFast(Snapshot.Storage);
     }
 
-    private async Task<SystemInfo> ScanAsync(CancellationToken ct)
+    private async Task ScanAsync(CancellationToken ct)
     {
         var pending = new List<Task>(capacity: 7);
         ScheduleScans(pending);
-        var power = _readPower();
 
         try
         {
@@ -2105,20 +1992,16 @@ public sealed class SystemInfoService : IDisposable
         {
             _logger.LogWarning("System info scan timed out; using partial results");
         }
-
-        ct.ThrowIfCancellationRequested();
-        Harvest();
-        _memory.ClearWhilePending();
-        _storage.ClearWhilePending();
-        _security.ClearWhilePending();
-        return BuildSnapshot(power);
     }
 
     // Keep at most one probe per section alive across caller cancellation or a deadline.
     private void ScheduleScans(List<Task>? pending = null)
     {
         var full = pending is not null;
-        Schedule(_cpu, nameof(SystemInfo.Cpu));
+        var partialCpu =
+            _cpu.Value != CpuInfo.Unknown
+            && (_cpu.Value.CoreCount == 0 || _cpu.Value.ThreadCount == 0);
+        Schedule(_cpu, nameof(SystemInfo.Cpu), full && partialCpu);
         Schedule(_windows, nameof(SystemInfo.Windows));
         Schedule(_firmware, nameof(SystemInfo.Firmware));
         Schedule(_gpus, nameof(SystemInfo.Gpus));
@@ -2136,13 +2019,46 @@ public sealed class SystemInfoService : IDisposable
     }
 
     private bool Harvest() =>
-        _cpu.Harvest(_clock)
-        | _windows.Harvest(_clock)
-        | _firmware.Harvest(_clock)
-        | _gpus.Harvest(_clock)
-        | _memory.Harvest(_clock)
-        | _storage.Harvest(_clock)
-        | _security.Harvest(_clock);
+        Harvest(_cpu)
+        | Harvest(_windows)
+        | Harvest(_firmware)
+        | Harvest(_gpus)
+        | Harvest(_memory)
+        | Harvest(_storage)
+        | Harvest(_security);
+
+    private bool Harvest<T>(Section<T> section)
+        where T : class
+    {
+        if (section.Pending is { IsCompleted: false } pending && !section.Watched)
+        {
+            section.Watched = true;
+            _ = PublishLateSectionAsync(section, pending);
+            return false;
+        }
+        return section.Harvest(_clock);
+    }
+
+    private async Task PublishLateSectionAsync<T>(Section<T> section, Task<T> pending)
+        where T : class
+    {
+        await pending.ConfigureAwait(false);
+        if (!await EnterAsync().ConfigureAwait(false))
+            return;
+
+        SystemInfo snapshot;
+        try
+        {
+            if (section.Pending != pending || !section.Harvest(_clock))
+                return;
+            snapshot = Publish(BuildSnapshot(Snapshot.Power));
+        }
+        finally
+        {
+            Exit();
+        }
+        NotifySnapshotRefreshed(snapshot);
+    }
 
     private SystemInfo BuildSnapshot(PowerInfo power) =>
         new()
@@ -2182,6 +2098,7 @@ public sealed class SystemInfoService : IDisposable
         private long? _failedAt;
         private T? _value;
         internal Task<T>? Pending { get; private set; }
+        internal bool Watched { get; set; }
         internal T Value => _value ?? unknown;
 
         internal void Schedule(TimeProvider clock, ILogger logger, string name, bool refresh)
@@ -2205,6 +2122,7 @@ public sealed class SystemInfoService : IDisposable
                 return false;
 
             Pending = null;
+            Watched = false;
             var next = completed.GetAwaiter().GetResult();
             _failedAt = isKnown(next) ? null : clock.GetTimestamp();
             var changed = !EqualityComparer<T>.Default.Equals(Value, next);
@@ -2291,8 +2209,52 @@ public sealed class SystemInfoService : IDisposable
         }
     }
 
+    // Waiters and holders both keep the semaphore alive. Shutdown never waits for a WMI call.
+    private async Task<bool> EnterAsync(CancellationToken ct = default)
+    {
+        lock (_lifetime)
+        {
+            if (_disposed)
+                return false;
+            _semaphoreUsers++;
+        }
+
+        try
+        {
+            await _semaphore.WaitAsync(ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            Exit(acquired: false);
+            throw;
+        }
+
+        if (!_disposed)
+            return true;
+        Exit();
+        return false;
+    }
+
+    private void Exit(bool acquired = true)
+    {
+        if (acquired)
+            _semaphore.Release();
+        lock (_lifetime)
+        {
+            if (--_semaphoreUsers == 0 && _disposed)
+                _semaphore.Dispose();
+        }
+    }
+
     public void Dispose()
     {
-        _semaphore.Dispose();
+        lock (_lifetime)
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            if (_semaphoreUsers == 0)
+                _semaphore.Dispose();
+        }
     }
 }
