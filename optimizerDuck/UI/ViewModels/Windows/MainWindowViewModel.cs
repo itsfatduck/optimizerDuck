@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -8,44 +9,23 @@ namespace optimizerDuck.UI.ViewModels.Windows;
 
 public partial class MainWindowViewModel : LocalizedObject
 {
-    /// <summary>
-    ///     Gets the application version displayed in the title bar.
-    /// </summary>
     public string Version => $"[v{Shared.FileVersion}]";
 
-    /// <summary>
-    ///     Opens the support/donation link in the default browser.
-    /// </summary>
     [RelayCommand]
-    private static void OpenSupportLink()
-    {
-        try
-        {
-            Process.Start(
-                new ProcessStartInfo { FileName = Shared.ContributeURL, UseShellExecute = true }
-            );
-        }
-        catch
-        {
-            // Silently fail: opening a link is non-critical.
-        }
-    }
+    private static void OpenSupportLink() => OpenLink(Shared.ContributeURL);
 
-    /// <summary>
-    ///     Opens the Discord invite link in the default browser.
-    /// </summary>
     [RelayCommand]
-    private static void OpenDiscordLink()
+    private static void OpenDiscordLink() => OpenLink(Shared.DiscordInviteURL);
+
+    private static void OpenLink(string url)
     {
         try
         {
-            Process.Start(
-                new ProcessStartInfo { FileName = Shared.DiscordInviteURL, UseShellExecute = true }
-            );
+            WindowsShell.Open(url);
         }
-        catch
+        catch (Win32Exception ex)
         {
-            // Silently fail: opening a link is non-critical.
+            Trace.TraceWarning("Could not open {0} (Windows error {1})", url, ex.NativeErrorCode);
         }
     }
 }

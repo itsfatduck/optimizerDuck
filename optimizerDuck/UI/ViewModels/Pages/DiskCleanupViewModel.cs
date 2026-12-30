@@ -3,6 +3,7 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models;
 using optimizerDuck.Domain.UI;
@@ -318,7 +319,7 @@ public partial class DiskCleanupViewModel(
 
         try
         {
-            Process.Start(new ProcessStartInfo { FileName = item.Path, UseShellExecute = true });
+            WindowsShell.Open(item.Path);
             logger.LogInformation("Opened folder: {Path}", item.Path);
         }
         catch (Exception ex)

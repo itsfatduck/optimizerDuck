@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -274,7 +273,7 @@ public partial class OptimizationDetailsViewModel(
 
         try
         {
-            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+            WindowsShell.Open(uri.AbsoluteUri);
         }
         catch (Exception ex)
         {
@@ -316,14 +315,7 @@ public partial class OptimizationDetailsViewModel(
     {
         try
         {
-            Process.Start(
-                new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = $"/select,\"{filePath}\"",
-                    UseShellExecute = true,
-                }
-            );
+            WindowsShell.RevealInExplorer(filePath);
         }
         catch (Exception ex)
         {
