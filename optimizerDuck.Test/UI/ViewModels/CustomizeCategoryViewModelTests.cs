@@ -1,11 +1,15 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO.Packaging;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Extensions.Logging;
@@ -17,6 +21,7 @@ using optimizerDuck.Domain.Customize.Models;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.Configuration;
+using optimizerDuck.Services.History;
 using optimizerDuck.Services.System;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.Pages.Customize;
@@ -41,11 +46,9 @@ public sealed class CustomizeCategoryViewModelTests
 
     private sealed class FakeRegistryWatcher : IRegistryWatcher
     {
-        public event EventHandler<string>? RegistryKeyChanged
-        {
-            add { }
-            remove { }
-        }
+        public event EventHandler<string>? RegistryKeyChanged;
+
+        public void Raise() => RegistryKeyChanged?.Invoke(this, nameof(TestSetting));
 
         public void Watch(string registryPath) { }
 
@@ -272,20 +275,26 @@ public sealed class CustomizeCategoryViewModelTests
         });
 
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    [InlineData(false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, true)]
     public Task ToggleEditor_WhenStateDoesNotChange_RestoresTheReadback(
         bool fail,
-        bool desktopIcon
+        bool desktopIcon,
+        bool automation
     ) =>
         StaThread.RunInStaThreadAsync(async () =>
         {
             object key = desktopIcon ? "DesktopIconChoice" : CustomizeControlType.Toggle;
             var template = Assert.IsType<DataTemplate>(LoadEditors()[key]);
             var editor = Assert.IsAssignableFrom<ToggleButton>(template.LoadContent());
-            Assert.IsType(desktopIcon ? typeof(CheckBox) : typeof(ToggleSwitch), editor);
+            if (desktopIcon)
+                Assert.IsAssignableFrom<CheckBox>(editor);
+            else
+                Assert.IsType<ToggleSwitch>(editor);
             var setting = new TestSetting { FailApply = fail, ToggleState = fail };
             using var watcher = new FakeRegistryWatcher();
             using var vm = new CustomizeItemViewModel(
@@ -305,21 +314,30 @@ public sealed class CustomizeCategoryViewModelTests
                     System.Windows.Automation.AutomationProperties.GetHelpText(editor)
                 );
 
-            var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            vm.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(vm.IsLoading) && !vm.IsLoading)
-                    done.TrySetResult();
-            };
-            typeof(ToggleButton)
-                .GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(editor, null);
-            Assert.False(editor.IsEnabled);
-            await done.Task.WaitAsync(
-                TimeSpan.FromSeconds(10),
-                TestContext.Current.CancellationToken
+            await WaitForRowAsync(
+                vm,
+                () =>
+                {
+                    if (automation)
+                    {
+                        var peer = UIElementAutomationPeer.CreatePeerForElement(editor);
+                        Assert
+                            .IsAssignableFrom<IToggleProvider>(
+                                peer.GetPattern(PatternInterface.Toggle)
+                            )
+                            .Toggle();
+                    }
+                    else
+                    {
+                        typeof(ToggleButton)
+                            .GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)!
+                            .Invoke(editor, null);
+                    }
+
+                    Assert.False(editor.IsEnabled);
+                },
+                () => !vm.IsLoading
             );
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
 
             Assert.Equal(1, setting.Applies);
             Assert.NotEqual(editor.Dispatcher.Thread.ManagedThreadId, setting.ApplyThread);
@@ -327,6 +345,250 @@ public sealed class CustomizeCategoryViewModelTests
             Assert.Equal(setting.ToggleState, vm.IsEnabled);
             Assert.Equal(vm.IsEnabled, editor.IsChecked);
             Assert.NotNull(editor.GetBindingExpression(ToggleButton.IsCheckedProperty));
+        });
+
+    [Theory]
+    [InlineData(false, Key.Add, Key.OemMinus)]
+    [InlineData(true, Key.Subtract, Key.OemPlus)]
+    [InlineData(false, Key.OemPlus, Key.Subtract)]
+    [InlineData(true, Key.OemMinus, Key.Add)]
+    public Task DesktopIconKeys_UseTheSettingCommandAndReadBackTheValue(
+        bool initial,
+        Key change,
+        Key same
+    ) =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            var template = Assert.IsType<DataTemplate>(LoadEditors()["DesktopIconChoice"]);
+            var editor = Assert.IsAssignableFrom<CheckBox>(template.LoadContent());
+            var setting = new TestSetting { ToggleState = initial, FailApply = true };
+            using var watcher = new FakeRegistryWatcher();
+            using var row = new CustomizeItemViewModel(
+                setting,
+                NullLoggerFactory.Instance,
+                watcher,
+                TestRunner.New()
+            );
+            using var source = new HwndSource(new HwndSourceParameters { WindowStyle = 0 });
+            void Press(Key key)
+            {
+                var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key)
+                {
+                    RoutedEvent = Keyboard.KeyDownEvent,
+                };
+                editor.RaiseEvent(args);
+                Assert.True(args.Handled);
+            }
+
+            await row.LoadStateAsync();
+            editor.DataContext = row;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Press(same);
+            Assert.Equal(0, setting.Applies);
+            Assert.Equal(initial, editor.IsChecked);
+
+            await WaitForRowAsync(
+                row,
+                () =>
+                {
+                    Press(change);
+                    Assert.False(editor.IsEnabled);
+                    Press(same);
+                },
+                () => !row.IsLoading
+            );
+            Assert.Equal(1, setting.Applies);
+            Assert.Equal(initial, editor.IsChecked);
+            Assert.NotNull(editor.GetBindingExpression(ToggleButton.IsCheckedProperty));
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ToggleEditor_UnreadStateBlocksAutomationUntilWatcherOrReentryRecovers(
+        bool desktopIcon
+    ) =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            using var service = TestSystemInfo.Create();
+            using var watcher = new FakeRegistryWatcher();
+            var setting = new TestSetting
+            {
+                Key = desktopIcon ? "ShowThisPc" : null,
+                ToggleState = desktopIcon,
+                FailRead = true,
+                DenyReadAfterWrite = true,
+                FirstReadIsStale = desktopIcon,
+            };
+            var page = CreateViewModel(service, watcher, [setting]);
+            try
+            {
+                await page.OnNavigatedToAsync();
+                var section = Assert.Single(page.Sections);
+                using var row = desktopIcon
+                    ? Assert.Single(Assert.IsType<SettingGroup>(section.Group).Features)
+                    : Assert.Single(section.Features);
+                object key = desktopIcon ? "DesktopIconChoice" : CustomizeControlType.Toggle;
+                var host = new ContentPresenter
+                {
+                    Content = row,
+                    ContentTemplate = Assert.IsType<DataTemplate>(LoadEditors()[key]),
+                };
+                host.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary());
+                host.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ControlsDictionary());
+                host.ApplyTemplate();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var editor = Assert.IsAssignableFrom<ToggleButton>(
+                    VisualTreeHelper.GetChild(host, 0)
+                );
+                var peer = UIElementAutomationPeer.CreatePeerForElement(editor);
+                var provider = Assert.IsAssignableFrom<IToggleProvider>(
+                    peer.GetPattern(PatternInterface.Toggle)
+                );
+
+                void AssertUnread()
+                {
+                    editor.ApplyTemplate();
+                    Assert.False(row.HasLoaded);
+                    Assert.False(row.ToggleCommand.CanExecute(null));
+                    Assert.False(editor.IsEnabled);
+                    Assert.Null(editor.IsChecked);
+                    Assert.Equal(ToggleState.Indeterminate, provider.ToggleState);
+                    Assert.Equal(row.Name, peer.GetName());
+                    Assert.Equal(Loc.Instance["Common.Unknown"], peer.GetItemStatus());
+                    var hint = Assert.IsType<TextBlock>(
+                        editor.Template.FindName("Unknown", editor)
+                    );
+                    Assert.Equal(Loc.Instance["Common.Unknown"], hint.Text);
+                    if (desktopIcon)
+                    {
+                        Assert.Equal(
+                            AutomationControlType.CheckBox,
+                            peer.GetAutomationControlType()
+                        );
+                        Assert.Equal(row.Description, peer.GetHelpText());
+                        var label = Assert.IsType<ContentPresenter>(
+                            editor.Template.FindName("Label", editor)
+                        );
+                        Assert.Equal(Visibility.Visible, label.Visibility);
+                        Assert.Equal(
+                            row.Name,
+                            Assert.IsAssignableFrom<TextBlock>(label.Content).Text
+                        );
+                    }
+                    Assert.Throws<ElementNotEnabledException>(provider.Toggle);
+                    row.ToggleCommand.Execute(null);
+                }
+
+                AssertUnread();
+                setting.FailRead = false;
+                await WaitForRowAsync(row, watcher.Raise, () => row.HasLoaded);
+                Assert.True(editor.IsEnabled);
+                Assert.Equal(desktopIcon, editor.IsChecked);
+                Assert.Empty(peer.GetItemStatus());
+                Assert.Equal(0, setting.Applies);
+
+                await WaitForRowAsync(
+                    row,
+                    () =>
+                    {
+                        provider.Toggle();
+                        Assert.True(row.IsLoading);
+                        Assert.Throws<ElementNotEnabledException>(provider.Toggle);
+                    },
+                    () => !row.IsLoading
+                );
+
+                AssertUnread();
+                Assert.Equal(!desktopIcon, setting.ToggleState);
+                Assert.Equal(1, setting.Applies);
+                var subject = ToolSubjects.Customize(setting);
+                var record = Assert.IsType<ChangeRecord>(ChangeRecordStore.TryRead(subject.Id));
+                Assert.Equal("Success", record.Outcome);
+                Assert.Equal(ChangeKind.Irreversible, Assert.Single(record.Steps).Kind);
+
+                await page.OnNavigatedFromAsync();
+                setting.FailRead = false;
+                await page.OnNavigatedToAsync();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.True(editor.IsEnabled);
+                Assert.Equal(setting.ToggleState, editor.IsChecked);
+                Assert.Empty(peer.GetItemStatus());
+
+                setting.FailRead = true;
+                await WaitForRowAsync(row, watcher.Raise, () => !row.HasLoaded);
+                AssertUnread();
+                setting.FailRead = false;
+                await WaitForRowAsync(row, watcher.Raise, () => row.HasLoaded);
+                Assert.True(editor.IsEnabled);
+                Assert.Equal(setting.ToggleState, editor.IsChecked);
+                Assert.Equal(1, setting.Applies);
+            }
+            finally
+            {
+                await page.OnNavigatedFromAsync();
+            }
+        });
+
+    private static async Task WaitForRowAsync(
+        CustomizeItemViewModel row,
+        Action request,
+        Func<bool> ready
+    )
+    {
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (ready())
+                changed.TrySetResult();
+        }
+
+        row.PropertyChanged += OnChanged;
+        try
+        {
+            request();
+            await changed.Task.WaitAsync(
+                TimeSpan.FromSeconds(10),
+                TestContext.Current.CancellationToken
+            );
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+        finally
+        {
+            row.PropertyChanged -= OnChanged;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task LateWatcherResult_CannotReplaceANewerRead(bool failed) =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            var delayed = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            var setting = new TestSetting { PendingRefresh = delayed.Task };
+            using var watcher = new FakeRegistryWatcher();
+            using var row = new CustomizeItemViewModel(
+                setting,
+                NullLoggerFactory.Instance,
+                watcher,
+                TestRunner.New()
+            );
+            await row.LoadStateAsync();
+            var older = row.RefreshFromRegistryAsync();
+            setting.ToggleState = true;
+            await row.LoadStateAsync();
+            if (failed)
+                delayed.SetException(new InvalidOperationException("Stale read"));
+            else
+                delayed.SetResult(false);
+            await older;
+            Assert.True(row.HasLoaded);
+            Assert.True(row.IsEnabled);
+            Assert.True(row.ToggleCommand.CanExecute(null));
+            Assert.Equal(0, setting.Applies);
         });
 
     [Theory]
@@ -666,11 +928,25 @@ public sealed class CustomizeCategoryViewModelTests
         public int Reads { get; private set; }
         public bool FailRead { get; set; }
         public bool FailApply { get; init; }
-        public bool ToggleState { get; init; }
+        public bool ToggleState { get; set; }
+        private bool? _staleRead;
+        public bool FirstReadIsStale { get; init; }
+        public bool DenyReadAfterWrite { get; init; }
+        public Task<bool>? PendingRefresh { get; init; }
+
+        protected override IReadOnlyList<string> GetWatchedRegistryPaths() => [nameof(TestSetting)];
+
+        Task<bool> ICustomizeSetting.GetStateWithRetryAsync(int maxRetries, int delayMs) =>
+            PendingRefresh ?? GetStateWithRetryAsync(maxRetries, delayMs);
 
         public override Task<bool> GetStateAsync()
         {
             Reads++;
+            if (_staleRead is bool stale)
+            {
+                _staleRead = null;
+                return Task.FromResult(stale);
+            }
             if (FailRead)
                 throw new InvalidOperationException("Unread setting");
             return Task.FromResult(ToggleState);
@@ -680,6 +956,14 @@ public sealed class CustomizeCategoryViewModelTests
         {
             ApplyThread = Environment.CurrentManagedThreadId;
             Applies++;
+            if (DenyReadAfterWrite)
+            {
+                if (FirstReadIsStale)
+                    _staleRead = ToggleState;
+                ToggleState = (bool)value!;
+                call.Changes.AddIrreversible(FeatureKey, LogName);
+                FailRead = true;
+            }
             return Task.FromResult(FailApply ? OpResult.Fail("Write failed") : OpResult.Success());
         }
     }

@@ -45,6 +45,7 @@ public partial class CustomizeItemViewModel(
     private bool _syncingSelection;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ToggleCommand))]
     public partial bool HasLoaded { get; private set; }
 
     public ICustomizeSetting Setting => setting;
@@ -138,28 +139,54 @@ public partial class CustomizeItemViewModel(
 
     public async Task LoadStateAsync()
     {
+        if (_disposed || _executor.IsApplying)
+            return;
+
+        await ReadStateAsync(attempts: 1);
         try
         {
-            var (state, options, current) = await Task.Run(async () =>
-                {
-                    var s = await setting.GetStateAsync().ConfigureAwait(false);
-                    var selection = ReadSelection();
-                    return (s, selection.Options, selection.Value);
-                })
-                .ConfigureAwait(true);
-
-            IsEnabled = state;
-            PublishSelection(options, current);
-            HasLoaded = true;
-            if (ControlType == CustomizeControlType.Toggle)
-                ToggleCommand.NotifyCanExecuteChanged();
-
             SubscribeToRegistryChanges();
         }
         catch (Exception ex)
         {
-            // Leave the state unloaded on a failed read, so the toggle does not read as off.
-            _logger.LogWarning(ex, "Failed to load customize setting {Setting}", setting.LogName());
+            _logger.LogWarning(
+                ex,
+                "Failed to watch customize setting {Setting}",
+                setting.LogName()
+            );
+        }
+    }
+
+    private async Task ReadStateAsync(int attempts)
+    {
+        var revision = ++_readRevision;
+        try
+        {
+            var (enabled, options, current) = await Task.Run(async () =>
+            {
+                var state =
+                    attempts == 1
+                        ? await setting.GetStateAsync()
+                        : await setting.GetStateWithRetryAsync(maxRetries: attempts);
+                var selection = ReadSelection();
+                return (state, selection.Options, selection.Value);
+            });
+
+            if (_disposed || revision != _readRevision)
+                return;
+
+            IsEnabled = enabled;
+            PublishSelection(options, current);
+            HasLoaded = true;
+        }
+        catch (Exception ex)
+        {
+            if (_disposed || revision != _readRevision)
+                return;
+
+            HasLoaded = false;
+            PublishSelection(null, null);
+            _logger.LogWarning(ex, "Failed to read customize setting {Setting}", setting.LogName());
         }
     }
 
@@ -239,45 +266,14 @@ public partial class CustomizeItemViewModel(
 
     private void OnRegistryKeyChanged(object? sender, string path)
     {
-        if (_disposed || !HasLoaded)
-            return;
-
-        if (!_watchedPaths.Contains(path))
+        if (_disposed || !_watchedPaths.Contains(path))
             return;
 
         _ = UiThread.InvokeAsync(RefreshFromRegistryAsync);
     }
 
-    internal async Task RefreshFromRegistryAsync()
-    {
-        try
-        {
-            if (_executor.IsApplying)
-                return;
-
-            var revision = ++_readRevision;
-            var (enabled, options, current) = await Task.Run(async () =>
-            {
-                var state = await setting.GetStateWithRetryAsync(maxRetries: 4, delayMs: 80);
-                var selection = ReadSelection();
-                return (state, selection.Options, selection.Value);
-            });
-
-            if (_disposed || revision != _readRevision)
-                return;
-
-            IsEnabled = enabled;
-            PublishSelection(options, current);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(
-                ex,
-                "RegistryWatcher: failed to refresh state for {Setting}",
-                setting.LogName()
-            );
-        }
-    }
+    internal Task RefreshFromRegistryAsync() =>
+        _disposed || _executor.IsApplying ? Task.CompletedTask : ReadStateAsync(attempts: 4);
 
     [RelayCommand(CanExecute = nameof(CanToggle))]
     private void Toggle()
@@ -311,6 +307,9 @@ public partial class CustomizeItemViewModel(
 
     private async Task ApplyCoreAsync(object? valueToApply)
     {
+        if (_disposed || !HasLoaded)
+            return;
+
         using var operation = OperationLifetime.Shared.Enter();
         _readRevision++;
         var wasEnabled = IsEnabled;
@@ -390,14 +389,6 @@ public partial class CustomizeItemViewModel(
                     )
                 );
             }
-
-            IsEnabled = await Task.Run(() => setting.GetStateWithRetryAsync());
-
-            if (ControlType != CustomizeControlType.Toggle)
-            {
-                var (options, current) = await Task.Run(ReadSelection);
-                PublishSelection(options, current);
-            }
         }
         catch (Exception ex)
         {
@@ -407,8 +398,9 @@ public partial class CustomizeItemViewModel(
         {
             if (modifiedSystem && Application.Current is App app)
                 app.HasPendingChanges = true;
+            await ReadStateAsync(attempts: 3);
             // A one-way toggle has already moved, even if the readback didn't change.
-            if (ControlType == CustomizeControlType.Toggle && IsEnabled == wasEnabled)
+            if (HasLoaded && ControlType == CustomizeControlType.Toggle && IsEnabled == wasEnabled)
                 OnPropertyChanged(nameof(IsEnabled));
             IsLoading = false;
         }

@@ -224,6 +224,7 @@ public abstract partial class BaseCustomizeSetting : LocalizedObject, ICustomize
             }
             catch (Exception ex)
             {
+                previous = null;
                 lastError = ex;
                 continue;
             }

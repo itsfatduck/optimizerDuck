@@ -4,22 +4,45 @@
     xmlns:converters="clr-namespace:optimizerDuck.Common.Converters"
     xmlns:ext="clr-namespace:optimizerDuck.Common.Extensions"
     xmlns:models="clr-namespace:optimizerDuck.Domain.Customize.Models"
+    xmlns:pages="clr-namespace:optimizerDuck.UI.Pages.Customize"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <converters:ObjectToNullableDoubleConverter x:Key="ObjectToNullableDoubleConverter" />
 
+    <ControlTemplate x:Key="UnreadToggle" TargetType="ToggleButton">
+        <StackPanel VerticalAlignment="Center">
+            <ContentPresenter x:Name="Label" Visibility="Collapsed" />
+            <TextBlock x:Name="Unknown" Text="{ext:Loc Common.Unknown}" TextWrapping="Wrap" />
+        </StackPanel>
+        <ControlTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsDesktopIcon}" Value="True">
+                <Setter TargetName="Label" Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <DataTemplate x:Key="DesktopIconChoice">
-        <CheckBox
+        <pages:DesktopIconCheckBox
+            x:Name="Editor"
             VerticalAlignment="Center"
             AutomationProperties.HelpText="{Binding Description, Mode=OneWay}"
             AutomationProperties.Name="{Binding Name, Mode=OneWay}"
             Command="{Binding ToggleCommand}"
-            IsChecked="{Binding IsEnabled, Mode=OneWay}">
+            IsChecked="{Binding IsEnabled, Mode=OneWay}"
+            Style="{DynamicResource {x:Type CheckBox}}">
             <ui:TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-        </CheckBox>
+        </pages:DesktopIconCheckBox>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding HasLoaded}" Value="False">
+                <Setter TargetName="Editor" Property="IsChecked" Value="{x:Null}" />
+                <Setter TargetName="Editor" Property="AutomationProperties.ItemStatus" Value="{ext:Loc Common.Unknown}" />
+                <Setter TargetName="Editor" Property="Template" Value="{StaticResource UnreadToggle}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <DataTemplate x:Key="{x:Static models:CustomizeControlType.Toggle}">
         <ui:ToggleSwitch
+            x:Name="Editor"
             AutomationProperties.Name="{Binding Name, Mode=OneWay}"
             Command="{Binding ToggleCommand}"
             ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
@@ -28,6 +51,13 @@
             IsChecked="{Binding IsEnabled, Mode=OneWay, UpdateSourceTrigger=PropertyChanged}"
             OffContent="{ext:Loc Common.Toggle.Off}"
             OnContent="{ext:Loc Common.Toggle.On}" />
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding HasLoaded}" Value="False">
+                <Setter TargetName="Editor" Property="IsChecked" Value="{x:Null}" />
+                <Setter TargetName="Editor" Property="AutomationProperties.ItemStatus" Value="{ext:Loc Common.Unknown}" />
+                <Setter TargetName="Editor" Property="Template" Value="{StaticResource UnreadToggle}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
     <!-- On reuse, WPF can compare the new SelectedValue with the previous setting's
