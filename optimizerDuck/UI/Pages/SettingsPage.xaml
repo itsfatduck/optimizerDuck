@@ -48,6 +48,7 @@
                         AutomationProperties.HelpText="{ext:Loc Settings.Appearance.LanguageSelector.Description}"
                         AutomationProperties.Name="{ext:Loc Settings.Appearance.LanguageSelector.Title}"
                         DisplayMemberPath="DisplayName"
+                        IsEnabled="{Binding ViewModel.AreEditorsReady}"
                         ItemsSource="{Binding ViewModel.Languages}"
                         SelectedValue="{Binding ViewModel.SelectedCultureName, Mode=TwoWay}"
                         SelectedValuePath="Culture.Name" />
@@ -70,6 +71,7 @@
                         Margin="0"
                         AutomationProperties.HelpText="{ext:Loc Settings.Appearance.ThemeSelector.Description}"
                         AutomationProperties.Name="{ext:Loc Settings.Appearance.ThemeSelector.Title}"
+                        IsEnabled="{Binding ViewModel.AreEditorsReady}"
                         SelectedValue="{Binding ViewModel.SelectedTheme, Mode=TwoWay}"
                         SelectedValuePath="Tag">
                         <ComboBoxItem Content="{ext:Loc Settings.Appearance.Motion.FollowWindows}" Tag="{x:Static configuration:ThemePreference.FollowWindows}" />
@@ -100,6 +102,7 @@
                         Margin="0"
                         AutomationProperties.HelpText="{ext:Loc Settings.Appearance.Accent.Description}"
                         AutomationProperties.Name="{ext:Loc Settings.Appearance.Accent.Title}"
+                        IsEnabled="{Binding ViewModel.AreEditorsReady}"
                         SelectedValue="{Binding ViewModel.SelectedAccent, Mode=TwoWay}"
                         SelectedValuePath="Tag">
                         <ComboBoxItem Content="{ext:Loc Settings.Appearance.Accent.Gold}" Tag="{x:Static configuration:AccentMode.OptimizerDuck}" />
@@ -125,6 +128,7 @@
                         Margin="0"
                         AutomationProperties.HelpText="{ext:Loc Settings.Appearance.Motion.Description}"
                         AutomationProperties.Name="{ext:Loc Settings.Appearance.Motion.Title}"
+                        IsEnabled="{Binding ViewModel.AreEditorsReady}"
                         SelectedValue="{Binding ViewModel.SelectedMotion, Mode=TwoWay}"
                         SelectedValuePath="Tag">
                         <ComboBoxItem Content="{ext:Loc Settings.Appearance.Motion.FollowWindows}" Tag="{x:Static configuration:MotionMode.FollowWindows}" />
@@ -187,6 +191,7 @@
                         <ui:NumberBox
                             AutomationProperties.HelpText="{ext:Loc Settings.Optimize.ShellTimeout.Description}"
                             AutomationProperties.Name="{ext:Loc Settings.Optimize.ShellTimeout.Title}"
+                            IsEnabled="{Binding ViewModel.AreEditorsReady}"
                             Minimum="1000"
                             SmallChange="1000"
                             Value="{Binding ViewModel.ShellTimeoutMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource ObjectToNullableDoubleConverter}, ConverterParameter=Int}" />

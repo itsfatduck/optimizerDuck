@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Linq.Expressions;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -33,9 +34,11 @@ public partial class SettingsViewModel(
     private readonly SettingEdit _motionEdit = new();
     private readonly SettingEdit _cultureEdit = new();
     private readonly SettingEdit _timeoutEdit = new();
-    private bool _active;
     private bool _syncing;
     private int _navigation;
+
+    [ObservableProperty]
+    private bool _areEditorsReady;
 
     internal Task PendingEdits =>
         Task.WhenAll(
@@ -79,37 +82,22 @@ public partial class SettingsViewModel(
     public override async Task OnNavigatedToAsync()
     {
         var navigation = ++_navigation;
+        AreEditorsReady = false;
         await base.OnNavigatedToAsync();
         await PendingEdits;
         if (navigation != _navigation)
             return;
 
-        var settings = appOptionsMonitor.CurrentValue;
-        Sync(() =>
-        {
-            SelectedCultureName = settings.App.Language;
-            SelectedTheme = settings.App.Theme;
-            SelectedAccent = settings.App.Accent;
-            SelectedMotion = settings.App.Motion;
-            ShellTimeoutMs = settings.Optimize.ShellTimeoutMs;
-            ShowSnackbarNotificationAfterAppliedSuccessfully = settings
-                .Optimize
-                .ShowCompletionNotification;
-            SmoothScrolling = settings.Optimize.SmoothScrolling;
-            SmoothScrollBehavior.GlobalEnabled = SmoothScrolling;
-            RemoveProvisioned = settings.Bloatware.RemoveProvisioned;
-            CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
-        });
-
-        _active = true;
+        RefreshSettings(applyChanges: false);
         ApplicationThemeManager.Changed -= OnThemeChanged;
         ApplicationThemeManager.Changed += OnThemeChanged;
+        AreEditorsReady = true;
     }
 
     public override Task OnNavigatedFromAsync()
     {
         _navigation++;
-        _active = false;
+        AreEditorsReady = false;
         ApplicationThemeManager.Changed -= OnThemeChanged;
         return base.OnNavigatedFromAsync();
     }
@@ -117,7 +105,7 @@ public partial class SettingsViewModel(
     private void OnThemeChanged(ApplicationTheme theme, Color systemAccent) =>
         _ = UiThread.InvokeAsync(() =>
         {
-            if (_active && !_syncing)
+            if (AreEditorsReady && !_syncing)
                 Sync(() => CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme());
         });
 
@@ -132,6 +120,57 @@ public partial class SettingsViewModel(
         {
             _syncing = false;
         }
+    }
+
+    private async Task SaveSettingAsync<T>(Expression<Func<AppSettings, T>> property, T value)
+    {
+        await configManager.SetAsync(property, value);
+        RefreshSettings(applyChanges: true);
+    }
+
+    private void RefreshSettings(bool applyChanges)
+    {
+        var settings = appOptionsMonitor.CurrentValue;
+        Sync(() =>
+        {
+            // A save can merge another instance's edits. Keep previews still awaiting their own save.
+            if (_cultureEdit.Pending.IsCompleted && SelectedCultureName != settings.App.Language)
+            {
+                SelectedCultureName = settings.App.Language;
+                if (applyChanges)
+                    AppearancePreview.ApplyCulture(SelectedCultureName);
+            }
+            var themeChanged =
+                _themeEdit.Pending.IsCompleted && SelectedTheme != settings.App.Theme;
+            var accentChanged =
+                _accentEdit.Pending.IsCompleted && SelectedAccent != settings.App.Accent;
+            if (themeChanged)
+                SelectedTheme = settings.App.Theme;
+            if (accentChanged)
+                SelectedAccent = settings.App.Accent;
+            if (applyChanges && (themeChanged || accentChanged))
+                App.ApplyAppearance(SelectedTheme, SelectedAccent);
+            if (_motionEdit.Pending.IsCompleted && SelectedMotion != settings.App.Motion)
+            {
+                SelectedMotion = settings.App.Motion;
+                if (applyChanges)
+                    AppearancePreview.ApplyMotion(SelectedMotion);
+            }
+            if (_timeoutEdit.Pending.IsCompleted)
+                ShellTimeoutMs = settings.Optimize.ShellTimeoutMs;
+            if (!ToggleShowCompletionNotificationCommand.IsRunning)
+                ShowSnackbarNotificationAfterAppliedSuccessfully = settings
+                    .Optimize
+                    .ShowCompletionNotification;
+            if (!ToggleSmoothScrollingCommand.IsRunning)
+            {
+                SmoothScrolling = settings.Optimize.SmoothScrolling;
+                SmoothScrollBehavior.GlobalEnabled = SmoothScrolling;
+            }
+            if (!ToggleRemoveProvisionedCommand.IsRunning)
+                RemoveProvisioned = settings.Bloatware.RemoveProvisioned;
+            CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
+        });
     }
 
     #region Helpers
@@ -269,11 +308,9 @@ public partial class SettingsViewModel(
             return;
         try
         {
-            await configManager.SetAsync(
-                x => x.Bloatware.RemoveProvisioned,
-                !appOptionsMonitor.CurrentValue.Bloatware.RemoveProvisioned
-            );
-            RemoveProvisioned = appOptionsMonitor.CurrentValue.Bloatware.RemoveProvisioned;
+            var newValue = !RemoveProvisioned;
+            await SaveSettingAsync(x => x.Bloatware.RemoveProvisioned, newValue);
+            RemoveProvisioned = newValue;
         }
         catch (Exception ex)
         {
@@ -293,8 +330,8 @@ public partial class SettingsViewModel(
             return;
         try
         {
-            var newValue = !appOptionsMonitor.CurrentValue.Optimize.ShowCompletionNotification;
-            await configManager.SetAsync(x => x.Optimize.ShowCompletionNotification, newValue);
+            var newValue = !ShowSnackbarNotificationAfterAppliedSuccessfully;
+            await SaveSettingAsync(x => x.Optimize.ShowCompletionNotification, newValue);
             ShowSnackbarNotificationAfterAppliedSuccessfully = newValue;
         }
         catch (Exception ex)
@@ -315,8 +352,8 @@ public partial class SettingsViewModel(
             return;
         try
         {
-            var newValue = !appOptionsMonitor.CurrentValue.Optimize.SmoothScrolling;
-            await configManager.SetAsync(x => x.Optimize.SmoothScrolling, newValue);
+            var newValue = !SmoothScrolling;
+            await SaveSettingAsync(x => x.Optimize.SmoothScrolling, newValue);
             SmoothScrolling = newValue;
             SmoothScrollBehavior.GlobalEnabled = SmoothScrolling;
         }
@@ -327,6 +364,7 @@ public partial class SettingsViewModel(
                 OnPropertyChanged(nameof(SmoothScrolling));
             else
                 SmoothScrolling = saved;
+            SmoothScrollBehavior.GlobalEnabled = saved;
             ReportSaveFailure(ex);
         }
     }
@@ -361,12 +399,12 @@ public partial class SettingsViewModel(
 
     partial void OnSelectedCultureNameChanged(string value)
     {
-        if (!_active || _syncing || string.IsNullOrEmpty(value))
+        if (!AreEditorsReady || _syncing || string.IsNullOrEmpty(value))
             return;
 
         Sync(() => AppearancePreview.ApplyCulture(value));
         _cultureEdit.Save(
-            () => configManager.SetAsync(x => x.App.Language, value),
+            () => SaveSettingAsync(x => x.App.Language, value),
             () =>
                 Sync(() =>
                 {
@@ -379,12 +417,12 @@ public partial class SettingsViewModel(
 
     partial void OnSelectedThemeChanged(ThemePreference value)
     {
-        if (!_active || _syncing)
+        if (!AreEditorsReady || _syncing)
             return;
 
         App.ApplyAppearance(value, SelectedAccent);
         _themeEdit.Save(
-            () => configManager.SetAsync(x => x.App.Theme, value),
+            () => SaveSettingAsync(x => x.App.Theme, value),
             () =>
             {
                 Sync(() => SelectedTheme = appOptionsMonitor.CurrentValue.App.Theme);
@@ -396,12 +434,12 @@ public partial class SettingsViewModel(
 
     partial void OnSelectedAccentChanged(AccentMode value)
     {
-        if (!_active || _syncing)
+        if (!AreEditorsReady || _syncing)
             return;
 
         App.ApplyAccentFor(ApplicationThemeManager.GetAppTheme(), value);
         _accentEdit.Save(
-            () => configManager.SetAsync(x => x.App.Accent, value),
+            () => SaveSettingAsync(x => x.App.Accent, value),
             () =>
             {
                 Sync(() => SelectedAccent = appOptionsMonitor.CurrentValue.App.Accent);
@@ -413,12 +451,12 @@ public partial class SettingsViewModel(
 
     partial void OnSelectedMotionChanged(MotionMode value)
     {
-        if (!_active || _syncing)
+        if (!AreEditorsReady || _syncing)
             return;
 
         AppearancePreview.ApplyMotion(value);
         _motionEdit.Save(
-            () => configManager.SetAsync(x => x.App.Motion, value),
+            () => SaveSettingAsync(x => x.App.Motion, value),
             () =>
                 Sync(() =>
                 {
@@ -431,11 +469,11 @@ public partial class SettingsViewModel(
 
     partial void OnShellTimeoutMsChanged(int value)
     {
-        if (!_active || _syncing || value <= 0)
+        if (!AreEditorsReady || _syncing || value <= 0)
             return;
 
         _timeoutEdit.Save(
-            () => configManager.SetAsync(x => x.Optimize.ShellTimeoutMs, value),
+            () => SaveSettingAsync(x => x.Optimize.ShellTimeoutMs, value),
             () =>
                 Sync(() => ShellTimeoutMs = appOptionsMonitor.CurrentValue.Optimize.ShellTimeoutMs),
             ReportSaveFailure

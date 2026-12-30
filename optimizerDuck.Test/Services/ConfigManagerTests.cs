@@ -39,6 +39,18 @@ public sealed class ConfigManagerTests : IDisposable
     [InlineData(
         """
         {
+          "App": {
+            "Language": "vi-VN", "Theme": "Light", "AnotherField": 42,
+            "Future:Mode": "flat", "Future": { "Mode": "nested", "Keep": [1, true] }
+          },
+          "Plugin:keep": 17
+        }
+        """,
+        ThemePreference.Light
+    )]
+    [InlineData(
+        """
+        {
           "aPp:LANGUAGE": "vi-VN",
           "App:Theme": "Dark",
           "APP:Future:Mode": "flat",
@@ -91,6 +103,111 @@ public sealed class ConfigManagerTests : IDisposable
         Assert.Equal("vi-VN", root["App:Language"]);
         if (original.Contains("Plugin", StringComparison.Ordinal))
             Assert.Equal("17", root["Plugin:keep"]);
+    }
+
+    [Theory]
+    [InlineData("""{"App:Theme":"Unknown","App:Language":"vi-VN"}""")]
+    [InlineData("""{"App":{"Theme":"unknown","Language":"vi-VN"}}""")]
+    public async Task Prepare_UnknownThemeKeepsTheOldLightAppearanceAndBacksUpOnce(string original)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await File.WriteAllTextAsync(ConfigPath, original, System.Text.Encoding.Unicode, token);
+        var bytes = await File.ReadAllBytesAsync(ConfigPath, token);
+
+        await PrepareAsync();
+        using var root = ReadConfiguration();
+        using var provider = new ServiceCollection()
+            .Configure<AppSettings>(root)
+            .BuildServiceProvider();
+        var settings = provider.GetRequiredService<IOptionsMonitor<AppSettings>>().CurrentValue;
+        Assert.Equal(ThemePreference.Light, settings.App.Theme);
+        Assert.Equal("vi-VN", settings.App.Language);
+
+        var repaired = await File.ReadAllBytesAsync(ConfigPath, token);
+        await PrepareAsync();
+        Assert.Equal(repaired, await File.ReadAllBytesAsync(ConfigPath, token));
+        var backup = Assert.Single(_root.GetFiles("appsettings.json.legacy-*.bak"));
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(backup.FullName, token));
+    }
+
+    [Fact]
+    public async Task Prepare_RetainsOtherPreferencesWhenAnExtensionDuplicatesAnArrayEntry()
+    {
+        const string original = """
+            {
+              "Plugin": ["a", {"Mode": "nested"}],
+              "Plugin:0": "b", "Plugin:1:Mode": "flat", "Plugin:5": "extension",
+              "Lists": [["value"]], "Lists:0:0": "other",
+              "Future:Section": {"Mode":"first"}, "Future:Section:Mode":"second",
+              "App": {"Language":"vi-VN"}, "Bloatware": {"RemoveProvisioned":false}
+            }
+            """;
+        var token = TestContext.Current.CancellationToken;
+        await File.WriteAllTextAsync(ConfigPath, original, token);
+        await PrepareAsync();
+        using var root = ReadConfiguration();
+        Assert.Equal("a", root["Plugin:0"]);
+        Assert.Equal("nested", root["Plugin:1:Mode"]);
+        Assert.Equal("extension", root["Plugin:5"]);
+        Assert.Equal("first", root["Future:Section:Mode"]);
+        Assert.Equal("value", root["Lists:0:0"]);
+        var current = root.Get<AppSettings>();
+        Assert.NotNull(current);
+        Assert.Equal("vi-VN", current.App.Language);
+        Assert.False(current.Bloatware.RemoveProvisioned);
+        var backup = Assert.Single(_root.GetFiles("appsettings.json.legacy-*.bak"));
+        Assert.Equal(original, await File.ReadAllTextAsync(backup.FullName, token));
+    }
+
+    [Fact]
+    public async Task Prepare_RepairsOnlyInvalidKnownValues()
+    {
+        const string original = """
+            {
+              "App": {
+                "Theme": "Dark,Light", "Motion": 99, "Accent": "missing",
+                "LegalAccepted": "perhaps", "Language": "vi-VN", "Future": [1, true]
+              },
+              "Optimize": { "ShellTimeoutMs": "2147483648", "SmoothScrolling": true },
+              "Bloatware": { "RemoveProvisioned": false }
+            }
+            """;
+        await File.WriteAllTextAsync(ConfigPath, original, TestContext.Current.CancellationToken);
+        await PrepareAsync();
+        using var root = ReadConfiguration();
+        var settings = root.Get<AppSettings>()!;
+        var defaults = new AppSettings();
+        Assert.Equal(defaults.App.Theme, settings.App.Theme);
+        Assert.Equal(defaults.App.Accent, settings.App.Accent);
+        Assert.Equal(defaults.App.Motion, settings.App.Motion);
+        Assert.False(settings.App.LegalAccepted);
+        Assert.Equal(defaults.Optimize.ShellTimeoutMs, settings.Optimize.ShellTimeoutMs);
+        Assert.Equal("vi-VN", settings.App.Language);
+        Assert.True(settings.Optimize.SmoothScrolling);
+        Assert.False(settings.Bloatware.RemoveProvisioned);
+        Assert.Equal("True", root["App:Future:1"]);
+        var backup = Assert.Single(_root.GetFiles("*.bak"));
+        Assert.Equal(
+            original,
+            await File.ReadAllTextAsync(backup.FullName, TestContext.Current.CancellationToken)
+        );
+    }
+
+    [Fact]
+    public async Task Prepare_KeepsDefinedEnumValuesAndRecoversInvalidCulture()
+    {
+        await File.WriteAllTextAsync(
+            ConfigPath,
+            """{"App":{"Language":"!","Theme":"dArK","Motion":2,"Accent":"Windows"}}""",
+            TestContext.Current.CancellationToken
+        );
+        await PrepareAsync();
+        using var root = ReadConfiguration();
+        var settings = root.Get<AppSettings>()!;
+        Assert.Equal(new AppSettings().App.Language, settings.App.Language);
+        Assert.Equal(ThemePreference.Dark, settings.App.Theme);
+        Assert.Equal(MotionMode.Off, settings.App.Motion);
+        Assert.Equal(AccentMode.Windows, settings.App.Accent);
     }
 
     [Fact]
@@ -200,6 +317,174 @@ public sealed class ConfigManagerTests : IDisposable
             await manager.RemoveAsync("App:Theme");
             Assert.Null(root["App:Theme"]);
         });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task IndependentManagers_PreserveUnrelatedEditsAndExtensions(bool firstWritesScope)
+    {
+        var firstCache = await PrepareAsync();
+        using var firstRoot = ReadConfiguration();
+        var first = NewManager(firstRoot, firstCache);
+        var secondCache = await PrepareAsync();
+        using var secondRoot = ReadConfiguration();
+        var second = NewManager(secondRoot, secondCache);
+
+        await first.SetAsync("App:Future:Channel", "preview");
+        if (firstWritesScope)
+        {
+            await first.SetAsync(x => x.Bloatware.RemoveProvisioned, false);
+            await second.SetAsync(x => x.Optimize.SmoothScrolling, true);
+        }
+        else
+        {
+            await first.SetAsync(x => x.Optimize.SmoothScrolling, true);
+            await second.SetAsync(x => x.Bloatware.RemoveProvisioned, false);
+        }
+
+        using var saved = ReadConfiguration();
+        var settings = saved.Get<AppSettings>()!;
+        Assert.False(settings.Bloatware.RemoveProvisioned);
+        Assert.True(settings.Optimize.SmoothScrolling);
+        Assert.Equal("preview", saved["App:Future:Channel"]);
+        Assert.Equal("preview", secondRoot["App:Future:Channel"]);
+    }
+
+    [Fact]
+    public async Task IndependentManagers_CompareWithDiskBeforeSavingOrRemoving()
+    {
+        var cache = await PrepareAsync();
+        using var firstRoot = ReadConfiguration();
+        using var secondRoot = ReadConfiguration();
+        var first = NewManager(firstRoot, cache);
+        var second = NewManager(secondRoot, await PrepareAsync());
+
+        await first.SetAsync(x => x.App.Theme, ThemePreference.Dark);
+        await second.SetAsync(x => x.App.Theme, ThemePreference.FollowWindows);
+        using (var updated = ReadConfiguration())
+            Assert.Equal("FollowWindows", updated["App:Theme"]);
+
+        await first.SetAsync("App:Future:Channel", "preview");
+        await second.RemoveAsync("App:Future:Channel");
+        using (File.Open(ConfigPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            await first.SetAsync(x => x.App.Theme, ThemePreference.FollowWindows);
+
+        Assert.Null(firstRoot["App:Future:Channel"]);
+        using var saved = ReadConfiguration();
+        Assert.Null(saved["App:Future:Channel"]);
+        Assert.Equal("FollowWindows", saved["App:Theme"]);
+    }
+
+    [Fact]
+    public async Task NoOp_ReconcilesAStaleRootAndRetriesFailedNotification()
+    {
+        var prepared = await PrepareAsync();
+        using var writerRoot = ReadConfiguration();
+        var writer = NewManager(writerRoot, prepared);
+        await writer.SetAsync(x => x.App.Theme, ThemePreference.Dark);
+        using var root = ReadConfiguration();
+        var manager = NewManager(root, prepared);
+        await writer.SetAsync(x => x.App.Theme, ThemePreference.FollowWindows);
+        Assert.Equal("Dark", root["App:Theme"]);
+
+        using var blocked = File.Open(ConfigPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var failure = root.GetReloadToken()
+            .RegisterChangeCallback(
+                _ => throw new InvalidOperationException("Listener failed"),
+                null
+            );
+        await manager.SetAsync(x => x.App.Theme, ThemePreference.FollowWindows);
+        Assert.Equal("FollowWindows", root["App:Theme"]);
+        var retried = root.GetReloadToken();
+        await manager.SetAsync(x => x.App.Theme, ThemePreference.FollowWindows);
+        Assert.True(retried.HasChanged);
+        var unchanged = root.GetReloadToken();
+        await manager.SetAsync(x => x.App.Theme, ThemePreference.FollowWindows);
+        Assert.False(unchanged.HasChanged);
+    }
+
+    [Fact]
+    public async Task Save_RejectsAnEditThatWouldDuplicateAFlattenedKey()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await File.WriteAllTextAsync(ConfigPath, """{"App":{"Future:Mode":"original"}}""", token);
+        var cache = await PrepareAsync();
+        using var root = ReadConfiguration();
+        var manager = NewManager(root, cache);
+        var original = await File.ReadAllBytesAsync(ConfigPath, token);
+        await Assert.ThrowsAnyAsync<IOException>(() =>
+            manager.SetAsync("App:Future:Mode", "changed")
+        );
+        Assert.Equal(original, await File.ReadAllBytesAsync(ConfigPath, token));
+        await manager.SetAsync(x => x.App.Language, "vi-VN");
+        Assert.Equal("original", root["App:Future:Mode"]);
+        Assert.Equal("vi-VN", root["App:Language"]);
+    }
+
+    [Fact]
+    public async Task PrepareAndIndependentWrites_ShareTheSameLease()
+    {
+        var cache = await PrepareAsync();
+        using var firstRoot = ReadConfiguration();
+        using var secondRoot = ReadConfiguration();
+        var first = NewManager(firstRoot, cache);
+        var second = NewManager(secondRoot, await PrepareAsync());
+        var token = TestContext.Current.CancellationToken;
+        Task[] operations;
+        bool finishedWhileLocked;
+        using (
+            File.Open(
+                ConfigPath + ".lock",
+                FileMode.OpenOrCreate,
+                FileAccess.ReadWrite,
+                FileShare.None
+            )
+        )
+        {
+            operations =
+            [
+                PrepareAsync(),
+                first.SetAsync(x => x.App.Theme, ThemePreference.Light),
+                second.SetAsync(x => x.App.Language, "vi-VN"),
+            ];
+            await Task.Delay(100, token);
+            finishedWhileLocked = operations.Any(task => task.IsCompleted);
+        }
+        await Task.WhenAll(operations).WaitAsync(TimeSpan.FromSeconds(5), token);
+        Assert.False(finishedWhileLocked);
+        using var saved = ReadConfiguration();
+        Assert.Equal("Light", saved["App:Theme"]);
+        Assert.Equal("vi-VN", saved["App:Language"]);
+        Assert.Empty(_root.GetFiles("*.tmp"));
+    }
+
+    [Theory]
+    [InlineData("{")]
+    [InlineData("[]")]
+    [InlineData("""{"App":{"Motion":"broken"}}""")]
+    [InlineData("""{"App":{"Future:Mode":"flat","Future":{"Mode":"nested"}}}""")]
+    public async Task Save_DoesNotOverwriteUnreadableChangesAndAllowsRetry(string damaged)
+    {
+        var cache = await PrepareAsync();
+        using var root = ReadConfiguration();
+        var manager = NewManager(root, cache);
+        var token = TestContext.Current.CancellationToken;
+        var original = await File.ReadAllBytesAsync(ConfigPath, token);
+        await File.WriteAllTextAsync(ConfigPath, damaged, token);
+
+        await Assert.ThrowsAnyAsync<IOException>(() =>
+            manager.SetAsync(x => x.App.Language, "vi-VN")
+        );
+        Assert.Equal(damaged, await File.ReadAllTextAsync(ConfigPath, token));
+        Assert.Equal("en-US", root["App:Language"]);
+        Assert.Empty(_root.GetFiles("*.tmp"));
+        Assert.Empty(_root.GetFiles("*.bak"));
+
+        await File.WriteAllBytesAsync(ConfigPath, original, token);
+        await manager.SetAsync(x => x.App.Language, "vi-VN");
+        using var saved = ReadConfiguration();
+        Assert.Equal("vi-VN", saved["App:Language"]);
+    }
 
     [Fact]
     public async Task FailedReplacementDoesNotPolluteNextWriteOrPublishOptions()

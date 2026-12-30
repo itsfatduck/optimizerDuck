@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Markup;
 using System.Windows.Threading;
+using System.Xml.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +18,9 @@ using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
+using ComboBox = System.Windows.Controls.ComboBox;
+using ComboBoxItem = System.Windows.Controls.ComboBoxItem;
+using StackPanel = System.Windows.Controls.StackPanel;
 
 namespace optimizerDuck.Test.UI.ViewModels;
 
@@ -25,6 +30,7 @@ public sealed class MotionSettingsTests
     public Task FollowWindows_TracksChangesOnlyUntilOverridden() =>
         StaThread.RunInStaThreadAsync(() =>
         {
+            InitializeWpf();
             var toggle = new ToggleSwitch();
             var window = new Window { Content = toggle };
             var other = new Window();
@@ -98,6 +104,198 @@ public sealed class MotionSettingsTests
                 Assert.True(ApplicationThemeManager.IsAppMatchesSystem());
             }
         );
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Merge_RefreshesControlsWithoutReversingAnInFlightChoice(bool editDuringMerge) =>
+        RunWithSettingsAsync(
+            async (settings, options, path, window, errors) =>
+            {
+                await settings.OnNavigatedToAsync();
+                await settings.ToggleRemoveProvisionedCommand.ExecuteAsync(null);
+                Assert.False(settings.RemoveProvisioned);
+
+                var directory = Path.GetDirectoryName(path)!;
+                var logger = NullLogger<ConfigManager>.Instance;
+                using var root = (ConfigurationRoot)
+                    new ConfigurationBuilder().AddJsonFile(path).Build();
+                var other = new ConfigManager(root, logger, directory);
+                other.InitializeFromCache(
+                    await ConfigManager.PrepareConfigAsync(directory, logger)
+                );
+                await other.SetAsync(x => x.Bloatware.RemoveProvisioned, true);
+                await other.SetAsync(x => x.Optimize.SmoothScrolling, true);
+                await other.SetAsync(x => x.Optimize.ShellTimeoutMs, 44000);
+                await other.SetAsync(x => x.App.Motion, MotionMode.On);
+
+                var token = TestContext.Current.CancellationToken;
+                var timeout = TimeSpan.FromSeconds(5);
+                var published = new TaskCompletionSource(
+                    TaskCreationOptions.RunContinuationsAsynchronously
+                );
+                using var release = new ManualResetEventSlim();
+                using var listener = options.OnChange(
+                    (_, _) =>
+                    {
+                        if (published.TrySetResult())
+                            release.Wait(timeout, token);
+                    }
+                );
+                var choices = new List<MotionMode>();
+                var wrongThread = false;
+                settings.PropertyChanged += (_, args) =>
+                {
+                    wrongThread |= !window.Dispatcher.CheckAccess();
+                    if (args.PropertyName == nameof(settings.SelectedMotion))
+                        choices.Add(settings.SelectedMotion);
+                };
+
+                var merge = settings.ToggleShowCompletionNotificationCommand.ExecuteAsync(null);
+                var click = Task.CompletedTask;
+                try
+                {
+                    await published.Task.WaitAsync(timeout, token);
+                    Assert.True(options.CurrentValue.Bloatware.RemoveProvisioned);
+                    Assert.False(settings.RemoveProvisioned);
+                    if (editDuringMerge)
+                    {
+                        click = settings.ToggleRemoveProvisionedCommand.ExecuteAsync(null);
+                        settings.SelectedMotion = MotionMode.Off;
+                    }
+                }
+                finally
+                {
+                    release.Set();
+                    await Task.WhenAll(merge, click, settings.PendingEdits)
+                        .WaitAsync(timeout, token);
+                }
+
+                var expected = editDuringMerge ? MotionMode.Off : MotionMode.On;
+                Assert.Equal(expected, Assert.Single(choices));
+                Assert.Equal(!editDuringMerge, Motion.GetIsEnabled(window));
+                Assert.True(settings.RemoveProvisioned);
+                Assert.True(settings.SmoothScrolling);
+                Assert.True(SmoothScrollBehavior.GlobalEnabled);
+                Assert.Equal(44000, settings.ShellTimeoutMs);
+                Assert.False(wrongThread);
+                Assert.Empty(errors.Shown);
+                root.Reload();
+                var saved = root.Get<AppSettings>()!;
+                Assert.True(saved.Bloatware.RemoveProvisioned);
+                Assert.Equal(expected, saved.App.Motion);
+            }
+        );
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Reentry_WaitsForThePreviousSaveBeforeAcceptingAnotherChoice(bool failSave) =>
+        RunWithSettingsAsync(
+            async (settings, options, path, window, errors) =>
+            {
+                await settings.OnNavigatedToAsync();
+                var panel = LoadSettingsEditors();
+                panel.DataContext = new { ViewModel = settings };
+                window.Content = panel;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var editors = panel
+                    .Children.OfType<FrameworkElement>()
+                    .Where(control => control is ComboBox or NumberBox)
+                    .ToArray();
+                Assert.Equal(5, editors.Length);
+                Assert.All(editors, editor => Assert.True(editor.IsEnabled));
+
+                using (
+                    failSave
+                        ? File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+                        : null
+                )
+                {
+                    Task abandoned;
+                    Task returning;
+                    using (
+                        File.Open(
+                            path + ".lock",
+                            FileMode.OpenOrCreate,
+                            FileAccess.ReadWrite,
+                            FileShare.None
+                        )
+                    )
+                    {
+                        settings.SelectedTheme = ThemePreference.Dark;
+                        await settings.OnNavigatedFromAsync();
+                        abandoned = settings.OnNavigatedToAsync();
+                        await settings.OnNavigatedFromAsync();
+                        returning = settings.OnNavigatedToAsync();
+                        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                        Assert.False(returning.IsCompleted);
+                        Assert.All(editors, editor => Assert.False(editor.IsEnabled));
+                        Assert.All(panel.Children.OfType<ToggleSwitch>(), toggle =>
+                            Assert.True(toggle.IsEnabled)
+                        );
+                    }
+                    await Task.WhenAll(abandoned, returning);
+                }
+
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.All(editors, editor => Assert.True(editor.IsEnabled));
+                Assert.Equal(
+                    failSave ? ThemePreference.FollowWindows : ThemePreference.Dark,
+                    settings.SelectedTheme
+                );
+                Assert.Equal(failSave ? 1 : 0, errors.Shown.Count);
+
+                var motion = editors
+                    .OfType<ComboBox>()
+                    .Single(box =>
+                        box.Items.OfType<ComboBoxItem>().Any(item => item.Tag is MotionMode)
+                    );
+                motion.SetCurrentValue(ComboBox.SelectedValueProperty, MotionMode.Off);
+                await Dispatcher.Yield(DispatcherPriority.DataBind);
+                await settings.PendingEdits;
+                Assert.False(Motion.GetIsEnabled(window));
+                Assert.Equal(MotionMode.Off, settings.SelectedMotion);
+                Assert.Equal(MotionMode.Off, options.CurrentValue.App.Motion);
+                using var saved = (ConfigurationRoot)
+                    new ConfigurationBuilder().AddJsonFile(path).Build();
+                Assert.Equal(MotionMode.Off, saved.Get<AppSettings>()!.App.Motion);
+
+                settings.SelectedTheme = ThemePreference.FollowWindows;
+                await settings.PendingEdits;
+            }
+        );
+
+    private static StackPanel LoadSettingsEditors()
+    {
+        var page = AppXaml.Load("UI/Pages/SettingsPage.xaml");
+        var ns = page.Name.Namespace;
+        var panel = new XElement(
+            ns + "StackPanel",
+            page.Attributes().Where(attribute => attribute.IsNamespaceDeclaration),
+            new XElement(
+                ns + "StackPanel.Resources",
+                page.Elements(ns + "Page.Resources").Elements()
+            ),
+            page.Descendants()
+                .Where(element =>
+                    element.Name.LocalName is "ComboBox" or "NumberBox" or "ToggleSwitch"
+                )
+        );
+        foreach (var attribute in panel.Attributes())
+            if (attribute.Value.StartsWith("clr-namespace:", StringComparison.Ordinal))
+                attribute.Value += ";assembly=optimizerDuck";
+        foreach (var element in panel.Descendants())
+        {
+            var name = element.Name;
+            if (name.NamespaceName.StartsWith("clr-namespace:", StringComparison.Ordinal))
+                element.Name = XName.Get(
+                    name.LocalName,
+                    name.NamespaceName + ";assembly=optimizerDuck"
+                );
+        }
+        return (StackPanel)XamlReader.Parse(panel.ToString());
+    }
 
     [Fact]
     public Task SelectedMotion_PreviewsOnlyActiveEditsAndRestoresLastSaveOnFailure() =>
@@ -225,9 +423,34 @@ public sealed class MotionSettingsTests
             }
         );
 
+    [Fact]
+    public Task FailedScrollEdit_AppliesTheLatestPublishedValue() =>
+        RunWithSettingsAsync(
+            async (settings, options, path, _, errors) =>
+            {
+                await settings.OnNavigatedToAsync();
+                Assert.False(settings.SmoothScrolling);
+                Assert.False(SmoothScrollBehavior.GlobalEnabled);
+                options.CurrentValue.Optimize.SmoothScrolling = true;
+                using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
+                    await settings.ToggleSmoothScrollingCommand.ExecuteAsync(null);
+
+                Assert.Single(errors.Shown);
+                Assert.True(settings.SmoothScrolling);
+                Assert.True(SmoothScrollBehavior.GlobalEnabled);
+            }
+        );
+
     private sealed class TestSwitch : ToggleSwitch
     {
         public void PerformClick() => OnClick();
+    }
+
+    private static void InitializeWpf()
+    {
+        _ = Application.Current;
+        _ = System.IO.Packaging.PackUriHelper.UriSchemePack;
+        UiApplication.Current.ApplySystemAccentColor = false;
     }
 
     private static Task RunWithSettingsAsync(
@@ -242,12 +465,11 @@ public sealed class MotionSettingsTests
     ) =>
         StaThread.RunInStaThreadAsync(async () =>
         {
+            InitializeWpf();
             var directory = Directory.CreateTempSubdirectory("optimizerDuck-motion-");
             var scrolling = SmoothScrollBehavior.GlobalEnabled;
             var window = new Window();
             UiApplication.Current.MainWindow = window;
-            _ = System.IO.Packaging.PackUriHelper.UriSchemePack;
-            UiApplication.Current.ApplySystemAccentColor = false;
             try
             {
                 var path = Path.Combine(directory.FullName, "appsettings.json");

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -31,7 +33,7 @@ public class ConfigManager(IConfiguration configuration, ILogger<ConfigManager> 
     private static readonly PropertyInfo[] Sections = typeof(AppSettings).GetProperties();
     private readonly OperationLifetime _lifetime = OperationLifetime.Shared;
     private readonly SemaphoreSlim _lock = new(1, 1);
-    private JsonObject _cache = new(KeyOptions);
+    private JsonObject? _cache;
 
     internal ConfigManager(
         IConfiguration configuration,
@@ -53,6 +55,7 @@ public class ConfigManager(IConfiguration configuration, ILogger<ConfigManager> 
     {
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, FileName);
+        using var lease = await OpenLeaseAsync(path).ConfigureAwait(false);
         string? content = null;
         try
         {
@@ -65,38 +68,28 @@ public class ConfigManager(IConfiguration configuration, ILogger<ConfigManager> 
         JsonObject candidate;
         try
         {
-            if (content is null)
-                candidate = new JsonObject(KeyOptions);
-            else
+            candidate = content is null
+                ? new JsonObject(KeyOptions)
+                : ParseConfig(content, ref changed);
+            changed |= RepairSettings(candidate, fillMissing: true);
+            try
             {
-                using var document = JsonDocument.Parse(content, ReadOptions);
-                if (document.RootElement.ValueKind != JsonValueKind.Object)
-                    throw new JsonException("Config root must be a JSON object.");
-
-                candidate = CopyObject(document.RootElement, ref changed, root: true);
+                using var snapshot = ReadSnapshot(candidate);
+            }
+            catch (FormatException)
+            {
+                // A flat extension key and its nested form can map to the same provider key.
+                MergeAliases(candidate, ref changed);
+                using var repaired = ReadSnapshot(candidate);
             }
         }
-        catch (JsonException ex)
+        catch (Exception ex) when (ex is JsonException or FormatException)
         {
             logger.LogWarning(ex, "Unreadable config will be preserved before restoring defaults");
             candidate = new JsonObject(KeyOptions);
+            RepairSettings(candidate, fillMissing: true);
             backupKind = "corrupt";
             changed = true;
-        }
-
-        var defaults = new AppSettings();
-        foreach (var section in Sections)
-        {
-            var target = GetSection(candidate, section.Name, ref changed);
-            var values = section.GetValue(defaults);
-            foreach (var setting in section.PropertyType.GetProperties())
-            {
-                if (target[setting.Name] is not null)
-                    continue;
-
-                target[setting.Name] = setting.GetValue(values)?.ToString();
-                changed = true;
-            }
         }
 
         if (changed)
@@ -108,6 +101,149 @@ public class ConfigManager(IConfiguration configuration, ILogger<ConfigManager> 
         }
 
         return candidate;
+    }
+
+    private static ConfigurationRoot ReadSnapshot(JsonObject candidate)
+    {
+        using var stream = new MemoryStream(
+            JsonSerializer.SerializeToUtf8Bytes(candidate, AppJsonContext.Default.JsonObject)
+        );
+        return (ConfigurationRoot)new ConfigurationBuilder().AddJsonStream(stream).Build();
+    }
+
+    private static void MergeAliases(JsonNode? node, ref bool changed)
+    {
+        if (node is JsonArray list)
+        {
+            foreach (var child in list)
+                MergeAliases(child, ref changed);
+        }
+        if (node is not JsonObject section)
+            return;
+        foreach (var (name, value) in section.ToArray())
+        {
+            var separator = name.LastIndexOf(':');
+            while (separator > 0 && section[name[..separator]] is not (JsonObject or JsonArray))
+                separator = name.LastIndexOf(':', separator - 1);
+            if (separator <= 0)
+                continue;
+
+            var key = name[(separator + 1)..];
+            var parent = section[name[..separator]];
+            while (parent is JsonArray array)
+            {
+                var next = key.IndexOf(':');
+                var number = next < 0 ? key : key[..next];
+                if (
+                    !int.TryParse(
+                        number,
+                        NumberStyles.None,
+                        CultureInfo.InvariantCulture,
+                        out var index
+                    )
+                    || index >= array.Count
+                    || number != index.ToString(CultureInfo.InvariantCulture)
+                )
+                    break;
+                if (next < 0)
+                {
+                    changed |= section.Remove(name);
+                    break;
+                }
+                parent = array[index];
+                key = key[(next + 1)..];
+            }
+            if (parent is JsonObject nested)
+            {
+                section.Remove(name);
+                MergeValue(nested, key, value, ref changed);
+                changed = true;
+            }
+        }
+        foreach (var (_, child) in section)
+            MergeAliases(child, ref changed);
+    }
+
+    private static JsonObject ParseConfig(string content, ref bool changed)
+    {
+        using var document = JsonDocument.Parse(content, ReadOptions);
+        if (document.RootElement.ValueKind != JsonValueKind.Object)
+            throw new JsonException("Config root must be a JSON object.");
+
+        return CopyObject(document.RootElement, ref changed, root: true);
+    }
+
+    private static bool RepairSettings(JsonObject candidate, bool fillMissing)
+    {
+        var changed = false;
+        var defaults = new AppSettings();
+        foreach (var section in Sections)
+        {
+            if (!fillMissing && !candidate.ContainsKey(section.Name))
+                continue;
+
+            var target = GetSection(candidate, section.Name, ref changed);
+            var values = section.GetValue(defaults);
+            foreach (var setting in section.PropertyType.GetProperties())
+            {
+                if (!target.TryGetPropertyValue(setting.Name, out var node) && !fillMissing)
+                    continue;
+
+                if (node is JsonValue scalar && IsValidSetting(setting, scalar))
+                    continue;
+
+                // The old ApplicationTheme.Unknown was displayed as Light.
+                target[setting.Name] =
+                    setting.PropertyType == typeof(ThemePreference)
+                    && node is JsonValue theme
+                    && string.Equals(
+                        JsonNodeHelpers.AsString(theme)?.Trim(),
+                        "Unknown",
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                        ? nameof(ThemePreference.Light)
+                        : setting.GetValue(values)?.ToString();
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private static bool IsValidSetting(PropertyInfo setting, JsonValue scalar)
+    {
+        var type = setting.PropertyType;
+        var value = JsonNodeHelpers.AsString(scalar);
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+        if (type.IsEnum)
+            return !value.Contains(',')
+                && Enum.TryParse(type, value, ignoreCase: true, out var parsed)
+                && Enum.IsDefined(type, parsed);
+        if (type == typeof(bool))
+            return bool.TryParse(value, out _);
+        if (type == typeof(int))
+            return int.TryParse(
+                    value,
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out var timeout
+                )
+                && timeout > 0;
+        if (setting.Name == nameof(AppSettings.AppOptions.Language))
+        {
+            if (scalar.GetValueKind() != JsonValueKind.String)
+                return false;
+            try
+            {
+                _ = CultureInfo.GetCultureInfo(value);
+                return true;
+            }
+            catch (CultureNotFoundException)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static JsonObject CopyObject(JsonElement source, ref bool changed, bool root = false)
@@ -263,36 +399,89 @@ public class ConfigManager(IConfiguration configuration, ILogger<ConfigManager> 
         await _lock.WaitAsync().ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         try
         {
-            var existing = FindParent(_cache, parts, create: false);
-            if (
-                value is null
-                    ? existing?.ContainsKey(parts[^1]) != true
-                    : JsonNodeHelpers.AsString(existing?[parts[^1]]) == value
+            using var lease = await OpenLeaseAsync(_configPath).ConfigureAwait(false);
+            var content = await File.ReadAllTextAsync(_configPath).ConfigureAwait(false);
+            var changed = false;
+            JsonObject candidate;
+            try
+            {
+                candidate = ParseConfig(content, ref changed);
+            }
+            catch (JsonException ex)
+            {
+                throw new IOException("Cannot update unreadable settings.", ex);
+            }
+
+            // Only startup may repair settings, after preserving the original file.
+            if (changed || RepairSettings(candidate, fillMissing: false))
+                throw new IOException("Cannot update settings that require recovery.");
+
+            using var current = ReadSnapshot(candidate);
+            var existing = FindParent(candidate, parts, create: false);
+            var needsWrite = value is null
+                ? existing?.ContainsKey(parts[^1]) == true
+                : JsonNodeHelpers.AsString(existing?[parts[^1]]) != value;
+            if (needsWrite)
+            {
+                var target = FindParent(candidate, parts, create: true)!;
+                if (value is null)
+                    target.Remove(parts[^1]);
+                else
+                    target[parts[^1]] = value;
+                if (RepairSettings(candidate, fillMissing: false))
+                    throw new ArgumentException("Invalid setting value.", nameof(value));
+                using var updated = ReadSnapshot(candidate);
+                await WriteConfigAsync(_configPath, candidate).ConfigureAwait(false);
+            }
+            else if (
+                JsonNode.DeepEquals(candidate, _cache)
+                && configuration.AsEnumerable().SequenceEqual(current.AsEnumerable())
             )
                 return;
 
-            var candidate = (JsonObject)_cache.DeepClone();
-            var target = FindParent(candidate, parts, create: true)!;
-            if (value is null)
-                target.Remove(parts[^1]);
-            else
-                target[parts[^1]] = value;
-
-            await WriteConfigAsync(_configPath, candidate).ConfigureAwait(false);
-            _cache = candidate;
             try
             {
                 (configuration as IConfigurationRoot)?.Reload();
+                _cache = candidate;
             }
             catch (Exception ex)
             {
                 // Persistence succeeded; an options listener cannot turn it into a rollback.
+                _cache = null;
                 logger.LogError(ex, "Config saved but notifying options listeners failed");
             }
+        }
+        catch (FormatException ex)
+        {
+            throw new IOException("Cannot update settings with conflicting keys.", ex);
         }
         finally
         {
             _lock.Release();
+        }
+    }
+
+    private static async Task<FileStream> OpenLeaseAsync(string path)
+    {
+        var start = Stopwatch.GetTimestamp();
+        while (true)
+        {
+            try
+            {
+                return File.Open(
+                    $"{path}.lock",
+                    FileMode.OpenOrCreate,
+                    FileAccess.ReadWrite,
+                    FileShare.None
+                );
+            }
+            catch (IOException ex)
+                when ((ex.HResult & 0xffff) is 32 or 33
+                    && Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(5)
+                )
+            {
+                await Task.Delay(25).ConfigureAwait(false);
+            }
         }
     }
 
