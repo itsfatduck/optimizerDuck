@@ -36,6 +36,12 @@ public class ServiceRevertStep : IRevertStep
     /// <inheritdoc />
     public async Task<bool> ExecuteAsync(RevertContext context, ILogger logger)
     {
+        if (string.IsNullOrWhiteSpace(ServiceName) || !Enum.IsDefined(OriginalStartupType))
+            throw new StepExecutionException(
+                Loc.Instance["Revert.Error.StepFailed"],
+                "Invalid service name or startup type in the backup."
+            );
+
         var opCall = new OpCall { Logger = logger, Changes = context.Changes };
         var result = await ServiceProcessService
             .ChangeServiceStartupTypeAsync(
@@ -97,12 +103,20 @@ public class ServiceRevertStep : IRevertStep
     /// <returns>A new <see cref="ServiceRevertStep" /> instance.</returns>
     public static ServiceRevertStep FromData(JsonObject data)
     {
+        var startup = JsonNodeHelpers.AsString(data[nameof(OriginalStartupType)]);
+        if (
+            startup is null
+            || startup.Contains(',')
+            || !Enum.TryParse<ServiceStartupType>(startup, out var type)
+            || !Enum.IsDefined(type)
+        )
+            throw new FormatException("The service backup requires a valid startup type.");
+
         return new ServiceRevertStep
         {
-            ServiceName = JsonNodeHelpers.AsString(data[nameof(ServiceName)]) ?? string.Empty,
-            OriginalStartupType = Enum.Parse<ServiceStartupType>(
-                JsonNodeHelpers.AsString(data[nameof(OriginalStartupType)]) ?? "Manual"
-            ),
+            ServiceName = data[nameof(ServiceName)]?.GetValue<string>()
+                ?? throw new FormatException("The service backup is missing its name."),
+            OriginalStartupType = type,
         };
     }
 }

@@ -141,12 +141,8 @@ public class RevertManagerTests
                 new()
                 {
                     Index = 1,
-                    Type = "Shell",
-                    Data = new ShellRevertStep
-                    {
-                        ShellType = ShellType.CMD,
-                        Command = "exit 0",
-                    }.ToData(),
+                    Type = RetryableTestRevertStep.StepType,
+                    Data = new RetryableTestRevertStep().ToData(),
                 },
                 new()
                 {
@@ -957,6 +953,7 @@ public class RevertIntegrityTests
     public async Task RetryFailedSteps_WhenTheCompensationCannotBePersisted_ReportsTheStepAsStillFailed()
     {
         var id = Guid.NewGuid();
+        var path = Path.Combine(Shared.RevertDirectory, id + ".json");
         var failed = new Change
         {
             Index = 1,
@@ -966,12 +963,11 @@ public class RevertIntegrityTests
             Retry = call =>
             {
                 call.Changes.Add("Registry", "wrote a value", true, new MockRevertStep());
+                Directory.CreateDirectory(path);
                 return Task.FromResult(OpResult.Success());
             },
         };
 
-        var path = Path.Combine(Shared.RevertDirectory, id + ".json");
-        Directory.CreateDirectory(path);
         try
         {
             var manager = NewManager();
@@ -988,12 +984,97 @@ public class RevertIntegrityTests
             Assert.Empty(result.RecoveredSteps);
             var stillFailed = Assert.Single(result.FailedSteps);
             Assert.False(stillFailed.Ok);
+            Assert.True(result.ModifiedSystem);
+            Assert.Null(stillFailed.Retry);
             Assert.False(string.IsNullOrEmpty(stillFailed.Error));
             Assert.False(File.Exists(Path.Combine(Shared.RevertDirectory, id + ".json")));
         }
         finally
         {
-            Directory.Delete(path);
+            if (Directory.Exists(path))
+                Directory.Delete(path);
+            Cleanup(id);
+        }
+    }
+
+    [Fact]
+    public async Task RevertAsync_RetainsEarlierShellCommandWhenALaterOneFails()
+    {
+        var id = Guid.NewGuid();
+        var manager = NewManager();
+        var token = TestContext.Current.CancellationToken;
+        try
+        {
+            foreach (var command in new[] { "exit 0", "exit 1" })
+                await manager.AppendRevertStepAsync(
+                    id,
+                    "journal",
+                    new ShellRevertStep { ShellType = ShellType.CMD, Command = command },
+                    token
+                );
+
+            var result = await manager.RevertAsync(
+                new MockOptimization(id),
+                cancellationToken: token
+            );
+
+            Assert.True(result.AllStepsFailed);
+            Assert.Equal([2, 1], result.FailedSteps.Select(s => s.Index));
+            var pending = await RevertManager.GetRevertDataAsync(id);
+            Assert.NotNull(pending);
+            Assert.Equal(2, pending.Steps.Length);
+        }
+        finally
+        {
+            Cleanup(id);
+        }
+    }
+
+    [Fact]
+    public async Task RetryFailedSteps_LatePersistenceFailureStopsTheBatch()
+    {
+        var id = Guid.NewGuid();
+        var path = Path.Combine(Shared.RevertDirectory, id + ".json");
+        var attempted = new List<int>();
+        Change Step(int index) =>
+            new()
+            {
+                Index = index,
+                Name = $"Step {index}",
+                Description = "Step",
+                Ok = false,
+                Retry = call =>
+                {
+                    attempted.Add(index);
+                    if (index == 1)
+                        return Task.FromResult(OpResult.Fail("refused"));
+                    call.Changes.Add("Registry", "wrote a value", true, new MockRevertStep());
+                    Directory.CreateDirectory(path);
+                    return Task.FromResult(OpResult.Success());
+                },
+            };
+
+        try
+        {
+            var result = await OptimizationService.RetryFailedStepsWithResultsAsync(
+                [Step(1), Step(2), Step(3)],
+                false,
+                NullLogger.Instance,
+                NewManager(),
+                id,
+                "RetryTest"
+            );
+            Assert.Equal([1, 2], attempted);
+            Assert.Empty(result.RecoveredSteps);
+            Assert.True(result.ModifiedSystem);
+            Assert.Equal(3, result.FailedSteps.Count);
+            Assert.All(result.FailedSteps, step => Assert.Null(step.Retry));
+            Assert.Equal("refused", result.FailedSteps[0].Error);
+        }
+        finally
+        {
+            if (Directory.Exists(path))
+                Directory.Delete(path);
             Cleanup(id);
         }
     }
@@ -1123,12 +1204,8 @@ public class RevertIntegrityTests
                             new()
                             {
                                 Index = 1,
-                                Type = "Shell",
-                                Data = new JsonObject
-                                {
-                                    ["ShellType"] = "CMD",
-                                    ["Command"] = "exit 0",
-                                },
+                                Type = RetryableTestRevertStep.StepType,
+                                Data = new RetryableTestRevertStep().ToData(),
                             },
                             new()
                             {

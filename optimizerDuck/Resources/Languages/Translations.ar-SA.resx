@@ -3299,5 +3299,11 @@
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>تتحكم إحدى سياسات Windows في هذا الإعداد.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>تراجع عن التغيير الأحدث أولاً.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>تعذر حفظ نسخة احتياطية. تحقق من مجلد النسخ الاحتياطية ثم أعد المحاولة.</value>
+  </data>
 </root>
 

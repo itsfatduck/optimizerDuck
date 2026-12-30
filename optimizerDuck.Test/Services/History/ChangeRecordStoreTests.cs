@@ -173,6 +173,33 @@ public class ChangeRecordStoreTests : IDisposable
     }
 
     [Fact]
+    public void TryRead_IdDoesNotMatchFile_ReturnsNull()
+    {
+        Directory.CreateDirectory(Shared.HistoryDirectory);
+        var path = ChangeRecordStore.PathFor(_id);
+        var json = $$"""{"Id":"{{Guid.NewGuid()}}","Steps":[]}""";
+        File.WriteAllText(path, json);
+
+        Assert.Null(ChangeRecordStore.TryRead(_id));
+        Assert.Equal(json, File.ReadAllText(path));
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[null]")]
+    [InlineData("""[{"Name":"Good"},null]""")]
+    public void TryRead_NullStepsOrStep_RejectsWholeReport(string steps)
+    {
+        Directory.CreateDirectory(Shared.HistoryDirectory);
+        var path = ChangeRecordStore.PathFor(_id);
+        var json = $$"""{"Id":"{{_id}}","Steps":{{steps}} }""";
+        File.WriteAllText(path, json);
+
+        Assert.Null(ChangeRecordStore.TryRead(_id));
+        Assert.Equal(json, File.ReadAllText(path));
+    }
+
+    [Fact]
     public void TryWrite_LockedFile_DoesNotThrowAndKeepsThePreviousRecord()
     {
         ChangeRecordStore.TryWrite(NewRecord());

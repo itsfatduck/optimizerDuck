@@ -5008,4 +5008,10 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Una directiva de Windows controla esta opción.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Deshaz primero el cambio más reciente.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>No se pudo guardar la copia de seguridad. Revisa la carpeta de copias de seguridad y vuelve a intentarlo.</value>
+  </data>
 </root>

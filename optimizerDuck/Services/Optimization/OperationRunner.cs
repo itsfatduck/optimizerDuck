@@ -140,6 +140,8 @@ public class OperationRunner(
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (request.Revert == RevertPersistence.Enabled)
+                RevertManager.CheckWriteTarget(request.Subject.Id);
             var applyResult = await request
                 .Work(
                     progress,
@@ -176,11 +178,17 @@ public class OperationRunner(
             );
 
         // Persist before the result, so a persistence failure lands as a failed step.
-        await TrySaveRevertDataAsync(changes, request).ConfigureAwait(false);
+        bool saved = await TrySaveRevertDataAsync(changes, request).ConfigureAwait(false);
 
         var failedSteps = changes
             .FailedSteps.OrderBy(s => s.Index)
-            .Select(s => changes.OptionBatch is { } batch ? s with { OptionBatch = batch } : s)
+            .Select(s =>
+                s with
+                {
+                    OptionBatch = changes.OptionBatch ?? s.OptionBatch,
+                    Retry = saved ? s.Retry : null,
+                }
+            )
             .ToList();
 
         if (exception == null && providerError == null && failedSteps.Count == 0)
@@ -326,10 +334,10 @@ public class OperationRunner(
             );
     }
 
-    private async Task TrySaveRevertDataAsync(ChangeSet changes, OperationRequest request)
+    private async Task<bool> TrySaveRevertDataAsync(ChangeSet changes, OperationRequest request)
     {
         if (request.Revert != RevertPersistence.Enabled || !changes.DidApplyAnything)
-            return;
+            return true;
 
         try
         {
@@ -342,11 +350,13 @@ public class OperationRunner(
                     CancellationToken.None
                 )
                 .ConfigureAwait(false);
+            return true;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to save revert data for {Name}", request.Subject.Key);
             RecordRunFailure(changes, request, ex);
+            return false;
         }
     }
 

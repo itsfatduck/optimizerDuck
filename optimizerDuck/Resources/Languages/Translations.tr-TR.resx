@@ -3248,4 +3248,10 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Bu ayarı bir Windows ilkesi yönetiyor.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Önce daha yeni değişikliği geri alın.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>Yedek kaydedilemedi. Yedekleme klasörünü kontrol edip yeniden deneyin.</value>
+  </data>
 </root>

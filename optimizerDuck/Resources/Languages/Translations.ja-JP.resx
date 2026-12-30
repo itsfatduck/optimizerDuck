@@ -3249,4 +3249,10 @@
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>この設定は Windows のポリシーで管理されています。</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>先に新しい変更を元に戻してください。</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>バックアップを保存できませんでした。バックアップ フォルダーを確認して、もう一度お試しください。</value>
+  </data>
 </root>

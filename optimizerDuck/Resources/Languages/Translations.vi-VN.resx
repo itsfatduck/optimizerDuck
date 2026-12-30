@@ -3249,4 +3249,10 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Chính sách Windows kiểm soát cài đặt này.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Hãy hoàn tác thay đổi mới hơn trước.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>Không thể lưu bản sao lưu. Hãy kiểm tra thư mục sao lưu rồi thử lại.</value>
+  </data>
 </root>

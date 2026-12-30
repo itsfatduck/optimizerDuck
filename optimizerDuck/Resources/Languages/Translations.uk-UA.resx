@@ -3315,4 +3315,10 @@
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Цим параметром керує політика Windows.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Спочатку скасуйте пізнішу зміну.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>Не вдалося зберегти резервну копію. Перевірте папку резервних копій і повторіть спробу.</value>
+  </data>
 </root>

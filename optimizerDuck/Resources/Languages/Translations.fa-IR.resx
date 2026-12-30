@@ -3314,4 +3314,10 @@
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>این تنظیم را یکی از سیاست‌های Windows کنترل می‌کند.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>ابتدا تغییر جدیدتر را برگردانید.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>ذخیره نسخه پشتیبان ممکن نبود. پوشه پشتیبان را بررسی کنید و دوباره تلاش کنید.</value>
+  </data>
 </root>

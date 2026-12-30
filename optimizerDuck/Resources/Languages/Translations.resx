@@ -3315,4 +3315,10 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>A Windows policy controls this setting.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Undo the newer change first.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>Couldn't save a backup. Check the backup folder and try again.</value>
+  </data>
 </root>

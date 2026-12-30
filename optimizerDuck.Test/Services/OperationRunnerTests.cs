@@ -277,8 +277,130 @@ public class OperationRunnerTests
         }
     }
 
+    [Theory]
+    [InlineData(false, FileAttributes.Directory)]
+    [InlineData(true, FileAttributes.Directory)]
+    [InlineData(false, FileAttributes.ReadOnly)]
+    [InlineData(true, FileAttributes.ReadOnly)]
+    [InlineData(false, FileAttributes.Normal)]
+    [InlineData(false, FileAttributes.Normal, true)]
+    [InlineData(true, FileAttributes.Normal)]
+    [InlineData(true, FileAttributes.Hidden)]
+    [InlineData(true, FileAttributes.System)]
+    public async Task BlockedBackup_StopsApplyAndRetryBeforeTheProvider(
+        bool temp,
+        FileAttributes attributes,
+        bool openWriter = false
+    )
+    {
+        var subject = NewSubject();
+        var manager = NewRevertManager();
+        var runner = TestRunner.New(manager);
+        var path = RevertPath(subject.Id) + (temp ? ".tmp" : "");
+        var token = TestContext.Current.CancellationToken;
+        var calls = 0;
+        var step = new Change
+        {
+            Index = 1,
+            Name = subject.Key,
+            Description = "Retry",
+            Retry = _ =>
+            {
+                calls++;
+                return Task.FromResult(OpResult.Success());
+            },
+        };
+        Directory.CreateDirectory(Shared.RevertDirectory);
+        FileStream? held = null;
+        try
+        {
+            if (attributes != FileAttributes.Directory)
+            {
+                await File.WriteAllTextAsync(path, "existing", token);
+                if (openWriter)
+                    held = File.Open(
+                        path,
+                        FileMode.Open,
+                        FileAccess.Write,
+                        FileShare.ReadWrite | FileShare.Delete
+                    );
+                else if (attributes == FileAttributes.Normal)
+                    held = File.Open(
+                        path,
+                        FileMode.Open,
+                        FileAccess.Read,
+                        temp ? FileShare.None : FileShare.Read
+                    );
+                else
+                    File.SetAttributes(path, attributes);
+            }
+            else
+                Directory.CreateDirectory(path);
+
+            var result = await runner.RunAsync(
+                new OperationRequest(
+                    subject,
+                    subject.Key,
+                    NullLogger.Instance,
+                    RevertPersistence.Enabled,
+                    (_, context) =>
+                    {
+                        calls++;
+                        return Task.FromResult(context.Changes.ToApplyResult());
+                    }
+                ),
+                new RecordingProgress(),
+                token
+            );
+            Assert.Equal(OptimizationSuccessResult.Failed, result.Status);
+            Assert.False(result.ModifiedSystem);
+            Assert.Single(result.FailedSteps);
+            var retry = await OptimizationService.RetryFailedStepsWithResultsAsync(
+                [step],
+                false,
+                NullLogger.Instance,
+                manager,
+                subject.Id,
+                subject.Key
+            );
+            var blocked = Assert.Single(retry.FailedSteps);
+            Assert.NotNull(blocked.Retry);
+            Assert.Equal(step.Attempt, blocked.Attempt);
+            Assert.Equal(0, calls);
+            held?.Dispose();
+            if (attributes != FileAttributes.Directory)
+            {
+                Assert.Equal("existing", await File.ReadAllTextAsync(path, token));
+                File.SetAttributes(path, FileAttributes.Normal);
+                File.Delete(path);
+            }
+            else
+                Directory.Delete(path);
+
+            var next = await OptimizationService.RetryFailedStepsWithResultsAsync(
+                retry.FailedSteps,
+                false,
+                NullLogger.Instance,
+                manager,
+                subject.Id,
+                subject.Key
+            );
+            Assert.Single(next.RecoveredSteps);
+            Assert.Equal(1, calls);
+        }
+        finally
+        {
+            held?.Dispose();
+            if (File.Exists(path))
+                File.SetAttributes(path, FileAttributes.Normal);
+            if (Directory.Exists(path))
+                Directory.Delete(path);
+            Cleanup(subject.Id);
+        }
+    }
+
     [Fact]
-    public async Task Run_WhenRevertDataCannotBePersisted_ReportsAFailedStepAndKeepsTheChange()
+    public async Task Run_WhenStorageFailsAfterTheWrite_ReportsAFailedStepAndKeepsTheChange()
     {
         var subject = NewSubject();
         var runner = TestRunner.New(NewRevertManager());
@@ -288,9 +410,6 @@ public class OperationRunnerTests
 
         try
         {
-            // A directory where the revert file belongs makes the atomic write fail.
-            Directory.CreateDirectory(revertPath);
-
             var result = await runner.RunAsync(
                 new OperationRequest(
                     subject,
@@ -300,6 +419,14 @@ public class OperationRunnerTests
                     (_, context) =>
                     {
                         RegistryService.Write(context, written);
+                        context.Changes.Add(
+                            "Retryable",
+                            "Another write",
+                            false,
+                            error: "refused",
+                            retry: _ => Task.FromResult(OpResult.Success())
+                        );
+                        Directory.CreateDirectory(revertPath);
                         return Task.FromResult(context.Changes.ToApplyResult());
                     }
                 ),
@@ -309,11 +436,15 @@ public class OperationRunnerTests
 
             Assert.Equal(OptimizationSuccessResult.PartialSuccess, result.Status);
 
-            var failed = Assert.Single(result.FailedSteps);
-            Assert.False(string.IsNullOrWhiteSpace(failed.Error));
-            Assert.Null(failed.Revert);
+            Assert.Equal(2, result.FailedSteps.Count);
+            Assert.All(result.FailedSteps, failed =>
+            {
+                Assert.False(string.IsNullOrWhiteSpace(failed.Error));
+                Assert.Null(failed.Revert);
+                Assert.Null(failed.Retry);
+            });
+            Assert.Contains(result.FailedSteps, failed => failed.Name == "Retryable");
 
-            // The run still did what it reported, and it reported that undo is unavailable.
             Assert.Equal((int?)1, RegistryService.Read<int>(written));
         }
         finally

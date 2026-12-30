@@ -6,7 +6,9 @@ using Microsoft.Win32;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Revert;
+using optimizerDuck.Domain.Revert.Steps;
 using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
@@ -147,34 +149,44 @@ public class RevertJournalTests
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(data), Assert.Single(saved.Steps)!.Data));
     }
 
-    private sealed class CountingStep(int failures = 1) : IRevertStep
+    private sealed class CountingStep : ServiceRevertStep, IRevertStep
     {
+        private readonly int _failures;
+        private readonly Action? _onSuccess;
         public int Calls { get; private set; }
-        public string Type => "JournalTest";
-        public string Description => Type;
 
-        public JsonObject ToData() => new();
+        public CountingStep(int failures = 1, string? target = null, Action? onSuccess = null)
+        {
+            _failures = failures;
+            ServiceName = target ?? Guid.NewGuid().ToString("N");
+            _onSuccess = onSuccess;
+        }
 
-        public Task<bool> ExecuteAsync(RevertContext context, ILogger logger) =>
-            Task.FromResult(++Calls > failures);
+        Task<bool> IRevertStep.ExecuteAsync(RevertContext context, ILogger logger)
+        {
+            if (++Calls <= _failures)
+                return Task.FromResult(false);
+            _onSuccess?.Invoke();
+            return Task.FromResult(true);
+        }
     }
 
-    private static RevertManager CreateManager(CountingStep step, params CountingStep[] following)
+    private static RevertManager CreateManager(IRevertStep step, params IRevertStep[] following)
     {
-        var steps = new Queue<CountingStep>([step, .. following]);
-        return new(
+        var steps = new Queue<IRevertStep>([step, .. following]);
+        return CreateManager(step.Type, _ => steps.TryDequeue(out var next) ? next : step);
+    }
+
+    private static RevertManager CreateManager(string type, Func<JsonObject, IRevertStep> read) =>
+        new(
             NullLogger<RevertManager>.Instance,
             TestShell.New(),
             new PowerPlanService(NullLogger<PowerPlanService>.Instance),
             TimeProvider.System
         )
         {
-            StepReaders = new Dictionary<string, Func<JsonObject, IRevertStep>>
-            {
-                [step.Type] = _ => steps.TryDequeue(out var next) ? next : step,
-            },
+            StepReaders = new Dictionary<string, Func<JsonObject, IRevertStep>> { [type] = read },
         };
-    }
 
     [Fact]
     public async Task CheckpointFailure_RemainsAfterTheNewestStepRecovers()
@@ -243,6 +255,229 @@ public class RevertJournalTests
         Assert.False(await RevertManager.IsAppliedAsync(id));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OverlappingWrites_RestoreOriginalAfterRetryOrReload(bool reload)
+    {
+        var id = Guid.NewGuid();
+        var token = TestContext.Current.CancellationToken;
+        var writes = new List<string>();
+        var latest = new CountingStep(1, "Example", () => writes.Add("intermediate"))
+        {
+            OriginalStartupType = ServiceStartupType.Manual,
+        };
+        var first = new CountingStep(0, "EXAMPLE", () => writes.Add("original"));
+        var other = new CountingStep(0, "Example2", () => writes.Add("independent"));
+        var manager = CreateManager(latest, first, other);
+        await manager.AppendRevertStepAsync(id, "journal", other, token);
+        await manager.AppendRevertStepAsync(id, "journal", first, token);
+        await manager.AppendRevertStepAsync(id, "journal", latest, token);
+
+        var failed = await manager.RevertAsync(new MockOptimization(id), cancellationToken: token);
+
+        Assert.False(failed.Success);
+        Assert.False(failed.AllStepsFailed);
+        Assert.Equal(["independent"], writes);
+        Assert.Equal([3, 2], failed.FailedSteps.Select(change => change.Index));
+        var saved = await RevertManager.GetRevertDataAsync(id);
+        Assert.NotNull(saved);
+        Assert.Equal([2, 3], saved.Steps.OfType<RevertStepData>().Select(s => s.Index));
+        var deferred = failed.FailedSteps[1].Retry;
+        Assert.NotNull(deferred);
+        Assert.False((await deferred(new OpCall { Logger = NullLogger.Instance })).Ok);
+        Assert.Equal(0, first.Calls);
+
+        if (reload)
+        {
+            var fresh = CreateManager("Service", data =>
+            {
+                var savedStep = ServiceRevertStep.FromData(data);
+                var label = (savedStep.ServiceName, savedStep.OriginalStartupType) switch
+                {
+                    ("Example", ServiceStartupType.Manual) => "intermediate",
+                    ("EXAMPLE", ServiceStartupType.Automatic) => "original",
+                    _ => throw new InvalidOperationException("Unexpected saved operation"),
+                };
+                return new CountingStep(0, savedStep.ServiceName, () => writes.Add(label));
+            });
+            var next = await fresh.RevertAsync(new MockOptimization(id), cancellationToken: token);
+            Assert.True(next.Success);
+        }
+        else
+        {
+            var next = await OptimizationService.RetryFailedStepsWithResultsAsync(
+                failed.FailedSteps,
+                true,
+                NullLogger.Instance
+            );
+            Assert.Empty(next.FailedSteps);
+            Assert.Equal([3, 2], next.RecoveredSteps.Select(change => change.Index));
+        }
+
+        Assert.Equal(["independent", "intermediate", "original"], writes);
+        Assert.False(await RevertManager.IsAppliedAsync(id));
+    }
+
+    private sealed class UsbBatch(List<string> calls, bool fail = false)
+        : UsbPowerRevertStep,
+            IRevertStep
+    {
+        Task<bool> IRevertStep.ExecuteAsync(RevertContext context, ILogger logger)
+        {
+            calls.Add(string.Concat(States.Select(s => s.InstanceName)));
+            var success = !fail;
+            fail = false;
+            return Task.FromResult(success);
+        }
+    }
+
+    [Fact]
+    public async Task RevertAsync_OverlappingBatchesDeferTransitively()
+    {
+        var id = Guid.NewGuid();
+        var token = TestContext.Current.CancellationToken;
+        var calls = new List<string>();
+        var x = new UsbBatch(calls, true) { States = [new() { InstanceName = "X" }] };
+        var both = new UsbBatch(calls)
+        {
+            States = [new() { InstanceName = "X" }, new() { InstanceName = "Y" }],
+        };
+        var y = new UsbBatch(calls) { States = [new() { InstanceName = "Y" }] };
+        var manager = CreateManager(x, both, y);
+        await manager.AppendRevertStepAsync(id, "journal", y, token);
+        await manager.AppendRevertStepAsync(id, "journal", both, token);
+        await manager.AppendRevertStepAsync(id, "journal", x, token);
+
+        var failed = await manager.RevertAsync(new MockOptimization(id), cancellationToken: token);
+        Assert.Equal([3, 2, 1], failed.FailedSteps.Select(change => change.Index));
+        Assert.Equal(["X"], calls);
+
+        var retry = await OptimizationService.RetryFailedStepsWithResultsAsync(
+            failed.FailedSteps,
+            true,
+            NullLogger.Instance
+        );
+        Assert.Empty(retry.FailedSteps);
+        Assert.Equal(["X", "X", "XY", "Y"], calls);
+        Assert.False(await RevertManager.IsAppliedAsync(id));
+    }
+
+    [Fact]
+    public async Task RepeatedFailure_KeepsTheOlderWritePending()
+    {
+        var id = Guid.NewGuid();
+        var token = TestContext.Current.CancellationToken;
+        var newest = new CountingStep(2, "same");
+        var older = new CountingStep(0, "same");
+        var manager = CreateManager(newest, older);
+        await manager.AppendRevertStepAsync(id, "journal", older, token);
+        await manager.AppendRevertStepAsync(id, "journal", newest, token);
+
+        var failed = await manager.RevertAsync(new MockOptimization(id), cancellationToken: token);
+        var retry = await OptimizationService.RetryFailedStepsWithResultsAsync(
+            failed.FailedSteps,
+            true,
+            NullLogger.Instance
+        );
+
+        Assert.Empty(retry.RecoveredSteps);
+        Assert.Equal([2, 1], retry.FailedSteps.Select(change => change.Index));
+        Assert.Equal(0, older.Calls);
+        var next = await OptimizationService.RetryFailedStepsWithResultsAsync(
+            retry.FailedSteps,
+            true,
+            NullLogger.Instance
+        );
+        Assert.Empty(next.FailedSteps);
+        Assert.Equal(1, older.Calls);
+        Assert.False(await RevertManager.IsAppliedAsync(id));
+    }
+
+    [Fact]
+    public void RegistryOrder_RespectsAliasesDefaultNamesAndSubtreeBoundaries()
+    {
+        const string key = @"HKCU\Software\Example";
+        var value = new RegistryRevertStep
+        {
+            Action = RevertAction.RestorePrevious,
+            Path = key,
+            Name = null,
+        };
+        var alias = new RegistryRevertStep
+        {
+            Action = RevertAction.NoPreviousValue,
+            Path = @"HKEY_CURRENT_USER\Software\\EXAMPLE\",
+            Name = "",
+        };
+        var named = new RegistryRevertStep
+        {
+            Action = RevertAction.NoPreviousValue,
+            Path = key,
+            Name = "Foo",
+        };
+        var created = new RegistryRevertStep
+        {
+            Action = RevertAction.CleanupCreatedKeys,
+            Path = key + @"\Child",
+            CreatedSubKeys = [key],
+        };
+        var sibling = new RegistryRevertStep { Action = RevertAction.DeleteKey, Path = key + "2" };
+        Assert.True(RevertOrder.Overlaps(value, alias));
+        var userAlias = new RegistryRevertStep
+        {
+            Action = RevertAction.NoPreviousValue,
+            Path = @"HKU\S-1-5-21-1-2-3-1000\Software\Example",
+            Name = "",
+        };
+        Assert.True(RevertOrder.Overlaps(value, userAlias));
+        Assert.False(RevertOrder.Overlaps(value, named));
+        Assert.True(RevertOrder.Overlaps(named, created));
+        Assert.False(RevertOrder.Overlaps(created, sibling));
+        Assert.True(
+            RevertOrder.Overlaps(
+                created,
+                new RegistryRevertStep
+                {
+                    Action = RevertAction.RestoreKeyTree,
+                    Path = key + @"\Other",
+                    SubSteps = [alias],
+                }
+            )
+        );
+    }
+
+    [Fact]
+    public void PowerAndTaskOrder_UsesOnlySharedTargets()
+    {
+        var plan = new PowerPlanRevertStep { InstalledSchemeId = Guid.NewGuid() };
+        var setting = new PowerSettingRevertStep
+        {
+            SchemeId = plan.InstalledSchemeId,
+            SettingId = Guid.NewGuid(),
+        };
+        var independent = new PowerSettingRevertStep
+        {
+            SchemeId = plan.InstalledSchemeId,
+            SettingId = Guid.NewGuid(),
+        };
+        Assert.True(RevertOrder.Overlaps(plan, setting));
+        Assert.True(RevertOrder.Overlaps(setting, plan));
+        Assert.False(RevertOrder.Overlaps(setting, independent));
+        Assert.True(
+            RevertOrder.Overlaps(
+                new ScheduledTaskRevertStep { FullPath = @"\Example\A" },
+                new ScheduledTaskRevertStep { FullPath = @"EXAMPLE\a" }
+            )
+        );
+        Assert.True(
+            RevertOrder.Overlaps(
+                new ShellRevertStep { Command = "unrelated-looking" },
+                new ShellRevertStep { Command = "opaque" }
+            )
+        );
+    }
+
     [Fact]
     public async Task Retry_RefusesToPassANewlyAppendedEntry()
     {
@@ -288,12 +523,31 @@ public class RevertJournalTests
         Directory.CreateDirectory(Shared.RevertDirectory);
         var path = Path.Combine(Shared.RevertDirectory, $"{id}.json");
         var token = TestContext.Current.CancellationToken;
-        var step = new CountingStep();
-        var json = $$$"""
-            {"SchemaVersion":1,"OptimizationId":"{{{id}}}","Steps":[
-            {"Index":1,"Type":"JournalTest","Data":{"original":1}},
-            {"Index":1,"Type":"JournalTest","Data":{"original":2}}]}
-            """;
+        var step = new CountingStep(0);
+        string Serialize(int secondIndex) =>
+            JsonSerializer.Serialize(
+                new
+                {
+                    SchemaVersion = 1,
+                    OptimizationId = id,
+                    Steps = new[]
+                    {
+                        new
+                        {
+                            Index = 1,
+                            step.Type,
+                            Data = step.ToData(),
+                        },
+                        new
+                        {
+                            Index = secondIndex,
+                            step.Type,
+                            Data = step.ToData(),
+                        },
+                    },
+                }
+            );
+        var json = Serialize(1);
         await File.WriteAllTextAsync(path, json, token);
         var result = await CreateManager(step)
             .RevertAsync(new MockOptimization(id), cancellationToken: token);
@@ -301,5 +555,11 @@ public class RevertJournalTests
         Assert.False(result.Success);
         Assert.Equal(0, step.Calls);
         Assert.Equal(json, await File.ReadAllTextAsync(path, token));
+
+        await File.WriteAllTextAsync(path, Serialize(2), token);
+        var valid = await CreateManager(step)
+            .RevertAsync(new MockOptimization(id), cancellationToken: token);
+        Assert.True(valid.Success);
+        Assert.Equal(2, step.Calls);
     }
 }

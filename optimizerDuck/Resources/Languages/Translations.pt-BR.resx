@@ -3257,4 +3257,10 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Uma política do Windows controla esta configuração.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Desfaça primeiro a alteração mais recente.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>Não foi possível salvar o backup. Verifique a pasta de backup e tente novamente.</value>
+  </data>
 </root>

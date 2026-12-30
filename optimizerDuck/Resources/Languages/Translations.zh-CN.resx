@@ -3265,4 +3265,10 @@
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>此设置由 Windows 策略控制。</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>请先撤销较新的更改。</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>无法保存备份。请检查备份文件夹，然后重试。</value>
+  </data>
 </root>

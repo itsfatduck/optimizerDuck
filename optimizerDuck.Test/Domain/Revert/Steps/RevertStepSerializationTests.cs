@@ -1,8 +1,10 @@
-﻿using System.Text.Json.Nodes;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
 using optimizerDuck.Domain.Exceptions;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Revert.Steps;
+using optimizerDuck.Test.TestDoubles;
 
 namespace optimizerDuck.Test.Domain.Revert.Steps;
 
@@ -152,6 +154,62 @@ public class RevertStepSerializationTests
         var restored = ServiceRevertStep.FromData(json);
 
         Assert.Equal(string.Empty, restored.ServiceName);
+    }
+
+    [Fact]
+    public async Task ServiceRevertStep_BlankName_FailsBeforeCallingTheProvider()
+    {
+        var context = TestShell.Context();
+        var step = new ServiceRevertStep { ServiceName = " " };
+
+        await Assert.ThrowsAsync<StepExecutionException>(() =>
+            step.ExecuteAsync(context, NullLogger.Instance)
+        );
+        Assert.Empty(context.Changes.Changes);
+    }
+
+    [Theory]
+    [InlineData("""{"ServiceName":"Test"}""")]
+    [InlineData("""{"ServiceName":"Test","OriginalStartupType":null}""")]
+    [InlineData("""{"ServiceName":"Test","OriginalStartupType":99}""")]
+    [InlineData("""{"ServiceName":"Test","OriginalStartupType":"Manual,Disabled"}""")]
+    [InlineData("""{"OriginalStartupType":"Automatic"}""")]
+    public void ServiceRevertStep_InvalidBackup_RejectsInventedTargets(string payload)
+    {
+        var data = JsonNode.Parse(payload)!.AsObject();
+        Assert.Throws<FormatException>(() => ServiceRevertStep.FromData(data));
+    }
+
+    [Theory]
+    [InlineData("2")]
+    [InlineData("\"2\"")]
+    public void ServiceRevertStep_DefinedNumericStartupType_IsPreserved(string value)
+    {
+        var data = new JsonObject
+        {
+            ["ServiceName"] = "Test",
+            ["OriginalStartupType"] = JsonNode.Parse(value),
+        };
+
+        var step = ServiceRevertStep.FromData(data);
+        Assert.Equal(ServiceStartupType.Disabled, step.OriginalStartupType);
+    }
+
+    [Theory]
+    [InlineData("""{"OriginalEnabled":true}""")]
+    [InlineData("""{"FullPath":null,"OriginalEnabled":true}""")]
+    [InlineData("""{"FullPath":"  ","OriginalEnabled":false}""")]
+    public void ScheduledTaskRevertStep_MissingPath_RejectsBackup(string payload)
+    {
+        var data = JsonNode.Parse(payload)!.AsObject();
+        Assert.Throws<FormatException>(() => ScheduledTaskRevertStep.FromData(data));
+    }
+
+    [Fact]
+    public void ScheduledTaskRevertStep_LegacyBooleanString_IsPreserved()
+    {
+        var data = new JsonObject { ["FullPath"] = @"\Test", ["OriginalEnabled"] = "true" };
+        Assert.True(ScheduledTaskRevertStep.FromData(data).OriginalEnabled);
     }
 
     [Fact]
@@ -510,6 +568,184 @@ public class RevertStepSerializationTests
         Assert.NotNull(restored.CreatedSubKeys);
         Assert.Equal(2, restored.CreatedSubKeys.Count);
         Assert.Contains(restored.CreatedSubKeys, k => k.Contains("NewKey"));
+    }
+
+    [Fact]
+    public async Task RegistryRevertStep_EmptyTree_CannotSucceed()
+    {
+        var step = new RegistryRevertStep { Action = RevertAction.RestoreKeyTree, SubSteps = [] };
+        var context = TestShell.Context();
+
+        await Assert.ThrowsAsync<StepExecutionException>(() =>
+            step.ExecuteAsync(context, NullLogger.Instance)
+        );
+        Assert.Empty(context.Changes.Changes);
+    }
+
+    [Theory]
+    [InlineData("""{"Action":"RestorePrevious","Path":"HKCU\\K","Kind":"String","Value":null}""")]
+    [InlineData("""{"Action":"NoPreviousValue","Path":"HKCU\\K","Kind":"Unknown"}""")]
+    [InlineData(
+        """{"Action":"NoPreviousValue","Path":"HKCU\\K","Name":"V","Kind":"DWord","Value":1}"""
+    )]
+    [InlineData("""{"Action":"RestoreKey","Kind":"Unknown"}""")]
+    [InlineData("""{"Action":"RestoreKey","Path":" ","Kind":"Unknown"}""")]
+    [InlineData("""{"Action":"DeleteKey,RestoreKey","Path":"HKCU\\K","Kind":"Unknown"}""")]
+    [InlineData("""{"Action":99,"Path":"HKCU\\K","Kind":"Unknown"}""")]
+    [InlineData("""{"Action":"RestoreKey","Path":"HKCU\\K","Kind":99}""")]
+    [InlineData(
+        """{"Action":"CleanupCreatedKeys","Path":"HKCU\\K","Kind":"Unknown","CreatedSubKeys":["HKCU\\K",null]}"""
+    )]
+    public void RegistryRevertStep_InvalidBackup_RejectsIncompleteTargets(string payload)
+    {
+        var data = JsonNode.Parse(payload)!.AsObject();
+        Assert.Throws<FormatException>(() => RegistryRevertStep.FromData(data));
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    [InlineData("""[{"Action":"RestoreKey","Path":"HKCU\\K","Kind":"Unknown"},null]""")]
+    [InlineData("""[{"Action":"RestoreKey","Path":"HKCU\\K","Kind":"Unknown"},42]""")]
+    [InlineData(
+        """[{"Action":"RestoreKeyTree","Path":"HKCU\\K","Kind":"Unknown","SubSteps":[]}]"""
+    )]
+    public void RegistryRevertStep_MalformedSubSteps_RejectsEntireTree(string children)
+    {
+        var data = new RegistryRevertStep
+        {
+            Action = RevertAction.RestoreKeyTree,
+            Path = @"HKCU\K",
+        }.ToData();
+        data["SubSteps"] = JsonNode.Parse(children);
+        Assert.Throws<FormatException>(() => RegistryRevertStep.FromData(data));
+    }
+
+    [Theory]
+    [InlineData(RevertAction.DeleteKey, @"HKCU\Software\Test\Child")]
+    [InlineData(RevertAction.NoPreviousValue, @"HKCU\Software\Test")]
+    [InlineData(RevertAction.RestoreKey, @"HKCU\Software\Test2\Child")]
+    [InlineData(RevertAction.RestoreKey, @"HKCU\Software")]
+    [InlineData(RevertAction.RestorePrevious, @"HKLM\Software\Test")]
+    [InlineData(RevertAction.RestorePrevious, @"HKCU\Elsewhere")]
+    public void RegistryRevertStep_InvalidLaterChild_RejectsEntireTree(
+        RevertAction action,
+        string path
+    )
+    {
+        var data = TreeWithChild(
+            new RegistryRevertStep
+            {
+                Action = action,
+                Path = path,
+                Name = "V",
+                Kind = RegistryValueKind.String,
+                Value = action == RevertAction.RestorePrevious ? "original" : null,
+            }
+        );
+
+        Assert.Throws<FormatException>(() => RegistryRevertStep.FromData(data));
+    }
+
+    [Fact]
+    public void RegistryRevertStep_TreeCannotDeleteAValueThroughNullData()
+    {
+        var child = new RegistryRevertStep
+        {
+            Action = RevertAction.RestorePrevious,
+            Path = @"HKCU\Software\Test",
+            Kind = RegistryValueKind.String,
+            Name = "V",
+            Value = null,
+        };
+        Assert.Null(RegistryRevertStep.FromData(child.ToData()).Value);
+        Assert.Throws<FormatException>(() => RegistryRevertStep.FromData(TreeWithChild(child)));
+    }
+
+    [Fact]
+    public void RegistryRevertStep_TreeChildCannotCleanUpAnAncestor()
+    {
+        var data = TreeWithChild(
+            new RegistryRevertStep
+            {
+                Action = RevertAction.RestorePrevious,
+                Path = @"HKCU\Software\Test\Child",
+                Name = "V",
+                Kind = RegistryValueKind.DWord,
+                Value = 1,
+                CreatedSubKeys = [@"HKCU\Software"],
+            }
+        );
+
+        Assert.Throws<FormatException>(() => RegistryRevertStep.FromData(data));
+    }
+
+    [Fact]
+    public void RegistryRevertStep_TreeAllowsRootAliasesAndDescendants()
+    {
+        const string path = @"HKEY_CURRENT_USER\Software\\TEST\Child\";
+        var data = TreeWithChild(
+            new RegistryRevertStep
+            {
+                Action = RevertAction.RestorePrevious,
+                Path = path,
+                Name = null,
+                Kind = RegistryValueKind.DWord,
+                Value = 1,
+            }
+        );
+
+        var restored = RegistryRevertStep.FromData(data);
+        Assert.Equal(path, restored.SubSteps![1].Path);
+    }
+
+    private static JsonObject TreeWithChild(RegistryRevertStep child) =>
+        new RegistryRevertStep
+        {
+            Action = RevertAction.RestoreKeyTree,
+            Path = @"HKCU:\Software\Test",
+            SubSteps =
+            [
+                new RegistryRevertStep
+                {
+                    Action = RevertAction.RestoreKey,
+                    Path = @"HKCU\Software\Test",
+                },
+                child,
+            ],
+        }.ToData();
+
+    [Theory]
+    [InlineData(@"HKCU")]
+    [InlineData(@"HKCU\Software\Tes")]
+    [InlineData(@"HKCU\Software\Test2")]
+    [InlineData(@"HKLM\Software\Test")]
+    [InlineData(@"HKCU\Software\Test\Child\Untracked")]
+    public void RegistryRevertStep_CleanupRequiresCreatedKeysOnTheTargetPath(string path)
+    {
+        var data = new RegistryRevertStep
+        {
+            Action = RevertAction.CleanupCreatedKeys,
+            Path = @"HKCU\Software\Test\Child",
+            CreatedSubKeys = [@"HKCU\Software\Test", path],
+        }.ToData();
+
+        Assert.Throws<FormatException>(() => RegistryRevertStep.FromData(data));
+    }
+
+    [Fact]
+    public void RegistryRevertStep_CleanupAllowsCreatedParentsAndTheTarget()
+    {
+        string[] created = [@"HKEY_CURRENT_USER\Software\TEST", @"HKCU:\Software\Test\\Child\"];
+        var data = new RegistryRevertStep
+        {
+            Action = RevertAction.CleanupCreatedKeys,
+            Path = @"HKCU\Software\Test\Child",
+            CreatedSubKeys = created,
+        }.ToData();
+
+        Assert.Equal(created, RegistryRevertStep.FromData(data).CreatedSubKeys);
     }
 
     [Fact]

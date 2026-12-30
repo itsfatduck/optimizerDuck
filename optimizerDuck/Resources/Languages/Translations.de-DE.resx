@@ -3309,4 +3309,10 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Diese Einstellung wird durch eine Windows-Richtlinie gesteuert.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Machen Sie zuerst die neuere Änderung rückgängig.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>Die Sicherung konnte nicht gespeichert werden. Prüfen Sie den Sicherungsordner und versuchen Sie es erneut.</value>
+  </data>
 </root>

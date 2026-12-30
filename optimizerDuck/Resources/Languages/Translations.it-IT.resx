@@ -3265,4 +3265,10 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Questa impostazione è gestita da un criterio di Windows.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Annulla prima la modifica più recente.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>Impossibile salvare il backup. Controlla la cartella di backup e riprova.</value>
+  </data>
 </root>

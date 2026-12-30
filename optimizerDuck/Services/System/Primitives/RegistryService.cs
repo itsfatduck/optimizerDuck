@@ -1,4 +1,4 @@
-﻿using System.Buffers;
+using System.Buffers;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -141,6 +141,13 @@ public static partial class RegistryService
             : path.ToString();
         return true;
     }
+
+    internal static string? CanonicalPath(string path) =>
+        TryParsePath(path, null, out var root, out var subPath)
+            ? subPath.Length == 0
+                ? root.Name
+                : $@"{root.Name}\{subPath}"
+            : null;
 
     private static RegistryHive GetHive(RegistryKey root) =>
         root.Name switch

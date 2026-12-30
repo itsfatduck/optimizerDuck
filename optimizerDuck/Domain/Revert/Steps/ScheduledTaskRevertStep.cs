@@ -82,16 +82,16 @@ public class ScheduledTaskRevertStep : IRevertStep
     /// <returns>A new <see cref="ScheduledTaskRevertStep" /> instance.</returns>
     public static ScheduledTaskRevertStep FromData(JsonObject data)
     {
+        var path = data[nameof(FullPath)]?.GetValue<string>();
+        if (string.IsNullOrWhiteSpace(path))
+            throw new FormatException("The scheduled task backup is missing its path.");
+
         var enabledToken = data[nameof(OriginalEnabled)];
         if (!JsonNodeHelpers.TryGetBool(enabledToken, out var originalEnabled))
             throw new StepExecutionException(
                 $"Missing required '{nameof(OriginalEnabled)}' in scheduled-task revert data.",
                 data.ToJsonString()
             );
-        return new ScheduledTaskRevertStep
-        {
-            FullPath = JsonNodeHelpers.AsString(data[nameof(FullPath)]) ?? string.Empty,
-            OriginalEnabled = originalEnabled,
-        };
+        return new ScheduledTaskRevertStep { FullPath = path, OriginalEnabled = originalEnabled };
     }
 }

@@ -3314,4 +3314,10 @@
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>הגדרה זו נקבעת לפי מדיניות Windows.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>יש לבטל תחילה את השינוי החדש יותר.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>לא ניתן לשמור גיבוי. יש לבדוק את תיקיית הגיבוי ולנסות שוב.</value>
+  </data>
 </root>

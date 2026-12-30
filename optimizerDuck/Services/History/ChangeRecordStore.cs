@@ -74,7 +74,13 @@ public static class ChangeRecordStore
                 return null;
 
             using var stream = File.OpenRead(path);
-            return JsonSerializer.Deserialize(stream, AppJsonContext.Default.ChangeRecord);
+            var record = JsonSerializer.Deserialize(stream, AppJsonContext.Default.ChangeRecord);
+            return
+                record?.Steps is not null
+                && record.Id == id
+                && record.Steps.All(step => step is not null)
+                ? record
+                : null;
         }
         catch (Exception ex)
         {

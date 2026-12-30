@@ -3257,4 +3257,10 @@ Zaktualizuj teraz, aby korzystać z najnowszych funkcji, ulepszeń i poprawek b�
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Tym ustawieniem zarządzają zasady systemu Windows.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Najpierw cofnij nowszą zmianę.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>Nie udało się zapisać kopii zapasowej. Sprawdź folder kopii zapasowych i spróbuj ponownie.</value>
+  </data>
 </root>

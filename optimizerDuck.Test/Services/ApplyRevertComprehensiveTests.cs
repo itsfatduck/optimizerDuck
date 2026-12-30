@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
@@ -610,12 +610,8 @@ public class ApplyRevertComprehensiveTests
                         new()
                         {
                             Index = 1,
-                            Type = "Shell",
-                            Data = new ShellRevertStep
-                            {
-                                ShellType = ShellType.CMD,
-                                Command = "exit 0",
-                            }.ToData(),
+                            Type = Managers.RetryableTestRevertStep.StepType,
+                            Data = new Managers.RetryableTestRevertStep().ToData(),
                         },
                         new()
                         {

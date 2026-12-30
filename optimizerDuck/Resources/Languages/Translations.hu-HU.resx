@@ -3314,4 +3314,10 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Ezt a beállítást Windows-házirend szabályozza.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Először vonja vissza az újabb módosítást.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>Nem sikerült menteni a biztonsági másolatot. Ellenőrizze a mentési mappát, majd próbálja újra.</value>
+  </data>
 </root>

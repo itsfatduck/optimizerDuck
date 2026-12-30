@@ -3252,4 +3252,10 @@
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>此設定由 Windows 原則控制。</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>請先復原較新的變更。</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>無法儲存備份。請檢查備份資料夾後再試一次。</value>
+  </data>
 </root>

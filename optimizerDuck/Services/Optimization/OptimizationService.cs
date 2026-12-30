@@ -674,6 +674,7 @@ public class OptimizationService(
         var remainingFailedSteps = new List<Change>();
         var recoveredSteps = new List<Change>();
         var modifiedSystem = false;
+        bool lostCompensation = false;
         var orderedSteps = reverseOrder
             ? failedSteps.OrderByDescending(s => s.Index)
             : failedSteps.OrderBy(s => s.Index);
@@ -705,10 +706,30 @@ public class OptimizationService(
                 }
             );
 
-            if (step.Retry == null || cancellationToken.IsCancellationRequested)
+            if (step.Retry == null || cancellationToken.IsCancellationRequested || lostCompensation)
             {
                 remainingFailedSteps.Add(step);
                 continue;
+            }
+
+            if (revertManager is not null && optimizationId is Guid subject)
+            {
+                try
+                {
+                    RevertManager.CheckWriteTarget(subject);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogError(ex, "Revert storage unavailable for {Id}", subject);
+                    remainingFailedSteps.Add(
+                        step with
+                        {
+                            Error = Loc.Instance["Revert.Error.CannotSave"],
+                            ErrorDetail = ex.ToString(),
+                        }
+                    );
+                    continue;
+                }
             }
 
             var attempt = step with { Ok = false, Attempt = step.Attempt + 1 };
@@ -796,6 +817,7 @@ public class OptimizationService(
                 }
                 catch (Exception ex)
                 {
+                    lostCompensation = true;
                     logger.LogError(
                         ex,
                         "Failed to persist retry compensation for {Index}",
@@ -816,6 +838,10 @@ public class OptimizationService(
             else
                 remainingFailedSteps.Add(attempt);
         }
+
+        if (lostCompensation)
+            for (var i = 0; i < remainingFailedSteps.Count; i++)
+                remainingFailedSteps[i] = remainingFailedSteps[i] with { Retry = null };
 
         if (optimizationId.HasValue)
             TryRecordRetry(

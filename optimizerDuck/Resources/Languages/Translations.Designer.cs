@@ -9599,5 +9599,23 @@ namespace optimizerDuck.Resources.Languages {
                 return ResourceManager.GetString("Customize.Error.ManagedPolicy", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Undo the newer change first..
+        /// </summary>
+        internal static string Revert_Error_PendingStep {
+            get {
+                return ResourceManager.GetString("Revert.Error.PendingStep", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Couldn't save a backup. Check the backup folder and try again..
+        /// </summary>
+        internal static string Revert_Error_CannotSave {
+            get {
+                return ResourceManager.GetString("Revert.Error.CannotSave", resourceCulture);
+            }
+        }
     }
 }

@@ -3314,4 +3314,10 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Kebijakan Windows mengatur pengaturan ini.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Urungkan perubahan yang lebih baru terlebih dahulu.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>Cadangan tidak dapat disimpan. Periksa folder cadangan dan coba lagi.</value>
+  </data>
 </root>

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Reflection;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -116,7 +117,7 @@ public class RevertManager(
         }
 
         var failedSteps = new List<Change>();
-        var failedEntryIds = new HashSet<Guid>();
+        var pending = new Dictionary<int, (RevertStepData Entry, IRevertStep Step)>();
         var allStepsFailed = true;
         var cleanupFailed = false;
         var total = steps.Count;
@@ -155,6 +156,12 @@ public class RevertManager(
 
             try
             {
+                if (pending.Values.Any(later => RevertOrder.Overlaps(step, later.Step)))
+                    throw new StepExecutionException(
+                        Loc.Instance["Revert.Error.PendingStep"],
+                        null
+                    );
+
                 if (!await step.ExecuteAsync(context, _logger).ConfigureAwait(false))
                     throw new Exception(Loc.Instance["Revert.Error.StepFailed"]);
             }
@@ -187,8 +194,7 @@ public class RevertManager(
                         );
                     }
                 }
-                if (entry.EntryId is Guid failedId)
-                    failedEntryIds.Add(failedId);
+                pending.Add(entry.Index, (entry, step));
                 failedSteps.Add(
                     new Change
                     {
@@ -198,16 +204,15 @@ public class RevertManager(
                         Ok = false,
                         Error = stepEx?.Message ?? ex.Message,
                         ErrorDetail = stepEx?.ErrorDetail,
-                        Retry = entry.EntryId is Guid identity
+                        Retry = entry.EntryId.HasValue
                             ? call =>
                                 RevertSubjectLock.RunAsync(
                                     id,
                                     () =>
                                         RetryStepAsync(
                                             id,
-                                            identity,
-                                            failedEntryIds,
-                                            step,
+                                            entry.Index,
+                                            pending,
                                             context with
                                             {
                                                 Changes = call.Changes,
@@ -339,34 +344,38 @@ public class RevertManager(
 
     private async Task<OpResult> RetryStepAsync(
         Guid id,
-        Guid identity,
-        IReadOnlySet<Guid> failedEntryIds,
-        IRevertStep step,
+        int index,
+        IReadOnlyDictionary<int, (RevertStepData Entry, IRevertStep Step)> pending,
         RevertContext context,
         CancellationToken cancellationToken
     )
     {
         var data = await LoadAsync(GetFilePath(id), _logger).ConfigureAwait(false);
-        var entry = data
-            ?.Steps.OfType<RevertStepData>()
-            .SingleOrDefault(s => s.EntryId == identity);
-        // As in the original reverse pass, continue past other failures from that pass.
-        // A later apply creates new identities and must still be undone first.
-        if (
-            entry == null
-            || data!
-                .Steps.OfType<RevertStepData>()
-                .Any(s =>
-                    s.Index > entry.Index
-                    && (s.EntryId is not Guid other || !failedEntryIds.Contains(other))
-                )
-        )
+        var entry = data?.Steps.OfType<RevertStepData>().SingleOrDefault(s => s.Index == index);
+        if (data is null || entry is null || !FromThisPass(entry))
             return OpResult.Fail(Loc.Instance["Revert.Error.StepFailed"]);
+
+        var step = pending[index].Step;
+        foreach (var later in data.Steps.OfType<RevertStepData>().Where(s => s.Index > index))
+        {
+            if (!FromThisPass(later))
+                return OpResult.Fail(Loc.Instance["Revert.Error.StepFailed"]);
+            if (RevertOrder.Overlaps(step, pending[later.Index].Step))
+                return OpResult.Fail(Loc.Instance["Revert.Error.PendingStep"]);
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         if (!await step.ExecuteAsync(context, _logger).ConfigureAwait(false))
             return OpResult.Fail(Loc.Instance["Revert.Error.StepFailed"]);
-        await PruneEntryAsync(id, data!, entry).ConfigureAwait(false);
+        await PruneEntryAsync(id, data, entry).ConfigureAwait(false);
         return OpResult.Success();
+
+        bool FromThisPass(RevertStepData current) =>
+            current.EntryId.HasValue
+            && pending.TryGetValue(current.Index, out var original)
+            && current.EntryId == original.Entry.EntryId
+            && current.Type == original.Entry.Type
+            && JsonNode.DeepEquals(current.Data, original.Entry.Data);
     }
 
     private static async Task PruneEntryAsync(Guid id, RevertData data, RevertStepData entry)
@@ -572,6 +581,67 @@ public class RevertManager(
         return parked;
     }
 
+    internal static void CheckWriteTarget(Guid id)
+    {
+        try
+        {
+            Directory.CreateDirectory(Shared.RevertDirectory);
+            var path = GetFilePath(id);
+            // File.Replace must be able to delete the destination and preserve its ACL.
+            const FileSystemRights replace =
+                FileSystemRights.Read | FileSystemRights.Synchronize | FileSystemRights.Delete;
+            var exists = CanOpen(path, replace, temporary: false);
+            var temp = path + ".tmp";
+            var rights = replace | FileSystemRights.Write;
+            if (exists)
+                rights |= FileSystemRights.ChangePermissions;
+            if (!CanOpen(temp, rights, temporary: true))
+            {
+                using var probe = new FileInfo(temp).Create(
+                    FileMode.CreateNew,
+                    rights,
+                    FileShare.None,
+                    1,
+                    FileOptions.DeleteOnClose,
+                    null
+                );
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException(Loc.Instance["Revert.Error.CannotSave"], ex);
+        }
+
+        static bool CanOpen(string file, FileSystemRights rights, bool temporary)
+        {
+            try
+            {
+                var blocked =
+                    FileAttributes.Directory
+                    | FileAttributes.ReadOnly
+                    | FileAttributes.ReparsePoint;
+                if (temporary)
+                    blocked |= FileAttributes.Hidden | FileAttributes.System;
+                if ((File.GetAttributes(file) & blocked) != 0)
+                    throw new UnauthorizedAccessException(file);
+
+                using var handle = new FileInfo(file).Create(
+                    FileMode.Open,
+                    rights,
+                    temporary ? FileShare.None : FileShare.Read | FileShare.Delete,
+                    1,
+                    FileOptions.None,
+                    null
+                );
+                return true;
+            }
+            catch (FileNotFoundException)
+            {
+                return false;
+            }
+        }
+    }
+
     private static string GetFilePath(Guid id)
     {
         return Path.Combine(Shared.RevertDirectory, $"{id}.json");
@@ -634,6 +704,15 @@ public class RevertManager(
                         .ConfigureAwait(false);
                     if (data == null)
                         return null;
+
+                    if (
+                        data.OptimizationId != Guid.Empty
+                        && (
+                            !Guid.TryParse(Path.GetFileNameWithoutExtension(path), out var subject)
+                            || data.OptimizationId != subject
+                        )
+                    )
+                        throw new JsonException("Revert data belongs to a different subject");
 
                     if (data.SchemaVersion != SchemaVersion)
                     {

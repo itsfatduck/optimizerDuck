@@ -3257,4 +3257,10 @@ Mettez à jour pour profiter des dernières fonctionnalités, améliorations et 
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Une stratégie Windows contrôle ce paramètre.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>Annulez d’abord la modification la plus récente.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>Impossible d’enregistrer la sauvegarde. Vérifiez le dossier de sauvegarde et réessayez.</value>
+  </data>
 </root>

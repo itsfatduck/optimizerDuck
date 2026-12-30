@@ -3248,4 +3248,10 @@
   <data name="Customize.Error.ManagedPolicy" xml:space="preserve">
     <value>Windows 정책에서 이 설정을 관리합니다.</value>
   </data>
+  <data name="Revert.Error.PendingStep" xml:space="preserve">
+    <value>더 최근에 변경한 내용을 먼저 실행 취소하세요.</value>
+  </data>
+  <data name="Revert.Error.CannotSave" xml:space="preserve">
+    <value>백업을 저장할 수 없습니다. 백업 폴더를 확인한 후 다시 시도하세요.</value>
+  </data>
 </root>

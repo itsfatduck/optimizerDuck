@@ -243,19 +243,48 @@ public class RegistryRevertStep : IRevertStep
     /// </summary>
     /// <param name="data">The JSON data to deserialize.</param>
     /// <returns>A new <see cref="RegistryRevertStep" /> instance.</returns>
-    public static RegistryRevertStep FromData(JsonObject data)
+    public static RegistryRevertStep FromData(JsonObject data) => ReadStep(data, null);
+
+    private static RegistryRevertStep ReadStep(JsonObject data, string? treeRoot)
     {
-        var action = Enum.Parse<RevertAction>(JsonNodeHelpers.AsString(data[nameof(Action)])!);
+        var action = ReadEnum<RevertAction>(data, nameof(Action));
+        var path = data[nameof(Path)]?.GetValue<string>();
+        if (path is null || RegistryService.CanonicalPath(path) is not { } target)
+            throw new FormatException("The registry backup has an invalid path.");
+        if (
+            treeRoot is not null
+            && (
+                action is not (RevertAction.RestoreKey or RevertAction.RestorePrevious)
+                || !AtOrBelow(treeRoot, target)
+            )
+        )
+            throw new FormatException("The registry tree contains an invalid restore target.");
+        if (
+            action is RevertAction.RestorePrevious or RevertAction.NoPreviousValue
+            && !data.ContainsKey(nameof(Name))
+        )
+            throw new FormatException("The registry backup is missing its Name field.");
         if (
             action == RevertAction.CleanupCreatedKeys
             && data[nameof(CreatedSubKeys)] is not JsonArray { Count: > 0 }
         )
             throw new FormatException("The registry backup is missing the created key paths.");
-        var kind = Enum.Parse<RegistryValueKind>(JsonNodeHelpers.AsString(data[nameof(Kind)])!);
+        if (
+            action == RevertAction.RestoreKeyTree
+            && (!target.Contains('\\') || data[nameof(SubSteps)] is not JsonArray { Count: > 0 })
+        )
+            throw new FormatException(
+                "The registry tree backup requires a subkey and restore steps."
+            );
+        var kind = ReadEnum<RegistryValueKind>(data, nameof(Kind));
         var token = data[nameof(Value)];
 
         if (action == RevertAction.RestorePrevious && !data.ContainsKey(nameof(Value)))
             throw new FormatException("The registry backup is missing its Value field.");
+        if (treeRoot is not null && action == RevertAction.RestorePrevious && token is null)
+            throw new FormatException("A registry tree cannot contain a value deletion.");
+        if (action == RevertAction.NoPreviousValue && token is not null)
+            throw new FormatException("A missing registry value cannot have previous data.");
 
         object? value = token is null
             ? null
@@ -283,33 +312,81 @@ public class RegistryRevertStep : IRevertStep
             };
 
         List<string>? createdSubKeys = null;
-        if (data[nameof(CreatedSubKeys)] is JsonArray subKeysArray)
+        if (data[nameof(CreatedSubKeys)]?.AsArray() is { Count: > 0 } subKeysArray)
         {
+            if (
+                treeRoot is not null
+                || action
+                    is not (
+                        RevertAction.CleanupCreatedKeys
+                        or RevertAction.NoPreviousValue
+                        or RevertAction.RestorePrevious
+                    )
+            )
+                throw new FormatException("This registry restore step cannot clean up keys.");
+
             createdSubKeys = new List<string>(subKeysArray.Count);
             foreach (var item in subKeysArray)
-                if (JsonNodeHelpers.AsString(item) is { } key)
-                    createdSubKeys.Add(key);
+            {
+                var key = item?.GetValue<string>();
+                if (
+                    key is null
+                    || RegistryService.CanonicalPath(key) is not { } created
+                    || !created.Contains('\\')
+                    || (
+                        !AtOrBelow(created, target)
+                        && !(action == RevertAction.RestorePrevious && AtOrBelow(target, created))
+                    )
+                )
+                    throw new FormatException(
+                        "The registry backup contains an unrelated cleanup key."
+                    );
+                createdSubKeys.Add(key);
+            }
         }
 
         List<RegistryRevertStep>? subSteps = null;
-        if (data[nameof(SubSteps)] is JsonArray stepsArray)
+        if (data[nameof(SubSteps)] is JsonArray { Count: > 0 } stepsArray)
         {
+            if (action != RevertAction.RestoreKeyTree)
+                throw new FormatException("Only a registry tree can contain restore steps.");
             subSteps = new List<RegistryRevertStep>(stepsArray.Count);
             foreach (var stepToken in stepsArray)
-                if (stepToken is JsonObject stepObj)
-                    subSteps.Add(FromData(stepObj));
+            {
+                if (stepToken is not JsonObject stepObj)
+                    throw new FormatException("The registry tree backup contains an invalid step.");
+                subSteps.Add(ReadStep(stepObj, target));
+            }
         }
 
         return new RegistryRevertStep
         {
             Action = action,
-            Path = JsonNodeHelpers.AsString(data[nameof(Path)])!,
-            Name = JsonNodeHelpers.AsString(data[nameof(Name)]),
+            Path = path,
+            Name = data[nameof(Name)]?.GetValue<string>(),
             Value = value,
             Kind = kind,
             CreatedSubKeys = createdSubKeys,
             SubSteps = subSteps,
         };
+    }
+
+    private static bool AtOrBelow(string parent, string path) =>
+        path.StartsWith(parent, StringComparison.OrdinalIgnoreCase)
+        && (path.Length == parent.Length || path[parent.Length] == '\\');
+
+    private static T ReadEnum<T>(JsonObject data, string field)
+        where T : struct, Enum
+    {
+        var text = JsonNodeHelpers.AsString(data[field]);
+        if (
+            text is null
+            || text.Contains(',')
+            || !Enum.TryParse<T>(text, out var value)
+            || !Enum.IsDefined(value)
+        )
+            throw new FormatException($"Invalid registry backup field: {field}.");
+        return value;
     }
 
     private void VerifyRestore(OpCall call)
@@ -380,8 +457,8 @@ public class RegistryRevertStep : IRevertStep
 
     private async Task<bool> ExecuteSubStepsAsync(RevertContext context, ILogger logger)
     {
-        if (SubSteps == null)
-            return true;
+        if (SubSteps is not { Count: > 0 })
+            return false;
         foreach (var step in SubSteps)
         {
             if (!await step.ExecuteAsync(context, logger))
