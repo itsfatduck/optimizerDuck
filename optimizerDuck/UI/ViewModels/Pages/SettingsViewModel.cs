@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -30,6 +29,7 @@ public partial class SettingsViewModel(
 ) : ViewModel
 {
     private readonly SettingEdit _themeEdit = new();
+    private readonly SettingEdit _accentEdit = new();
     private readonly SettingEdit _motionEdit = new();
     private readonly SettingEdit _cultureEdit = new();
     private readonly SettingEdit _timeoutEdit = new();
@@ -40,6 +40,7 @@ public partial class SettingsViewModel(
     internal Task PendingEdits =>
         Task.WhenAll(
             _themeEdit.Pending,
+            _accentEdit.Pending,
             _motionEdit.Pending,
             _cultureEdit.Pending,
             _timeoutEdit.Pending
@@ -47,6 +48,12 @@ public partial class SettingsViewModel(
 
     [ObservableProperty]
     private ApplicationTheme _currentApplicationTheme = ApplicationTheme.Unknown;
+
+    [ObservableProperty]
+    private ThemePreference _selectedTheme;
+
+    [ObservableProperty]
+    private AccentMode _selectedAccent;
 
     [ObservableProperty]
     private MotionMode _selectedMotion;
@@ -81,6 +88,8 @@ public partial class SettingsViewModel(
         Sync(() =>
         {
             SelectedCultureName = settings.App.Language;
+            SelectedTheme = settings.App.Theme;
+            SelectedAccent = settings.App.Accent;
             SelectedMotion = settings.App.Motion;
             ShellTimeoutMs = settings.Optimize.ShellTimeoutMs;
             ShowSnackbarNotificationAfterAppliedSuccessfully = settings
@@ -166,9 +175,7 @@ public partial class SettingsViewModel(
         try
         {
             logger.LogInformation("Opening root directory: {Path}", Shared.RootDirectory);
-            Process.Start(
-                new ProcessStartInfo { FileName = Shared.RootDirectory, UseShellExecute = true }
-            );
+            WindowsShell.Open(Shared.RootDirectory);
         }
         catch (Exception ex)
         {
@@ -227,46 +234,20 @@ public partial class SettingsViewModel(
     [RelayCommand]
     private void OpenWebsite(string type)
     {
+        var url = type switch
+        {
+            "Documentation" => Shared.WebsiteURL + "docs/guides/getting-started",
+            "GitHub" => Shared.GitHubRepoURL,
+            "Help" => Shared.CommunityURL,
+            _ => null,
+        };
+        if (url is null)
+            return;
+
         try
         {
-            switch (type)
-            {
-                case "Documentation":
-                    logger.LogInformation(
-                        "Opening page: {Url}",
-                        Shared.WebsiteURL + "docs/guides/getting-started"
-                    );
-                    Process.Start(
-                        new ProcessStartInfo
-                        {
-                            FileName = Shared.WebsiteURL + "docs/guides/getting-started",
-                            UseShellExecute = true,
-                        }
-                    );
-                    break;
-
-                case "GitHub":
-                    logger.LogInformation("Opening page: {Url}", Shared.GitHubRepoURL);
-                    Process.Start(
-                        new ProcessStartInfo
-                        {
-                            FileName = Shared.GitHubRepoURL,
-                            UseShellExecute = true,
-                        }
-                    );
-                    break;
-
-                case "Help":
-                    logger.LogInformation("Opening page: {Url}", Shared.CommunityURL);
-                    Process.Start(
-                        new ProcessStartInfo
-                        {
-                            FileName = Shared.CommunityURL,
-                            UseShellExecute = true,
-                        }
-                    );
-                    break;
-            }
+            logger.LogInformation("Opening page: {Url}", url);
+            WindowsShell.Open(url);
         }
         catch (Exception ex)
         {
@@ -359,13 +340,7 @@ public partial class SettingsViewModel(
                 "Opening latest release page: {Url}",
                 UpdaterService.LatestReleaseUrl
             );
-            Process.Start(
-                new ProcessStartInfo
-                {
-                    FileName = UpdaterService.LatestReleaseUrl,
-                    UseShellExecute = true,
-                }
-            );
+            WindowsShell.Open(UpdaterService.LatestReleaseUrl);
         }
         catch (Exception ex)
         {
@@ -402,20 +377,36 @@ public partial class SettingsViewModel(
         );
     }
 
-    partial void OnCurrentApplicationThemeChanged(ApplicationTheme value)
+    partial void OnSelectedThemeChanged(ThemePreference value)
     {
-        if (!_active || _syncing || value == ApplicationTheme.Unknown)
+        if (!_active || _syncing)
             return;
 
-        Sync(() => AppearancePreview.ApplyTheme(value));
+        App.ApplyAppearance(value, SelectedAccent);
         _themeEdit.Save(
             () => configManager.SetAsync(x => x.App.Theme, value),
             () =>
-                Sync(() =>
-                {
-                    CurrentApplicationTheme = appOptionsMonitor.CurrentValue.App.Theme;
-                    AppearancePreview.ApplyTheme(CurrentApplicationTheme);
-                }),
+            {
+                Sync(() => SelectedTheme = appOptionsMonitor.CurrentValue.App.Theme);
+                App.ApplyAppearance(SelectedTheme, SelectedAccent);
+            },
+            ReportSaveFailure
+        );
+    }
+
+    partial void OnSelectedAccentChanged(AccentMode value)
+    {
+        if (!_active || _syncing)
+            return;
+
+        App.ApplyAccentFor(ApplicationThemeManager.GetAppTheme(), value);
+        _accentEdit.Save(
+            () => configManager.SetAsync(x => x.App.Accent, value),
+            () =>
+            {
+                Sync(() => SelectedAccent = appOptionsMonitor.CurrentValue.App.Accent);
+                App.ApplyAccentFor(ApplicationThemeManager.GetAppTheme(), SelectedAccent);
+            },
             ReportSaveFailure
         );
     }

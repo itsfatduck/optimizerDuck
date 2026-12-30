@@ -20,7 +20,6 @@
     mc:Ignorable="d">
     <Page.Resources>
         <converters:ThemeToGitHubIconConverter x:Key="ThemeToGitHubIconConverter" />
-        <converters:ThemeToIndexConverter x:Key="ThemeToIndexConverter" />
         <converters:ObjectToNullableDoubleConverter x:Key="ObjectToNullableDoubleConverter" />
     </Page.Resources>
 
@@ -53,7 +52,7 @@
                         SelectedValue="{Binding ViewModel.SelectedCultureName, Mode=TwoWay}"
                         SelectedValuePath="Culture.Name" />
                 </ui:CardControl>
-                <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon Color24}">
+                <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon DarkTheme24}">
                     <ui:CardControl.Header>
                         <StackPanel>
                             <ui:TextBlock
@@ -71,10 +70,41 @@
                         Margin="0"
                         AutomationProperties.HelpText="{ext:Loc Settings.Appearance.ThemeSelector.Description}"
                         AutomationProperties.Name="{ext:Loc Settings.Appearance.ThemeSelector.Title}"
-                        SelectedIndex="{Binding ViewModel.CurrentApplicationTheme, Converter={StaticResource ThemeToIndexConverter}, Mode=TwoWay}">
-                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Light}" />
-                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Dark}" />
-                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.HighContrast}" />
+                        SelectedValue="{Binding ViewModel.SelectedTheme, Mode=TwoWay}"
+                        SelectedValuePath="Tag">
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.Motion.FollowWindows}" Tag="{x:Static configuration:ThemePreference.FollowWindows}" />
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Light}" Tag="{x:Static configuration:ThemePreference.Light}" />
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Dark}" Tag="{x:Static configuration:ThemePreference.Dark}" />
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.HighContrast}" Tag="{x:Static configuration:ThemePreference.HighContrast}" />
+                    </ComboBox>
+                </ui:CardControl>
+
+                <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
+                    <ui:CardControl.Icon>
+                        <ui:SymbolIcon Symbol="Color24" Foreground="{DynamicResource SystemFillColorAttentionBrush}" />
+                    </ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <ui:TextBlock
+                                Margin="0"
+                                FontTypography="BodyStrong"
+                                Text="{ext:Loc Settings.Appearance.Accent.Title}"
+                                TextWrapping="Wrap" />
+                            <ui:TextBlock
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{ext:Loc Settings.Appearance.Accent.Description}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ComboBox
+                        Margin="0"
+                        AutomationProperties.HelpText="{ext:Loc Settings.Appearance.Accent.Description}"
+                        AutomationProperties.Name="{ext:Loc Settings.Appearance.Accent.Title}"
+                        SelectedValue="{Binding ViewModel.SelectedAccent, Mode=TwoWay}"
+                        SelectedValuePath="Tag">
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.Accent.Gold}" Tag="{x:Static configuration:AccentMode.OptimizerDuck}" />
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.Motion.FollowWindows}" Tag="{x:Static configuration:AccentMode.Windows}" />
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.Accent.Blue}" Tag="{x:Static configuration:AccentMode.Blue}" />
                     </ComboBox>
                 </ui:CardControl>
 

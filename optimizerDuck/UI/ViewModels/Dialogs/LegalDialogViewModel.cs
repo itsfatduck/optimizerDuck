@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -27,6 +26,9 @@ public partial class LegalDialogViewModel(
     private ApplicationTheme _currentApplicationTheme = ApplicationTheme.Unknown;
 
     [ObservableProperty]
+    private ThemePreference _selectedTheme;
+
+    [ObservableProperty]
     private string _selectedCultureName = string.Empty;
 
     public ObservableCollection<LanguageOption> Languages { get; } = new(SupportedLanguages.All);
@@ -34,6 +36,7 @@ public partial class LegalDialogViewModel(
     protected override Task InitializeOnceAsync()
     {
         SelectedCultureName = appOptionsMonitor.CurrentValue.App.Language;
+        SelectedTheme = appOptionsMonitor.CurrentValue.App.Theme;
         CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
         ApplicationThemeManager.Changed += OnThemeChanged;
         _ready = true;
@@ -76,20 +79,19 @@ public partial class LegalDialogViewModel(
         );
     }
 
-    partial void OnCurrentApplicationThemeChanged(ApplicationTheme value)
+    partial void OnSelectedThemeChanged(ThemePreference value)
     {
-        if (!_ready || _syncing || value == ApplicationTheme.Unknown)
+        if (!_ready || _syncing)
             return;
 
-        Sync(() => AppearancePreview.ApplyTheme(value));
+        App.ApplyAppearance(value, appOptionsMonitor.CurrentValue.App.Accent);
         _themeEdit.Save(
             () => configManager.SetAsync(x => x.App.Theme, value),
             () =>
-                Sync(() =>
-                {
-                    CurrentApplicationTheme = appOptionsMonitor.CurrentValue.App.Theme;
-                    AppearancePreview.ApplyTheme(CurrentApplicationTheme);
-                }),
+            {
+                Sync(() => SelectedTheme = appOptionsMonitor.CurrentValue.App.Theme);
+                App.ApplyAppearance(SelectedTheme, appOptionsMonitor.CurrentValue.App.Accent);
+            },
             ReportSaveFailure
         );
     }
@@ -108,7 +110,7 @@ public partial class LegalDialogViewModel(
             };
             if (url == null)
                 return;
-            Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+            WindowsShell.Open(url);
         }
         catch (Exception ex)
         {

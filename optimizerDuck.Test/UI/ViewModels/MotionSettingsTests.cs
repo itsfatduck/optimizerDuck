@@ -14,6 +14,7 @@ using optimizerDuck.UI.Behaviors;
 using optimizerDuck.UI.ViewModels;
 using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui;
+using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
 namespace optimizerDuck.Test.UI.ViewModels;
@@ -57,6 +58,46 @@ public sealed class MotionSettingsTests
 
             return Task.CompletedTask;
         });
+
+    [Fact]
+    public Task Appearance_IndependentEdits_RestoreOnlyTheFailedChoice() =>
+        RunWithSettingsAsync(
+            async (settings, options, path, _, errors) =>
+            {
+                await settings.OnNavigatedToAsync();
+                Assert.Equal(ThemePreference.FollowWindows, settings.SelectedTheme);
+                Assert.Equal(AccentMode.OptimizerDuck, settings.SelectedAccent);
+
+                settings.SelectedTheme = ThemePreference.Light;
+                settings.SelectedAccent = AccentMode.Blue;
+                await settings.PendingEdits;
+                Assert.Equal(ThemePreference.Light, options.CurrentValue.App.Theme);
+                Assert.Equal(AccentMode.Blue, options.CurrentValue.App.Accent);
+
+                using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    settings.SelectedAccent = AccentMode.Windows;
+                    await settings.PendingEdits;
+                }
+
+                Assert.Equal(ControlAppearance.Danger, Assert.Single(errors.Shown).Appearance);
+                Assert.Equal(AccentMode.Blue, settings.SelectedAccent);
+                Assert.Equal(ThemePreference.Light, settings.SelectedTheme);
+
+                settings.SelectedTheme = ThemePreference.Dark;
+                await settings.OnNavigatedFromAsync();
+                await settings.OnNavigatedToAsync();
+                Assert.Equal(ThemePreference.Dark, settings.SelectedTheme);
+                Assert.Equal(ApplicationTheme.Dark, settings.CurrentApplicationTheme);
+                Assert.Equal(AccentMode.Blue, settings.SelectedAccent);
+
+                settings.SelectedTheme = ThemePreference.FollowWindows;
+                await settings.PendingEdits;
+                Assert.Equal(ThemePreference.FollowWindows, options.CurrentValue.App.Theme);
+                Assert.Equal(AccentMode.Blue, options.CurrentValue.App.Accent);
+                Assert.True(ApplicationThemeManager.IsAppMatchesSystem());
+            }
+        );
 
     [Fact]
     public Task SelectedMotion_PreviewsOnlyActiveEditsAndRestoresLastSaveOnFailure() =>

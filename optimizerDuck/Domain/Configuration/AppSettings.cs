@@ -1,6 +1,19 @@
-using Wpf.Ui.Appearance;
-
 namespace optimizerDuck.Domain.Configuration;
+
+public enum ThemePreference
+{
+    FollowWindows,
+    Dark,
+    Light,
+    HighContrast,
+}
+
+public enum AccentMode
+{
+    OptimizerDuck,
+    Windows,
+    Blue,
+}
 
 public enum MotionMode
 {
@@ -27,10 +40,9 @@ public sealed class AppSettings
         /// </summary>
         public string Language { get; set; } = "en-US";
 
-        /// <summary>
-        ///     The UI theme (e.g., "Dark").
-        /// </summary>
-        public ApplicationTheme Theme { get; set; } = ApplicationTheme.Dark;
+        public ThemePreference Theme { get; set; } = ThemePreference.FollowWindows;
+
+        public AccentMode Accent { get; set; } = AccentMode.OptimizerDuck;
 
         public MotionMode Motion { get; set; } = MotionMode.FollowWindows;
 

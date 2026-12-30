@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Win32;
 using optimizerDuck.Common.Extensions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Configuration;
@@ -152,6 +153,9 @@ public partial class App : Application
     private readonly WindowCloseCoordinator _windowClose = new(OperationLifetime.Shared);
     private IContentDialogService? _contentDialogService = null;
 
+    private ThemePreference _theme;
+    private AccentMode _accent;
+    private int _refreshQueued;
     private bool _hasPendingChanges;
 
     public bool HasPendingChanges
@@ -182,174 +186,107 @@ public partial class App : Application
         _ = SafeFireAndForgetAsync(() => OnStartupAsync(e));
     }
 
-    /// <summary>
-    ///     Applies the duck-yellow accent palette tuned for the given theme. Light
-    ///     uses deeper honey tones so accent text and fills stay readable on white;
-    ///     dark keeps the brighter golden tones. Centralized so startup and theme
-    ///     switches always use the same palettes.
-    /// </summary>
-    private readonly record struct AccentPalette(
-        Color SystemAccent,
-        Color Primary,
-        Color Secondary,
-        Color Tertiary,
-        Color FillDefault,
-        Color FillSecondary,
-        Color FillTertiary,
-        Color TextPrimary,
-        Color TextSecondary,
-        Color TextTertiary,
-        Color OnAccentPrimary,
-        Color OnAccentSecondary,
-        Color AccentYellow
-    );
-
-    private static AccentPalette GetAccentPalette(ApplicationTheme theme)
+    internal static void ApplyAppearance(ThemePreference theme, AccentMode accent)
     {
-        if (theme == ApplicationTheme.Dark)
-        {
-            var primary = Color.FromRgb(235, 193, 94);
-            var secondary = Color.FromRgb(255, 247, 200);
-            var tertiary = Color.FromRgb(255, 243, 131);
-            return new AccentPalette(
-                SystemAccent: Color.FromRgb(216, 155, 29),
-                Primary: primary,
-                Secondary: secondary,
-                Tertiary: tertiary,
-                FillDefault: secondary,
-                FillSecondary: Color.FromArgb(0xE5, 255, 247, 200),
-                FillTertiary: Color.FromArgb(0xCC, 255, 247, 200),
-                TextPrimary: secondary,
-                TextSecondary: tertiary,
-                TextTertiary: primary,
-                OnAccentPrimary: Colors.Black,
-                OnAccentSecondary: Color.FromArgb(0x80, 0, 0, 0),
-                AccentYellow: Color.FromRgb(255, 209, 20)
-            );
-        }
+        if (Current is App app)
+            app._theme = theme;
 
-        var lightPrimary = Color.FromRgb(138, 94, 0);
-        var lightSecondary = Color.FromRgb(122, 88, 0);
-        var lightTertiary = Color.FromRgb(110, 75, 0);
-        return new AccentPalette(
-            SystemAccent: lightPrimary,
-            Primary: lightPrimary,
-            Secondary: lightSecondary,
-            Tertiary: lightTertiary,
-            FillDefault: lightPrimary,
-            FillSecondary: Color.FromArgb(0xE5, 138, 94, 0),
-            FillTertiary: Color.FromArgb(0xCC, 138, 94, 0),
-            TextPrimary: lightSecondary,
-            TextSecondary: lightTertiary,
-            TextTertiary: lightPrimary,
-            OnAccentPrimary: Colors.White,
-            OnAccentSecondary: Color.FromArgb(0xB3, 255, 255, 255),
-            AccentYellow: lightPrimary
-        );
-    }
-
-    internal static void ApplyAccentFor(ApplicationTheme theme)
-    {
-        if (Current is { } app)
-            RefreshAccentBrushes(app.Resources, theme);
-    }
-
-    private sealed class AccentResources : ResourceDictionary { }
-
-    internal static void RefreshAccentBrushes(ResourceDictionary resources, ApplicationTheme theme)
-    {
-        var accents = new AccentResources();
-        if (theme == ApplicationTheme.HighContrast)
-        {
-            var highlight = resources["SystemColorHighlightColorBrush"];
-            accents["AccentYellowBrush"] = highlight;
-            accents["SystemFillColorAttentionBrush"] = highlight;
-        }
+        if (theme == ThemePreference.FollowWindows)
+            ApplicationThemeManager.ApplySystemTheme(updateAccent: false);
         else
         {
-            ApplyPalette(accents, theme);
-            accents["ProgressBarBackground"] = resources["ControlAltFillColorQuarternaryBrush"];
+            var mode = theme switch
+            {
+                ThemePreference.Dark => ApplicationTheme.Dark,
+                ThemePreference.HighContrast => ApplicationTheme.HighContrast,
+                _ => ApplicationTheme.Light,
+            };
+            if (
+                mode == ApplicationTheme.HighContrast
+                || mode != ApplicationThemeManager.GetAppTheme()
+            )
+                ApplicationThemeManager.Apply(mode, updateAccent: false);
         }
 
-        var dictionaries = resources.MergedDictionaries;
-        for (var i = 0; i < dictionaries.Count; i++)
-        {
-            if (dictionaries[i] is not AccentResources)
-                continue;
+        ApplyAccentFor(ApplicationThemeManager.GetAppTheme(), accent);
+    }
 
-            dictionaries[i] = accents;
+    private void OnWindowsColorsChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (
+            e.Category
+            is not (
+                UserPreferenceCategory.General
+                or UserPreferenceCategory.Color
+                or UserPreferenceCategory.VisualStyle
+                or UserPreferenceCategory.Accessibility
+            )
+        )
+            return;
+
+        if (Interlocked.Exchange(ref _refreshQueued, 1) != 0)
+            return;
+
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () =>
+        {
+            Interlocked.Exchange(ref _refreshQueued, 0);
+            if (
+                _theme is ThemePreference.FollowWindows or ThemePreference.HighContrast
+                || _accent == AccentMode.Windows
+            )
+                ApplyAppearance(_theme, _accent);
+        });
+    }
+
+    internal static void ApplyAccentFor(
+        ApplicationTheme theme,
+        AccentMode accent = AccentMode.OptimizerDuck
+    )
+    {
+        if (Current is App app)
+            app._accent = accent;
+        RefreshAccentBrushes(UiApplication.Current.Resources, theme, accent);
+    }
+
+    internal static void RefreshAccentBrushes(
+        ResourceDictionary resources,
+        ApplicationTheme theme,
+        AccentMode accent = AccentMode.OptimizerDuck
+    )
+    {
+        if (accent == AccentMode.Windows || theme == ApplicationTheme.HighContrast)
+        {
+            ApplicationAccentColorManager.ApplySystemAccent(resources, theme);
             return;
         }
 
-        dictionaries.Add(accents);
-    }
-
-    private static void ApplyPalette(ResourceDictionary resources, ApplicationTheme theme)
-    {
-        var palette = GetAccentPalette(theme);
+        var (primary, secondary, tertiary) = (accent, theme) switch
+        {
+            (AccentMode.Blue, ApplicationTheme.Dark) => (
+                Color.FromRgb(118, 212, 255),
+                Color.FromRgb(96, 205, 255),
+                Color.FromRgb(67, 182, 237)
+            ),
+            (AccentMode.Blue, _) => (
+                Color.FromRgb(0, 103, 192),
+                Color.FromRgb(0, 94, 174),
+                Color.FromRgb(0, 79, 146)
+            ),
+            (_, ApplicationTheme.Dark) => (
+                Color.FromRgb(255, 202, 84),
+                Color.FromRgb(255, 186, 50),
+                Color.FromRgb(246, 167, 27)
+            ),
+            _ => (Color.FromRgb(168, 74, 0), Color.FromRgb(153, 73, 0), Color.FromRgb(136, 65, 0)),
+        };
         ApplicationAccentColorManager.Apply(
             resources,
             theme,
-            palette.SystemAccent,
-            palette.Primary,
-            palette.Secondary,
-            palette.Tertiary
+            primary,
+            primary,
+            secondary,
+            tertiary
         );
-
-        static SolidColorBrush CreateFrozenBrush(Color color)
-        {
-            var brush = new SolidColorBrush(color);
-            brush.Freeze();
-            return brush;
-        }
-
-        var primaryBrush = CreateFrozenBrush(palette.Primary);
-        var secondaryBrush = CreateFrozenBrush(palette.Secondary);
-        var tertiaryBrush = CreateFrozenBrush(palette.Tertiary);
-        var fillDefaultBrush = CreateFrozenBrush(palette.FillDefault);
-        var fillSecondaryBrush = CreateFrozenBrush(palette.FillSecondary);
-        var fillTertiaryBrush = CreateFrozenBrush(palette.FillTertiary);
-        var textPrimaryBrush = CreateFrozenBrush(palette.TextPrimary);
-        var textSecondaryBrush = CreateFrozenBrush(palette.TextSecondary);
-        var textTertiaryBrush = CreateFrozenBrush(palette.TextTertiary);
-        var onAccentPrimaryBrush = CreateFrozenBrush(palette.OnAccentPrimary);
-        var onAccentSecondaryBrush = CreateFrozenBrush(palette.OnAccentSecondary);
-
-        resources["SystemAccentColorPrimaryBrush"] = primaryBrush;
-        resources["SystemAccentColorSecondaryBrush"] = secondaryBrush;
-        resources["SystemAccentColorTertiaryBrush"] = tertiaryBrush;
-        resources["AccentFillColorDefaultBrush"] = fillDefaultBrush;
-        resources["AccentFillColorSecondaryBrush"] = fillSecondaryBrush;
-        resources["AccentFillColorTertiaryBrush"] = fillTertiaryBrush;
-        resources["AccentTextFillColorPrimaryBrush"] = textPrimaryBrush;
-        resources["AccentTextFillColorSecondaryBrush"] = textSecondaryBrush;
-        resources["AccentTextFillColorTertiaryBrush"] = textTertiaryBrush;
-        resources["TextOnAccentFillColorPrimaryBrush"] = onAccentPrimaryBrush;
-        resources["TextOnAccentFillColorSecondaryBrush"] = onAccentSecondaryBrush;
-
-        resources["AccentButtonBackground"] = fillDefaultBrush;
-        resources["AccentButtonBackgroundPointerOver"] = fillSecondaryBrush;
-        resources["AccentButtonBackgroundPressed"] =
-            theme == ApplicationTheme.Dark ? fillTertiaryBrush : tertiaryBrush;
-        resources["AccentButtonForeground"] = onAccentPrimaryBrush;
-        resources["AccentButtonForegroundPointerOver"] = onAccentPrimaryBrush;
-        resources["AccentButtonForegroundPressed"] = onAccentSecondaryBrush;
-        resources["HyperlinkButtonForeground"] = textPrimaryBrush;
-        resources["HyperlinkButtonForegroundPointerOver"] = textSecondaryBrush;
-        resources["HyperlinkButtonForegroundPressed"] = textTertiaryBrush;
-        resources["BadgeBackground"] = fillDefaultBrush;
-        resources["ProgressBarForeground"] = primaryBrush;
-        resources["AccentYellowBrush"] = CreateFrozenBrush(palette.AccentYellow);
-
-        resources["ToggleSwitchFillOn"] = primaryBrush;
-        resources["ToggleSwitchFillOnPointerOver"] = fillSecondaryBrush;
-        resources["ToggleSwitchFillOnPressed"] = fillTertiaryBrush;
-        resources["ToggleSwitchStrokeOn"] = primaryBrush;
-        resources["ToggleSwitchStrokeOnPointerOver"] = fillSecondaryBrush;
-        resources["ToggleSwitchStrokeOnPressed"] = fillTertiaryBrush;
-        resources["ToggleSwitchKnobFillOn"] = onAccentPrimaryBrush;
-        resources["ToggleSwitchKnobFillOnPointerOver"] = onAccentPrimaryBrush;
-        resources["ToggleSwitchKnobFillOnPressed"] = onAccentPrimaryBrush;
     }
 
     private static async Task SafeFireAndForgetAsync(Func<Task> taskFactory)
@@ -510,9 +447,7 @@ public partial class App : Application
             optional: false,
             reloadOnChange: false
         );
-        // Fail fast instead of discovering a broken graph later: ValidateOnBuild catches
-        // an unbuildable registration, ValidateScopes catches a scoped service leaking
-        // into a singleton (the ChangeSet must never be resolved from the root provider).
+        // A singleton must never capture a per-operation ChangeSet.
         builder.ConfigureContainer(
             new DefaultServiceProviderFactory(
                 new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }
@@ -530,7 +465,6 @@ public partial class App : Application
 
         var appOptionsMonitor = _host.Services.GetRequiredService<IOptionsMonitor<AppSettings>>();
 
-        // init WMI helper for cleanup on abnormal termination
         WmiHelper.Initialize();
 
         var appSettings = appOptionsMonitor.CurrentValue;
@@ -554,16 +488,8 @@ public partial class App : Application
 
         await Dispatcher.InvokeAsync(() =>
         {
-            ApplicationThemeManager.Apply(
-                appSettings.App.Theme switch
-                {
-                    ApplicationTheme.Dark => ApplicationTheme.Dark,
-                    ApplicationTheme.HighContrast => ApplicationTheme.HighContrast,
-                    _ => ApplicationTheme.Light,
-                },
-                updateAccent: false
-            );
-            ApplyAccentFor(appSettings.App.Theme);
+            ApplyAppearance(appSettings.App.Theme, appSettings.App.Accent);
+            SystemEvents.UserPreferenceChanged += OnWindowsColorsChanged;
 
             var mainWindow = _host.Services.GetRequiredService<MainWindow>();
             mainWindow.Closing += MainWindow_Closing;
@@ -590,6 +516,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        SystemEvents.UserPreferenceChanged -= OnWindowsColorsChanged;
         try
         {
             if (_host != null)

@@ -4,7 +4,6 @@ using System.Windows.Input;
 using optimizerDuck.Domain.Configuration;
 using optimizerDuck.Services.Configuration;
 using Wpf.Ui;
-using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
 namespace optimizerDuck.UI.ViewModels;
@@ -26,12 +25,6 @@ internal static class AppearancePreview
         {
             Mouse.OverrideCursor = cursor;
         }
-    }
-
-    internal static void ApplyTheme(ApplicationTheme theme)
-    {
-        ApplicationThemeManager.Apply(theme, updateAccent: false);
-        App.ApplyAccentFor(theme);
     }
 
     internal static void ApplyMotion(MotionMode mode, Window? window = null)

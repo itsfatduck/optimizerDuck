@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -18,6 +19,7 @@ using optimizerDuck.UI.ViewModels.Windows;
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
 using Wpf.Ui.Controls;
+using Wpf.Ui.Extensions;
 
 namespace optimizerDuck.UI.Windows;
 
@@ -89,7 +91,6 @@ public partial class MainWindow : IWindow
                     DefaultButton = ContentDialogButton.Primary,
                 };
 
-                // Bind to Loc so title/buttons update when language changes inside the dialog
                 dialog.SetBinding(
                     ContentDialog.TitleProperty,
                     new Binding("[LegalDialog.Title]")
@@ -116,11 +117,14 @@ public partial class MainWindow : IWindow
                 );
 
                 var result = await _contentDialogService.ShowAsync(dialog, CancellationToken.None);
-                if (result == ContentDialogResult.Primary)
-                {
-                    await _configManager.SetAsync(x => x.App.LegalAccepted, true);
-                }
-                else
+                if (
+                    result != ContentDialogResult.Primary
+                    || !await SaveLegalAcceptanceAsync(
+                        _configManager,
+                        _contentDialogService,
+                        _logger
+                    )
+                )
                 {
                     Close();
                     return;
@@ -132,6 +136,42 @@ public partial class MainWindow : IWindow
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error during navigation initialization");
+        }
+    }
+
+    internal static async Task<bool> SaveLegalAcceptanceAsync(
+        ConfigManager configManager,
+        IContentDialogService contentDialogService,
+        ILogger logger
+    )
+    {
+        while (true)
+        {
+            try
+            {
+                await configManager.SetAsync(x => x.App.LegalAccepted, true);
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogError(ex, "Failed to save legal acceptance");
+                var choice = await contentDialogService.ShowSimpleDialogAsync(
+                    new SimpleContentDialogCreateOptions
+                    {
+                        Title = Loc.Instance["Settings.Header.Title"],
+                        Content = Loc.Instance["Error.Unhandled.Message", ex.Message],
+                        PrimaryButtonText = Loc.Instance["Button.Retry"],
+                        CloseButtonText = Loc.Instance["Button.Close"],
+                    },
+                    CancellationToken.None
+                );
+                if (choice != ContentDialogResult.Primary)
+                    return false;
+            }
         }
     }
 }

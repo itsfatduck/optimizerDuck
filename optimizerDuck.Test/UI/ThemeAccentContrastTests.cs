@@ -2,6 +2,7 @@ using System.IO.Packaging;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using optimizerDuck.Domain.Configuration;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using Wpf.Ui.Markup;
@@ -16,9 +17,6 @@ public class ThemeAccentContrastTests
     public Task SwitchingDarkToLight_UpdatesLivePrimaryButtonAndHyperlinkWithReadableContrast() =>
         RunInStaThreadAsync(() =>
         {
-            // Touching Application's static members runs its static constructor, which registers
-            // the pack:// web request prefix without creating an Application instance. Other
-            // tests may do this first, so the test must not depend on run order.
             _ = Application.Current;
             _ = PackUriHelper.UriSchemePack;
 
@@ -40,12 +38,12 @@ public class ThemeAccentContrastTests
             App.RefreshAccentBrushes(window.Resources, ApplicationTheme.Dark);
 
             Assert.Equal(
-                Color.FromRgb(255, 247, 200),
+                Color.FromRgb(255, 186, 50),
                 Assert.IsType<SolidColorBrush>(button.Background).Color
             );
             Assert.Equal(Colors.Black, Assert.IsType<SolidColorBrush>(button.Foreground).Color);
             Assert.Equal(
-                Color.FromRgb(255, 247, 200),
+                Color.FromRgb(255, 186, 50),
                 Assert.IsType<SolidColorBrush>(hyperlink.Foreground).Color
             );
 
@@ -56,9 +54,9 @@ public class ThemeAccentContrastTests
             var lightFg = Assert.IsType<SolidColorBrush>(button.Foreground).Color;
             var lightLink = Assert.IsType<SolidColorBrush>(hyperlink.Foreground).Color;
 
-            Assert.Equal(Color.FromRgb(138, 94, 0), lightBg);
+            Assert.Equal(Color.FromRgb(168, 74, 0), lightBg);
             Assert.Equal(Colors.White, lightFg);
-            Assert.Equal(Color.FromRgb(122, 88, 0), lightLink);
+            Assert.Equal(Color.FromRgb(153, 73, 0), lightLink);
 
             Assert.True(ContrastRatio(lightFg, lightBg) >= 4.5);
             Assert.True(ContrastRatio(lightLink, Colors.White) >= 4.5);
@@ -67,10 +65,22 @@ public class ThemeAccentContrastTests
             App.RefreshAccentBrushes(window.Resources, ApplicationTheme.Dark);
 
             Assert.Equal(
-                Color.FromRgb(255, 247, 200),
+                Color.FromRgb(255, 186, 50),
                 Assert.IsType<SolidColorBrush>(button.Background).Color
             );
             Assert.Equal(Colors.Black, Assert.IsType<SolidColorBrush>(button.Foreground).Color);
+            App.RefreshAccentBrushes(window.Resources, ApplicationTheme.Dark, AccentMode.Blue);
+            Assert.Equal(
+                Color.FromRgb(96, 205, 255),
+                Assert.IsType<SolidColorBrush>(button.Background).Color
+            );
+
+            App.RefreshAccentBrushes(window.Resources, ApplicationTheme.Dark, AccentMode.Windows);
+            Assert.Equal(
+                ApplicationAccentColorManager.GetColorizationColor(),
+                window.Resources["SystemAccentColor"]
+            );
+            Assert.Equal(3, window.Resources.MergedDictionaries.Count);
             Assert.Null(Application.Current);
 
             window.Close();
@@ -145,8 +155,8 @@ public class ThemeAccentContrastTests
             static Color ColorOf(object brush) => Assert.IsType<SolidColorBrush>(brush).Color;
 
             App.RefreshAccentBrushes(resources, ApplicationTheme.Dark);
-            Assert.Equal(Color.FromArgb(0xCC, 255, 247, 200), ColorOf(button.PressedBackground));
-            Assert.Equal(Color.FromRgb(235, 193, 94), ColorOf(toggle.Background));
+            Assert.Equal(Color.FromRgb(246, 167, 27), ColorOf(button.PressedBackground));
+            Assert.Equal(Color.FromRgb(255, 202, 84), ColorOf(toggle.Background));
 
             theme.Source = new Uri(
                 $"pack://application:,,,/Wpf.Ui;component/Resources/Theme/{palette}.xaml"
@@ -161,7 +171,7 @@ public class ThemeAccentContrastTests
             );
             Assert.Equal(ColorOf(theme["SystemColorHotlightColorBrush"]), ColorOf(link.Foreground));
             Assert.Equal(highlight, ColorOf(toggle.Background));
-            Assert.Equal(highlight, ColorOf(resources["AccentYellowBrush"]));
+            Assert.Equal(2, resources.MergedDictionaries.Count);
             Assert.Equal(highlight, ColorOf(resources["SystemFillColorAttentionBrush"]));
             Assert.Same(
                 theme["ToggleSwitchStrokeOnPointerOver"],
@@ -173,15 +183,15 @@ public class ThemeAccentContrastTests
             theme.Theme = ApplicationTheme.Light;
             App.RefreshAccentBrushes(resources, ApplicationTheme.Light);
 
-            Assert.Equal(Color.FromRgb(138, 94, 0), ColorOf(button.Background));
-            Assert.Equal(Color.FromRgb(122, 88, 0), ColorOf(link.Foreground));
-            Assert.Equal(Color.FromRgb(138, 94, 0), ColorOf(toggle.Background));
-            Assert.Equal(Color.FromArgb(0xE5, 138, 94, 0), ColorOf(button.MouseOverBackground));
+            Assert.Equal(Color.FromRgb(168, 74, 0), ColorOf(button.Background));
+            Assert.Equal(Color.FromRgb(153, 73, 0), ColorOf(link.Foreground));
+            Assert.Equal(Color.FromRgb(168, 74, 0), ColorOf(toggle.Background));
+            Assert.Equal(Color.FromRgb(153, 73, 0), ColorOf(button.MouseOverBackground));
             var pressed = ColorOf(button.PressedBackground);
-            Assert.Equal(Color.FromRgb(110, 75, 0), pressed);
+            Assert.Equal(Color.FromRgb(136, 65, 0), pressed);
             Assert.Equal(Colors.White, ColorOf(button.PressedForeground));
             Assert.True(ContrastRatio(Colors.White, pressed) >= 4.5);
-            Assert.Single(resources.MergedDictionaries, d => d.Contains("AccentYellowBrush"));
+            Assert.Equal(3, resources.MergedDictionaries.Count);
             Assert.Same(marker, resources["Other"]);
             Assert.Single(resources.Keys);
             window.Close();

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Configuration;
 using optimizerDuck.Domain.Serialization;
+using optimizerDuck.Services.Optimization;
 
 namespace optimizerDuck.Services.Configuration;
 
@@ -28,17 +29,21 @@ public class ConfigManager(IConfiguration configuration, ILogger<ConfigManager> 
         AllowTrailingCommas = true,
     };
     private static readonly PropertyInfo[] Sections = typeof(AppSettings).GetProperties();
+    private readonly OperationLifetime _lifetime = OperationLifetime.Shared;
     private readonly SemaphoreSlim _lock = new(1, 1);
     private JsonObject _cache = new(KeyOptions);
 
     internal ConfigManager(
         IConfiguration configuration,
         ILogger<ConfigManager> logger,
-        string directory
+        string directory,
+        OperationLifetime? lifetime = null
     )
         : this(configuration, logger)
     {
         _configPath = Path.Combine(directory, FileName);
+        if (lifetime is not null)
+            _lifetime = lifetime;
     }
 
     internal void InitializeFromCache(JsonObject cache) => _cache = cache;
@@ -251,8 +256,11 @@ public class ConfigManager(IConfiguration configuration, ILogger<ConfigManager> 
 
     private async Task UpdateAsync(string key, string? value)
     {
+        // Shutdown drains accepted saves, including those still waiting for the writer.
+        using var operation = _lifetime.Enter();
         var parts = key.Split(':');
-        await _lock.WaitAsync().ConfigureAwait(false);
+        // Even an uncontended save must open, flush and replace the file off the dispatcher.
+        await _lock.WaitAsync().ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         try
         {
             var existing = FindParent(_cache, parts, create: false);
