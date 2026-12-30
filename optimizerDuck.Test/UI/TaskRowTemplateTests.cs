@@ -47,6 +47,25 @@ public sealed class TaskRowTemplateTests
             toggle.DataContext = new StartupTask { TaskName = "Other", TaskPath = @"\" };
             await LayoutAsync(toggle);
             Assert.False(toggle.IsChecked);
+
+            var app = new StartupApp
+            {
+                Name = "Fixture",
+                Location = StartupAppLocation.RegistryHKCURun,
+                PathOrKey = string.Empty,
+                IsStateKnown = false,
+            };
+            toggle.IsBusy = false;
+            toggle.DataContext = app;
+            await LayoutAsync(toggle);
+            Assert.Null(toggle.IsChecked);
+            Assert.Equal(
+                Loc.Instance["Common.Unknown"],
+                Assert.IsType<TextBlock>(VisualTreeHelper.GetChild(toggle, 0)).Text
+            );
+            app.IsStateKnown = true;
+            await LayoutAsync(toggle);
+            Assert.False(toggle.IsChecked);
         });
 
     [Fact]

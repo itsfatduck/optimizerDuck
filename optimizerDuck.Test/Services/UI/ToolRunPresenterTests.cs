@@ -45,7 +45,7 @@ public class ToolRunPresenterTests
         RunInStaThreadAsync(async () =>
         {
             var dialogs = new FakeContentDialogService();
-            var scan = new TaskCompletionSource<List<StartupApp>>(
+            var scan = new TaskCompletionSource<StartupScan<StartupApp>>(
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
             var app = new StartupApp
@@ -70,8 +70,8 @@ public class ToolRunPresenterTests
             )
             {
                 ScanAppsAsync = () =>
-                    ++reads == 1 ? Task.FromResult(new List<StartupApp> { app }) : scan.Task,
-                ScanTasksAsync = () => Task.FromResult(new List<StartupTask> { task }),
+                    ++reads == 1 ? Task.FromResult(new StartupScan<StartupApp>([app])) : scan.Task,
+                ScanTasksAsync = () => Task.FromResult(new StartupScan<StartupTask>([task])),
                 SetAppEnabledAsync = (_, _, _) => UnexpectedWriteAsync(),
                 SetTaskEnabledAsync = (_, _, _) => UnexpectedWriteAsync(),
                 InventoryRevisions = new CrossPageEventBus(),
@@ -89,7 +89,7 @@ public class ToolRunPresenterTests
             Assert.False(vm.ToggleTaskCommand.CanExecute(task));
             await vm.ToggleAppCommand.ExecuteAsync(app);
             await vm.ToggleTaskCommand.ExecuteAsync(task);
-            scan.SetResult([app]);
+            scan.SetResult(new([app]));
             await refresh;
 
             Assert.False(app.IsEnabled);
@@ -107,7 +107,7 @@ public class ToolRunPresenterTests
         {
             var dialogs = new FakeContentDialogService();
             var revisions = new CrossPageEventBus();
-            var scan = new TaskCompletionSource<List<StartupTask>>(
+            var scan = new TaskCompletionSource<StartupScan<StartupTask>>(
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
             var old = new StartupTask { TaskName = "Old", TaskPath = "\\" };
@@ -120,9 +120,9 @@ public class ToolRunPresenterTests
             )
             {
                 InventoryRevisions = revisions,
-                ScanAppsAsync = () => Task.FromResult(new List<StartupApp>()),
+                ScanAppsAsync = () => Task.FromResult(new StartupScan<StartupApp>([])),
                 ScanTasksAsync = () =>
-                    ++reads == 1 ? Task.FromResult(new List<StartupTask> { old }) : scan.Task,
+                    ++reads == 1 ? Task.FromResult(new StartupScan<StartupTask>([old])) : scan.Task,
             };
 
             await vm.OnNavigatedToAsync();
@@ -140,7 +140,7 @@ public class ToolRunPresenterTests
             Assert.Same(old, Assert.Single(vm.Tasks));
             Assert.False(Assert.Single(visible));
 
-            scan.SetResult([new StartupTask { TaskName = "New", TaskPath = "\\" }]);
+            scan.SetResult(new([new StartupTask { TaskName = "New", TaskPath = "\\" }]));
             await returning;
             Assert.True(vm.HasData);
             Assert.True(visible[^1]);
@@ -177,23 +177,27 @@ public class ToolRunPresenterTests
                 ScanAppsAsync = () =>
                     ++appReads == 2 && failApps
                         ? throw new IOException()
-                        : Task.FromResult<List<StartupApp>>([
-                            new()
-                            {
-                                Name = "Fixture",
-                                Location = StartupAppLocation.RegistryHKCURun,
-                                PathOrKey = string.Empty,
-                            },
-                        ]),
+                        : Task.FromResult(
+                            new StartupScan<StartupApp>([
+                                new()
+                                {
+                                    Name = "Fixture",
+                                    Location = StartupAppLocation.RegistryHKCURun,
+                                    PathOrKey = string.Empty,
+                                },
+                            ])
+                        ),
                 ScanTasksAsync = () =>
                     ++taskReads == 2 && !failApps
-                        ? Task.FromException<List<StartupTask>>(new IOException())
-                        : Task.FromResult<List<StartupTask>>([
-                            new() { TaskName = "Fixture", TaskPath = "\\" },
-                        ]),
+                        ? Task.FromException<StartupScan<StartupTask>>(new IOException())
+                        : Task.FromResult(
+                            new StartupScan<StartupTask>([
+                                new() { TaskName = "Fixture", TaskPath = "\\" },
+                            ])
+                        ),
                 SetAppEnabledAsync = (_, _, _) => WriteAsync(),
                 SetTaskEnabledAsync = (_, _, _) => WriteAsync(),
-                ReadTaskState = _ => (null, TaskEnabledState.Unknown),
+                ReadTaskState = _ => new(null, TaskEnabledState.Unknown),
             };
 
             await vm.OnNavigatedToAsync();
@@ -228,6 +232,141 @@ public class ToolRunPresenterTests
             Assert.True(vm.ToggleTaskCommand.CanExecute(Assert.Single(vm.Tasks)));
             Assert.Empty(dialogs.ShownTitles);
             Assert.Single(snackbar.Shown);
+        });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task StartupScan_PartialResults_RetriesOnlyTheIncompleteSectionAsync(bool partialApps) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var dialogs = new FakeContentDialogService();
+            var snackbar = new FakeSnackbarService();
+            var appReads = 0;
+            var taskReads = 0;
+            static StartupApp App(string name) =>
+                new()
+                {
+                    Name = name,
+                    Location = StartupAppLocation.RegistryHKCURun,
+                    PathOrKey = string.Empty,
+                };
+            static ScheduledTaskModel TaskRow(string name) =>
+                new()
+                {
+                    Name = name,
+                    Path = "\\",
+                    FullPath = "\\" + name,
+                    HasLogonTrigger = true,
+                };
+
+            var vm = new StartupManagerViewModel(
+                new StartupManagerService(NullLogger<StartupManagerService>.Instance),
+                NewPresenter(dialogs, snackbar),
+                dialogs,
+                NullLogger<StartupManagerViewModel>.Instance
+            )
+            {
+                InventoryRevisions = new CrossPageEventBus(),
+                ScanAppsAsync = () =>
+                {
+                    var complete = ++appReads != 1 || !partialApps;
+                    return Task.FromResult(
+                        new StartupScan<StartupApp>(
+                            complete ? [App("A"), App("B")] : [App("A")],
+                            complete
+                        )
+                    );
+                },
+                ScanTasksAsync = () =>
+                {
+                    var complete = ++taskReads != 1 || partialApps;
+                    return Task.FromResult(
+                        StartupManagerService.BuildStartupTasks(
+                            new ScheduledTaskScan(
+                                complete ? [TaskRow("A"), TaskRow("B")] : [TaskRow("A")],
+                                complete
+                            )
+                        )
+                    );
+                },
+            };
+
+            await vm.OnNavigatedToAsync();
+            Assert.Equal(1, appReads);
+            Assert.Equal(1, taskReads);
+            Assert.Equal(partialApps ? 1 : 2, vm.Apps.Count);
+            Assert.Equal(partialApps ? 2 : 1, vm.Tasks.Count);
+            Assert.True(vm.ToggleAppCommand.CanExecute(vm.Apps[0]));
+            Assert.True(vm.ToggleTaskCommand.CanExecute(vm.Tasks[0]));
+            Assert.Single(snackbar.Shown);
+
+            await vm.OnNavigatedFromAsync();
+            await vm.OnNavigatedToAsync();
+            await vm.OnNavigatedToAsync();
+            Assert.Equal(partialApps ? 2 : 1, appReads);
+            Assert.Equal(partialApps ? 1 : 2, taskReads);
+            Assert.Equal(["A", "B"], vm.Apps.Select(a => a.Name));
+            Assert.Equal(["A", "B"], vm.Tasks.Select(t => t.TaskName));
+            Assert.Single(snackbar.Shown);
+        });
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(null, false)]
+    [InlineData(null, true)]
+    public Task StartupAppToggle_UnconfirmedWrite_UsesObservedStateAsync(
+        bool? observed,
+        bool throws
+    ) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var dialogs = new FakeContentDialogService();
+            var snackbar = new FakeSnackbarService();
+            var app = new StartupApp
+            {
+                Name = "Fixture",
+                Location = StartupAppLocation.RegistryHKCURun,
+                PathOrKey = string.Empty,
+            };
+            var writes = 0;
+            var vm = new StartupManagerViewModel(
+                new StartupManagerService(NullLogger<StartupManagerService>.Instance),
+                NewPresenter(dialogs, snackbar),
+                dialogs,
+                NullLogger<StartupManagerViewModel>.Instance
+            )
+            {
+                InventoryRevisions = new CrossPageEventBus(),
+                ScanAppsAsync = () => Task.FromResult(new StartupScan<StartupApp>([app])),
+                ScanTasksAsync = () => Task.FromResult(new StartupScan<StartupTask>([])),
+                SetAppEnabledAsync = (call, _, _) =>
+                {
+                    writes++;
+                    call.Changes.Add("Fixture", "Enable", true);
+                    return Task.FromResult(OpResult.Success());
+                },
+                ReadAppState = _ => throws ? throw new UnauthorizedAccessException() : observed,
+            };
+            try
+            {
+                await vm.OnNavigatedToAsync();
+                await vm.ToggleAppCommand.ExecuteAsync(app);
+                Assert.False(app.IsEnabled);
+                Assert.Equal(observed.HasValue, app.IsStateKnown);
+                Assert.Equal(observed.HasValue, vm.ToggleAppCommand.CanExecute(app));
+                var key = observed.HasValue
+                    ? "Optimization.Apply.Error.Failed"
+                    : "Optimization.Apply.Error.Unknown";
+                Assert.Equal(Loc.Instance[key, app.Name], Assert.Single(snackbar.Shown).Message);
+                if (!app.IsStateKnown)
+                    await vm.ToggleAppCommand.ExecuteAsync(app);
+                Assert.Equal(1, writes);
+            }
+            finally
+            {
+                Cleanup(ToolSubjects.StartupManagerApps.Id);
+            }
         });
 
     [Theory]
@@ -287,8 +426,8 @@ public class ToolRunPresenterTests
                 )
                 {
                     InventoryRevisions = new CrossPageEventBus(),
-                    ScanAppsAsync = () => Task.FromResult(new List<StartupApp> { app }),
-                    ScanTasksAsync = () => Task.FromResult(new List<StartupTask>()),
+                    ScanAppsAsync = () => Task.FromResult(new StartupScan<StartupApp>([app])),
+                    ScanTasksAsync = () => Task.FromResult(new StartupScan<StartupTask>([])),
                 };
                 await vm.OnNavigatedToAsync();
                 var toggle = new TestSwitch
@@ -391,15 +530,19 @@ public class ToolRunPresenterTests
             )
             {
                 InventoryRevisions = new CrossPageEventBus(),
-                ScanAppsAsync = () => Task.FromResult<List<StartupApp>>([App("A"), App("Z")]),
+                ScanAppsAsync = () =>
+                    Task.FromResult(new StartupScan<StartupApp>([App("A"), App("Z")])),
                 ScanTasksAsync = () =>
-                    Task.FromResult<List<StartupTask>>([
-                        new() { TaskName = "A", TaskPath = "\\" },
-                        new() { TaskName = "Z", TaskPath = "\\" },
-                    ]),
+                    Task.FromResult(
+                        new StartupScan<StartupTask>([
+                            new() { TaskName = "A", TaskPath = "\\" },
+                            new() { TaskName = "Z", TaskPath = "\\" },
+                        ])
+                    ),
+                ReadAppState = _ => false,
                 SetAppEnabledAsync = (call, _, _) => DenyAsync(call),
                 SetTaskEnabledAsync = (call, _, _) => DenyAsync(call),
-                ReadTaskState = _ => ("Disabled", TaskEnabledState.Disabled),
+                ReadTaskState = _ => new("Disabled", TaskEnabledState.Disabled),
             };
             await vm.OnNavigatedToAsync();
             try
@@ -497,11 +640,10 @@ public class ToolRunPresenterTests
                 )
                 {
                     InventoryRevisions = revisions,
-                    ScanAppsAsync = () => Task.FromResult(new List<StartupApp>()),
+                    ScanAppsAsync = () => Task.FromResult(new StartupScan<StartupApp>([])),
                     ScanTasksAsync = () =>
                         Task.FromResult(
-                            new List<StartupTask>
-                            {
+                            new StartupScan<StartupTask>([
                                 ++scans == 1
                                     ? task
                                     : new StartupTask
@@ -510,10 +652,11 @@ public class ToolRunPresenterTests
                                         TaskPath = task.TaskPath,
                                     },
                                 second,
-                            }
+                            ])
                         ),
                     SetTaskEnabledAsync = (call, _, enable) => ApplyAsync(call, enable),
-                    ReadTaskState = _ => (null, observed),
+                    ReadTaskState = _ =>
+                        new(observed == TaskEnabledState.Enabled ? "Ready" : "Disabled", observed),
                 };
                 await vm.OnNavigatedToAsync();
                 command = vm.ToggleTaskCommand;
@@ -562,7 +705,8 @@ public class ToolRunPresenterTests
                             )
                         ),
                     SetTaskEnabledAsync = (call, _, enable) => ApplyAsync(call, enable),
-                    ReadTaskState = _ => (null, observed),
+                    ReadTaskState = _ =>
+                        new(observed == TaskEnabledState.Enabled ? "Ready" : "Disabled", observed),
                 };
                 await vm.OnNavigatedToAsync();
                 command = vm.ToggleTaskCommand;
@@ -793,12 +937,13 @@ public class ToolRunPresenterTests
         });
 
     [Fact]
-    public async Task RunAsync_ReportsTheRunEvenWhenNoBoxCanBeBuilt()
+    public async Task RunAsync_RecordsTheRunEvenWhenTheProgressDialogCannotBeShown()
     {
         await RunInStaThreadAsync(async () =>
         {
             var subject = NewSubject();
-            var dialogs = new FakeContentDialogService();
+            _ = System.IO.Packaging.PackUriHelper.UriSchemePack;
+            var dialogs = new FakeContentDialogService { RejectProgress = true };
             var snackbar = new FakeSnackbarService();
             var presenter = NewPresenter(dialogs, snackbar);
             var request = NewRequest(subject, context =>
@@ -813,6 +958,7 @@ public class ToolRunPresenterTests
 
                 Assert.Equal(OptimizationSuccessResult.Success, result.Status);
                 Assert.Empty(snackbar.Shown);
+                Assert.True(dialogs.ProgressRejected);
 
                 var record = ChangeRecordStore.TryRead(subject.Id);
                 Assert.NotNull(record);
@@ -908,6 +1054,7 @@ public class ToolRunPresenterTests
                 var result = await presenter.RunAsync(request);
                 Assert.Equal(OptimizationSuccessResult.Failed, result.Status);
                 Assert.Empty(result.FailedSteps);
+                Assert.Empty(snackbar.Shown);
                 Assert.Equal(request.DisplayName, Assert.Single(dialogs.ShownTitles));
                 dialogs.ShownTitles.Clear();
 
@@ -1093,6 +1240,8 @@ public class ToolRunPresenterTests
     {
         public ContentDialogHost? Host { get; init; }
         public List<string> ShownTitles { get; } = [];
+        public bool RejectProgress { get; init; }
+        public bool ProgressRejected { get; private set; }
 
         public Task<ContentDialogResult> ShowAsync(
             ContentDialog dialog,
@@ -1100,6 +1249,12 @@ public class ToolRunPresenterTests
         )
         {
             ShownTitles.Add(dialog.Title?.ToString() ?? string.Empty);
+            if (RejectProgress && dialog.Content is optimizerDuck.UI.Dialogs.ProcessingDialog)
+            {
+                ProgressRejected = true;
+                throw new InvalidOperationException("The progress host is unavailable.");
+            }
+
             return Task.FromResult(
                 Host is { Content: null } ? ContentDialogResult.Primary : ContentDialogResult.None
             );

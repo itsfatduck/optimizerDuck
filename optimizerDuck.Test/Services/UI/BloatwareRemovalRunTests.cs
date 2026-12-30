@@ -204,22 +204,26 @@ public class BloatwareRemovalRunTests
         {
             InventoryRevisions = revisions,
             ScanAppsAsync = () =>
-                Task.FromResult<List<StartupApp>>(
-                    fixtureInstalled
-                        ?
-                        [
-                            new()
-                            {
-                                Name = "Fixture",
-                                Location = StartupAppLocation.UwpStartupTask,
-                                PathOrKey = "Fixture",
-                            },
-                        ]
-                        : []
+                Task.FromResult(
+                    new StartupScan<StartupApp>(
+                        fixtureInstalled
+                            ?
+                            [
+                                new()
+                                {
+                                    Name = "Fixture",
+                                    Location = StartupAppLocation.UwpStartupTask,
+                                    PathOrKey = "Fixture",
+                                },
+                            ]
+                            : []
+                    )
                 ),
             ScanTasksAsync = () =>
-                Task.FromResult<List<StartupTask>>(
-                    fixtureInstalled ? [new() { TaskName = "Fixture", TaskPath = "\\" }] : []
+                Task.FromResult(
+                    new StartupScan<StartupTask>(
+                        fixtureInstalled ? [new() { TaskName = "Fixture", TaskPath = "\\" }] : []
+                    )
                 ),
         };
 

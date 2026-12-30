@@ -81,11 +81,17 @@ public partial class ScheduledTaskModel : LocalizedObject
 
     public string ActionSummary { get; init; } = string.Empty;
 
-    public DateTime? LastRunTime { get; init; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLastRunEmpty))]
+    private DateTime? _lastRunTime;
 
-    public DateTime? NextRunTime { get; init; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNextRunEmpty))]
+    private DateTime? _nextRunTime;
 
-    public int? LastRunResult { get; init; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLastResultEmpty))]
+    private int? _lastRunResult;
 
     public bool IsMicrosoftTask =>
         Path.StartsWith(MicrosoftRoot + @"\", StringComparison.OrdinalIgnoreCase);

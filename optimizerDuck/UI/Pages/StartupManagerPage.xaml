@@ -230,15 +230,11 @@
                                                 MouseLeftButtonDown="OnAppSwitchAreaMouseDown"
                                                 Orientation="Horizontal">
                                                 <ui:ToggleSwitch
-                                                    Margin="0,0,12,0"
                                                     AutomationProperties.Name="{Binding Name}"
                                                     Command="{Binding DataContext.ViewModel.ToggleAppCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                     CommandParameter="{Binding}"
-                                                    ContentTemplate="{DynamicResource ToggleStateLabelTemplate}"
                                                     IsBusy="{Binding DataContext.ViewModel.ToggleAppCommand.IsRunning, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                    IsChecked="{Binding IsEnabled, Mode=OneWay}"
-                                                    OffContent="{ext:Loc Common.Toggle.Off}"
-                                                    OnContent="{ext:Loc Common.Toggle.On}" />
+                                                    Style="{DynamicResource TaskToggleStyle}" />
                                                 <ui:SymbolIcon FontSize="16" Symbol="Open24" />
                                             </StackPanel>
                                         </Grid>

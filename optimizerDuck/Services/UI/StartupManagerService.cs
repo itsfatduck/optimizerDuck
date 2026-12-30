@@ -21,6 +21,8 @@ using StartupTask = optimizerDuck.Domain.Optimizations.Models.StartupManager.Sta
 
 namespace optimizerDuck.Services.UI;
 
+internal readonly record struct StartupScan<T>(List<T> Items, bool Succeeded = true);
+
 public partial class StartupManagerService(ILogger<StartupManagerService> logger)
 {
     private static readonly ConcurrentDictionary<string, BitmapSource?> IconCache = new(
@@ -36,73 +38,77 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
     ///     declarations, including their enabled state and icons.
     /// </summary>
     /// <returns>A list of <see cref="StartupApp"/> instances sorted by name.</returns>
-    public async Task<List<StartupApp>> GetStartupAppsAsync()
+    public async Task<List<StartupApp>> GetStartupAppsAsync() =>
+        (await ScanStartupAppsAsync().ConfigureAwait(false)).Items;
+
+    internal async Task<StartupScan<StartupApp>> ScanStartupAppsAsync()
     {
         var apps = new List<StartupApp>();
+        var complete = true;
 
         await Task.Run(() =>
         {
-            // 1. Registry (default view)
-            ScanRegistryKey(
-                Registry.CurrentUser,
+            complete &= ScanRegistryKey(
+                RegistryHive.CurrentUser,
                 @"Software\Microsoft\Windows\CurrentVersion\Run",
                 StartupAppLocation.RegistryHKCURun,
                 apps
             );
-            ScanRegistryKey(
-                Registry.LocalMachine,
+            complete &= ScanRegistryKey(
+                RegistryHive.LocalMachine,
                 @"Software\Microsoft\Windows\CurrentVersion\Run",
                 StartupAppLocation.RegistryHKLMRun,
                 apps
             );
-            ScanRegistryKey(
-                Registry.CurrentUser,
+            complete &= ScanRegistryKey(
+                RegistryHive.CurrentUser,
                 @"Software\Microsoft\Windows\CurrentVersion\RunOnce",
                 StartupAppLocation.RegistryHKCURunOnce,
                 apps
             );
-            ScanRegistryKey(
-                Registry.LocalMachine,
+            complete &= ScanRegistryKey(
+                RegistryHive.LocalMachine,
                 @"Software\Microsoft\Windows\CurrentVersion\RunOnce",
                 StartupAppLocation.RegistryHKLMRunOnce,
                 apps
             );
 
-            // 2. Registry (32-bit view, redirected to Wow6432Node), where 32-bit installers
-            // register
-            using var hklm32 = RegistryKey.OpenBaseKey(
+            complete &= ScanRegistryKey(
                 RegistryHive.LocalMachine,
-                RegistryView.Registry32
-            );
-            ScanRegistryKey(
-                hklm32,
                 @"Software\Microsoft\Windows\CurrentVersion\Run",
                 StartupAppLocation.RegistryHKLMRun32,
                 apps
             );
-            ScanRegistryKey(
-                hklm32,
+            complete &= ScanRegistryKey(
+                RegistryHive.LocalMachine,
                 @"Software\Microsoft\Windows\CurrentVersion\RunOnce",
                 StartupAppLocation.RegistryHKLMRunOnce32,
                 apps
             );
 
-            // 3. Startup Folders
-            var userStartup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
-            var commonStartup = Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup);
+            complete &= ScanDirectory(
+                Environment.SpecialFolder.Startup,
+                StartupAppLocation.UserStartupFolder,
+                apps
+            );
+            complete &= ScanDirectory(
+                Environment.SpecialFolder.CommonStartup,
+                StartupAppLocation.CommonStartupFolder,
+                apps
+            );
 
-            ScanDirectory(userStartup, StartupAppLocation.UserStartupFolder, apps);
-            ScanDirectory(commonStartup, StartupAppLocation.CommonStartupFolder, apps);
-
-            // 4. Packaged (UWP / MSIX) apps declaring a StartupTask
-            var uwpEntries = ScanUwpStartupTasks();
-            apps.AddRange(uwpEntries.Select(e => e.App));
+            var packaged = ScanUwpStartupTasks();
+            complete &= packaged.Succeeded;
+            apps.AddRange(packaged.Items.Select(e => e.App));
 
             Parallel.ForEach(
                 apps,
                 new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
                 app =>
                 {
+                    var enabled = ReadAppState(app);
+                    app.IsStateKnown = enabled.HasValue;
+                    app.IsEnabled = enabled.GetValueOrDefault();
                     var appInfo = GetAppInfo(app.Command);
                     var publisher = !string.IsNullOrWhiteSpace(appInfo.Publisher)
                         ? appInfo.Publisher
@@ -125,7 +131,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
             // Fill remaining packaged-app icons from the package logo PNG (apps without a
             // win32 exe)
             Parallel.ForEach(
-                uwpEntries.Where(e => e.App.LogoImage == null && e.LogoPath != null),
+                packaged.Items.Where(e => e.App.LogoImage == null && e.LogoPath != null),
                 new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
                 e => e.App.LogoImage = LoadFrozenBitmapImage(e.LogoPath!)
             );
@@ -133,11 +139,11 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
 
         logger.LogInformation("Retrieved {Count} startup apps", apps.Count);
 
-        return apps.OrderBy(a => a.Name).ToList();
+        return new(apps.OrderBy(a => a.Name).ToList(), complete && apps.All(a => a.IsStateKnown));
     }
 
-    private void ScanRegistryKey(
-        RegistryKey rootKey,
+    private bool ScanRegistryKey(
+        RegistryHive hive,
         string subKeyPath,
         StartupAppLocation location,
         List<StartupApp> apps
@@ -145,41 +151,38 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
     {
         try
         {
+            var view = Uses32BitRunView(location) ? RegistryView.Registry32 : RegistryView.Default;
+            using var rootKey = RegistryKey.OpenBaseKey(hive, view);
             using var key = rootKey.OpenSubKey(subKeyPath);
             if (key == null)
-                return;
+                return true;
 
-            // 32-bit Run entries keep their approved flags in the dedicated Run32/RunOnce32
-            // subkeys (default view), and Windows 11 treats them as disabled until an explicit
-            // enable flag exists, unlike 64-bit entries, where a missing flag means enabled.
-            var is32Bit = Uses32BitRunView(location);
-            var approvedSubKeyPath = GetApprovedSubKeyPath(location);
-
-            using var approvedKey = (is32Bit ? Registry.LocalMachine : rootKey).OpenSubKey(
-                approvedSubKeyPath
-            );
-
+            var complete = true;
             foreach (var valueName in key.GetValueNames())
             {
-                var command = key.GetValue(valueName)?.ToString() ?? string.Empty;
-                var isEnabled = IsStartupApproved(approvedKey, valueName, !is32Bit);
+                if (key.GetValue(valueName) is not { } command)
+                {
+                    complete = false;
+                    continue;
+                }
 
                 apps.Add(
                     new StartupApp
                     {
                         Name = valueName,
-                        Command = command,
+                        Command = command.ToString() ?? string.Empty,
                         Location = location,
                         PathOrKey = $@"{rootKey.Name}\{subKeyPath}",
                         OriginalValueNameOrFileName = valueName,
-                        IsEnabled = isEnabled,
                     }
                 );
             }
+            return complete;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to scan registry startup: {Path}", subKeyPath);
+            return false;
         }
     }
 
@@ -204,51 +207,22 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
             }
         );
 
-    /// <summary>
-    ///     Checks the StartupApproved registry to determine if an item is enabled.
-    ///     The binary data format: bytes[0] == 02 or 06 means enabled; 03 or 07 means disabled.
-    ///     If no entry exists in StartupApproved, fall back to <paramref name="defaultEnabled"/>
-    ///     (64-bit/folder entries default to enabled; 32-bit Run entries default to disabled).
-    /// </summary>
-    private static bool IsStartupApproved(
-        RegistryKey? approvedKey,
-        string valueName,
-        bool defaultEnabled
+    private bool ScanDirectory(
+        Environment.SpecialFolder folder,
+        StartupAppLocation location,
+        List<StartupApp> apps
     )
     {
-        if (approvedKey == null)
-            return defaultEnabled;
-
         try
         {
-            return ReadApprovedFlag(approvedKey.GetValue(valueName)) ?? defaultEnabled;
-        }
-        catch
-        {
-            // Ignore read errors, fall back to the default state
-        }
+            var dirPath = Environment.GetFolderPath(
+                folder,
+                Environment.SpecialFolderOption.DoNotVerify
+            );
+            if (string.IsNullOrWhiteSpace(dirPath))
+                return false;
 
-        return defaultEnabled;
-    }
-
-    private static bool? ReadApprovedFlag(object? value) =>
-        value is byte[] { Length: >= 4 } data ? data[0] is not (0x03 or 0x07) : null;
-
-    private void ScanDirectory(string dirPath, StartupAppLocation location, List<StartupApp> apps)
-    {
-        if (string.IsNullOrWhiteSpace(dirPath) || !Directory.Exists(dirPath))
-            return;
-
-        try
-        {
-            var rootKey =
-                location == StartupAppLocation.CommonStartupFolder
-                    ? Registry.LocalMachine
-                    : Registry.CurrentUser;
-
-            using var approvedKey = rootKey.OpenSubKey(GetApprovedSubKeyPath(location));
-
-            foreach (var file in Directory.GetFiles(dirPath))
+            foreach (var file in Directory.EnumerateFiles(dirPath))
             {
                 var fileName = Path.GetFileName(file);
 
@@ -256,7 +230,6 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                 if (fileName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                var isEnabled = IsStartupApproved(approvedKey, fileName, defaultEnabled: true);
                 var name = Path.GetFileNameWithoutExtension(fileName);
 
                 apps.Add(
@@ -267,14 +240,19 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                         Location = location,
                         PathOrKey = dirPath,
                         OriginalValueNameOrFileName = fileName,
-                        IsEnabled = isEnabled,
                     }
                 );
             }
+            return true;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return true;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to scan directory: {Dir}", dirPath);
+            logger.LogError(ex, "Failed to scan directory: {Dir}", folder);
+            return false;
         }
     }
 
@@ -299,15 +277,16 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
     ///     (0=Disabled, 1=DisabledByUser, 2=Enabled, 4=EnabledByPolicy); when no state exists yet,
     ///     the manifest's Enabled attribute decides.
     /// </summary>
-    private List<UwpStartupEntry> ScanUwpStartupTasks()
+    private StartupScan<UwpStartupEntry> ScanUwpStartupTasks()
     {
         var entries = new List<UwpStartupEntry>();
+        var complete = true;
 
         try
         {
             using var repository = Registry.CurrentUser.OpenSubKey(PackageRepositoryRoot);
             if (repository == null)
-                return entries;
+                return new(entries);
 
             var packageSpecs =
                 new List<(
@@ -319,20 +298,34 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
 
             foreach (var packageKeyName in repository.GetSubKeyNames())
             {
-                using var packageKey = repository.OpenSubKey(packageKeyName);
-                if (packageKey?.GetValue("PackageRootFolder") is not string installPath)
-                    continue;
+                try
+                {
+                    using var packageKey = repository.OpenSubKey(packageKeyName);
+                    if (packageKey == null)
+                    {
+                        complete = false;
+                        continue;
+                    }
+                    if (packageKey.GetValue("PackageRootFolder") is not string installPath)
+                        continue;
 
-                packageSpecs.Add(
-                    (
-                        packageKeyName,
-                        installPath,
-                        packageKey.GetValue("PackageID") as string ?? packageKeyName,
-                        packageKey.GetValue("DisplayName") as string
-                    )
-                );
+                    packageSpecs.Add(
+                        (
+                            packageKeyName,
+                            installPath,
+                            packageKey.GetValue("PackageID") as string ?? packageKeyName,
+                            packageKey.GetValue("DisplayName") as string
+                        )
+                    );
+                }
+                catch (Exception ex)
+                {
+                    complete = false;
+                    logger.LogWarning(ex, "Failed to inspect package {Package}", packageKeyName);
+                }
             }
 
+            var failed = new bool[packageSpecs.Count];
             var slotEntries = new List<UwpStartupEntry>?[packageSpecs.Count];
             Parallel.For(
                 0,
@@ -344,12 +337,9 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                 i =>
                 {
                     var spec = packageSpecs[i];
-                    var manifestPath = Path.Combine(spec.InstallPath, "AppxManifest.xml");
-                    if (!File.Exists(manifestPath))
-                        return;
-
                     try
                     {
+                        var manifestPath = Path.Combine(spec.InstallPath, "AppxManifest.xml");
                         // Read the manifest as text first: the packages that declare no startup task are
                         // the vast majority, and a substring check beats an XML document for each.
                         var manifestText = File.ReadAllText(manifestPath);
@@ -366,7 +356,10 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
 
                         var familyName = PackageFamilyName(spec.PackageId);
                         if (familyName == null)
+                        {
+                            failed[i] = true;
                             return;
+                        }
 
                         var identity = manifest
                             .Descendants()
@@ -380,7 +373,10 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                         {
                             var taskId = (string?)task.Attribute("TaskId");
                             if (string.IsNullOrWhiteSpace(taskId))
+                            {
+                                failed[i] = true;
                                 continue;
+                            }
 
                             // The application that declares the task is the one the shell names, and its
                             // executable is the one this entry opens.
@@ -396,12 +392,6 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                                 "true",
                                 StringComparison.OrdinalIgnoreCase
                             );
-
-                            using var stateKey = Registry.CurrentUser.OpenSubKey(
-                                $"{SystemAppDataRoot}\\{familyName}\\{taskId}"
-                            );
-                            var state = stateKey?.GetValue("State") as int?;
-                            var isEnabled = state.HasValue ? state is 2 or 4 : manifestEnabled;
 
                             var exePath = ResolvePackageExecutable(
                                 manifest,
@@ -420,7 +410,6 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                                             $@"{Registry.CurrentUser.Name}\{SystemAppDataRoot}\{familyName}",
                                         OriginalValueNameOrFileName = taskId,
                                         ManifestEnabled = manifestEnabled,
-                                        IsEnabled = isEnabled,
                                         Publisher = publisher,
                                         FilePath =
                                             exePath != null && File.Exists(exePath)
@@ -436,7 +425,14 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                             slotEntries[i] = localEntries;
                     }
                     catch (Exception ex)
+                        when (ex is FileNotFoundException or DirectoryNotFoundException)
                     {
+                        // A package can disappear between the repository and manifest reads.
+                        failed[i] = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        failed[i] = true;
                         logger.LogWarning(
                             ex,
                             "Failed to scan startup task of package {Package}",
@@ -446,6 +442,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                 }
             );
 
+            complete &= !failed.Contains(true);
             foreach (var slot in slotEntries)
             {
                 if (slot != null)
@@ -455,9 +452,10 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to scan packaged app startup tasks");
+            complete = false;
         }
 
-        return entries;
+        return new(entries, complete);
     }
 
     /// <summary>
@@ -771,14 +769,51 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                     return RecordAppFailure(call, app.Name, enable, error);
                 }
 
-                var packaged = app.Location == StartupAppLocation.UwpStartupTask;
-                var defaultEnabled = packaged
-                    ? app.ManifestEnabled
-                    : !Uses32BitRunView(app.Location);
-                return SetAppState(call, target.Value, app.Name, enable, defaultEnabled);
+                return SetAppState(call, target.Value, app.Name, enable, DefaultEnabled(app));
             },
             call.CancellationToken
         );
+
+    // Run32 and RunOnce32 need an explicit approval. Other unpackaged entries default to on.
+    private static bool DefaultEnabled(StartupApp app) =>
+        app.Location == StartupAppLocation.UwpStartupTask
+            ? app.ManifestEnabled
+            : !Uses32BitRunView(app.Location);
+
+    internal bool? ReadAppState(StartupApp app) =>
+        GetAppStateTarget(app) is { } target
+            ? DecodeAppState(
+                RegistryService.ReadValue(target, logger),
+                target.Kind,
+                DefaultEnabled(app)
+            )
+            : null;
+
+    internal static bool? DecodeAppState(
+        RegistryValueRead current,
+        RegistryValueKind kind,
+        bool defaultEnabled
+    )
+    {
+        if (current.State == RegistryReadState.Missing)
+            return defaultEnabled;
+        if (current.State != RegistryReadState.Present || current.Kind != kind)
+            return null;
+
+        return (kind, current.Value) switch
+        {
+            (RegistryValueKind.DWord, 2 or 4) => true,
+            (RegistryValueKind.DWord, 0 or 1 or 3) => false,
+            (RegistryValueKind.Binary, byte[] { Length: 12 } data) =>
+                BinaryPrimitives.ReadUInt32LittleEndian(data) switch
+                {
+                    0x02 or 0x06 => true,
+                    0x03 or 0x07 => false,
+                    _ => null,
+                },
+            _ => null,
+        };
+    }
 
     internal static RegistryItem? GetAppStateTarget(StartupApp app)
     {
@@ -839,17 +874,7 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
     {
         var current = RegistryService.ReadValue(target, call.Logger);
         var packaged = target.Kind == RegistryValueKind.DWord;
-        bool? enabled = current.State switch
-        {
-            RegistryReadState.Missing => defaultEnabled,
-            RegistryReadState.Present when current.Kind == target.Kind && !packaged =>
-                ReadApprovedFlag(current.Value),
-            RegistryReadState.Present
-                when current.Kind == target.Kind
-                    && current.Value is int state
-                    && state is >= 0 and <= 4 => state is 2 or 4,
-            _ => null,
-        };
+        var enabled = DecodeAppState(current, target.Kind, defaultEnabled);
         if (enabled == enable)
         {
             call.Changes.AddSkip(name, DescribeAppToggle(enable));
@@ -874,14 +899,15 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
             );
 
         call.CancellationToken.ThrowIfCancellationRequested();
-        return RegistryService.Write(
+        return RegistryService.WriteIfUnchanged(
             call,
             new RegistryItem(
                 target.Path,
                 target.Name,
                 packaged ? (object)(enable ? 2 : 1) : BuildApprovedData(enable),
                 target.Kind
-            )
+            ),
+            current
         );
     }
 
@@ -913,20 +939,23 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
     ///     enabled state and icons.
     /// </summary>
     /// <returns>A list of <see cref="StartupTask"/> instances sorted by name.</returns>
-    public Task<List<StartupTask>> GetStartupTasksAsync() =>
+    public async Task<List<StartupTask>> GetStartupTasksAsync() =>
+        (await ScanStartupTasksAsync().ConfigureAwait(false)).Items;
+
+    internal Task<StartupScan<StartupTask>> ScanStartupTasksAsync() =>
         Task.Run(() =>
             BuildStartupTasks(
                 ScheduledTaskService.ScanTasks(ScheduledTaskScope.All, logger, extractIcons: false)
             )
         );
 
-    internal static List<StartupTask> BuildStartupTasks(ScheduledTaskScan scan)
+    internal static StartupScan<StartupTask> BuildStartupTasks(ScheduledTaskScan scan)
     {
         var tasks = ScheduledTaskService.SelectStartupTasks(scan.Tasks);
         if (!scan.Succeeded && tasks.Count == 0)
             throw new InvalidOperationException("Could not enumerate startup tasks.");
 
-        return tasks
+        var rows = tasks
             .Select(m => new StartupTask
             {
                 TaskName = m.Name,
@@ -935,9 +964,11 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                 TriggerInfos = [.. m.TriggerInfos],
                 ActionSummary = m.ActionSummary,
                 IsEnabled = m.IsEnabled,
+                IsStateKnown = m.IsStateKnown,
                 LogoImage = m.LogoImage,
             })
             .ToList();
+        return new(rows, scan.Succeeded);
     }
 
     /// <summary>

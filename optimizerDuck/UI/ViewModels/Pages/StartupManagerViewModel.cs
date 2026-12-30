@@ -6,7 +6,6 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Execution;
-using optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
 using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System;
@@ -31,14 +30,17 @@ public partial class StartupManagerViewModel : ViewModel
     private Task _inventoryLoad = Task.CompletedTask;
     private long? _appsRevision;
     private long? _tasksRevision;
+    private bool _appsIncomplete;
+    private bool _tasksIncomplete;
     private bool _active;
 
-    internal Func<Task<List<StartupApp>>> ScanAppsAsync { get; init; }
-    internal Func<Task<List<StartupTask>>> ScanTasksAsync { get; init; }
+    internal Func<Task<StartupScan<StartupApp>>> ScanAppsAsync { get; init; }
+    internal Func<Task<StartupScan<StartupTask>>> ScanTasksAsync { get; init; }
+    internal Func<StartupApp, bool?> ReadAppState { get; init; }
     internal Func<OpCall, StartupApp, bool, Task<OpResult>> SetAppEnabledAsync { get; init; }
     internal Func<OpCall, StartupTask, bool, Task<OpResult>> SetTaskEnabledAsync { get; init; }
-    internal Func<string, (string? State, TaskEnabledState Enabled)> ReadTaskState { get; init; } =
-        path => ScheduledTaskService.GetTaskStateAndEnabled(path);
+    internal Func<string, ScheduledTaskStatus> ReadTaskState { get; init; } =
+        ScheduledTaskService.GetTaskStatus;
     internal CrossPageEventBus InventoryRevisions { get; init; } = CrossPageEventBus.Shared;
 
     [ObservableProperty]
@@ -74,8 +76,9 @@ public partial class StartupManagerViewModel : ViewModel
         _presenter = presenter;
         _contentDialogService = contentDialogService;
         _logger = logger;
-        ScanAppsAsync = startupManagerService.GetStartupAppsAsync;
-        ScanTasksAsync = startupManagerService.GetStartupTasksAsync;
+        ScanAppsAsync = startupManagerService.ScanStartupAppsAsync;
+        ScanTasksAsync = startupManagerService.ScanStartupTasksAsync;
+        ReadAppState = startupManagerService.ReadAppState;
         SetAppEnabledAsync = startupManagerService.ToggleStartupApp;
         SetTaskEnabledAsync = startupManagerService.ToggleStartupTask;
     }
@@ -91,9 +94,17 @@ public partial class StartupManagerViewModel : ViewModel
 
     public bool HasResults => Apps.Count > 0 || Tasks.Count > 0;
     public bool ShowRefreshButton =>
-        IsNotLoading && (HasResults || _appsRevision is null || _tasksRevision is null);
+        IsNotLoading
+        && (
+            HasResults
+            || _appsIncomplete
+            || _tasksIncomplete
+            || _appsRevision is null
+            || _tasksRevision is null
+        );
 
-    private bool CanToggleApps => IsNotLoading && _appsRevision.HasValue;
+    private bool CanToggleApp(StartupApp? app) =>
+        IsNotLoading && _appsRevision.HasValue && app is { IsStateKnown: true };
 
     private bool CanToggleTask(StartupTask? task) =>
         IsNotLoading && _tasksRevision.HasValue && task is { IsStateKnown: true };
@@ -106,6 +117,8 @@ public partial class StartupManagerViewModel : ViewModel
 
         if (
             !_inventoryLoad.IsCompleted
+            || _appsIncomplete
+            || _tasksIncomplete
             || InventoryRevisions.HasPendingTaskToggles
             || _appsRevision != InventoryRevisions.PackagedStartupAppsRevision
             || _tasksRevision != InventoryRevisions.ScheduledTasksRevision
@@ -223,37 +236,47 @@ public partial class StartupManagerViewModel : ViewModel
             if (ToggleAppCommand.ExecutionTask is { IsCompleted: false } appToggle)
                 await appToggle;
 
+            var retryApps = force || _appsIncomplete;
+            var retryTasks = force || _tasksIncomplete;
             while (true)
             {
                 await InventoryRevisions.WaitForTaskTogglesAsync();
                 // Stamp the snapshot with the revision captured before its read began.
                 var appsRevision = InventoryRevisions.PackagedStartupAppsRevision;
                 var tasksRevision = InventoryRevisions.ScheduledTasksRevision;
-                var scanApps = force || _appsRevision != appsRevision;
-                var scanTasks = force || _tasksRevision != tasksRevision;
+                var scanApps = retryApps || _appsRevision != appsRevision;
+                var scanTasks = retryTasks || _tasksRevision != tasksRevision;
                 if (!scanApps && !scanTasks)
                     break;
-                force = false;
+                retryApps = retryTasks = false;
 
                 await Task.WhenAll(
                     scanApps ? LoadAppsAsync(appsRevision) : Task.CompletedTask,
                     scanTasks ? LoadTasksAsync(tasksRevision) : Task.CompletedTask
                 );
             }
+
+            if (_appsIncomplete || _tasksIncomplete)
+                ShowScanFailure();
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to load startup manager data");
-            if (_active)
-                _presenter.ShowInventoryFailure(
-                    Loc.Instance["Error.Unhandled.Title"],
-                    Loc.Instance["StartupManager.Header.Title"]
-                );
+            ShowScanFailure();
         }
         finally
         {
             IsLoading = false;
         }
+    }
+
+    private void ShowScanFailure()
+    {
+        if (_active)
+            _presenter.ShowInventoryFailure(
+                Loc.Instance["Error.Unhandled.Title"],
+                Loc.Instance["StartupManager.Header.Title"]
+            );
     }
 
     private async Task LoadAppsAsync(long revision)
@@ -263,8 +286,9 @@ public partial class StartupManagerViewModel : ViewModel
         if (revision != InventoryRevisions.PackagedStartupAppsRevision)
             return;
 
+        _appsIncomplete = !snapshot.Succeeded;
         _allApps.Clear();
-        _allApps.AddRange(snapshot);
+        _allApps.AddRange(snapshot.Items);
         ApplyAppFilter();
         _appsRevision = revision;
     }
@@ -277,8 +301,9 @@ public partial class StartupManagerViewModel : ViewModel
         if (revision != InventoryRevisions.ScheduledTasksRevision)
             return;
 
+        _tasksIncomplete = !snapshot.Succeeded;
         _allTasks.Clear();
-        _allTasks.AddRange(snapshot);
+        _allTasks.AddRange(snapshot.Items);
         ApplyTaskFilter();
         _tasksRevision = revision;
     }
@@ -291,7 +316,10 @@ public partial class StartupManagerViewModel : ViewModel
         var sortedApps = AppSortByIndex switch
         {
             0 => _allApps.OrderBy(a => a.Name),
-            1 => _allApps.OrderBy(a => !a.IsEnabled).ThenBy(a => a.Name),
+            1 => _allApps
+                .OrderBy(a => !a.IsStateKnown)
+                .ThenBy(a => !a.IsEnabled)
+                .ThenBy(a => a.Name),
             2 => _allApps.OrderBy(a => a.LocationDisplay).ThenBy(a => a.Name),
             _ => _allApps.OrderBy(a => a.Name),
         };
@@ -360,13 +388,13 @@ public partial class StartupManagerViewModel : ViewModel
         OnPropertyChanged(nameof(ShowRefreshButton));
     }
 
-    [RelayCommand(CanExecute = nameof(CanToggleApps))]
+    [RelayCommand(CanExecute = nameof(CanToggleApp))]
     private Task ToggleAppAsync(StartupApp? app)
     {
         if (ToggleAppCommand.ExecutionTask is { IsCompleted: false } pending)
             return pending;
 
-        return app is null || !CanToggleApps || !_allApps.Contains(app)
+        return app is null || !CanToggleApp(app) || !_allApps.Contains(app)
             ? Task.CompletedTask
             : ApplyAppToggleAsync(app);
     }
@@ -382,8 +410,32 @@ public partial class StartupManagerViewModel : ViewModel
             call => SetAppEnabledAsync(call, app, enable)
         );
 
-        if (!await _presenter.RunInlineAsync(request))
-            app.IsEnabled = !enable;
+        var succeeded = await _presenter.RunInlineAsync(request);
+        bool? observed;
+        try
+        {
+            observed = await Task.Run(() => ReadAppState(app));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not verify startup app {Name}", app.Name);
+            observed = null;
+        }
+
+        app.IsStateKnown = observed.HasValue;
+        app.IsEnabled = observed ?? !enable;
+        if (!app.IsStateKnown)
+        {
+            _appsIncomplete = true;
+            ToggleAppCommand.NotifyCanExecuteChanged();
+        }
+        if (succeeded && observed != enable)
+        {
+            var key = observed.HasValue
+                ? "Optimization.Apply.Error.Failed"
+                : "Optimization.Apply.Error.Unknown";
+            _presenter.ShowFailure(app.Name, Loc.Instance[key, app.Name]);
+        }
         if (AppSortByIndex == 1)
             ApplyAppFilter();
     }
@@ -417,11 +469,11 @@ public partial class StartupManagerViewModel : ViewModel
                 request,
                 enable,
                 () => ReadTaskState(fullPath),
-                InventoryRevisions.NotifyScheduledTasksChanged,
+                InventoryRevisions,
                 Loc.Instance["StartupManager.Header.Title"]
             );
-            task.IsEnabled = live.Enabled ?? !enable;
-            if (!live.Enabled.HasValue && !live.Missing)
+            task.IsEnabled = live.ObservedEnabled ?? !enable;
+            if (!live.ObservedEnabled.HasValue && !live.Missing)
             {
                 task.IsStateKnown = false;
                 ToggleTaskCommand.NotifyCanExecuteChanged();

@@ -5,6 +5,7 @@ using optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
 using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.Optimization;
+using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.UI.Dialogs;
 using optimizerDuck.UI.ViewModels.Dialogs;
@@ -128,17 +129,18 @@ public class ToolRunPresenter(
         return false;
     }
 
-    internal async Task<(string? State, bool? Enabled, bool Missing)> ToggleTaskAsync(
+    internal async Task<ScheduledTaskStatus> ToggleTaskAsync(
         OperationRequest request,
         bool enable,
-        Func<(string? State, TaskEnabledState Enabled)> readState,
-        Action invalidate,
+        Func<ScheduledTaskStatus> readState,
+        CrossPageEventBus revisions,
         string failureTitle
     )
     {
+        var revision = revisions.ScheduledTasksRevision;
         var modified = false;
         var succeeded = await RunInlineAsync(request, () => modified = true, failureTitle);
-        (string? State, TaskEnabledState Enabled) live;
+        ScheduledTaskStatus live;
         try
         {
             live = await Task.Run(readState);
@@ -146,32 +148,24 @@ public class ToolRunPresenter(
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Could not verify task {Name}", request.DisplayName);
-            live = (null, TaskEnabledState.Unknown);
+            live = new(null, TaskEnabledState.Unknown);
         }
 
-        bool? observed = live.Enabled switch
-        {
-            TaskEnabledState.Enabled => true,
-            TaskEnabledState.Disabled => false,
-            _ => null,
-        };
+        var observed = live.ObservedEnabled;
         // A skip can also mean another process has changed a cached row.
         var previous = !enable;
-        if (modified || observed != previous)
-            invalidate();
+        if ((modified || observed != previous) && revisions.ScheduledTasksRevision == revision)
+            revisions.NotifyScheduledTasksChanged();
 
-        var missing = live.Enabled == TaskEnabledState.NotFound;
         if (succeeded && observed != enable)
         {
-            var key = live.Enabled switch
-            {
-                TaskEnabledState.NotFound => "ScheduledTasks.Error.TaskNotFound",
-                TaskEnabledState.Unknown => "Optimization.Apply.Error.Unknown",
-                _ => "Optimization.Apply.Error.Failed",
-            };
+            var key =
+                live.Missing ? "ScheduledTasks.Error.TaskNotFound"
+                : observed.HasValue ? "Optimization.Apply.Error.Failed"
+                : "Optimization.Apply.Error.Unknown";
             ShowFailure(failureTitle, Loc.Instance[key, request.DisplayName]);
         }
-        return (live.State, observed, missing);
+        return live;
     }
 
     /// <summary>
@@ -356,7 +350,7 @@ public class ToolRunPresenter(
         }
     }
 
-    private void ShowFailure(string title, string message)
+    internal void ShowFailure(string title, string message)
     {
         snackbarService.Show(
             title,

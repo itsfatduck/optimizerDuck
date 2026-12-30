@@ -23,6 +23,38 @@ internal enum ScheduledTaskScope
 
 internal readonly record struct ScheduledTaskScan(List<ScheduledTaskModel> Tasks, bool Succeeded);
 
+internal readonly record struct ScheduledTaskStatus(
+    string? State,
+    TaskEnabledState Enabled,
+    DateTime? LastRunTime = null,
+    DateTime? NextRunTime = null,
+    int? LastRunResult = null
+)
+{
+    internal bool Missing => Enabled == TaskEnabledState.NotFound;
+
+    internal bool? ObservedEnabled =>
+        Enabled is TaskEnabledState.Enabled or TaskEnabledState.Disabled
+        && !string.IsNullOrWhiteSpace(State)
+        && !string.Equals(State, "Unknown", StringComparison.OrdinalIgnoreCase)
+            ? Enabled == TaskEnabledState.Enabled
+            : null;
+
+    internal void ApplyTo(ScheduledTaskModel task)
+    {
+        var enabled = ObservedEnabled;
+        task.LastRunTime = enabled.HasValue ? LastRunTime : null;
+        task.NextRunTime = enabled.HasValue ? NextRunTime : null;
+        task.LastRunResult = enabled.HasValue ? LastRunResult : null;
+        if (Missing)
+            return;
+
+        task.IsStateKnown = enabled.HasValue;
+        task.IsEnabled = enabled ?? task.IsEnabled;
+        task.State = enabled.HasValue ? State! : string.Empty;
+    }
+}
+
 /// <summary>
 ///     Scheduled task state read and changed through the Task Scheduler library. Stateless and
 ///     static: callers pass an <see cref="OpCall" /> that receives the recorded changes.
@@ -84,6 +116,26 @@ public static class ScheduledTaskService
         string fullPath,
         ILogger? logger = null
     ) => ReadTaskState(fullPath, logger, path => QueryTask(path, includeState: true));
+
+    internal static ScheduledTaskStatus GetTaskStatus(string fullPath)
+    {
+        using var service = new TaskService();
+        using var task = OpenTask(service, fullPath);
+        return task is null ? new(null, TaskEnabledState.NotFound) : GetTaskStatus(task);
+    }
+
+    private static ScheduledTaskStatus GetTaskStatus(Task task)
+    {
+        var last = task.LastRunTime;
+        var next = task.NextRunTime;
+        return new(
+            task.State.ToString(),
+            task.Enabled ? TaskEnabledState.Enabled : TaskEnabledState.Disabled,
+            last == DateTime.MinValue ? null : last,
+            next == DateTime.MinValue ? null : next,
+            task.LastTaskResult
+        );
+    }
 
     private static (string? State, bool Enabled)? QueryTask(string fullPath, bool includeState)
     {
@@ -169,6 +221,7 @@ public static class ScheduledTaskService
             }
 
             task.Enabled = false;
+            CrossPageEventBus.Shared.NotifyScheduledTasksChanged();
             var revertStep = new ScheduledTaskRevertStep
             {
                 FullPath = fullPath,
@@ -283,6 +336,7 @@ public static class ScheduledTaskService
             }
 
             task.Enabled = true;
+            CrossPageEventBus.Shared.NotifyScheduledTasksChanged();
             var revertStep = new ScheduledTaskRevertStep
             {
                 FullPath = fullPath,
@@ -924,23 +978,20 @@ public static class ScheduledTaskService
                 ? exec.Path ?? string.Empty
                 : $"{exec.Path} {exec.Arguments}";
 
-        return new ScheduledTaskModel
+        var model = new ScheduledTaskModel
         {
             Name = task.Name,
             Path = task.Folder.Path,
             FullPath = task.Path,
             Description = def.RegistrationInfo.Description,
             Author = def.RegistrationInfo.Author,
-            IsEnabled = task.Enabled,
-            State = task.State.ToString(),
             TriggerInfos = triggerInfos,
             ActionSummary = actionSummary,
-            LastRunTime = task.LastRunTime == DateTime.MinValue ? null : task.LastRunTime,
-            NextRunTime = task.NextRunTime == DateTime.MinValue ? null : task.NextRunTime,
-            LastRunResult = task.LastTaskResult,
             HasLogonTrigger = hasLogon,
             HasBootTrigger = hasBoot,
         };
+        GetTaskStatus(task).ApplyTo(model);
+        return model;
     }
 
     internal const string TaskReasonNotFound = "task.notFound";

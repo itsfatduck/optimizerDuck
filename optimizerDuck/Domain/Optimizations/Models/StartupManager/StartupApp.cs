@@ -43,6 +43,9 @@ public partial class StartupApp : LocalizedObject
     private bool _isEnabled;
 
     [ObservableProperty]
+    private bool _isStateKnown = true;
+
+    [ObservableProperty]
     private ImageSource? _logoImage;
 
     /// <summary>

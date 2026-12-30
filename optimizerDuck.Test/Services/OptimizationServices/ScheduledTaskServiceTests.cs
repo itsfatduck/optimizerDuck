@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.ScheduledTask;
 using optimizerDuck.Domain.Revert.Steps;
+using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Test.TestDoubles;
 
@@ -47,11 +48,13 @@ public class ScheduledTaskServiceTests
         // carry the previous state and put it back. This test creates and deletes its own task.
         using var fixture = new TestScheduledTask();
         var fullPath = fixture.FullPath;
+        var revision = CrossPageEventBus.Shared.ScheduledTasksRevision;
 
         // Disable: the recorded step must carry "was enabled" and restore it.
         var disableCall = NewCall();
         var disabled = ScheduledTaskService.DisableTask(disableCall, fullPath);
         Assert.True(disabled.Ok, disabled.Error);
+        Assert.Equal(revision + 1, CrossPageEventBus.Shared.ScheduledTasksRevision);
         var disableStep = Assert.IsType<ScheduledTaskRevertStep>(
             Assert.Single(disableCall.Changes.Changes).Revert
         );
@@ -62,6 +65,7 @@ public class ScheduledTaskServiceTests
         );
 
         Assert.True(await disableStep.ExecuteAsync(TestShell.Context(), NullLogger.Instance));
+        Assert.Equal(revision + 2, CrossPageEventBus.Shared.ScheduledTasksRevision);
         Assert.Equal(
             TaskEnabledState.Enabled,
             ScheduledTaskService.GetTaskEnabledState(fullPath, NullLogger.Instance)
@@ -77,17 +81,20 @@ public class ScheduledTaskServiceTests
         var alreadyDisabledStep = Assert.Single(alreadyDisabledCall.Changes.Changes);
         Assert.Equal(ChangeKind.Skip, alreadyDisabledStep.Kind);
         Assert.Null(alreadyDisabledStep.Revert);
+        Assert.Equal(revision + 3, CrossPageEventBus.Shared.ScheduledTasksRevision);
 
         // Enable: the recorded step must carry "was disabled" and restore that.
         var enableCall = NewCall();
         var enabled = ScheduledTaskService.EnableTask(enableCall, fullPath);
         Assert.True(enabled.Ok, enabled.Error);
+        Assert.Equal(revision + 4, CrossPageEventBus.Shared.ScheduledTasksRevision);
         var enableStep = Assert.IsType<ScheduledTaskRevertStep>(
             Assert.Single(enableCall.Changes.Changes).Revert
         );
         Assert.False(enableStep.OriginalEnabled);
 
         Assert.True(await enableStep.ExecuteAsync(TestShell.Context(), NullLogger.Instance));
+        Assert.Equal(revision + 5, CrossPageEventBus.Shared.ScheduledTasksRevision);
         Assert.Equal(
             TaskEnabledState.Disabled,
             ScheduledTaskService.GetTaskEnabledState(fullPath, NullLogger.Instance)

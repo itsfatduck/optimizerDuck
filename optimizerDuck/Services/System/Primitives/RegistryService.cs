@@ -478,6 +478,26 @@ public static partial class RegistryService
                 : null
         );
 
+    internal static OpResult WriteIfUnchanged(
+        OpCall call,
+        RegistryItem item,
+        RegistryValueRead expected
+    ) =>
+        WriteCore(
+            call,
+            item,
+            null,
+            current =>
+                current.State == expected.State
+                && (
+                    current.State == RegistryReadState.Missing
+                    || current.Matches(expected.Value, expected.Kind)
+                )
+                    ? item.Value
+                    : null,
+            createIfMissing: expected.State == RegistryReadState.Missing
+        );
+
     internal static OpResult WriteStringFlag(
         OpCall call,
         RegistryItem item,

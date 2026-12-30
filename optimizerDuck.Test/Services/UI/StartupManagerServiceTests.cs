@@ -145,10 +145,115 @@ public class StartupManagerServiceTests
         }
     }
 
+    [Theory]
+    [InlineData(0x02, true)]
+    [InlineData(0x03, false)]
+    [InlineData(0x06, true)]
+    [InlineData(0x07, false)]
+    [InlineData(0x08, null)]
+    [InlineData(0x102, null)]
+    public void DecodeAppState_ApprovalOnlyUsesRecognizedFlags(int flag, bool? expected)
+    {
+        var data = new byte[12];
+        BinaryPrimitives.WriteInt32LittleEndian(data, flag);
+        var read = new RegistryValueRead(RegistryReadState.Present, RegistryValueKind.Binary, data);
+        Assert.Equal(
+            expected,
+            StartupManagerService.DecodeAppState(read, RegistryValueKind.Binary, true)
+        );
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    [InlineData(4, true)]
+    [InlineData(-1, null)]
+    [InlineData(5, null)]
+    public void DecodeAppState_PackagedAppOnlyUsesRecognizedStates(int value, bool? expected)
+    {
+        var read = new RegistryValueRead(RegistryReadState.Present, RegistryValueKind.DWord, value);
+        Assert.Equal(
+            expected,
+            StartupManagerService.DecodeAppState(read, RegistryValueKind.DWord, true)
+        );
+    }
+
+    [Theory]
+    [InlineData(RegistryValueKind.Binary, true)]
+    [InlineData(RegistryValueKind.Binary, false)]
+    [InlineData(RegistryValueKind.DWord, true)]
+    [InlineData(RegistryValueKind.DWord, false)]
+    public void DecodeAppState_OnlyMissingValuesUseTheDefault(RegistryValueKind kind, bool fallback)
+    {
+        bool? Decode(RegistryValueRead read) =>
+            StartupManagerService.DecodeAppState(read, kind, fallback);
+
+        Assert.Equal(fallback, Decode(new(RegistryReadState.Missing)));
+        Assert.Null(Decode(new(RegistryReadState.Error)));
+        Assert.Null(Decode(new(RegistryReadState.Present, RegistryValueKind.String, "2")));
+        Assert.Null(
+            Decode(new(RegistryReadState.Present, RegistryValueKind.Binary, new byte[] { 2, 0, 0 }))
+        );
+    }
+
+    [Fact]
+    public void WriteIfUnchanged_PolicyArrivesAfterPreflight_PreservesThePolicy()
+    {
+        var path = $@"Software\TestOptimizerDuckStartup_{Guid.NewGuid():N}";
+        using var key = Registry.CurrentUser.CreateSubKey(path);
+        try
+        {
+            var target = new RegistryItem($@"HKCU\{path}", "State", 1, RegistryValueKind.DWord);
+            key.SetValue("State", 2, RegistryValueKind.DWord);
+            var before = RegistryService.ReadValue(target);
+            key.SetValue("State", 4, RegistryValueKind.DWord);
+
+            var call = new OpCall { Logger = NullLogger.Instance };
+            var result = RegistryService.WriteIfUnchanged(call, target, before);
+            Assert.False(result.Ok);
+            Assert.False(call.Changes.HasConfirmedMutation);
+            Assert.Equal(4, key.GetValue("State"));
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(path);
+        }
+    }
+
+    [Fact]
+    public void WriteIfUnchanged_KeyRemovedAfterPreflight_DoesNotRecreateIt()
+    {
+        var path = $@"Software\TestOptimizerDuckStartup_{Guid.NewGuid():N}";
+        try
+        {
+            using (var key = Registry.CurrentUser.CreateSubKey(path))
+                key.SetValue("State", 2, RegistryValueKind.DWord);
+            var target = new RegistryItem($@"HKCU\{path}", "State", 1, RegistryValueKind.DWord);
+            var before = RegistryService.ReadValue(target);
+            Assert.Equal(RegistryReadState.Present, before.State);
+            Registry.CurrentUser.DeleteSubKeyTree(path);
+
+            var call = new OpCall { Logger = NullLogger.Instance };
+            var result = RegistryService.WriteIfUnchanged(call, target, before);
+            Assert.False(result.Ok);
+            Assert.False(call.Changes.HasConfirmedMutation);
+            Assert.True(RegistryService.TryKeyExists(target, out var exists));
+            Assert.False(exists);
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false);
+        }
+    }
+
     [Fact]
     public void BuildStartupTasks_EmptyScan_DistinguishesFailureFromNoTasks()
     {
-        Assert.Empty(StartupManagerService.BuildStartupTasks(new ScheduledTaskScan([], true)));
+        var complete = StartupManagerService.BuildStartupTasks(new ScheduledTaskScan([], true));
+        Assert.True(complete.Succeeded);
+        Assert.Empty(complete.Items);
         Assert.Throws<InvalidOperationException>(() =>
             StartupManagerService.BuildStartupTasks(new ScheduledTaskScan([], false))
         );
@@ -174,7 +279,8 @@ public class StartupManagerServiceTests
         var tasks = StartupManagerService.BuildStartupTasks(
             new ScheduledTaskScan([startup, other], false)
         );
-        var row = Assert.Single(tasks);
+        Assert.False(tasks.Succeeded);
+        var row = Assert.Single(tasks.Items);
         Assert.Equal(startup.FullPath, StartupManagerService.GetTaskPath(row));
         Assert.True(row.IsEnabled);
         Assert.Throws<InvalidOperationException>(() =>

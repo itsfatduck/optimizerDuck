@@ -34,8 +34,13 @@ public partial class ScheduledTasksViewModel : ViewModel
     internal Func<ScheduledTaskScope, Task<ScheduledTaskScan>> ScanTasksAsync { get; init; }
     internal Func<OpCall, string, bool, Task<OpResult>> SetTaskEnabledAsync { get; init; } =
         StartupManagerService.SetScheduledTaskEnabledAsync;
-    internal Func<string, (string? State, TaskEnabledState Enabled)> ReadTaskState { get; init; } =
-        path => ScheduledTaskService.GetTaskStateAndEnabled(path);
+    internal Func<string, ScheduledTaskStatus> ReadTaskState { get; init; } =
+        ScheduledTaskService.GetTaskStatus;
+    internal Func<OpCall, string, bool, OpResult> RequestExecution { get; init; } =
+        (call, path, run) =>
+            run
+                ? ScheduledTaskService.RunTask(call, path)
+                : ScheduledTaskService.StopTask(call, path);
     internal CrossPageEventBus InventoryRevisions { get; init; } = CrossPageEventBus.Shared;
 
     [ObservableProperty]
@@ -80,7 +85,6 @@ public partial class ScheduledTasksViewModel : ViewModel
 
     public bool HasResults => Tasks.Count > 0;
     public bool ShowRefreshButton => IsNotLoading;
-    private bool CanModifyTasks => IsNotLoading && _hasCurrentTasks;
 
     /// <inheritdoc />
     public override async Task OnNavigatedToAsync()
@@ -141,7 +145,7 @@ public partial class ScheduledTasksViewModel : ViewModel
     }
 
     private bool CanActOnTask(ScheduledTaskModel? task) =>
-        CanModifyTasks && task is { IsStateKnown: true };
+        IsNotLoading && _hasCurrentTasks && task is { IsStateKnown: true };
 
     [RelayCommand(CanExecute = nameof(CanActOnTask), AllowConcurrentExecutions = true)]
     private Task ToggleTaskAsync(ScheduledTaskModel? task)
@@ -173,25 +177,12 @@ public partial class ScheduledTasksViewModel : ViewModel
                 request,
                 enable,
                 () => ReadTaskState(task.FullPath),
-                InventoryRevisions.NotifyScheduledTasksChanged,
+                InventoryRevisions,
                 FailureTitle
             );
-            task.IsEnabled = live.Enabled ?? !enable;
-            if (!live.Enabled.HasValue && !live.Missing)
-            {
-                task.IsStateKnown = false;
-                ToggleTaskCommand.NotifyCanExecuteChanged();
-                RunTaskCommand.NotifyCanExecuteChanged();
-            }
-            if (live.State is not null || !task.IsStateKnown)
-            {
-                task.State = live.State ?? string.Empty;
-                task.NotifyStateChanged();
-            }
-            if (live.Missing)
-                _allTasks.Remove(task);
-            if (live.Missing || SortByIndex is 1 or 3)
-                ApplyFilter();
+            if (!live.ObservedEnabled.HasValue)
+                task.IsEnabled = !enable;
+            ReconcileTask(task, live);
         }
         finally
         {
@@ -200,59 +191,47 @@ public partial class ScheduledTasksViewModel : ViewModel
     }
 
     [RelayCommand(CanExecute = nameof(CanActOnTask))]
-    private async Task RunTask(ScheduledTaskModel? task)
+    private Task RunTask(ScheduledTaskModel? task) => RequestExecutionAsync(task, run: true);
+
+    [RelayCommand(CanExecute = nameof(CanActOnTask))]
+    private Task StopTask(ScheduledTaskModel? task) => RequestExecutionAsync(task, run: false);
+
+    private async Task RequestExecutionAsync(ScheduledTaskModel? task, bool run)
     {
         if (task is null || !CanActOnTask(task) || !_allTasks.Contains(task))
             return;
 
-        var request = NewToolRequest(context =>
-            ScheduledTaskService.RunTask(context, task.FullPath)
-        );
+        var request = NewToolRequest(context => RequestExecution(context, task.FullPath, run));
         var result = await _presenter.RunAsync(request);
-
-        if (!await _presenter.ReportAsync(request, result, FailureTitle))
+        var accepted = await _presenter.ReportAsync(request, result, FailureTitle);
+        var verified = await RefreshTaskStateAsync(task, reportFailure: accepted);
+        if (!accepted || !verified)
             return;
 
         _snackbarService.Show(
-            Loc.Instance["ScheduledTasks.Snackbar.Run.Title"],
-            Loc.Instance["ScheduledTasks.Snackbar.Run.Message", task.Name],
+            Loc.Instance[
+                run ? "ScheduledTasks.Snackbar.Run.Title" : "ScheduledTasks.Snackbar.Stop.Title"
+            ],
+            Loc.Instance[
+                run
+                    ? "ScheduledTasks.Snackbar.Run.Message"
+                    : "ScheduledTasks.Snackbar.Stop.Message",
+                task.Name
+            ],
             ControlAppearance.Success,
-            new SymbolIcon { Symbol = SymbolRegular.Play24, Filled = true },
+            new SymbolIcon
+            {
+                Symbol = run ? SymbolRegular.Play24 : SymbolRegular.Stop24,
+                Filled = true,
+            },
             TimeSpan.FromSeconds(3)
         );
-
-        await RefreshTaskStateAsync(task);
     }
 
-    [RelayCommand(CanExecute = nameof(CanModifyTasks))]
-    private async Task StopTask(ScheduledTaskModel? task)
-    {
-        if (task is null || !CanModifyTasks || !_allTasks.Contains(task))
-            return;
-
-        var request = NewToolRequest(context =>
-            ScheduledTaskService.StopTask(context, task.FullPath)
-        );
-        var result = await _presenter.RunAsync(request);
-
-        if (!await _presenter.ReportAsync(request, result, FailureTitle))
-            return;
-
-        _snackbarService.Show(
-            Loc.Instance["ScheduledTasks.Snackbar.Stop.Title"],
-            Loc.Instance["ScheduledTasks.Snackbar.Stop.Message", task.Name],
-            ControlAppearance.Success,
-            new SymbolIcon { Symbol = SymbolRegular.Stop24, Filled = true },
-            TimeSpan.FromSeconds(3)
-        );
-
-        await RefreshTaskStateAsync(task);
-    }
-
-    [RelayCommand(CanExecute = nameof(CanModifyTasks))]
+    [RelayCommand(CanExecute = nameof(CanActOnTask))]
     private async Task DeleteTask(ScheduledTaskModel? task)
     {
-        if (task is null || !CanModifyTasks || !_allTasks.Contains(task))
+        if (task is null || !CanActOnTask(task) || !_allTasks.Contains(task))
             return;
 
         var dialog = new ContentDialog
@@ -264,7 +243,11 @@ public partial class ScheduledTasksViewModel : ViewModel
         };
 
         var result = await _contentDialogService.ShowAsync(dialog, CancellationToken.None);
-        if (result != ContentDialogResult.Primary || !CanModifyTasks || !_allTasks.Contains(task))
+        if (
+            result != ContentDialogResult.Primary
+            || !CanActOnTask(task)
+            || !_allTasks.Contains(task)
+        )
             return;
 
         var request = NewToolRequest(context =>
@@ -323,42 +306,65 @@ public partial class ScheduledTasksViewModel : ViewModel
             ApplyFilter();
     }
 
-    /// <summary>
-    ///     Re-reads the state and the enabled flag Windows reports for a task, without running it.
-    /// </summary>
-    internal async Task RefreshTaskStateAsync(ScheduledTaskModel task)
+    internal async Task<bool> RefreshTaskStateAsync(
+        ScheduledTaskModel task,
+        bool reportFailure = true
+    )
     {
         if (task.IsToggling)
             await InventoryRevisions.WaitForTaskTogglesAsync();
+
         var version = ++task.StateReadVersion;
+        ScheduledTaskStatus live;
         try
         {
-            var (newState, enabled) = await Task.Run(() => ReadTaskState(task.FullPath));
-            if (task.StateReadVersion != version)
-                return;
-
-            if (newState != null)
-            {
-                task.State = newState;
-                task.NotifyStateChanged();
-            }
-
-            if (enabled is TaskEnabledState.Enabled or TaskEnabledState.Disabled)
-            {
-                task.IsEnabled = enabled == TaskEnabledState.Enabled;
-                if (!task.IsStateKnown)
-                {
-                    task.IsStateKnown = true;
-                    task.NotifyStateChanged();
-                    ToggleTaskCommand.NotifyCanExecuteChanged();
-                    RunTaskCommand.NotifyCanExecuteChanged();
-                }
-            }
+            live = await Task.Run(() => ReadTaskState(task.FullPath));
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Failed to refresh state for {Name}", task.Name);
+            _logger.LogWarning(ex, "Failed to refresh state for {Name}", task.Name);
+            live = new(null, TaskEnabledState.Unknown);
         }
+
+        if (task.StateReadVersion != version || !_allTasks.Contains(task))
+            return false;
+
+        var observed = live.ObservedEnabled;
+        if (task.IsEnabled != observed)
+            InventoryRevisions.NotifyScheduledTasksChanged();
+
+        ReconcileTask(task, live);
+
+        if (reportFailure && !observed.HasValue)
+        {
+            var key = live.Missing
+                ? "ScheduledTasks.Error.TaskNotFound"
+                : "Optimization.Apply.Error.Unknown";
+            _presenter.ShowFailure(FailureTitle, Loc.Instance[key, task.Name]);
+        }
+        return observed.HasValue;
+    }
+
+    private void ReconcileTask(ScheduledTaskModel task, ScheduledTaskStatus live)
+    {
+        var wasKnown = task.IsStateKnown;
+        live.ApplyTo(task);
+        if (live.Missing)
+            _allTasks.Remove(task);
+        else
+        {
+            if (task.IsStateKnown != wasKnown)
+            {
+                ToggleTaskCommand.NotifyCanExecuteChanged();
+                RunTaskCommand.NotifyCanExecuteChanged();
+                StopTaskCommand.NotifyCanExecuteChanged();
+                DeleteTaskCommand.NotifyCanExecuteChanged();
+            }
+            task.NotifyStateChanged();
+        }
+
+        if (live.Missing || SortByIndex is 1 or 3)
+            ApplyFilter();
     }
 
     private async Task LoadDataAsync()
