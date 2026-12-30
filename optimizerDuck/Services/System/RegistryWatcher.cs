@@ -193,11 +193,10 @@ internal sealed partial class RegistryWatcher(ILogger<RegistryWatcher> logger) :
                         _registeredWait = registeredWait;
                     }
 
-                    return; // Successfully armed
+                    return;
                 }
                 catch (Exception ex) when (!token.IsCancellationRequested)
                 {
-                    // Cleanup local resources on failure before retry
                     if (registeredWait != null)
                         registeredWait.Unregister(null);
                     if (hKey != IntPtr.Zero)

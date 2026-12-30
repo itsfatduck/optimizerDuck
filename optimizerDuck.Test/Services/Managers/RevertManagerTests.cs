@@ -660,8 +660,7 @@ public class RevertCancellationAndConcurrencyTests
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken
             );
-            // The revert reports before each step, so the first report is the moment the user's
-            // cancellation would land: the first step has run, the second has not.
+            // The first report cancels after the token check, so the first step still runs.
             var progress = new CancellingProgress(cancellation);
 
             await Assert.ThrowsAsync<RevertCancelledAfterMutationException>(() =>

@@ -605,7 +605,6 @@ public class RegistryServiceTests : IDisposable
         var i3 = RegistryService.Write(NewCall(), new RegistryItem(key3, "Value", "Initial3"));
         Assert.True(i3.Ok, i3.Error);
 
-        // Fresh change set to capture new operations
         var changes = new ChangeSet();
         OpCall NewTrackedCall() => new() { Changes = changes, Logger = NullLogger.Instance };
 
@@ -638,7 +637,6 @@ public class RegistryServiceTests : IDisposable
     [Fact]
     public async Task ConcurrentRegistryOperations_DoesNotCauseCorruption()
     {
-        // Concurrent writes to different keys.
         var tasks = new List<Task>();
         const int concurrentOps = 10;
 
@@ -725,7 +723,6 @@ public class RegistryServiceTests : IDisposable
         var o2 = RegistryService.Write(NewCall(), new RegistryItem(key2, "Value", "Original2"));
         Assert.True(o2.Ok, o2.Error);
 
-        // Fresh change set to capture new operations
         var changes = new ChangeSet();
         OpCall NewTrackedCall() => new() { Changes = changes, Logger = NullLogger.Instance };
 

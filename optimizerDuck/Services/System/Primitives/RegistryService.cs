@@ -1103,7 +1103,6 @@ public static partial class RegistryService
         var tType = typeof(T);
         var targetType = Nullable.GetUnderlyingType(tType) ?? tType;
 
-        // Arrays often from Registry
         if (targetType == typeof(byte[]) && value is byte[] bytes)
             return (T)(object)bytes;
 
@@ -1125,7 +1124,6 @@ public static partial class RegistryService
                 _ => default,
             };
 
-        // Enum: supports both string and numeric
         if (targetType.IsEnum)
         {
             if (value is string es)

@@ -45,7 +45,6 @@ public class UpdaterService : IDisposable
         if (string.IsNullOrWhiteSpace(tagName))
             return null;
 
-        // "v1.1.0" becomes "1.1.0", then "1.1.0-fix" becomes "1.1.0".
         var text = tagName.TrimStart('v');
         var preReleaseSeparatorIndex = text.IndexOf('-');
         if (preReleaseSeparatorIndex != -1)

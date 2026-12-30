@@ -501,7 +501,6 @@ public partial class PowerPlanService
             return new SchemeRefResult(OpResult.Fail(missing.Describe(), missing.Describe()), null);
         }
 
-        // Genuine async boundary: file I/O, not a faked-async native call.
         await Task.Yield();
 
         IntPtr ppGuid = IntPtr.Zero;

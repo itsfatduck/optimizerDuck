@@ -19,7 +19,6 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--  Warning banner  -->
         <ui:InfoBar
             Grid.Row="0"
             Margin="0,0,0,12"
@@ -28,7 +27,6 @@
             Message="{ext:Loc ScheduledTasks.Dialog.DeleteWarning}"
             Severity="Warning" />
 
-        <!--  Task card  -->
         <Border
             Grid.Row="1"
             Margin="0,0,0,12"
@@ -79,7 +77,6 @@
             </Grid>
         </Border>
 
-        <!--  Details grid  -->
         <Border
             Grid.Row="2"
             Padding="16"
@@ -99,7 +96,6 @@
                     <RowDefinition />
                 </Grid.RowDefinitions>
 
-                <!--  Author  -->
                 <ui:SymbolIcon
                     Grid.Row="0"
                     Grid.Column="0"
@@ -126,7 +122,6 @@
                         Visibility="{Binding IsAuthorEmpty, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
 
-                <!--  Triggers  -->
                 <ui:SymbolIcon
                     Grid.Row="0"
                     Grid.Column="2"
@@ -151,7 +146,6 @@
                         Visibility="{Binding IsTriggersEmpty, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
 
-                <!--  Action  -->
                 <ui:SymbolIcon
                     Grid.Row="1"
                     Grid.Column="0"

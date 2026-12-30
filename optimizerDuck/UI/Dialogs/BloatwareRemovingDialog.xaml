@@ -13,7 +13,6 @@
     d:DesignWidth="480"
     mc:Ignorable="d">
     <StackPanel MinWidth="440" MaxWidth="480">
-        <!--  Hero card featuring centered app logo and concise metadata  -->
         <Border
             Padding="20,18"
             Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
@@ -21,7 +20,6 @@
             BorderThickness="1"
             CornerRadius="{StaticResource CornerRadiusMedium}">
             <StackPanel HorizontalAlignment="Center">
-                <!--  Centered logo tile with subtle removal badge  -->
                 <Grid
                     Width="72"
                     Height="72"
@@ -73,7 +71,6 @@
                     </Border>
                 </Grid>
 
-                <!--  App name  -->
                 <ui:TextBlock
                     Margin="0,14,0,0"
                     HorizontalAlignment="Center"
@@ -82,7 +79,6 @@
                     TextAlignment="Center"
                     TextWrapping="Wrap" />
 
-                <!--  Publisher  -->
                 <ui:TextBlock
                     MaxWidth="400"
                     Margin="0,4,0,0"
@@ -95,7 +91,6 @@
                     ToolTip="{Binding Publisher}"
                     Visibility="{Binding HasPublisher, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-                <!--  Compact metadata pills  -->
                 <WrapPanel
                     Margin="0,10,0,0"
                     HorizontalAlignment="Center"
@@ -129,7 +124,6 @@
                         Visibility="{Binding ShouldVisibleRisk, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 </WrapPanel>
 
-                <!--  Package full name  -->
                 <ui:TextBlock
                     MaxWidth="400"
                     Margin="0,10,0,0"
@@ -145,7 +139,6 @@
             </StackPanel>
         </Border>
 
-        <!--  Progress section  -->
         <StackPanel Margin="0,16,0,0">
             <Grid
                 Margin="0,0,0,6"
@@ -181,7 +174,6 @@
             </ProgressBar>
         </StackPanel>
 
-        <!--  Footer warning  -->
         <ui:TextBlock
             Margin="0,14,0,0"
             HorizontalAlignment="Center"

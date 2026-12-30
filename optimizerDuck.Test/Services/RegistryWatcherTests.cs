@@ -56,9 +56,7 @@ public class RegistryWatcherTests : IDisposable
         using var watcher = new RegistryWatcher(NullLogger<RegistryWatcher>.Instance);
 
         watcher.Watch(TestRoot);
-        watcher.Watch(TestRoot); // Should be no-op
-
-        // No exception = dedup works
+        watcher.Watch(TestRoot);
     }
 
     [Fact]

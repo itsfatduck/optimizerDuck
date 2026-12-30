@@ -396,10 +396,6 @@ public static partial class ServiceProcessService
         };
     }
 
-    // =============================================
-    // Service Control Manager interop
-    // =============================================
-
     private const int ScManagerConnect = 0x0001;
     private const int ServiceQueryConfig = 0x0001;
     private const int ServiceChangeConfig = 0x0002;

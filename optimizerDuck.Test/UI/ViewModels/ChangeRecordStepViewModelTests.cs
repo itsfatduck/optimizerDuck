@@ -38,8 +38,6 @@ public class ChangeRecordStepViewModelTests
 
         // Windows' own name for the type, so it reads the same in every language.
         Assert.Contains(step.Fields, f => f.Value == "REG_DWORD");
-
-        // The name inside the key is what the step wrote, so it is a chip of its own.
         Assert.Contains(step.Fields, f => f.Value == "AllowTelemetry");
         Assert.Contains(step.Fields, f => f.Value == "0");
     }
@@ -49,7 +47,6 @@ public class ChangeRecordStepViewModelTests
     {
         var step = new ChangeRecordStepViewModel(RegistryWriteStep());
 
-        // Path, value name, type, previous and new, in that order, each readable.
         Assert.Equal(5, step.Fields.Count);
         Assert.All(step.Fields, field =>
         {
@@ -155,7 +152,6 @@ public class ChangeRecordStepViewModelTests
             field.Label == Loc.Instance["Optimizer.Details.Field.Took"] && field.Value == "12 ms"
         );
 
-        // A step that succeeded has no code and no second attempt to report.
         Assert.DoesNotContain(plain.Fields, field =>
             field.Label == Loc.Instance["Optimizer.Details.Field.ErrorCode"]
         );
@@ -244,13 +240,11 @@ public class ChangeRecordRevertTests
     [Fact]
     public void Reverted_DescribesTheUndoneStepsWithTheirValuesSwapped()
     {
-        // The apply wrote 0 where 1 was, so the revert writes 1 where 0 is.
         var reverted = Applied().Reverted(new DateTime(2026, 1, 1, 11, 0, 0, DateTimeKind.Local));
 
         Assert.Equal(ChangeRecordOperation.Revert, reverted.Operation);
         Assert.NotNull(reverted.RevertedAt);
 
-        // Only the step that changed something was undone, and it now reads the other way round.
         var step = Assert.Single(reverted.Steps);
         Assert.Equal("0", step.PreviousValue);
         Assert.Equal("1", step.NewValue);

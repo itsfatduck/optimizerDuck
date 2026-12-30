@@ -280,7 +280,6 @@ public class ServiceProcessServiceTests
                 new ServiceItem(TestServiceName, startType.Value)
             );
 
-            // AlreadyConfigured maps to informational success (Ok).
             Assert.True(result.Ok, result.Error);
         }
         finally
@@ -324,7 +323,7 @@ public class ServiceProcessServiceTests
             )
         );
 
-        // NotFound maps to informational success (Ok), and there is nothing to revert.
+        // A missing service counts as a successful no-op.
         Assert.True(result.Ok, result.Error);
         Assert.Null(Assert.Single(call.Changes.Changes).Revert);
     }

@@ -112,9 +112,6 @@ public class ChangeSetTests
         changes.AddSkip("Service", "already set");
         changes.AddIrreversible("Scheduled Task", "deleted a task");
 
-        // Deleting modified the machine, so the run is a success rather than a run that found
-        // nothing to change. It left nothing to undo, which is the one thing the two queries
-        // disagree about.
         Assert.True(changes.ModifiedSystem);
         Assert.False(changes.DidApplyAnything);
     }
@@ -201,7 +198,6 @@ public class ChangeSetTests
 
         Assert.Null(result.ErrorMessage);
 
-        // Successes and failures stay separable.
         Assert.Single(changes.SuccessfulSteps);
         Assert.Single(changes.FailedSteps);
         Assert.True(changes.SuccessfulSteps[0].Ok);

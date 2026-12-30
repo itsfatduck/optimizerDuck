@@ -19,7 +19,6 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!--  Warning banner  -->
         <ui:InfoBar
             Grid.Row="0"
             Margin="0,0,0,12"
@@ -28,7 +27,6 @@
             Message="{ext:Loc DiskCleanup.Dialog.Confirmation.Warning}"
             Severity="Warning" />
 
-        <!--  Summary  -->
         <ui:TextBlock
             Grid.Row="1"
             Margin="0,0,0,8"
@@ -36,7 +34,6 @@
             Text="{Binding SummaryText}"
             TextWrapping="Wrap" />
 
-        <!--  Item list  -->
         <ui:PassiveScrollViewer
             Grid.Row="2"
             MaxHeight="380"
@@ -59,7 +56,6 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <!--  Index  -->
                                 <Border Grid.Column="0" Style="{StaticResource IndexBadgeStyle}">
                                     <ui:TextBlock
                                         HorizontalAlignment="Center"
@@ -69,7 +65,6 @@
                                         Text="{Binding Index, StringFormat=#{0}}" />
                                 </Border>
 
-                                <!--  Info  -->
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="BodyStrong" Text="{Binding Name}" />
                                     <ui:TextBlock
@@ -85,7 +80,6 @@
                                         Text="{Binding Path}" />
                                 </StackPanel>
 
-                                <!--  Size badge  -->
                                 <Border
                                     Grid.Column="2"
                                     Margin="8,0,0,0"

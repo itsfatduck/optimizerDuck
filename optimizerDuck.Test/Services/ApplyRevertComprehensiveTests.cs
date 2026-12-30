@@ -614,7 +614,7 @@ public class ApplyRevertComprehensiveTests
                             Data = new ShellRevertStep
                             {
                                 ShellType = ShellType.CMD,
-                                Command = "exit 0", // Success
+                                Command = "exit 0",
                             }.ToData(),
                         },
                         new()
@@ -624,7 +624,7 @@ public class ApplyRevertComprehensiveTests
                             Data = new ShellRevertStep
                             {
                                 ShellType = ShellType.CMD,
-                                Command = "exit 1", // Fail
+                                Command = "exit 1",
                             }.ToData(),
                         },
                     },
@@ -642,12 +642,12 @@ public class ApplyRevertComprehensiveTests
                 Assert.False(result.Success);
                 Assert.False(result.AllStepsFailed);
                 Assert.Single(result.FailedSteps);
-                Assert.True(File.Exists(revertPath)); // File preserved with remaining failed steps
+                Assert.True(File.Exists(revertPath));
 
                 var updatedData = await RevertManager.GetRevertDataAsync(optimization.Id);
                 Assert.NotNull(updatedData);
-                Assert.Null(updatedData!.Steps[0]); // Step 1 succeeded and was removed
-                Assert.NotNull(updatedData.Steps[1]); // Step 2 failed and is preserved
+                Assert.Null(updatedData!.Steps[0]);
+                Assert.NotNull(updatedData.Steps[1]);
 
                 Assert.NotNull(result.FailedSteps[0].Retry);
             }
@@ -685,7 +685,7 @@ public class ApplyRevertComprehensiveTests
                             Data = new ShellRevertStep
                             {
                                 ShellType = ShellType.CMD,
-                                Command = "exit 1", // Fail
+                                Command = "exit 1",
                             }.ToData(),
                         },
                         new()
@@ -695,7 +695,7 @@ public class ApplyRevertComprehensiveTests
                             Data = new ShellRevertStep
                             {
                                 ShellType = ShellType.CMD,
-                                Command = "exit 1", // Fail
+                                Command = "exit 1",
                             }.ToData(),
                         },
                     },
@@ -712,7 +712,7 @@ public class ApplyRevertComprehensiveTests
                 Assert.False(result.Success);
                 Assert.True(result.AllStepsFailed);
                 Assert.Equal(2, result.FailedSteps.Count);
-                Assert.True(File.Exists(revertPath)); // File preserved for retry
+                Assert.True(File.Exists(revertPath));
             }
             finally
             {
@@ -748,7 +748,7 @@ public class ApplyRevertComprehensiveTests
                             Data = new ShellRevertStep
                             {
                                 ShellType = ShellType.CMD,
-                                Command = "exit 0", // Success
+                                Command = "exit 0",
                             }.ToData(),
                         },
                         new()
@@ -758,7 +758,7 @@ public class ApplyRevertComprehensiveTests
                             Data = new ShellRevertStep
                             {
                                 ShellType = ShellType.CMD,
-                                Command = "exit 1", // Fail
+                                Command = "exit 1",
                             }.ToData(),
                         },
                     },
@@ -776,7 +776,7 @@ public class ApplyRevertComprehensiveTests
                 var result = await manager.RevertAsync(optimization);
 
                 Assert.False(result.Success);
-                Assert.True(File.Exists(revertPath)); // Preserved because step 2 failed
+                Assert.True(File.Exists(revertPath));
 
                 var failedStep = result.FailedSteps.FirstOrDefault();
                 Assert.NotNull(failedStep);
@@ -787,8 +787,8 @@ public class ApplyRevertComprehensiveTests
                 {
                     await failedStep.Retry!(new OpCall { Logger = NullLogger.Instance });
                 });
-                Assert.NotNull(exception); // Expected to throw
-                Assert.True(File.Exists(revertPath)); // Still preserved
+                Assert.NotNull(exception);
+                Assert.True(File.Exists(revertPath));
             }
             finally
             {

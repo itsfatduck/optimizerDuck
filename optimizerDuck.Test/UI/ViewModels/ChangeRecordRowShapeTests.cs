@@ -71,7 +71,6 @@ public class ChangeRecordRowShapeTests
         Assert.True(applied.HasOperation);
         Assert.True(reverted.HasOperation);
 
-        // The revert puts the value back, so it must not read like the apply.
         Assert.NotEqual(applied.OperationLabel, reverted.OperationLabel);
     }
 
@@ -90,7 +89,6 @@ public class ChangeRecordRowShapeTests
             }
         );
 
-        // No action is claimed, and the row shows the state it found.
         Assert.False(step.HasOperation);
         Assert.True(step.HasFields);
         Assert.Contains(step.Fields, field => field.Value == "DiagTrack");
@@ -112,7 +110,6 @@ public class ChangeRecordRowShapeTests
             }
         );
 
-        // The service it named and the state it found, and no before and after it cannot know.
         Assert.False(step.HasOperation);
         Assert.Equal(2, step.Fields.Count);
         Assert.Contains(step.Fields, field => field.Value == "WaaSMedicSvc");
@@ -138,7 +135,6 @@ public class ChangeRecordRowShapeTests
         Assert.Equal("2", field.Value);
         Assert.False(string.IsNullOrWhiteSpace(field.Label));
 
-        // Facts are the whole story, so the English line written for the log stays out of the row.
         Assert.False(step.ShowDescription);
     }
 
@@ -164,7 +160,6 @@ public class ChangeRecordRowShapeTests
         Assert.False(step.HasOperation);
         Assert.True(step.HasFields);
 
-        // The chips state what it found, so the row does not repeat it in English.
         Assert.False(step.ShowDescription);
     }
 

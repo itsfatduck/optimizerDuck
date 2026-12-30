@@ -124,7 +124,6 @@ public class OptimizationServiceIntegrationTests : IDisposable
 
     public void Dispose()
     {
-        // Clean up only test files created by this class
         foreach (var id in _testOptimizationIds)
         {
             foreach (
@@ -179,7 +178,7 @@ public class OptimizationServiceIntegrationTests : IDisposable
 
         var revertData = await RevertManager.GetRevertDataAsync(optimization.Id);
         Assert.NotNull(revertData);
-        Assert.Equal(2, revertData.Steps.Count(s => s != null)); // 2 successful steps
+        Assert.Equal(2, revertData.Steps.Count(s => s != null));
     }
 
     [Fact]
@@ -237,7 +236,7 @@ public class OptimizationServiceIntegrationTests : IDisposable
                 Description = "Failed step",
                 Ok = false,
                 Error = "Permanent failure",
-                Retry = null, // No retry action
+                Retry = null,
             },
         };
 

@@ -70,7 +70,6 @@
                                 </Rectangle.Style>
                             </Rectangle>
 
-                            <!--  Toggle option row  -->
                             <Grid
                                 Margin="{StaticResource ListRowPadding}"
                                 ColumnDefinitions="Auto,*,Auto"
@@ -188,7 +187,6 @@
                                 </Grid>
                             </Grid>
 
-                            <!--  Single-choice option group  -->
                             <StackPanel Margin="{StaticResource ListRowPadding}" Visibility="{Binding IsSingleChoice, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid Margin="0,0,0,10" ColumnDefinitions="Auto,*">
                                     <Border
@@ -273,7 +271,6 @@
             </ItemsControl>
         </Border>
 
-        <!--  Bottom inline status notices  -->
         <Grid
             Margin="2,10,2,0"
             ColumnDefinitions="Auto,*"

@@ -29,8 +29,6 @@ public static class ChangeDetailCodec
         if (detail is null)
             return step;
 
-        // What every kind of step stores the same way: what it did, why it wrote nothing, and
-        // whether it moved between two values.
         var stored = step with
         {
             Operation = detail.Operation,
