@@ -125,15 +125,13 @@ public class RevertStoreContentionTests
     [Fact]
     public async Task ChildProcessWriter()
     {
-        if (
-            !Guid.TryParseExact(
-                Environment.GetEnvironmentVariable(ParentRootVariable),
-                "N",
-                out var rootId
-            )
-        )
-            return;
+        var parentRoot = Environment.GetEnvironmentVariable(ParentRootVariable);
+        if (parentRoot is null)
+            Assert.Skip(
+                $"Run {nameof(TwoProcesses_ContendForOneSubjectAndPreserveBothRecords)} to start the child."
+            );
 
+        var rootId = Guid.ParseExact(parentRoot, "N");
         var id = Guid.ParseExact(Environment.GetEnvironmentVariable(SubjectVariable)!, "N");
         var root = Path.Combine(Path.GetTempPath(), $"optimizerDuck.Test-{rootId:N}");
         var original = Shared.RootDirectory;
@@ -165,7 +163,6 @@ public class RevertStoreContentionTests
             using var waiting = CancellationTokenSource.CreateLinkedTokenSource(
                 TestContext.Current.CancellationToken
             );
-            waiting.CancelAfter(TimeSpan.FromMilliseconds(250));
             var snapshot = await RevertManager.GetRevertDigestAsync(id);
             Assert.NotNull(snapshot);
             var clear = manager.RemoveIfUnchangedAsync(id, snapshot);
@@ -173,7 +170,20 @@ public class RevertStoreContentionTests
                 new MockOptimization(id),
                 cancellationToken: waiting.Token
             );
-            var blocked = await runner.RunAsync(request, progress, waiting.Token);
+            var apply = runner.RunAsync(request, progress, waiting.Token);
+            try
+            {
+                // Each call attempts the file lock synchronously before its first retry delay.
+                Assert.False(revert.IsCompleted);
+                Assert.False(apply.IsCompleted);
+                Assert.Equal(0, calls);
+            }
+            finally
+            {
+                await waiting.CancelAsync();
+            }
+
+            var blocked = await apply;
             Assert.IsAssignableFrom<OperationCanceledException>(blocked.Exception);
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => revert);
             Assert.False(clear.IsCompleted);
@@ -230,7 +240,7 @@ public class RevertStoreContentionTests
             changes.Add("Test", "Blocks", true, new RetryableTestRevertStep { StepId = "block" });
             await manager.SaveRevertDataAsync(changes, id, "Test", cancellationToken);
         }
-        var ids = RevertManager.SnapshotAppliedIds().ToArray();
+        var ids = RevertManager.SnapshotAppliedIds().Order().ToArray();
         var sentinelPath = Path.Combine(Shared.RevertDirectory, ids[0] + ".json");
         var revert = manager.RevertAsync(
             new MockOptimization(ids[1]),

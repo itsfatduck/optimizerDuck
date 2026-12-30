@@ -27,9 +27,39 @@ public class UsbPowerServiceTests
         );
 
         if (paths is not { Count: > 0 })
-            Assert.Skip("This host exposes no root\\wmi power rows.");
+        {
+            var count = WmiHelper.Query(
+                "SELECT InstanceName FROM MSPower_DeviceEnable",
+                items => (int?)items.Count,
+                @"root\wmi"
+            );
+            if (count is null)
+                Assert.Skip("This host cannot query MSPower_DeviceEnable in root\\wmi.");
+            if (count == 0)
+                Assert.Skip("This host exposes no root\\wmi power rows.");
+        }
 
+        Assert.NotNull(paths);
+        Assert.NotEmpty(paths);
         Assert.All(paths, path => Assert.False(string.IsNullOrEmpty(path)));
+    }
+
+    [Fact]
+    public void SelectRootHubs_MixedDevices_OnlyTargetsUsbRootHubs()
+    {
+        var root = new Hub(@"USB\ROOT_HUB30\1_0", true);
+        var legacy = new Hub(@"usb\root_hub20\2_0", true);
+        var peripheral = new Hub(@"USB\VID_0001&PID_0002\3_0", true);
+        var unrelated = new Hub(@"PCI\USB\ROOT_HUB30\4_0", true);
+
+        var hubs = UsbPowerService.SelectRootHubs([peripheral, root, unrelated, legacy]);
+        Assert.Collection(hubs, hub => Assert.Same(root, hub), hub => Assert.Same(legacy, hub));
+        UsbPowerService.Disable(hubs, null);
+
+        Assert.Equal(1, root.Writes);
+        Assert.Equal(1, legacy.Writes);
+        Assert.Equal(0, peripheral.Writes);
+        Assert.Equal(0, unrelated.Writes);
     }
 
     [Fact]

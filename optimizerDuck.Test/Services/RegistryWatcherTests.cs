@@ -26,12 +26,31 @@ public class RegistryWatcherTests : IDisposable
     }
 
     [Fact]
-    public void Watch_SamePathTwice_DoesNotDuplicate()
+    public async Task Watch_SamePathTwice_DoesNotDuplicate()
     {
+        var token = TestContext.Current.CancellationToken;
+        using var key = Registry.CurrentUser.CreateSubKey(TestRootNative);
         using var watcher = new RegistryWatcher(NullLogger<RegistryWatcher>.Instance);
+        var first = new TaskCompletionSource<string>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var duplicate = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        watcher.RegistryKeyChanged += (_, path) =>
+        {
+            if (!first.TrySetResult(path))
+                duplicate.TrySetResult();
+        };
 
         watcher.Watch(TestRoot);
         watcher.Watch(TestRoot);
+        key.SetValue("TestValue", 42);
+
+        Assert.Equal(TestRoot, await first.Task.WaitAsync(TimeSpan.FromSeconds(5), token));
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            duplicate.Task.WaitAsync(TimeSpan.FromMilliseconds(500), token)
+        );
     }
 
     [Fact]
@@ -77,27 +96,43 @@ public class RegistryWatcherTests : IDisposable
     [Fact]
     public async Task RegistryChange_AfterUnwatch_DoesNotFire()
     {
-        using var watcher = new RegistryWatcher(NullLogger<RegistryWatcher>.Instance);
-        var fireCount = 0;
-
-        watcher.RegistryKeyChanged += (_, _) => Interlocked.Increment(ref fireCount);
-        watcher.Watch(TestRoot);
-
-        // Give the watcher time to attempt opening the key and start its retry loop
-        await Task.Delay(300, TestContext.Current.CancellationToken);
-
-        watcher.Unwatch(TestRoot);
-
-        // Give cancellation time to interrupt any in-flight delay/operation
-        await Task.Delay(500, TestContext.Current.CancellationToken);
-
+        var token = TestContext.Current.CancellationToken;
         using var key = Registry.CurrentUser.CreateSubKey(TestRootNative);
         Assert.NotNull(key);
+        using var watcher = new RegistryWatcher(NullLogger<RegistryWatcher>.Instance);
+        using var control = new RegistryWatcher(NullLogger<RegistryWatcher>.Instance);
+        var first = new TaskCompletionSource<string>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var second = new TaskCompletionSource<string>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var unexpected = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        var fireCount = 0;
+        watcher.RegistryKeyChanged += (_, path) =>
+        {
+            if (first.TrySetResult(path))
+                return;
+            Interlocked.Increment(ref fireCount);
+            unexpected.TrySetResult();
+        };
+        watcher.Watch(TestRoot);
+
+        key.SetValue("TestValue", 42);
+        Assert.Equal(TestRoot, await first.Task.WaitAsync(TimeSpan.FromSeconds(5), token));
+        control.RegistryKeyChanged += (_, path) => second.TrySetResult(path);
+        control.Watch(TestRoot);
+        watcher.Unwatch(TestRoot);
+
+        // A surviving registration suppresses changes for 300 ms after its first delivery.
+        await Task.Delay(350, token);
         key.SetValue("TestValue", 99);
-
-        // Extra settle time to ensure no late notification arrives
-        await Task.Delay(1500, TestContext.Current.CancellationToken);
-
+        Assert.Equal(TestRoot, await second.Task.WaitAsync(TimeSpan.FromSeconds(5), token));
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            unexpected.Task.WaitAsync(TimeSpan.FromMilliseconds(500), token)
+        );
         Assert.Equal(0, fireCount);
     }
 

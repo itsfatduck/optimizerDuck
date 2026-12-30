@@ -99,21 +99,16 @@ public static class UsbPowerService
     private static T? Query<T>(Func<IReadOnlyList<IHub>, T> operation) =>
         WmiHelper.Query(
             DeviceQuery,
-            devices =>
-            {
-                var hubs = devices
-                    .Select(device => new WmiHub(device))
-                    .Where(hub =>
-                        hub.InstanceName.StartsWith(
-                            RootHubMarker,
-                            StringComparison.OrdinalIgnoreCase
-                        )
-                    )
-                    .ToList();
-                return operation(hubs);
-            },
+            devices => operation(SelectRootHubs(devices.Select(device => new WmiHub(device)))),
             NamespacePath
         );
+
+    internal static IReadOnlyList<IHub> SelectRootHubs(IEnumerable<IHub> devices) =>
+        devices
+            .Where(hub =>
+                hub.InstanceName.StartsWith(RootHubMarker, StringComparison.OrdinalIgnoreCase)
+            )
+            .ToList();
 
     private static bool? ReadEnabled(IHub hub)
     {

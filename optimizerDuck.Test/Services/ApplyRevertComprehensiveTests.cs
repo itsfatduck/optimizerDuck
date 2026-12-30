@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
@@ -440,75 +442,68 @@ public class ApplyRevertComprehensiveTests
     [Fact]
     public async Task RevertAsync_StepsExecutedInReverseOrder_LastStepFirst()
     {
-        await RunInStaThreadAsync(async () =>
+        var optimization = new TestOptimization { Id = Guid.NewGuid() };
+        var revertPath = GetRevertFilePath(optimization.Id);
+        var executionOrder = new List<string>();
+        var token = TestContext.Current.CancellationToken;
+        var manager = new RevertManager(
+            NullLogger<RevertManager>.Instance,
+            TestShell.New(),
+            new PowerPlanService(NullLogger<PowerPlanService>.Instance),
+            TimeProvider.System
+        )
         {
-            var optimization = new TestOptimization { Id = Guid.NewGuid() };
-            var revertPath = GetRevertFilePath(optimization.Id);
-            var executionOrder = new List<int>();
-
-            try
+            StepReaders = new Dictionary<string, Func<JsonObject, IRevertStep>>
             {
-                Directory.CreateDirectory(Shared.RevertDirectory);
+                [nameof(RecordingStep)] = data => new RecordingStep(data, executionOrder),
+            },
+        };
+        var payload = new RevertData
+        {
+            OptimizationId = optimization.Id,
+            OptimizationName = optimization.OptimizationKey,
+            AppliedAt = DateTime.UtcNow,
+            Steps = [Entry(2, "middle"), Entry(1, "first"), Entry(3, "last")],
+        };
 
-                var payload = new RevertData
-                {
-                    OptimizationId = optimization.Id,
-                    OptimizationName = optimization.OptimizationKey,
-                    AppliedAt = DateTime.UtcNow,
-                    Steps = new RevertStepData?[]
-                    {
-                        new()
-                        {
-                            Index = 1,
-                            Type = "Shell",
-                            Data = new ShellRevertStep
-                            {
-                                ShellType = ShellType.CMD,
-                                Command = "cmd /c \"echo 1\"",
-                            }.ToData(),
-                        },
-                        new()
-                        {
-                            Index = 2,
-                            Type = "Shell",
-                            Data = new ShellRevertStep
-                            {
-                                ShellType = ShellType.CMD,
-                                Command = "cmd /c \"echo 2\"",
-                            }.ToData(),
-                        },
-                        new()
-                        {
-                            Index = 3,
-                            Type = "Shell",
-                            Data = new ShellRevertStep
-                            {
-                                ShellType = ShellType.CMD,
-                                Command = "cmd /c \"echo 3\"",
-                            }.ToData(),
-                        },
-                    },
-                };
+        try
+        {
+            Directory.CreateDirectory(Shared.RevertDirectory);
+            var json = JsonSerializer.Serialize(payload, AppJsonContext.Default.RevertData);
+            await File.WriteAllTextAsync(revertPath, json, token);
 
-                var json = JsonSerializer.Serialize(payload, AppJsonContext.Default.RevertData);
-                await File.WriteAllTextAsync(revertPath, json);
+            var result = await manager.RevertAsync(optimization, cancellationToken: token);
 
-                var manager = new RevertManager(
-                    NullLogger<RevertManager>.Instance,
-                    TestShell.New(),
-                    new PowerPlanService(NullLogger<PowerPlanService>.Instance),
-                    TimeProvider.System
-                );
-                var result = await manager.RevertAsync(optimization);
+            Assert.True(result.Success);
+            Assert.Equal(["last", "middle", "first"], executionOrder);
+            Assert.False(File.Exists(revertPath));
+        }
+        finally
+        {
+            File.Delete(revertPath);
+        }
 
-                Assert.True(result.Success);
-            }
-            finally
+        static RevertStepData Entry(int index, string id) =>
+            new()
             {
-                if (File.Exists(revertPath))
-                    File.Delete(revertPath);
-            }
-        });
+                Index = index,
+                Type = nameof(RecordingStep),
+                Data = new JsonObject { ["StepId"] = id },
+            };
+    }
+
+    private sealed class RecordingStep(JsonObject data, List<string> executionOrder) : IRevertStep
+    {
+        public string Type => nameof(RecordingStep);
+        public string Description => data["StepId"]!.GetValue<string>();
+
+        public JsonObject ToData() => data;
+
+        public Task<bool> ExecuteAsync(RevertContext context, ILogger logger)
+        {
+            executionOrder.Add(Description);
+            return Task.FromResult(true);
+        }
     }
 
     [Fact]

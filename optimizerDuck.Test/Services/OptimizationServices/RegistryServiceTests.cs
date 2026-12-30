@@ -11,8 +11,10 @@ using Microsoft.Win32.SafeHandles;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Domain.Revert.Steps;
+using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Test.Services.Managers;
 using optimizerDuck.Test.TestDoubles;
 using Xunit;
 
@@ -504,8 +506,6 @@ public class RegistryServiceTests : IDisposable
     [Fact]
     public async Task MultiStepRegistryOperation_PartialFailure_RollbackRestoresOriginalState()
     {
-        // Multiple registry writes, one of which fails, rolled back through the steps
-        // each write recorded.
         var key1 = $@"{BaseTestKey}\MultiStepTest1";
         var key2 = $@"{BaseTestKey}\MultiStepTest2";
         var key3 = $@"{BaseTestKey}\MultiStepTest3";
@@ -517,28 +517,53 @@ public class RegistryServiceTests : IDisposable
         var i3 = RegistryService.Write(NewCall(), new RegistryItem(key3, "Value", "Initial3"));
         Assert.True(i3.Ok, i3.Error);
 
-        var changes = new ChangeSet();
-        OpCall NewTrackedCall() => new() { Changes = changes, Logger = NullLogger.Instance };
-
-        var u1 = RegistryService.Write(
-            NewTrackedCall(),
-            new RegistryItem(key1, "Value", "Updated1")
-        );
-        Assert.True(u1.Ok, u1.Error);
-        var u2 = RegistryService.Write(
-            NewTrackedCall(),
+        var call = NewCall();
+        var batch = RegistryService.Write(
+            call,
+            new RegistryItem(key1, "Value", "Updated1"),
+            new RegistryItem(key3, "Value", "not a number", RegistryValueKind.DWord),
             new RegistryItem(key2, "Value", "Updated2")
         );
-        Assert.True(u2.Ok, u2.Error);
 
-        var revertSteps = changes
-            .SuccessfulSteps.Where(c => c.Revert != null)
-            .Select(c => c.Revert!)
-            .ToList();
+        Assert.False(batch.Ok);
+        var failed = Assert.Single(call.Changes.FailedSteps);
+        Assert.Equal(2, failed.Index);
+        Assert.Equal(batch.Error, failed.Error);
+        Assert.Null(failed.Revert);
+        Assert.Equal([1, 3], call.Changes.SuccessfulSteps.Select(change => change.Index));
+        Assert.Equal("Updated1", RegistryService.Read<string>(new RegistryItem(key1, "Value")));
+        Assert.Equal("Updated2", RegistryService.Read<string>(new RegistryItem(key2, "Value")));
+        Assert.Equal("Initial3", RegistryService.Read<string>(new RegistryItem(key3, "Value")));
 
-        foreach (var step in revertSteps.AsEnumerable().Reverse())
+        var manager = new RevertManager(
+            NullLogger<RevertManager>.Instance,
+            TestShell.New(),
+            new PowerPlanService(NullLogger<PowerPlanService>.Instance),
+            TimeProvider.System
+        );
+        var id = Guid.NewGuid();
+        var token = TestContext.Current.CancellationToken;
+        try
         {
-            Assert.True(await step.ExecuteAsync(TestShell.Context(), NullLogger.Instance));
+            await manager.SaveRevertDataAsync(call.Changes, id, "Test", token);
+            var data = await RevertManager.GetRevertDataAsync(id);
+            Assert.NotNull(data);
+            Assert.Equal(
+                [key1, key2],
+                data.Steps.Select(step => RegistryRevertStep.FromData(step!.Data).Path)
+            );
+
+            var result = await manager.RevertAsync(
+                new MockOptimization(id),
+                cancellationToken: token
+            );
+            Assert.True(result.Success);
+            Assert.Empty(result.FailedSteps);
+            Assert.False(await RevertManager.IsAppliedAsync(id));
+        }
+        finally
+        {
+            await manager.RemoveRevertDataAsync(id);
         }
 
         Assert.Equal("Initial1", RegistryService.Read<string>(new RegistryItem(key1, "Value")));
@@ -635,32 +660,31 @@ public class RegistryServiceTests : IDisposable
         var o2 = RegistryService.Write(NewCall(), new RegistryItem(key2, "Value", "Original2"));
         Assert.True(o2.Ok, o2.Error);
 
-        var changes = new ChangeSet();
-        OpCall NewTrackedCall() => new() { Changes = changes, Logger = NullLogger.Instance };
-
-        var m1 = RegistryService.Write(
-            NewTrackedCall(),
-            new RegistryItem(key1, "Value", "Modified1")
-        );
+        var m1 = RegistryService.Write(NewCall(), new RegistryItem(key1, "Value", "Modified1"));
         Assert.True(m1.Ok, m1.Error);
-        var m2 = RegistryService.Write(
-            NewTrackedCall(),
-            new RegistryItem(key2, "Value", "Modified2")
-        );
+        var m2 = RegistryService.Write(NewCall(), new RegistryItem(key2, "Value", "Modified2"));
         Assert.True(m2.Ok, m2.Error);
 
-        var revertSteps = changes
-            .SuccessfulSteps.Where(c => c.Revert != null)
-            .Select(c => c.Revert!)
-            .ToList();
-
-        var executionOrder = new List<string>();
-        foreach (var step in revertSteps.AsEnumerable().Reverse())
+        var tree = new RegistryRevertStep
         {
-            var desc = step.Description;
-            executionOrder.Add(desc);
-            Assert.True(await step.ExecuteAsync(TestShell.Context(), NullLogger.Instance));
-        }
+            Action = RevertAction.RestoreKeyTree,
+            Path = $@"{BaseTestKey}\SubStepTest",
+            SubSteps =
+            [
+                Assert.IsType<RegistryRevertStep>(m2.Revert),
+                Assert.IsType<RegistryRevertStep>(m1.Revert),
+            ],
+        };
+        var context = TestShell.Context();
+        var restored = RegistryRevertStep.FromData(tree.ToData());
+        Assert.True(await restored.ExecuteAsync(context, NullLogger.Instance));
+        Assert.Equal(
+            [key2, key1],
+            context.Changes.Changes.Select(c =>
+                Assert.IsType<RegistryValueWriteDetail>(c.Detail).Target
+            )
+        );
+        Assert.Empty(context.Changes.FailedSteps);
 
         Assert.Equal("Original1", RegistryService.Read<string>(new RegistryItem(key1, "Value")));
         Assert.Equal("Original2", RegistryService.Read<string>(new RegistryItem(key2, "Value")));
