@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows.Media.Imaging;
+using System.Xml;
 using System.Xml.Linq;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -43,11 +44,11 @@ public partial class BloatwareService(
     /// <returns>A list of <see cref="AppXPackage" />.</returns>
     public virtual async Task<List<AppXPackage>> GetAppXPackagesAsync()
     {
-        try
-        {
-            var result = await shellService
-                .QueryPowerShellAsync(
-                    """
+        var result = await shellService
+            .QueryPowerShellAsync(
+                """
+                $ErrorActionPreference = 'Stop'
+                $packages = @(
                     Get-AppxPackage |
                     Where-Object {
                         $_.NonRemovable -eq $false -and
@@ -61,78 +62,72 @@ public partial class BloatwareService(
                             Version         = $_.Version.ToString()
                             InstallLocation = if ($_.InstallLocation) { $_.InstallLocation } else { "" }
                         }
-                    } | ConvertTo-Json -Depth 2
-                    """
-                )
-                .ConfigureAwait(false);
-
-            if (string.IsNullOrWhiteSpace(result.Stdout))
-            {
-                if (!string.IsNullOrWhiteSpace(result.Stderr))
-                    logger.LogWarning("Get-AppxPackage stderr: {Error}", result.Stderr);
-
-                return [];
-            }
-
-            var apps = ParsePackages(result.Stdout);
-
-            if (apps.Count == 0)
-            {
-                logger.LogInformation("No removable AppX packages found");
-                return [];
-            }
-
-            apps.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
-
-            await Parallel
-                .ForEachAsync(
-                    apps,
-                    new ParallelOptions
-                    {
-                        MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 8),
-                    },
-                    (app, _) =>
-                    {
-                        if (string.IsNullOrWhiteSpace(app.InstallLocation))
-                            return ValueTask.CompletedTask;
-
-                        try
-                        {
-                            var manifestLogo = ResolveLogo(app.InstallLocation);
-                            if (manifestLogo != null)
-                                app.LogoImage = manifestLogo;
-                        }
-                        catch { }
-
-                        return ValueTask.CompletedTask;
                     }
                 )
-                .ConfigureAwait(false);
+                ConvertTo-Json -InputObject $packages -Depth 2 -Compress
+                """
+            )
+            .ConfigureAwait(false);
 
-#if DEBUG
-            // Mock AppX package with unusual characters for testing warning dialog in UI
-            apps.Add(
-                new AppXPackage
-                {
-                    Name = "Test.MockUnusualPackage$(whoami)",
-                    PackageFullName =
-                        "Test.MockUnusualPackage$(whoami)_1.0.0.0_neutral__invalid!format",
-                    Publisher = "CN=TestMockPublisher",
-                    Version = "1.0.0.0",
-                    InstallLocation = string.Empty,
-                    Risk = AppRisk.Caution,
-                }
-            );
-#endif
-            logger.LogInformation("Found {AppCount} AppX packages", apps.Count);
+        if (!string.IsNullOrWhiteSpace(result.Stderr))
+            logger.LogWarning("Get-AppxPackage stderr: {Error}", result.Stderr);
 
-            return apps;
-        }
-        catch (Exception ex)
+        var apps = ParseInventory(result);
+
+        if (apps.Count == 0)
         {
-            logger.LogError(ex, "Failed to get AppX packages");
+            logger.LogInformation("No removable AppX packages found");
             return [];
         }
+
+        apps.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+
+        await Parallel
+            .ForEachAsync(
+                apps,
+                new ParallelOptions
+                {
+                    MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 8),
+                },
+                (app, _) =>
+                {
+                    if (string.IsNullOrWhiteSpace(app.InstallLocation))
+                        return ValueTask.CompletedTask;
+
+                    try
+                    {
+                        var manifestLogo = ResolveLogo(app.InstallLocation);
+                        if (manifestLogo != null)
+                            app.LogoImage = manifestLogo;
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogDebug(ex, "Could not load the logo for {Package}", app.Name);
+                    }
+
+                    return ValueTask.CompletedTask;
+                }
+            )
+            .ConfigureAwait(false);
+
+#if DEBUG
+        // Mock AppX package with unusual characters for testing warning dialog in UI
+        apps.Add(
+            new AppXPackage
+            {
+                Name = "Test.MockUnusualPackage$(whoami)",
+                PackageFullName =
+                    "Test.MockUnusualPackage$(whoami)_1.0.0.0_neutral__invalid!format",
+                Publisher = "CN=TestMockPublisher",
+                Version = "1.0.0.0",
+                InstallLocation = string.Empty,
+                Risk = AppRisk.Caution,
+            }
+        );
+#endif
+        logger.LogInformation("Found {AppCount} AppX packages", apps.Count);
+
+        return apps;
     }
 
     private const string RemovalFinished = "AppX removal finished.";
@@ -173,28 +168,39 @@ public partial class BloatwareService(
         return finished;
     }
 
-    /// <summary>
-    ///     Parses the <c>ConvertTo-Json</c> output of the AppX query. PowerShell emits a bare
-    ///     object for a single package and an array for several, so both shapes are accepted.
-    /// </summary>
+    internal static List<AppXPackage> ParseInventory(ShellResult result)
+    {
+        if (result.ExitCode != 0)
+            throw new InvalidDataException($"Get-AppxPackage exited with code {result.ExitCode}.");
+
+        return ParsePackages(result.Stdout);
+    }
+
     internal static List<AppXPackage> ParsePackages(string stdout)
     {
         var json = stdout.AsSpan().TrimStart();
-        if (json.IsEmpty)
-            return [];
-
         List<AppXPackage> packages;
         if (json.StartsWith('['))
             packages = JsonSerializer.Deserialize(json, AppJsonContext.Default.ListAppXPackage)
-                ?? [];
+                ?? throw new JsonException("Missing AppX package list.");
         else
         {
-            var single = JsonSerializer.Deserialize(json, AppJsonContext.Default.AppXPackage);
-            packages = single is null ? [] : [single];
+            var package = JsonSerializer.Deserialize(json, AppJsonContext.Default.AppXPackage)
+                ?? throw new JsonException("Missing AppX package.");
+            packages = [package];
         }
 
         foreach (var package in packages)
+        {
+            if (
+                package is null
+                || package.Name is null
+                || package.PackageFullName is null
+                || package.Publisher is null
+            )
+                throw new JsonException("Invalid AppX package.");
             package.SetRisk(ClassifyRisk(package.Name, Shared.SafeApps, Shared.CautionApps));
+        }
 
         return packages;
     }
@@ -208,9 +214,6 @@ public partial class BloatwareService(
         : safe.Contains(name) ? AppRisk.Safe
         : AppRisk.Unknown;
 
-    // Validates an AppX package name/identifier to prevent PowerShell injection.
-    // AppX names follow: Publisher.PackageName (alphanumeric, dots, dashes)
-    // PackageFullName follows: Name_Version_Architecture__ResourceId
     private static readonly Regex AppXNameValidationRegex = CreateAppXNameValidationRegex();
 
     private static readonly Regex AppXPackageFullNameValidationRegex =
@@ -366,113 +369,140 @@ public partial class BloatwareService(
         if (LogoCache.TryGetValue(installLocation, out var cachedLogo))
             return cachedLogo;
 
-        var resolvedPath = ResolveLogoCore(installLocation);
+        var resolvedPath = ResolveLogoPath(installLocation, Directory.EnumerateFiles);
         var resolved =
             resolvedPath != null ? StartupManagerService.LoadFrozenBitmapImage(resolvedPath) : null;
         LogoCache[installLocation] = resolved;
         return resolved;
     }
 
-    private static string? ResolveLogoCore(string installLocation)
+    internal static string? ResolveLogoPath(
+        string installLocation,
+        Func<string, string, SearchOption, IEnumerable<string>> enumerateFiles
+    )
     {
         try
         {
-            var candidateResources = GetManifestLogoCandidates(installLocation);
-            foreach (var candidate in candidateResources)
+            var root = Path.GetFullPath(installLocation + Path.DirectorySeparatorChar);
+            var directories = new Dictionary<string, ILookup<string, string>>(
+                StringComparer.OrdinalIgnoreCase
+            );
+
+            foreach (var candidate in GetLogoCandidates(root))
             {
-                var bestFromCandidate = ResolveBestQualifiedVariant(
-                    installLocation,
-                    candidate,
-                    includeThemeSpecific: true
-                );
-                if (!string.IsNullOrWhiteSpace(bestFromCandidate))
-                    return bestFromCandidate;
-            }
+                var resource = candidate.Replace('/', '\\').TrimStart('\\');
+                if (string.IsNullOrWhiteSpace(resource) || resource.Contains(':'))
+                    continue;
 
-            var assetsDir = Path.Combine(installLocation, "Assets");
-            if (Directory.Exists(assetsDir))
-            {
-                // Per Microsoft guidance, AppList/Square44x44 assets are a better primary app
-                // icon source than StoreLogo.
-                var fallbackCandidates = new[]
-                {
-                    @"Assets\AppList.png",
-                    @"Assets\Square44x44Logo.png",
-                    @"Assets\SmallTile.png",
-                    @"Assets\MedTile.png",
-                    @"Assets\Square150x150Logo.png",
-                    @"Assets\Logo.png",
-                    @"Assets\StoreLogo.png",
-                };
+                var exact = Path.GetFullPath(resource, root);
+                if (!exact.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (File.Exists(exact))
+                    return exact;
 
-                foreach (var fallbackCandidate in fallbackCandidates)
-                {
-                    var bestFallback = ResolveBestQualifiedVariant(
-                        installLocation,
-                        fallbackCandidate,
-                        includeThemeSpecific: true
-                    );
-                    if (!string.IsNullOrWhiteSpace(bestFallback))
-                        return bestFallback;
-                }
-
-                var allImageFiles = Directory
-                    .EnumerateFiles(assetsDir, "*.*", SearchOption.AllDirectories)
-                    .Where(path =>
-                        SupportedImageExtensions.Contains(
-                            Path.GetExtension(path),
-                            StringComparer.OrdinalIgnoreCase
-                        )
+                var extension = Path.GetExtension(exact);
+                if (
+                    !string.IsNullOrWhiteSpace(extension)
+                    && !SupportedImageExtensions.Contains(
+                        extension,
+                        StringComparer.OrdinalIgnoreCase
                     )
-                    .ToList();
+                )
+                    continue;
 
-                if (allImageFiles.Count != 0)
+                var directory = Path.GetDirectoryName(exact) ?? root;
+                var name = LogoBaseName(exact);
+                var size = GuessLogicalBaseSize(name);
+                if (!directories.TryGetValue(directory, out var variants))
                 {
-                    var groups = allImageFiles
-                        .GroupBy(
-                            path =>
-                            {
-                                var name = Path.GetFileNameWithoutExtension(path);
-                                return StripKnownQualifiers(name);
-                            },
-                            StringComparer.OrdinalIgnoreCase
-                        )
-                        .OrderByDescending(g =>
-                            g.Key.Contains("applist", StringComparison.OrdinalIgnoreCase) ? 2
-                            : g.Key.Contains("square44x44", StringComparison.OrdinalIgnoreCase) ? 2
-                            : g.Key.Contains("square150x150", StringComparison.OrdinalIgnoreCase)
-                                ? 1
-                            : g.Key.Contains("storelogo", StringComparison.OrdinalIgnoreCase) ? -1
-                            : 0
-                        )
-                        .ThenByDescending(g => g.Count());
+                    if (!Directory.Exists(directory))
+                        continue;
 
-                    // Limit to first 10 groups to avoid excessive I/O for packages with many files
-                    var groupCount = 0;
-                    foreach (var group in groups)
-                    {
-                        if (++groupCount > 10)
-                            break;
+                    var direct = Images(directory, SearchOption.TopDirectoryOnly)
+                        .Where(path =>
+                            LogoBaseName(path).Equals(name, StringComparison.OrdinalIgnoreCase)
+                        )
+                        .MaxBy(path => ScoreLogo(path, size));
+                    if (direct != null)
+                        return direct;
 
-                        var preferredSize = GuessLogicalBaseSize(group.Key);
-                        var best = group
-                            .Select(path => new LogoVariant(path, preferredSize, true))
-                            .MaxBy(v => v.SortScore);
-                        if (best != null)
-                            return best.Path;
-                    }
+                    variants = Images(directory, SearchOption.AllDirectories)
+                        .ToLookup(LogoBaseName, StringComparer.OrdinalIgnoreCase);
+                    directories.Add(directory, variants);
                 }
+
+                var best = variants[name]
+                    .MaxBy(path =>
+                        (
+                            string.Equals(
+                                Path.GetDirectoryName(path),
+                                directory,
+                                StringComparison.OrdinalIgnoreCase
+                            ),
+                            ScoreLogo(path, size)
+                        )
+                    );
+                if (best != null)
+                    return best;
             }
+
+            if (!directories.TryGetValue(Path.Combine(root, "Assets"), out var assets))
+                return null;
+
+            var group = assets.MaxBy(g => (FallbackPriority(g.Key), g.Count()));
+            if (group == null)
+                return null;
+
+            var preferredSize = GuessLogicalBaseSize(group.Key);
+            return group.MaxBy(path => ScoreLogo(path, preferredSize));
         }
-        catch
+        catch (Exception ex)
+            when (ex
+                    is IOException
+                        or UnauthorizedAccessException
+                        or XmlException
+                        or ArgumentException
+                        or NotSupportedException
+            )
         {
-            // ignored: returning null if any file access/parsing fails
+            return null;
         }
 
-        return null;
+        IEnumerable<string> Images(string directory, SearchOption scope) =>
+            enumerateFiles(directory, "*.*", scope)
+                .Where(path =>
+                    SupportedImageExtensions.Contains(
+                        Path.GetExtension(path),
+                        StringComparer.OrdinalIgnoreCase
+                    )
+                );
     }
 
-    private static List<string> GetManifestLogoCandidates(string installLocation)
+    private static int FallbackPriority(string name) =>
+        name.Contains("applist", StringComparison.OrdinalIgnoreCase) ? 2
+        : name.Contains("square44x44", StringComparison.OrdinalIgnoreCase) ? 2
+        : name.Contains("square150x150", StringComparison.OrdinalIgnoreCase) ? 1
+        : name.Contains("storelogo", StringComparison.OrdinalIgnoreCase) ? -1
+        : 0;
+
+    private static IEnumerable<string> GetLogoCandidates(string installLocation)
+    {
+        foreach (var candidate in GetManifestLogoCandidates(installLocation))
+            yield return candidate;
+
+        if (!Directory.Exists(Path.Combine(installLocation, "Assets")))
+            yield break;
+
+        yield return @"Assets\AppList.png";
+        yield return @"Assets\Square44x44Logo.png";
+        yield return @"Assets\SmallTile.png";
+        yield return @"Assets\MedTile.png";
+        yield return @"Assets\Square150x150Logo.png";
+        yield return @"Assets\Logo.png";
+        yield return @"Assets\StoreLogo.png";
+    }
+
+    private static IEnumerable<string> GetManifestLogoCandidates(string installLocation)
     {
         var manifest = Path.Combine(installLocation, "AppxManifest.xml");
         if (!File.Exists(manifest))
@@ -511,66 +541,13 @@ public partial class BloatwareService(
         if (!string.IsNullOrWhiteSpace(packageLogo))
             candidates.Add(packageLogo);
 
-        return candidates
-            .Where(c => !string.IsNullOrWhiteSpace(c))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return candidates.Distinct(StringComparer.OrdinalIgnoreCase);
     }
 
-    private static string? ResolveBestQualifiedVariant(
-        string installLocation,
-        string resourcePath,
-        bool includeThemeSpecific
-    )
-    {
-        var normalizedResource = resourcePath.Replace('/', '\\').TrimStart('\\');
-        if (string.IsNullOrWhiteSpace(normalizedResource))
-            return null;
-
-        var fullExactPath = Path.Combine(installLocation, normalizedResource);
-        if (File.Exists(fullExactPath))
-            return fullExactPath;
-
-        var candidateDirectory = Path.GetDirectoryName(fullExactPath) ?? installLocation;
-        if (!Directory.Exists(candidateDirectory))
-            return null;
-
-        var resourceFileName = Path.GetFileName(normalizedResource);
-        var extension = Path.GetExtension(resourceFileName);
-        if (
-            !string.IsNullOrWhiteSpace(extension)
-            && !SupportedImageExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase)
-        )
-            return null;
-
-        var baseResourceName = Path.GetFileNameWithoutExtension(resourceFileName);
-        var baseNameWithoutQualifiers = StripKnownQualifiers(baseResourceName);
-        var preferredLogicalSize = GuessLogicalBaseSize(baseNameWithoutQualifiers);
-
-        var best = FindBestLogoVariant(
-            candidateDirectory,
-            baseNameWithoutQualifiers,
-            preferredLogicalSize,
-            includeThemeSpecific,
-            SearchOption.TopDirectoryOnly
-        );
-
-        if (best != null)
-            return best.Path;
-
-        return FindBestLogoVariant(
-            candidateDirectory,
-            baseNameWithoutQualifiers,
-            preferredLogicalSize,
-            includeThemeSpecific,
-            SearchOption.AllDirectories
-        )?.Path;
-    }
-
-    private static string StripKnownQualifiers(string fileNameWithoutExtension)
+    private static string LogoBaseName(string path)
     {
         return StripKnownQualifiersRegex()
-            .Replace(fileNameWithoutExtension, string.Empty)
+            .Replace(Path.GetFileNameWithoutExtension(path), string.Empty)
             .TrimEnd('.', '_');
     }
 
@@ -610,73 +587,50 @@ public partial class BloatwareService(
         return 64;
     }
 
-    private sealed class LogoVariant
+    private static int ScoreLogo(string path, int logicalBaseSize)
     {
-        public LogoVariant(string path, int logicalBaseSize, bool includeThemeSpecific)
-        {
-            Path = path;
-            var fileNameWithoutExtension = global::System.IO.Path.GetFileNameWithoutExtension(path);
+        var name = Path.GetFileNameWithoutExtension(path);
+        var targetSize = TryGetQualifierNumber(TargetSizeRegex, name);
+        var scale = TryGetQualifierNumber(ScaleRegex, name);
 
-            var targetSize = TryGetQualifierNumber(TargetSizeRegex, fileNameWithoutExtension);
-            var scale = TryGetQualifierNumber(ScaleRegex, fileNameWithoutExtension);
+        var resolvedPixelSize = targetSize
+            ?? (scale.HasValue ? logicalBaseSize * scale.Value / 100 : logicalBaseSize);
 
-            var resolvedPixelSize = targetSize
-                ?? (scale.HasValue ? logicalBaseSize * scale.Value / 100 : logicalBaseSize);
+        var score = Math.Min(resolvedPixelSize * 5, 1500);
 
-            var score = 0;
+        if (resolvedPixelSize >= 256)
+            score += 600;
+        else if (resolvedPixelSize >= 96)
+            score += 400;
+        else if (resolvedPixelSize >= 64)
+            score += 200;
+        else if (resolvedPixelSize >= 48)
+            score += 100;
 
-            score += Math.Min(resolvedPixelSize * 5, 1500);
+        if (targetSize.HasValue)
+            score += Math.Min(targetSize.Value * 3, 800);
 
-            if (resolvedPixelSize >= 256)
-                score += 600;
-            else if (resolvedPixelSize >= 96)
-                score += 400;
-            else if (resolvedPixelSize >= 64)
-                score += 200;
-            else if (resolvedPixelSize >= 48)
-                score += 100;
+        if (scale.HasValue)
+            score += Math.Min(scale.Value * 2, 800);
 
-            if (targetSize.HasValue)
-                score += Math.Min(targetSize.Value * 3, 800);
+        if (name.Contains("_altform-unplated", StringComparison.OrdinalIgnoreCase))
+            score += 200;
+        if (name.Contains("_altform-lightunplated", StringComparison.OrdinalIgnoreCase))
+            score += 180;
 
-            if (scale.HasValue)
-                score += Math.Min(scale.Value * 2, 800);
+        if (name.Contains("storelogo", StringComparison.OrdinalIgnoreCase))
+            score -= 500;
 
-            if (includeThemeSpecific)
-            {
-                if (
-                    fileNameWithoutExtension.Contains(
-                        "_altform-unplated",
-                        StringComparison.OrdinalIgnoreCase
-                    )
-                )
-                    score += 200;
-                if (
-                    fileNameWithoutExtension.Contains(
-                        "_altform-lightunplated",
-                        StringComparison.OrdinalIgnoreCase
-                    )
-                )
-                    score += 180;
-            }
+        return score;
+    }
 
-            if (fileNameWithoutExtension.Contains("storelogo", StringComparison.OrdinalIgnoreCase))
-                score -= 500;
+    private static int? TryGetQualifierNumber(Regex regex, string text)
+    {
+        var match = regex.Match(text);
+        if (!match.Success)
+            return null;
 
-            SortScore = score;
-        }
-
-        public string Path { get; }
-        public int SortScore { get; }
-
-        private static int? TryGetQualifierNumber(Regex regex, string text)
-        {
-            var match = regex.Match(text);
-            if (!match.Success)
-                return null;
-
-            return int.TryParse(match.Groups[1].Value, out var value) ? value : null;
-        }
+        return int.TryParse(match.Groups[1].Value, out var value) ? value : null;
     }
 
     private static void AddAttr(List<string> list, XElement el, string name)
@@ -684,34 +638,5 @@ public partial class BloatwareService(
         var val = el.Attribute(name)?.Value;
         if (!string.IsNullOrWhiteSpace(val))
             list.Add(val);
-    }
-
-    private static LogoVariant? FindBestLogoVariant(
-        string directory,
-        string baseNameWithoutQualifiers,
-        int preferredLogicalSize,
-        bool includeThemeSpecific,
-        SearchOption searchOption
-    )
-    {
-        return Directory
-            .EnumerateFiles(directory, "*.*", searchOption)
-            .Where(path =>
-                SupportedImageExtensions.Contains(
-                    Path.GetExtension(path),
-                    StringComparer.OrdinalIgnoreCase
-                )
-            )
-            .Where(path =>
-            {
-                var fileName = Path.GetFileNameWithoutExtension(path);
-                var stripped = StripKnownQualifiers(fileName);
-                return stripped.Equals(
-                    baseNameWithoutQualifiers,
-                    StringComparison.OrdinalIgnoreCase
-                );
-            })
-            .Select(path => new LogoVariant(path, preferredLogicalSize, includeThemeSpecific))
-            .MaxBy(v => v.SortScore);
     }
 }

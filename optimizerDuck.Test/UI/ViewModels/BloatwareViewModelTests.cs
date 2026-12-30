@@ -117,6 +117,112 @@ public class BloatwareViewModelTests
         );
     }
 
+    [Fact]
+    public async Task OnNavigatedToAsync_FirstScanFails_RetriesOnReentry()
+    {
+        var service = new StubBloatwareService([]) { FailScan = true };
+        var vm = NewViewModel(service);
+
+        await vm.OnNavigatedToAsync();
+        Assert.True(vm.HasLoadFailed);
+        Assert.False(vm.HasData);
+        Assert.False(vm.IsLoading);
+
+        await vm.OnNavigatedFromAsync();
+        service.FailScan = false;
+        await vm.OnNavigatedToAsync();
+        Assert.False(vm.HasLoadFailed);
+        Assert.False(vm.HasData);
+        Assert.False(vm.RemoveSelectedCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task RefreshCommand_FailedScan_KeepsRowsReadOnlyUntilRetrySucceeds()
+    {
+        var package = MakePackage("Fixture", AppRisk.Safe, isSelected: true);
+        var service = new StubBloatwareService([package]);
+        var vm = NewViewModel(service);
+        await vm.OnNavigatedToAsync();
+
+        service.FailScan = true;
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.True(vm.HasLoadFailed);
+        Assert.True(vm.HasData);
+        Assert.Same(package, Assert.Single(vm.AppxPackages));
+        Assert.True(vm.HasSelectedItems);
+        Assert.False(vm.CanSelectPackages);
+        Assert.False(vm.SelectAllSafeCommand.CanExecute(null));
+        Assert.False(vm.RemoveSelectedCommand.CanExecute(null));
+        await vm.RemoveSelectedCommand.ExecuteAsync(null);
+
+        service.FailScan = false;
+        service.Packages = [MakePackage("Next", AppRisk.Safe)];
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.False(vm.HasLoadFailed);
+        Assert.True(vm.CanSelectPackages);
+        Assert.False(vm.HasSelectedItems);
+        Assert.Equal("Next", Assert.Single(vm.AppxPackages).Name);
+        vm.SelectAllSafeCommand.Execute(null);
+        Assert.Equal(1, vm.SelectedCount);
+        Assert.True(vm.RemoveSelectedCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task RefreshCommand_PendingScan_KeepsRowsAndBlocksCommands()
+    {
+        var package = MakePackage("Fixture", AppRisk.Safe, isSelected: true);
+        var service = new StubBloatwareService([package]);
+        var vm = NewViewModel(service);
+        await vm.OnNavigatedToAsync();
+        var scan = new TaskCompletionSource<List<AppXPackage>>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        service.PendingScan = scan.Task;
+        var refresh = vm.RefreshCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsLoading);
+        Assert.False(vm.HasData);
+        Assert.Same(package, Assert.Single(vm.AppxPackages));
+        Assert.False(vm.CanSelectPackages);
+        Assert.False(vm.RemoveSelectedCommand.CanExecute(null));
+        Assert.False(vm.SelectAllSafeCommand.CanExecute(null));
+        scan.SetResult([]);
+        await refresh;
+        Assert.False(vm.IsLoading);
+        Assert.False(vm.HasLoadFailed);
+        Assert.False(vm.HasData);
+        Assert.Empty(vm.AppxPackages);
+    }
+
+    [Fact]
+    public async Task FilterAndSort_UnchangedRows_TracksSelectionWithoutReset()
+    {
+        var package = MakePackage("Fixture", AppRisk.Safe);
+        var service = new StubBloatwareService([package]);
+        var vm = NewViewModel(service);
+        await vm.RefreshCommand.ExecuteAsync(null);
+        var resets = 0;
+        vm.AppxPackages.CollectionChanged += (_, _) => resets++;
+
+        vm.SelectedRiskFilterIndex = 1;
+        vm.SelectedSortByIndex = 1;
+        vm.SelectAllSafeCommand.Execute(null);
+        Assert.Equal(0, resets);
+        Assert.Equal(1, vm.SelectedCount);
+
+        vm.SelectedRiskFilterIndex = 2;
+        Assert.True(vm.HasData);
+        Assert.Empty(vm.AppxPackages);
+        Assert.Equal(1, resets);
+        var hasDataChanged = false;
+        vm.PropertyChanged += (_, e) => hasDataChanged |= e.PropertyName == nameof(vm.HasData);
+        service.Packages = [];
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.True(hasDataChanged);
+        Assert.False(vm.HasData);
+        Assert.Equal(1, resets);
+    }
+
     private sealed class StubBloatwareService(List<AppXPackage> packages)
         : BloatwareService(
             NullLogger<BloatwareService>.Instance,
@@ -126,7 +232,13 @@ public class BloatwareViewModelTests
     {
         public List<AppXPackage> Packages { get; set; } = packages;
 
-        public override Task<List<AppXPackage>> GetAppXPackagesAsync() => Task.FromResult(Packages);
+        public bool FailScan { get; set; }
+        public Task<List<AppXPackage>>? PendingScan { get; set; }
+
+        public override Task<List<AppXPackage>> GetAppXPackagesAsync() =>
+            FailScan
+                ? Task.FromException<List<AppXPackage>>(new InvalidOperationException())
+                : PendingScan ?? Task.FromResult(Packages);
     }
 
     private sealed class StubOptionsMonitor : IOptionsMonitor<AppSettings>

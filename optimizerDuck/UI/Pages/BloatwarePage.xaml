@@ -37,18 +37,23 @@
                 Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}" />
         </Grid>
 
-        <!--  Empty (truly no packages installed)  -->
         <controls:EmptyStateView
             Grid.Row="1"
-            ActionButtonText="{ext:Loc Bloatware.Menu.Refresh}"
-            ActionCommand="{Binding ViewModel.RefreshCommand}"
-            Description="{ext:Loc Bloatware.Empty.Description}"
-            Symbol="DeleteOff24"
-            Title="{ext:Loc Bloatware.Empty.Title}">
+            ActionCommand="{Binding ViewModel.RefreshCommand}">
             <controls:EmptyStateView.Style>
                 <Style TargetType="controls:EmptyStateView">
+                    <Setter Property="ActionButtonText" Value="{ext:Loc Bloatware.Menu.Refresh}" />
+                    <Setter Property="Description" Value="{ext:Loc Bloatware.Empty.Description}" />
+                    <Setter Property="Symbol" Value="DeleteOff24" />
+                    <Setter Property="Title" Value="{ext:Loc Bloatware.Empty.Title}" />
                     <Setter Property="Visibility" Value="Collapsed" />
                     <Style.Triggers>
+                        <DataTrigger Binding="{Binding ViewModel.HasLoadFailed}" Value="True">
+                            <Setter Property="ActionButtonText" Value="{ext:Loc Button.Retry}" />
+                            <Setter Property="Description" Value="{ext:Loc Bloatware.LoadFailed.Description}" />
+                            <Setter Property="Symbol" Value="ErrorCircle24" />
+                            <Setter Property="Title" Value="{ext:Loc Bloatware.LoadFailed.Title}" />
+                        </DataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding ViewModel.HasData}" Value="False" />
@@ -61,7 +66,6 @@
             </controls:EmptyStateView.Style>
         </controls:EmptyStateView>
 
-        <!--  Loading  -->
         <controls:LoadingStateOverlay
             Grid.Row="1"
             IsLoading="{Binding ViewModel.IsLoading}"
@@ -70,15 +74,22 @@
 
         <Grid
             Grid.Row="1"
-            RowDefinitions="Auto,*"
+            RowDefinitions="Auto,Auto,*"
             Visibility="{Binding ViewModel.HasData, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <Border Style="{StaticResource ToolbarSurfaceStyle}">
+            <ui:InfoBar
+                Margin="0,0,0,12"
+                IsClosable="False"
+                IsOpen="{Binding ViewModel.HasLoadFailed, Mode=OneWay}"
+                Message="{ext:Loc Bloatware.LoadFailed.Description}"
+                Severity="Error"
+                Title="{ext:Loc Bloatware.LoadFailed.Title}" />
+            <Border Grid.Row="1" Style="{StaticResource ToolbarSurfaceStyle}">
                 <controls:ToolbarPanel>
                     <ui:TextBox
                         Icon="{ui:SymbolIcon Search24}"
                         PlaceholderText="{ext:Loc Common.Search.Placeholder}"
                         Style="{StaticResource SearchBoxStyle}"
-                        Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                        Text="{Binding ViewModel.SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
 
                     <ComboBox
                         AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
@@ -146,14 +157,14 @@
             </Border>
 
             <controls:EmptyStateView
-                Grid.Row="1"
+                Grid.Row="2"
                 Description="{ext:Loc Bloatware.Search.NoResults}"
                 Symbol="SearchInfo24"
                 Visibility="{Binding ViewModel.AppxPackages.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
 
             <ItemsControl
                 IsTabStop="False"
-                Grid.Row="1"
+                Grid.Row="2"
                 ItemsSource="{Binding ViewModel.AppxPackages}"
                 ScrollViewer.CanContentScroll="True"
                 VirtualizingPanel.CacheLength="1,1"
@@ -183,7 +194,8 @@
                                     Margin="{StaticResource ControlGap}"
                                     VerticalAlignment="Top"
                                     AutomationProperties.Name="{Binding Name, Mode=OneWay}"
-                                    IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                    IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                    IsEnabled="{Binding DataContext.ViewModel.CanSelectPackages, RelativeSource={RelativeSource AncestorType=Page}}" />
                                 <Image
                                     Grid.Column="1"
                                     Width="32"
@@ -194,45 +206,49 @@
                                     Stretch="Uniform" />
 
                                 <StackPanel Grid.Column="2">
-                                    <Grid MinHeight="32">
-                                        <WrapPanel VerticalAlignment="Center">
+                                    <WrapPanel>
+                                        <ui:TextBlock
+                                            Margin="{StaticResource ControlGap}"
+                                            VerticalAlignment="Center"
+                                            FontTypography="BodyStrong"
+                                            Text="{Binding Name}"
+                                            TextWrapping="Wrap" />
+                                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
                                             <ui:TextBlock
-                                                Margin="{StaticResource ControlGap}"
                                                 VerticalAlignment="Center"
-                                                FontTypography="BodyStrong"
-                                                Text="{Binding Name}"
-                                                TextWrapping="Wrap" />
-                                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-                                                <ui:TextBlock
-                                                    VerticalAlignment="Center"
-                                                    FontTypography="Caption"
-                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                    Text="{Binding Version}" />
-                                                <controls:RiskBadge
-                                                    Margin="8,0,0,0"
-                                                    VerticalAlignment="Center"
-                                                    Risk="{Binding Risk}"
-                                                    RiskVisual="{Binding RiskVisual}"
-                                                    Visibility="{Binding ShouldVisibleRisk, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                            </StackPanel>
-                                        </WrapPanel>
-                                    </Grid>
+                                                FontTypography="Caption"
+                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                Text="{Binding Version}" />
+                                            <controls:RiskBadge
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Risk="{Binding Risk}"
+                                                RiskVisual="{Binding RiskVisual}"
+                                                Visibility="{Binding ShouldVisibleRisk, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        </StackPanel>
+                                    </WrapPanel>
                                     <ui:TextBlock
+                                        Margin="0,3,0,0"
+                                        HorizontalAlignment="Left"
                                         FontTypography="Body"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         Text="{Binding Publisher}"
                                         TextTrimming="CharacterEllipsis"
-                                        ToolTip="{Binding Publisher}" />
+                                        ToolTip="{Binding Publisher}"
+                                        Visibility="{Binding Publisher, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
                                     <ui:TextBlock
                                         Margin="0,2,0,0"
+                                        HorizontalAlignment="Left"
                                         FontTypography="Caption"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         TextTrimming="CharacterEllipsis"
-                                        ToolTip="{Binding InstallLocation}">
+                                        ToolTip="{Binding InstallLocation}"
+                                        Visibility="{Binding InstallLocation, Converter={StaticResource NotEmptyToVisibilityConverter}}">
                                         <Run FlowDirection="LeftToRight" Text="{Binding InstallLocation, Mode=OneWay}" />
                                     </ui:TextBlock>
                                     <ui:TextBlock
                                         Margin="0,2,0,0"
+                                        HorizontalAlignment="Left"
                                         FontTypography="Caption"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         TextTrimming="CharacterEllipsis"

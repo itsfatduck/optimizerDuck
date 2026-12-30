@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -23,7 +22,7 @@ namespace optimizerDuck.UI.ViewModels.Pages;
 
 public partial class BloatwareViewModel : ViewModel
 {
-    private readonly List<AppXPackage> _allPackages = [];
+    private List<AppXPackage> _allPackages = [];
 
     private readonly BloatwareService _bloatwareService;
     private readonly IContentDialogService _contentDialogService;
@@ -43,8 +42,17 @@ public partial class BloatwareViewModel : ViewModel
     private int _selectedSortByIndex; // 0=Name, 1=Publisher, 2=Risk
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasData))]
+    [NotifyPropertyChangedFor(nameof(CanSelectPackages))]
     [NotifyCanExecuteChangedFor(nameof(RemoveSelectedCommand))]
-    private bool isLoading;
+    [NotifyCanExecuteChangedFor(nameof(SelectAllSafeCommand))]
+    private bool _isLoading;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSelectPackages))]
+    [NotifyCanExecuteChangedFor(nameof(RemoveSelectedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectAllSafeCommand))]
+    private bool _hasLoadFailed;
 
     public BloatwareViewModel(
         BloatwareService bloatwareService,
@@ -57,20 +65,6 @@ public partial class BloatwareViewModel : ViewModel
         _presenter = presenter;
         _contentDialogService = contentDialogService;
         _logger = logger;
-
-        AppxPackages.CollectionChanged += (_, e) =>
-        {
-            if (e.NewItems != null)
-                foreach (AppXPackage p in e.NewItems)
-                    p.PropertyChanged += Item_PropertyChanged;
-
-            if (e.OldItems != null)
-                foreach (AppXPackage p in e.OldItems)
-                    p.PropertyChanged -= Item_PropertyChanged;
-
-            UpdateProperties();
-            RemoveSelectedCommand.NotifyCanExecuteChanged();
-        };
     }
 
     public RangeObservableCollection<AppXPackage> AppxPackages { get; } = [];
@@ -79,49 +73,23 @@ public partial class BloatwareViewModel : ViewModel
 
     public bool HasSelectedItems => _selectedCount > 0;
     public int SelectedCount => _selectedCount;
-    public bool HasData => _allPackages.Count > 0;
+    public bool HasData => !IsLoading && _allPackages.Count > 0;
+    public bool CanSelectPackages => !IsLoading && !HasLoadFailed;
     public bool HasSafePackages => AppxPackages.Any(x => x.Risk == AppRisk.Safe);
 
     public bool IsAllSafeSelected =>
         HasSafePackages && AppxPackages.Where(x => x.Risk == AppRisk.Safe).All(x => x.IsSelected);
 
-    private CancellationTokenSource? _searchCts;
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
 
-    partial void OnSearchTextChanged(string value) => ScheduleApplyFilter();
+    partial void OnSelectedRiskFilterIndexChanged(int value) => ApplyFilter();
 
-    private void ScheduleApplyFilter()
-    {
-        _searchCts?.Cancel();
-        _searchCts?.Dispose();
-        _searchCts = new CancellationTokenSource();
-        var token = _searchCts.Token;
+    partial void OnSelectedSortByIndexChanged(int value) => ApplyFilter();
 
-        _ = Task.Run(
-            async () =>
-            {
-                try
-                {
-                    await Task.Delay(250, token).ConfigureAwait(false);
-                    if (!token.IsCancellationRequested)
-                        await UiThread.InvokeAsync(ApplyFilter, DispatcherPriority.Background);
-                }
-                catch (OperationCanceledException) { }
-            },
-            token
-        );
-    }
+    protected override Task InitializeOnceAsync() => RefreshAsync();
 
-    partial void OnSelectedRiskFilterIndexChanged(int value)
-    {
-        ApplyFilter();
-    }
-
-    partial void OnSelectedSortByIndexChanged(int value)
-    {
-        ApplyFilter();
-    }
-
-    protected override Task InitializeOnceAsync() => Refresh();
+    public override Task OnNavigatedToAsync() =>
+        IsInitialized && HasLoadFailed ? RefreshAsync() : base.OnNavigatedToAsync();
 
     private void ApplyFilter()
     {
@@ -152,9 +120,13 @@ public partial class BloatwareViewModel : ViewModel
             _ => query,
         };
 
-        DetachSelectionListeners();
-
         var filtered = query.ToList();
+        if (AppxPackages.SequenceEqual(filtered))
+            return;
+
+        foreach (var package in AppxPackages)
+            package.PropertyChanged -= Item_PropertyChanged;
+
         _selectedCount = 0;
         foreach (var p in filtered)
         {
@@ -164,20 +136,7 @@ public partial class BloatwareViewModel : ViewModel
         }
 
         AppxPackages.ReplaceAll(filtered);
-    }
-
-    private void ClearDisplayedPackages()
-    {
-        DetachSelectionListeners();
-        _selectedCount = 0;
-        AppxPackages.Clear();
-    }
-
-    private void DetachSelectionListeners()
-    {
-        // Detach PropertyChanged listeners before clearing to avoid unnecessary event overhead.
-        foreach (var p in AppxPackages)
-            p.PropertyChanged -= Item_PropertyChanged;
+        UpdateProperties();
     }
 
     #region Property Changed
@@ -190,10 +149,7 @@ public partial class BloatwareViewModel : ViewModel
                 _selectedCount += pkg.IsSelected ? 1 : -1;
 
             if (!_suppressSelectionUpdates)
-            {
                 UpdateProperties();
-                RemoveSelectedCommand.NotifyCanExecuteChanged();
-            }
         }
     }
 
@@ -205,9 +161,9 @@ public partial class BloatwareViewModel : ViewModel
     {
         OnPropertyChanged(nameof(HasSelectedItems));
         OnPropertyChanged(nameof(SelectedCount));
-        OnPropertyChanged(nameof(HasData));
         OnPropertyChanged(nameof(HasSafePackages));
         OnPropertyChanged(nameof(IsAllSafeSelected));
+        RemoveSelectedCommand.NotifyCanExecuteChanged();
     }
 
     #endregion Helpers
@@ -217,10 +173,10 @@ public partial class BloatwareViewModel : ViewModel
     [RelayCommand(CanExecute = nameof(CanRemoveSelected))]
     private async Task RemoveSelectedAsync(CancellationToken cancellationToken)
     {
-        var toRemove = AppxPackages.Where(x => x.IsSelected).ToList();
-        if (toRemove.Count == 0 || IsLoading)
+        if (!CanRemoveSelected())
             return;
 
+        var toRemove = AppxPackages.Where(x => x.IsSelected).ToList();
         var removeProvisioned = _bloatwareService.RemoveProvisioned;
         var confirmationViewModel = new BloatwareConfirmationDialogViewModel(toRemove);
 
@@ -258,6 +214,9 @@ public partial class BloatwareViewModel : ViewModel
             if (warningResult != ContentDialogResult.Primary)
                 return;
         }
+
+        if (!CanRemoveSelected() || !AppxPackages.Where(x => x.IsSelected).SequenceEqual(toRemove))
+            return;
 
         var viewModel = new BloatwareRemovingDialogViewModel();
         viewModel.SetCurrentPackage(toRemove[0], 0, toRemove.Count);
@@ -312,7 +271,7 @@ public partial class BloatwareViewModel : ViewModel
             await showProgress;
         }
 
-        await Refresh();
+        await RefreshAsync();
 
         if (
             removal.Status
@@ -362,27 +321,25 @@ public partial class BloatwareViewModel : ViewModel
         }
     }
 
-    private bool CanRemoveSelected()
-    {
-        return !IsLoading && HasSelectedItems;
-    }
+    private bool CanRemoveSelected() => CanSelectPackages && HasSelectedItems;
 
     [RelayCommand]
-    private async Task Refresh()
+    private async Task RefreshAsync()
     {
         if (IsLoading)
             return;
 
         IsLoading = true;
-        _allPackages.Clear();
-        ClearDisplayedPackages();
-        UpdateProperties();
-
         try
         {
-            var appxPackages = await _bloatwareService.GetAppXPackagesAsync();
-            _allPackages.AddRange(appxPackages);
+            _allPackages = await _bloatwareService.GetAppXPackagesAsync();
+            HasLoadFailed = false;
             ApplyFilter();
+        }
+        catch (Exception ex)
+        {
+            HasLoadFailed = true;
+            _logger.LogError(ex, "Failed to load AppX packages");
         }
         finally
         {
@@ -390,9 +347,12 @@ public partial class BloatwareViewModel : ViewModel
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSelectPackages))]
     private void SelectAllSafe()
     {
+        if (!CanSelectPackages)
+            return;
+
         var shouldDeselect = IsAllSafeSelected;
         _suppressSelectionUpdates = true;
         try
@@ -409,7 +369,6 @@ public partial class BloatwareViewModel : ViewModel
         }
 
         UpdateProperties();
-        RemoveSelectedCommand.NotifyCanExecuteChanged();
     }
 
     #endregion Commands
