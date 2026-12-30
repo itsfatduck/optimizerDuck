@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Cleanup;
@@ -130,18 +132,130 @@ public sealed class DiskCleanupServiceTests : IDisposable
     public async Task Thumbnails_OnlyProcessesMatchingTopLevelFiles()
     {
         var cache = Write(Scope, "thumbcache_12.db", "abc");
+        var upperCase = Write(Scope, "THUMBCACHE_13.db", "z");
         var unrelated = Write(Scope, "iconcache_12.db", "keep");
+        var noSeparator = Write(Scope, "thumbcache14.db", "keep");
         var nested = Write(Scope, @"thumbcache_dir\thumbcache_nested.db", "nested");
         var empty = Directory.CreateDirectory(Path.Combine(Scope, "thumbcache_empty"));
         var item = Item(Scope, "Thumbnails");
         await Service.ScanAsync(item);
-        Assert.Equal(1, item.FileCount);
-        Assert.Equal(3, item.SizeBytes);
-        Assert.Equal(3, (await Clean(item)).FreedBytes);
+        Assert.Equal(2, item.FileCount);
+        Assert.Equal(4, item.SizeBytes);
+        Assert.Equal(4, (await Clean(item)).FreedBytes);
         Assert.False(File.Exists(cache));
+        Assert.False(File.Exists(upperCase));
         Assert.Equal("keep", File.ReadAllText(unrelated));
+        Assert.Equal("keep", File.ReadAllText(noSeparator));
         Assert.Equal("nested", File.ReadAllText(nested));
         Assert.True(Directory.Exists(empty.FullName));
+    }
+
+    [Fact]
+    public async Task ScanAndClean_LongPath_UsesCurrentFileSize()
+    {
+        var nested = Path.Combine(new string('a', 180), new string('b', 180), new string('c', 160));
+        var file = Write(Scope, nested, "one");
+        Write(Scope, "empty", string.Empty);
+        var item = Item(Scope);
+        await Service.ScanAsync(item);
+        Assert.Equal(2, item.FileCount);
+        Assert.Equal(3, item.SizeBytes);
+
+        File.WriteAllText(file, "longer");
+        await Service.ScanAsync(item);
+        Assert.Equal(2, item.FileCount);
+        Assert.Equal(6, item.SizeBytes);
+
+        File.WriteAllText(file, "last");
+        Assert.Equal((4L, true), await Clean(item));
+        Assert.False(File.Exists(file));
+    }
+
+    [Theory]
+    [InlineData(FileAttributes.System)]
+    [InlineData(FileAttributes.Hidden)]
+    public async Task ScanAndClean_HiddenOrSystem_SkipsFilesAndFolders(FileAttributes excluded)
+    {
+        var file = Write(Scope, "excluded", "keep");
+        var nested = Write(Scope, @"folder\nested", "keep");
+        File.SetAttributes(file, excluded);
+        File.SetAttributes(Path.GetDirectoryName(nested)!, excluded);
+        Write(Scope, "visible", "abc");
+
+        var item = Item(Scope);
+        await Service.ScanAsync(item);
+
+        Assert.Equal(1, item.FileCount);
+        Assert.Equal(3, item.SizeBytes);
+        Assert.Equal((3L, true), await Clean(item));
+        Assert.Equal("keep", File.ReadAllText(file));
+        Assert.Equal("keep", File.ReadAllText(nested));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Process_CanceledBeforeTraversal_SkipsCountingAndDeletion(bool delete)
+    {
+        var file = Write(Scope, @"nested\file", "keep");
+        var result = DiskCleanupTree.Process(
+            Scope,
+            "TempFiles",
+            Scope,
+            delete,
+            new CancellationToken(canceled: true)
+        );
+
+        Assert.Equal(default(DiskCleanupTree.Metrics), result);
+        Assert.Equal("keep", File.ReadAllText(file));
+    }
+
+    [Fact]
+    public void Process_MissingPath_ReportsErrorOnlyForMissingTempRoot()
+    {
+        Write(Scope, "file", "keep");
+        var missing = Path.Combine(fixture.FullName, "missing");
+
+        var token = TestContext.Current.CancellationToken;
+        var unavailableTemp = DiskCleanupTree.Process(Scope, "TempFiles", missing, false, token);
+        var missingTarget = DiskCleanupTree.Process(missing, "TempFiles", Scope, false, token);
+
+        Assert.Equal(new DiskCleanupTree.Metrics(0, 0, 0, 1, 2), unavailableTemp);
+        Assert.Equal(default(DiskCleanupTree.Metrics), missingTarget);
+    }
+
+    [Fact]
+    public void Process_DeniedDirectory_RecordsErrorAndCountsAccessibleSiblings()
+    {
+        Write(Scope, "visible", "abc");
+        Write(Scope, @"restricted\file", "keep");
+        var restricted = new DirectoryInfo(Path.Combine(Scope, "restricted"));
+        using var identity = WindowsIdentity.GetCurrent();
+        var deny = new FileSystemAccessRule(
+            identity.User!,
+            FileSystemRights.ListDirectory,
+            AccessControlType.Deny
+        );
+        var permissions = restricted.GetAccessControl();
+        permissions.AddAccessRule(deny);
+        restricted.SetAccessControl(permissions);
+        try
+        {
+            var result = DiskCleanupTree.Process(
+                Scope,
+                "TempFiles",
+                Scope,
+                delete: false,
+                TestContext.Current.CancellationToken
+            );
+
+            Assert.Equal(new DiskCleanupTree.Metrics(3, 1, 0, 1, 5), result);
+        }
+        finally
+        {
+            permissions.RemoveAccessRuleSpecific(deny);
+            restricted.SetAccessControl(permissions);
+        }
     }
 
     [Fact]
@@ -152,12 +266,13 @@ public sealed class DiskCleanupServiceTests : IDisposable
         File.SetAttributes(hidden, FileAttributes.Hidden);
         Write(Scope, "removable", "abc");
         var item = Item(Scope);
-        await Service.ScanAsync(item);
-        Assert.Equal(2, item.FileCount);
-        Assert.Equal(7, item.SizeBytes);
         var call = new OpCall { Logger = NullLogger.Instance };
         using (File.Open(locked, FileMode.Open, FileAccess.Read, FileShare.None))
         {
+            await Service.ScanAsync(item);
+            Assert.Equal(2, item.FileCount);
+            Assert.Equal(7, item.SizeBytes);
+
             var result = await Service.CleanAsync(call, item);
             Assert.Equal(3, result.FreedBytes);
             Assert.False(result.Succeeded);

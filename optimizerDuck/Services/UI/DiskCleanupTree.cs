@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Enumeration;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
@@ -10,6 +11,7 @@ internal static partial class DiskCleanupTree
         FileAttributes.ReparsePoint | FileAttributes.Hidden | FileAttributes.System;
 
     private const int DirectoryNotEmpty = 145;
+    private const uint VolumeNameNt = 2;
 
     private static readonly EnumerationOptions Children = new()
     {
@@ -59,6 +61,7 @@ internal static partial class DiskCleanupTree
         long removedDirectories = 0;
         var failures = 0;
         int? firstError = null;
+        string? deviceRoot = null;
 
         void RecordFailure(int error)
         {
@@ -82,9 +85,7 @@ internal static partial class DiskCleanupTree
                     continue;
                 }
 
-                if (
-                    !IsExpected(directory, next.Path, true, next.Path == root, out var inspectError)
-                )
+                if (!IsExpected(directory, next.Path, true, root, deviceRoot, out var inspectError))
                 {
                     if (inspectError != 0)
                         RecordFailure(inspectError);
@@ -106,20 +107,31 @@ internal static partial class DiskCleanupTree
 
                 if (delete && !thumbnails && next.Path != root)
                     pending.Push((next.Path, true));
-                var children = new DirectoryInfo(next.Path).EnumerateFileSystemInfos(
-                    thumbnails ? "thumbcache_*" : "*",
+                if (!delete && next.Path == root)
+                    deviceRoot = GetFinalPath(directory, VolumeNameNt);
+
+                var children = new FileSystemEnumerable<(string FullName, bool IsDirectory)>(
+                    next.Path,
+                    static (ref FileSystemEntry entry) => (entry.ToFullPath(), entry.IsDirectory),
                     Children
                 );
+                if (thumbnails)
+                    children.ShouldIncludePredicate = static (ref FileSystemEntry entry) =>
+                        !entry.IsDirectory
+                        && entry.FileName.StartsWith(
+                            "thumbcache_",
+                            StringComparison.OrdinalIgnoreCase
+                        );
+
                 foreach (var entry in children)
                 {
                     if (token.IsCancellationRequested)
                         break;
 
-                    if (entry is DirectoryInfo)
+                    if (entry.IsDirectory)
                     {
                         if (
-                            !thumbnails
-                            && !string.Equals(
+                            !string.Equals(
                                 entry.FullName,
                                 scratch,
                                 StringComparison.OrdinalIgnoreCase
@@ -143,7 +155,8 @@ internal static partial class DiskCleanupTree
                                     file,
                                     entry.FullName,
                                     false,
-                                    false,
+                                    root,
+                                    deviceRoot,
                                     out var fileInspectError
                                 )
                             )
@@ -235,23 +248,37 @@ internal static partial class DiskCleanupTree
         SafeFileHandle handle,
         string path,
         bool isDirectory,
-        bool isRoot,
+        string root,
+        string? deviceRoot,
         out int error
     )
     {
         error = 0;
         var attributes = File.GetAttributes(handle);
-        var excluded = isRoot ? FileAttributes.ReparsePoint : Excluded;
+        var excluded = path == root ? FileAttributes.ReparsePoint : Excluded;
         if (
             (attributes & excluded) != 0
             || attributes.HasFlag(FileAttributes.Directory) != isDirectory
         )
             return false;
 
-        var actual = GetFinalPath(handle);
-        if (actual is null)
+        Span<char> buffer = stackalloc char[512];
+        // During a scan, compare the full device path without translating its volume back
+        // to a drive letter for every entry. Cleanup always checks the original DOS path.
+        if (deviceRoot is not null)
+        {
+            var devicePath = GetFinalPath(handle, buffer, VolumeNameNt);
+            if (
+                devicePath.StartsWith(deviceRoot, StringComparison.Ordinal)
+                && devicePath[deviceRoot.Length..].SequenceEqual(path.AsSpan(root.Length))
+            )
+                return true;
+        }
+
+        var actual = GetFinalPath(handle, buffer, 0);
+        if (actual.IsEmpty)
             error = Marshal.GetLastPInvokeError();
-        return actual == path;
+        return actual.SequenceEqual(path);
     }
 
     private static SafeFileHandle Open(string path, bool delete = false, bool followLinks = false)
@@ -272,18 +299,27 @@ internal static partial class DiskCleanupTree
         );
     }
 
-    private static unsafe string? GetFinalPath(SafeFileHandle handle)
+    private static string? GetFinalPath(SafeFileHandle handle, uint flags = 0)
     {
-        Span<char> buffer = stackalloc char[512];
+        var path = GetFinalPath(handle, stackalloc char[512], flags);
+        return path.IsEmpty ? null : new string(path);
+    }
+
+    private static unsafe ReadOnlySpan<char> GetFinalPath(
+        SafeFileHandle handle,
+        Span<char> buffer,
+        uint flags
+    )
+    {
         while (true)
         {
             uint length;
             fixed (char* chars = buffer)
-                length = GetFinalPathNameByHandle(handle, chars, (uint)buffer.Length, 0);
+                length = GetFinalPathNameByHandle(handle, chars, (uint)buffer.Length, flags);
             if (length == 0)
-                return null;
+                return default;
             if (length < buffer.Length)
-                return new string(buffer[..(int)length]);
+                return buffer[..(int)length];
             buffer = new char[length];
         }
     }
