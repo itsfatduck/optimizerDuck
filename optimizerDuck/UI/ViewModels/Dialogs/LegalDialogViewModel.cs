@@ -18,6 +18,8 @@ public partial class LegalDialogViewModel(
 ) : ViewModel, IDisposable
 {
     private readonly SettingEdit _themeEdit = new();
+    private readonly SettingEdit _accentEdit = new();
+    private readonly SettingEdit _motionEdit = new();
     private readonly SettingEdit _cultureEdit = new();
     private bool _ready;
     private bool _syncing;
@@ -29,14 +31,34 @@ public partial class LegalDialogViewModel(
     private ThemePreference _selectedTheme;
 
     [ObservableProperty]
+    private AccentMode _selectedAccent;
+
+    [ObservableProperty]
+    private MotionMode _selectedMotion;
+
+    [ObservableProperty]
+    private string? _saveError;
+
+    [ObservableProperty]
     private string _selectedCultureName = string.Empty;
 
     public ObservableCollection<LanguageOption> Languages { get; } = new(SupportedLanguages.All);
 
+    internal Task PendingEdits =>
+        Task.WhenAll(
+            _cultureEdit.Pending,
+            _themeEdit.Pending,
+            _accentEdit.Pending,
+            _motionEdit.Pending
+        );
+
     protected override Task InitializeOnceAsync()
     {
-        SelectedCultureName = appOptionsMonitor.CurrentValue.App.Language;
-        SelectedTheme = appOptionsMonitor.CurrentValue.App.Theme;
+        var settings = appOptionsMonitor.CurrentValue.App;
+        SelectedCultureName = settings.Language;
+        SelectedTheme = settings.Theme;
+        SelectedAccent = settings.Accent;
+        SelectedMotion = settings.Motion;
         CurrentApplicationTheme = ApplicationThemeManager.GetAppTheme();
         ApplicationThemeManager.Changed += OnThemeChanged;
         _ready = true;
@@ -66,6 +88,7 @@ public partial class LegalDialogViewModel(
         if (!_ready || _syncing || string.IsNullOrEmpty(value))
             return;
 
+        SaveError = null;
         Sync(() => AppearancePreview.ApplyCulture(value));
         _cultureEdit.Save(
             () => configManager.SetAsync(x => x.App.Language, value),
@@ -84,13 +107,50 @@ public partial class LegalDialogViewModel(
         if (!_ready || _syncing)
             return;
 
-        App.ApplyAppearance(value, appOptionsMonitor.CurrentValue.App.Accent);
+        SaveError = null;
+        App.ApplyAppearance(value, SelectedAccent);
         _themeEdit.Save(
             () => configManager.SetAsync(x => x.App.Theme, value),
             () =>
             {
                 Sync(() => SelectedTheme = appOptionsMonitor.CurrentValue.App.Theme);
-                App.ApplyAppearance(SelectedTheme, appOptionsMonitor.CurrentValue.App.Accent);
+                App.ApplyAppearance(SelectedTheme, SelectedAccent);
+            },
+            ReportSaveFailure
+        );
+    }
+
+    partial void OnSelectedAccentChanged(AccentMode value)
+    {
+        if (!_ready || _syncing)
+            return;
+
+        SaveError = null;
+        App.ApplyAccentFor(ApplicationThemeManager.GetAppTheme(), value);
+        _accentEdit.Save(
+            () => configManager.SetAsync(x => x.App.Accent, value),
+            () =>
+            {
+                Sync(() => SelectedAccent = appOptionsMonitor.CurrentValue.App.Accent);
+                App.ApplyAccentFor(ApplicationThemeManager.GetAppTheme(), SelectedAccent);
+            },
+            ReportSaveFailure
+        );
+    }
+
+    partial void OnSelectedMotionChanged(MotionMode value)
+    {
+        if (!_ready || _syncing)
+            return;
+
+        SaveError = null;
+        AppearancePreview.ApplyMotion(value);
+        _motionEdit.Save(
+            () => configManager.SetAsync(x => x.App.Motion, value),
+            () =>
+            {
+                Sync(() => SelectedMotion = appOptionsMonitor.CurrentValue.App.Motion);
+                AppearancePreview.ApplyMotion(SelectedMotion);
             },
             ReportSaveFailure
         );
@@ -131,6 +191,9 @@ public partial class LegalDialogViewModel(
         }
     }
 
-    private void ReportSaveFailure(Exception ex) =>
+    private void ReportSaveFailure(Exception ex)
+    {
         logger.LogError(ex, "Failed to save appearance");
+        SaveError = Loc.Instance["Error.Unhandled.Message", ex.Message];
+    }
 }

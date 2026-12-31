@@ -14,6 +14,7 @@ using optimizerDuck.Services.Optimization;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.Behaviors;
 using optimizerDuck.UI.ViewModels;
+using optimizerDuck.UI.ViewModels.Dialogs;
 using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui;
 using Wpf.Ui.Appearance;
@@ -26,6 +27,50 @@ namespace optimizerDuck.Test.UI.ViewModels;
 
 public sealed class MotionSettingsTests
 {
+    [Fact]
+    public Task LegalDialog_PreviewsAndSavesPreferencesWithoutAcceptingTerms() =>
+        RunWithSettingsAsync(
+            async (_, options, path, window, _) =>
+            {
+                var directory = Path.GetDirectoryName(path)!;
+                var logger = NullLogger<ConfigManager>.Instance;
+                using var root = (ConfigurationRoot)
+                    new ConfigurationBuilder().AddJsonFile(path).Build();
+                var manager = new ConfigManager(root, logger, directory);
+                manager.InitializeFromCache(
+                    await ConfigManager.PrepareConfigAsync(directory, logger)
+                );
+                using var dialog = new LegalDialogViewModel(
+                    manager,
+                    options,
+                    NullLogger<LegalDialogViewModel>.Instance
+                );
+                await dialog.OnNavigatedToAsync();
+                Assert.Equal(options.CurrentValue.App.Accent, dialog.SelectedAccent);
+                Assert.Equal(options.CurrentValue.App.Motion, dialog.SelectedMotion);
+
+                using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    dialog.SelectedMotion = MotionMode.Off;
+                    await dialog.PendingEdits;
+                    Assert.NotNull(dialog.SaveError);
+                    Assert.Equal(options.CurrentValue.App.Motion, dialog.SelectedMotion);
+                    Assert.True(Motion.GetIsEnabled(window));
+                }
+
+                dialog.SelectedAccent = AccentMode.Blue;
+                dialog.SelectedMotion = MotionMode.Off;
+                Assert.False(Motion.GetIsEnabled(window));
+                await dialog.PendingEdits;
+                Assert.Null(dialog.SaveError);
+                root.Reload();
+                var saved = root.Get<AppSettings>()!.App;
+                Assert.Equal(AccentMode.Blue, saved.Accent);
+                Assert.Equal(MotionMode.Off, saved.Motion);
+                Assert.False(saved.LegalAccepted);
+            }
+        );
+
     [Fact]
     public Task FollowWindows_TracksChangesOnlyUntilOverridden() =>
         StaThread.RunInStaThreadAsync(() =>

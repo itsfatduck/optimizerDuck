@@ -14,229 +14,252 @@
     <UserControl.Resources>
         <converters:ThemeToGitHubIconConverter x:Key="ThemeToGitHubIconConverter" />
     </UserControl.Resources>
-    <Grid Style="{StaticResource DialogRootStyle}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
-        <StackPanel Grid.Row="0">
-            <ui:TextBlock
-                FontTypography="Subtitle"
-                Text="{ext:Loc LegalDialog.Intro.Title}"
-                TextWrapping="Wrap" />
-            <ui:TextBlock
-                Margin="0,6,0,0"
-                FontTypography="Body"
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="{ext:Loc LegalDialog.Intro.Description}"
-                TextWrapping="Wrap" />
-        </StackPanel>
-
-        <StackPanel Grid.Row="1" Margin="0,16,0,0">
-            <ui:TextBlock
-                Margin="0,0,0,8"
-                FontTypography="BodyStrong"
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="{ext:Loc LegalDialog.Preferences.Header}" />
-            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Globe24}">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <ui:TextBlock
-                            FontTypography="BodyStrong"
-                            Text="{ext:Loc LegalDialog.Language.Title}"
-                            TextWrapping="Wrap" />
-                        <ui:TextBlock
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{ext:Loc LegalDialog.Language.Description}"
-                            TextWrapping="Wrap" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <ComboBox
-                    AutomationProperties.HelpText="{ext:Loc LegalDialog.Language.Description}"
-                    AutomationProperties.Name="{ext:Loc LegalDialog.Language.Title}"
-                    DisplayMemberPath="DisplayName"
-                    ItemsSource="{Binding Languages}"
-                    SelectedValue="{Binding SelectedCultureName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    SelectedValuePath="Culture.Name" />
-            </ui:CardControl>
-
-            <ui:CardControl Margin="0,0,0,4" Icon="{ui:SymbolIcon Color24}">
-                <ui:CardControl.Header>
-                    <StackPanel>
-                        <ui:TextBlock
-                            FontTypography="BodyStrong"
-                            Text="{ext:Loc LegalDialog.Theme.Title}"
-                            TextWrapping="Wrap" />
-                        <ui:TextBlock
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{ext:Loc LegalDialog.Theme.Description}"
-                            TextWrapping="Wrap" />
-                    </StackPanel>
-                </ui:CardControl.Header>
-                <ComboBox
-                    AutomationProperties.HelpText="{ext:Loc LegalDialog.Theme.Description}"
-                    AutomationProperties.Name="{ext:Loc LegalDialog.Theme.Title}"
-                    SelectedValue="{Binding SelectedTheme, Mode=TwoWay}"
-                    SelectedValuePath="Tag">
-                    <ComboBoxItem Content="{ext:Loc Settings.Appearance.Motion.FollowWindows}" Tag="{x:Static configuration:ThemePreference.FollowWindows}" />
-                    <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Light}" Tag="{x:Static configuration:ThemePreference.Light}" />
-                    <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Dark}" Tag="{x:Static configuration:ThemePreference.Dark}" />
-                    <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.HighContrast}" Tag="{x:Static configuration:ThemePreference.HighContrast}" />
-                </ComboBox>
-            </ui:CardControl>
-        </StackPanel>
-
-        <Border
-            Grid.Row="2"
-            Margin="0,12,0,0"
-            Style="{StaticResource ToolbarSurfaceStyle}">
-            <WrapPanel Orientation="Horizontal">
-                <ui:HyperlinkButton
-                    Margin="0,0,8,0"
-                    VerticalContentAlignment="Center"
-                    Content="{ext:Loc LegalDialog.Link.TermsOfService}"
-                    FontWeight="SemiBold"
-                    Icon="{ui:SymbolIcon DocumentText24,
-                                         FontSize=18,
-                                         Filled=True}"
-                    NavigateUri="https://github.com/itsfatduck/optimizerDuck/blob/master/TERMS.md" />
-                <ui:HyperlinkButton
-                    Margin="0,0,8,0"
-                    Content="{ext:Loc LegalDialog.Link.PrivacyPolicy}"
-                    FontWeight="SemiBold"
-                    Icon="{ui:SymbolIcon ShieldLock24,
-                                         FontSize=18,
-                                         Filled=True}"
-                    NavigateUri="https://github.com/itsfatduck/optimizerDuck/blob/master/PRIVACY.md" />
-                <ui:HyperlinkButton
-                    Content="{ext:Loc LegalDialog.Link.Disclaimer}"
-                    FontWeight="SemiBold"
-                    Icon="{ui:SymbolIcon Warning24,
-                                         FontSize=18,
-                                         Filled=True}"
-                    NavigateUri="https://github.com/itsfatduck/optimizerDuck/blob/master/DISCLAIMER.md" />
-            </WrapPanel>
-        </Border>
-
-        <Border
-            Grid.Row="3"
-            Margin="0,12,0,0"
-            Padding="0"
-            Background="Transparent"
-            BorderThickness="0">
+    <StackPanel MaxWidth="568">
+        <DockPanel>
+            <Image
+                Width="44"
+                Height="44"
+                Margin="0,0,16,0"
+                Source="pack://application:,,,/Resources/Images/Duck.png" />
             <StackPanel>
                 <ui:TextBlock
-                    Margin="0,0,0,8"
-                    FontTypography="Caption"
+                    FontTypography="BodyStrong"
+                    Text="{ext:Loc LegalDialog.Intro.Title}"
+                    TextWrapping="Wrap" />
+                <ui:TextBlock
+                    Margin="0,4,0,0"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="{ext:Loc LegalDialog.Extras.Header}" />
-                <UniformGrid Columns="2" Rows="1">
-                    <ui:CardAction
-                        Margin="0,0,4,0"
-                        Padding="12,10"
-                        Command="{Binding OpenWebsiteCommand}"
-                        CommandParameter="GitHub"
-                        Cursor="Hand"
-                        IsChevronVisible="False">
-                        <ui:CardAction.Icon>
-                            <ui:ImageIcon
-                                Height="20"
-                                Source="{Binding Foreground.Color, RelativeSource={RelativeSource Self}, Converter={StaticResource ThemeToGitHubIconConverter}}" />
-                        </ui:CardAction.Icon>
-                        <StackPanel>
-                            <ui:TextBlock
-                                FontTypography="Caption"
-                                FontWeight="SemiBold"
-                                Text="{ext:Loc LegalDialog.Extras.GitHub.Title}" />
-                            <ui:TextBlock
-                                FontTypography="Caption"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="{ext:Loc LegalDialog.Extras.GitHub.Description}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </ui:CardAction>
-                    <ui:CardAction
-                        Margin="4,0,0,0"
-                        Padding="12,10"
-                        Command="{Binding OpenWebsiteCommand}"
-                        CommandParameter="Documentation"
-                        Cursor="Hand"
-                        Icon="{ui:SymbolIcon Book24}"
-                        IsChevronVisible="False">
-                        <StackPanel>
-                            <ui:TextBlock
-                                FontTypography="Caption"
-                                FontWeight="SemiBold"
-                                Text="{ext:Loc LegalDialog.Extras.Docs.Title}" />
-                            <ui:TextBlock
-                                FontTypography="Caption"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="{ext:Loc LegalDialog.Extras.Docs.Description}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </ui:CardAction>
-                </UniformGrid>
-                <UniformGrid
-                    Margin="0,8,0,0"
-                    Columns="2"
-                    Rows="1">
-                    <ui:CardAction
-                        Margin="0,0,4,0"
-                        Padding="12,10"
-                        Command="{Binding OpenWebsiteCommand}"
-                        CommandParameter="Discord"
-                        Cursor="Hand"
-                        IsChevronVisible="False">
-                        <ui:CardAction.Icon>
-                            <ui:ImageIcon Height="16" Source="pack://application:,,,/Resources/Images/DiscordLogo.png" />
-                        </ui:CardAction.Icon>
-                        <StackPanel>
-                            <ui:TextBlock
-                                FontTypography="Caption"
-                                FontWeight="SemiBold"
-                                Text="{ext:Loc LegalDialog.Extras.Discord.Title}" />
-                            <ui:TextBlock
-                                FontTypography="Caption"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="{ext:Loc LegalDialog.Extras.Discord.Description}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </ui:CardAction>
-                    <ui:CardAction
-                        Margin="4,0,0,0"
-                        Padding="12,10"
-                        AutomationProperties.Name="{ext:Loc LegalDialog.Extras.Acknowledgements.Title}"
-                        Click="ShowLicenses"
-                        Cursor="Hand"
-                        Icon="{ui:SymbolIcon Heart24}"
-                        IsChevronVisible="False">
-                        <StackPanel>
-                            <ui:TextBlock
-                                FontTypography="Caption"
-                                FontWeight="SemiBold"
-                                Text="{ext:Loc LegalDialog.Extras.Acknowledgements.Title}" />
-                            <ui:TextBlock
-                                FontTypography="Caption"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Text="{ext:Loc LegalDialog.Extras.Acknowledgements.Description}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </ui:CardAction>
-                </UniformGrid>
+                    Text="{ext:Loc LegalDialog.Intro.Description}"
+                    TextWrapping="Wrap" />
             </StackPanel>
+        </DockPanel>
+
+        <Border
+            Margin="0,16,0,12"
+            Padding="16"
+            CornerRadius="{StaticResource CornerRadiusMedium}"
+            Style="{StaticResource ToolbarSurfaceStyle}">
+            <UniformGrid Columns="2">
+                <StackPanel Margin="0,0,8,0">
+                    <ui:TextBlock
+                        Margin="0,0,0,5"
+                        FontTypography="BodyStrong"
+                        Text="{ext:Loc LegalDialog.Language.Title}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        Margin="0"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.HelpText="{ext:Loc LegalDialog.Language.Description}"
+                        AutomationProperties.Name="{ext:Loc LegalDialog.Language.Title}"
+                        DisplayMemberPath="DisplayName"
+                        ItemsSource="{Binding Languages}"
+                        SelectedValue="{Binding SelectedCultureName, Mode=TwoWay}"
+                        SelectedValuePath="Culture.Name" />
+                </StackPanel>
+                <StackPanel Margin="8,0,0,0">
+                    <ui:TextBlock
+                        Margin="0,0,0,5"
+                        FontTypography="BodyStrong"
+                        Text="{ext:Loc LegalDialog.Theme.Title}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        Margin="0"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.HelpText="{ext:Loc LegalDialog.Theme.Description}"
+                        AutomationProperties.Name="{ext:Loc LegalDialog.Theme.Title}"
+                        SelectedValue="{Binding SelectedTheme, Mode=TwoWay}"
+                        SelectedValuePath="Tag">
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.Motion.FollowWindows}" Tag="{x:Static configuration:ThemePreference.FollowWindows}" />
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Light}" Tag="{x:Static configuration:ThemePreference.Light}" />
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.Dark}" Tag="{x:Static configuration:ThemePreference.Dark}" />
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.ThemeSelector.HighContrast}" Tag="{x:Static configuration:ThemePreference.HighContrast}" />
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Margin="0,12,8,0">
+                    <ui:TextBlock
+                        Margin="0,0,0,5"
+                        FontTypography="BodyStrong"
+                        Text="{ext:Loc Settings.Appearance.Accent.Title}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        Margin="0"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.HelpText="{ext:Loc Settings.Appearance.Accent.Description}"
+                        AutomationProperties.Name="{ext:Loc Settings.Appearance.Accent.Title}"
+                        SelectedValue="{Binding SelectedAccent, Mode=TwoWay}"
+                        SelectedValuePath="Tag">
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.Accent.Gold}" Tag="{x:Static configuration:AccentMode.OptimizerDuck}" />
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.Motion.FollowWindows}" Tag="{x:Static configuration:AccentMode.Windows}" />
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.Accent.Blue}" Tag="{x:Static configuration:AccentMode.Blue}" />
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Margin="8,12,0,0">
+                    <ui:TextBlock
+                        Margin="0,0,0,5"
+                        FontTypography="BodyStrong"
+                        Text="{ext:Loc Settings.Appearance.Motion.Title}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        Margin="0"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.HelpText="{ext:Loc Settings.Appearance.Motion.Description}"
+                        AutomationProperties.Name="{ext:Loc Settings.Appearance.Motion.Title}"
+                        SelectedValue="{Binding SelectedMotion, Mode=TwoWay}"
+                        SelectedValuePath="Tag">
+                        <ComboBoxItem Content="{ext:Loc Settings.Appearance.Motion.FollowWindows}" Tag="{x:Static configuration:MotionMode.FollowWindows}" />
+                        <ComboBoxItem Content="{ext:Loc Common.Toggle.On}" Tag="{x:Static configuration:MotionMode.On}" />
+                        <ComboBoxItem Content="{ext:Loc Common.Toggle.Off}" Tag="{x:Static configuration:MotionMode.Off}" />
+                    </ComboBox>
+                </StackPanel>
+            </UniformGrid>
         </Border>
+        <ui:TextBlock
+            AutomationProperties.LiveSetting="Polite"
+            Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+            Text="{Binding SaveError}"
+            TextWrapping="Wrap">
+            <ui:TextBlock.Style>
+                <Style TargetType="ui:TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SaveError}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ui:TextBlock.Style>
+        </ui:TextBlock>
+
+        <WrapPanel Orientation="Horizontal">
+            <ui:HyperlinkButton
+                Margin="0,0,8,0"
+                VerticalContentAlignment="Center"
+                Content="{ext:Loc LegalDialog.Link.TermsOfService}"
+                FontWeight="SemiBold"
+                Icon="{ui:SymbolIcon DocumentText24,
+                                     FontSize=18,
+                                     Filled=True}"
+                NavigateUri="https://github.com/itsfatduck/optimizerDuck/blob/master/TERMS.md" />
+            <ui:HyperlinkButton
+                Margin="0,0,8,0"
+                Content="{ext:Loc LegalDialog.Link.PrivacyPolicy}"
+                FontWeight="SemiBold"
+                Icon="{ui:SymbolIcon ShieldLock24,
+                                     FontSize=18,
+                                     Filled=True}"
+                NavigateUri="https://github.com/itsfatduck/optimizerDuck/blob/master/PRIVACY.md" />
+            <ui:HyperlinkButton
+                Content="{ext:Loc LegalDialog.Link.Disclaimer}"
+                FontWeight="SemiBold"
+                Icon="{ui:SymbolIcon Warning24,
+                                     FontSize=18,
+                                     Filled=True}"
+                NavigateUri="https://github.com/itsfatduck/optimizerDuck/blob/master/DISCLAIMER.md" />
+        </WrapPanel>
 
         <ui:InfoBar
             Title="{ext:Loc LegalDialog.Warning.Title}"
-            Grid.Row="4"
-            Margin="0,12,0,0"
+            Margin="0,8,0,12"
             IsClosable="False"
             IsOpen="True"
             Message="{ext:Loc LegalDialog.Warning.Message}"
             Severity="Warning" />
-    </Grid>
+
+        <ui:CardExpander
+            Padding="16,14"
+            AutomationProperties.Name="{ext:Loc LegalDialog.Extras.Header}"
+            ContentPadding="8"
+            CornerRadius="{StaticResource CornerRadiusMedium}"
+            Header="{ext:Loc LegalDialog.Extras.Header}"
+            Icon="{ui:SymbolIcon Book24}">
+            <StackPanel>
+                <StackPanel.Resources>
+                    <Style BasedOn="{StaticResource DefaultUiCardActionStyle}" TargetType="ui:CardAction">
+                        <Setter Property="Border.CornerRadius" Value="{StaticResource CornerRadiusMedium}" />
+                        <Setter Property="Padding" Value="16,12" />
+                    </Style>
+                </StackPanel.Resources>
+                <ui:CardAction
+                    Command="{Binding OpenWebsiteCommand}"
+                    CommandParameter="GitHub"
+                    Cursor="Hand">
+                    <ui:CardAction.Icon>
+                        <ui:ImageIcon
+                            Height="20"
+                            Source="{Binding Foreground.Color, RelativeSource={RelativeSource Self}, Converter={StaticResource ThemeToGitHubIconConverter}}" />
+                    </ui:CardAction.Icon>
+                    <StackPanel>
+                        <ui:TextBlock
+                            FontTypography="BodyStrong"
+                            TextWrapping="Wrap"
+                            Text="{ext:Loc LegalDialog.Extras.GitHub.Title}" />
+                        <ui:TextBlock
+                            Margin="0,2,0,0"
+                            FontTypography="Body"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{ext:Loc LegalDialog.Extras.GitHub.Description}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardAction>
+                <ui:CardAction
+                    Margin="0,4,0,0"
+                    Command="{Binding OpenWebsiteCommand}"
+                    CommandParameter="Documentation"
+                    Cursor="Hand"
+                    Icon="{ui:SymbolIcon Book24}">
+                    <StackPanel>
+                        <ui:TextBlock
+                            FontTypography="BodyStrong"
+                            TextWrapping="Wrap"
+                            Text="{ext:Loc LegalDialog.Extras.Docs.Title}" />
+                        <ui:TextBlock
+                            Margin="0,2,0,0"
+                            FontTypography="Body"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{ext:Loc LegalDialog.Extras.Docs.Description}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardAction>
+                <ui:CardAction
+                    Margin="0,4,0,0"
+                    Command="{Binding OpenWebsiteCommand}"
+                    CommandParameter="Discord"
+                    Cursor="Hand">
+                    <ui:CardAction.Icon>
+                        <ui:ImageIcon Height="20" Source="pack://application:,,,/Resources/Images/DiscordLogo.png" />
+                    </ui:CardAction.Icon>
+                    <StackPanel>
+                        <ui:TextBlock
+                            FontTypography="BodyStrong"
+                            TextWrapping="Wrap"
+                            Text="{ext:Loc LegalDialog.Extras.Discord.Title}" />
+                        <ui:TextBlock
+                            Margin="0,2,0,0"
+                            FontTypography="Body"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{ext:Loc LegalDialog.Extras.Discord.Description}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardAction>
+                <ui:CardAction
+                    Margin="0,4,0,0"
+                    AutomationProperties.Name="{ext:Loc LegalDialog.Extras.Acknowledgements.Title}"
+                    Click="ShowLicenses"
+                    Cursor="Hand"
+                    Icon="{ui:SymbolIcon Heart24}">
+                    <StackPanel>
+                        <ui:TextBlock
+                            FontTypography="BodyStrong"
+                            TextWrapping="Wrap"
+                            Text="{ext:Loc LegalDialog.Extras.Acknowledgements.Title}" />
+                        <ui:TextBlock
+                            Margin="0,2,0,0"
+                            FontTypography="Body"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{ext:Loc LegalDialog.Extras.Acknowledgements.Description}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ui:CardAction>
+            </StackPanel>
+        </ui:CardExpander>
+    </StackPanel>
 </UserControl>
