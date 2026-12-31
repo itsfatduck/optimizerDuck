@@ -37,6 +37,9 @@ public class UpdaterService : IDisposable
         return new ProductInfoHeaderValue("optimizerDuck", Shared.FileVersion);
     }
 
+    private static string VersionLabel(string tag) =>
+        tag.StartsWith('v') || tag.StartsWith('V') ? tag[1..] : tag;
+
     /// <summary>Parses the version a release tag names.</summary>
     /// <param name="tagName">The release tag, for example "v1.2.3".</param>
     /// <returns>The version the tag names, or <see langword="null" /> when it names none.</returns>
@@ -45,24 +48,46 @@ public class UpdaterService : IDisposable
         if (string.IsNullOrWhiteSpace(tagName))
             return null;
 
-        var text = tagName.TrimStart('v');
-        var preReleaseSeparatorIndex = text.IndexOf('-');
-        if (preReleaseSeparatorIndex != -1)
-            text = text[..preReleaseSeparatorIndex];
+        var text = VersionLabel(tagName);
+        var suffix = text.IndexOf('-');
+        if (suffix >= 0)
+        {
+            if (suffix == text.Length - 1)
+                return null;
 
-        return Version.TryParse(text, out var version) ? version : null;
+            text = text[..suffix];
+        }
+
+        return
+            Version.TryParse(text, out var version)
+            && version.Revision == -1
+            && version.ToString() == text
+            ? version
+            : null;
     }
 
-    /// <summary>Finds the installable executable in a release.</summary>
-    /// <param name="release">The release as the host reported it.</param>
-    /// <returns>
-    ///     The executable asset, or <see langword="null" /> when the release carries none.
-    /// </returns>
-    internal static GitHubAsset? FindExecutableAsset(GitHubRelease? release)
+    /// <summary>Finds a completed upload for the release tag and Windows architecture.</summary>
+    internal static GitHubAsset? FindExecutableAsset(
+        GitHubRelease? release,
+        Architecture architecture
+    )
     {
-        return release?.Assets.FirstOrDefault(asset =>
-            asset.Name.StartsWith("optimizerDuck", StringComparison.OrdinalIgnoreCase)
-            && asset.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+        if (release?.Assets is not { Count: > 0 } assets || string.IsNullOrEmpty(release.TagName))
+            return null;
+
+        const string prefix = "optimizerDuck-Windows-";
+        var version = VersionLabel(release.TagName);
+        var name = architecture switch
+        {
+            Architecture.X64 => $"{prefix}x64-{version}.exe",
+            Architecture.Arm64 => $"{prefix}arm64-{version}.exe",
+            _ => null,
+        };
+        if (name is null)
+            return null;
+
+        return assets.FirstOrDefault(asset =>
+            asset is { State: "uploaded", Size: > 0 } && asset.Name == name
         );
     }
 
@@ -115,9 +140,11 @@ public class UpdaterService : IDisposable
 
             if (latestVersion > currentVersion)
             {
-                if (FindExecutableAsset(latestRelease) == null)
+                if (FindExecutableAsset(latestRelease, CpuProvider.MapArchitecture()) == null)
                 {
-                    _logger.LogWarning("No update executable (.exe) found in the latest release");
+                    _logger.LogWarning(
+                        "The latest release has no completed executable for this architecture"
+                    );
                     return null;
                 }
 
@@ -175,4 +202,12 @@ public class GitHubAsset
     /// <summary>Gets or sets the browser-download URL for the asset.</summary>
     [JsonPropertyName("browser_download_url")]
     public required string BrowserDownloadUrl { get; set; }
+
+    [JsonInclude]
+    [JsonPropertyName("state")]
+    internal string? State { get; set; }
+
+    [JsonInclude]
+    [JsonPropertyName("size")]
+    internal long Size { get; set; }
 }
