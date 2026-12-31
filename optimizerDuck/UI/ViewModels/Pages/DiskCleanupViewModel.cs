@@ -242,7 +242,7 @@ public partial class DiskCleanupViewModel(
         {
             foreach (var item in items)
                 item.IsCleaning = false;
-            await RescanItemsAsync(CleanupItems, preserveSelection: true);
+            await RescanItemsAsync(CleanupItems, cleanupTargets: items);
         }
     }
 
@@ -353,7 +353,7 @@ public partial class DiskCleanupViewModel(
 
     private async Task RescanItemsAsync(
         IEnumerable<CleanupItem> items,
-        bool preserveSelection = false
+        CleanupItem[]? cleanupTargets = null
     )
     {
         IsScanning = true;
@@ -368,7 +368,7 @@ public partial class DiskCleanupViewModel(
         finally
         {
             IsScanning = false;
-            UpdateScanResults(preserveSelection ? [] : items);
+            UpdateScanResults(cleanupTargets is null ? items : items.Except(cleanupTargets));
         }
     }
 

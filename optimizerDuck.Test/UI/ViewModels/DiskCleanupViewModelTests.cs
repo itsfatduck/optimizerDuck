@@ -42,8 +42,21 @@ public class DiskCleanupViewModelTests
         );
     }
 
-    [Fact]
-    public async Task ScanCommand_RefreshesSizeOrderAndDropsEmptySelections()
+    private const int SortBySize = 0;
+    private const int SortByName = 1;
+    private const int SortByPath = 2;
+
+    [Theory]
+    [InlineData(SortBySize, true)]
+    [InlineData(SortBySize, false)]
+    [InlineData(SortByName, true)]
+    [InlineData(SortByName, false)]
+    [InlineData(SortByPath, true)]
+    [InlineData(SortByPath, false)]
+    public async Task ScanCommand_SizesChange_AppliesCurrentSortAndClearsEmptySelection(
+        int sortBy,
+        bool selected
+    )
     {
         var root = Directory.CreateTempSubdirectory("optimizerDuck_Scan_");
         try
@@ -52,17 +65,22 @@ public class DiskCleanupViewModelTests
             var empty = new CleanupItem
             {
                 Id = "Empty",
+                NameKey = "A",
                 Path = root.CreateSubdirectory("Empty").FullName,
                 Icon = SymbolRegular.Document24,
                 SizeBytes = 9,
                 IsSelected = true,
+                IsScanned = true,
             };
             var files = new CleanupItem
             {
                 Id = "Files",
+                NameKey = "B",
                 Path = root.CreateSubdirectory("Files").FullName,
                 Icon = SymbolRegular.Document24,
-                IsSelected = true,
+                SizeBytes = 1,
+                IsSelected = selected,
+                IsScanned = true,
             };
             await File.WriteAllTextAsync(
                 Path.Combine(files.Path, "sample"),
@@ -71,16 +89,19 @@ public class DiskCleanupViewModelTests
             );
             vm.CleanupItems.Add(empty);
             vm.CleanupItems.Add(files);
+            vm.SelectedSortByIndex = sortBy;
 
             await vm.ScanCommand.ExecuteAsync(null);
 
             Assert.True(vm.IsAllScanned);
-            Assert.Equal(3, vm.TotalSelectedSizeBytes);
+            Assert.Same(sortBy == SortBySize ? files : empty, vm.CleanupItems[0]);
+            Assert.Equal(3, files.SizeBytes);
             Assert.False(empty.IsSelected);
-            Assert.Equal(1, vm.SelectedCount);
-            Assert.True(vm.IsAllSelected);
-            Assert.Same(files, vm.CleanupItems[0]);
-            Assert.True(vm.CanClean);
+            Assert.Equal(selected, files.IsSelected);
+            Assert.Equal(selected ? 1 : 0, vm.SelectedCount);
+            Assert.Equal(selected ? 3 : 0, vm.TotalSelectedSizeBytes);
+            Assert.Equal(selected, vm.IsAllSelected);
+            Assert.Equal(selected, vm.CanClean);
         }
         finally
         {
@@ -339,6 +360,17 @@ public class DiskCleanupViewModelTests
                 };
                 vm.CleanupItems.Add(item);
 
+                var unrelated = new CleanupItem
+                {
+                    Id = "Other",
+                    Path = Path.Combine(tempRoot, "Missing"),
+                    Icon = SymbolRegular.Document24,
+                    SizeBytes = 12,
+                    IsSelected = true,
+                    IsScanned = true,
+                };
+                vm.CleanupItems.Add(unrelated);
+
                 var cleaningStates = new List<bool>();
                 var scanningStates = new List<bool>();
                 vm.PropertyChanged += (_, e) =>
@@ -353,6 +385,7 @@ public class DiskCleanupViewModelTests
 
                 Assert.False(File.Exists(tempFile));
                 Assert.False(item.IsSelected);
+                Assert.False(unrelated.IsSelected);
                 Assert.False(vm.IsCleaning);
                 Assert.False(vm.IsScanning);
                 Assert.Equal(ControlAppearance.Success, Assert.Single(snackbar.Shown).Appearance);
