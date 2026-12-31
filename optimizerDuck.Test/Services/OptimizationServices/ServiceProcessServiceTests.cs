@@ -255,9 +255,12 @@ public class ServiceProcessServiceTests
         );
         Assert.NotEqual(sddl, patched);
 
-        var (writeCode, set) = await RunScAsync($"sdset {serviceName} {patched}");
+        var (writeCode, _) = await RunScAsync($"sdset {serviceName} {patched}");
         Assert.Equal(0, writeCode);
-        Assert.Contains("SUCCESS", set, StringComparison.OrdinalIgnoreCase);
+
+        var (verifyCode, current) = await RunScAsync($"sdshow {serviceName}");
+        Assert.Equal(0, verifyCode);
+        Assert.Contains(patched, current, StringComparison.Ordinal);
     }
 
     [Fact]
