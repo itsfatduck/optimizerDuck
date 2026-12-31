@@ -117,7 +117,14 @@
                                             Style="{StaticResource TransparentButtonStyle}"
                                             ToolTip="{ext:Loc Optimizer.Legacy.OpenFile.Tooltip}"
                                             ToolTipService.InitialShowDelay="150"
-                                            ToolTipService.Placement="Top" />
+                                            ToolTipService.Placement="Top">
+                                            <AutomationProperties.Name>
+                                                <MultiBinding StringFormat="{}{0}, {1}">
+                                                    <Binding Path="ToolTip" RelativeSource="{RelativeSource Self}" />
+                                                    <Binding Path="DisplayName" />
+                                                </MultiBinding>
+                                            </AutomationProperties.Name>
+                                        </ui:Button>
 
                                         <ui:Button
                                             Width="34"
@@ -132,7 +139,14 @@
                                             Style="{StaticResource TransparentButtonStyle}"
                                             ToolTip="{ext:Loc Optimizer.Legacy.ClearRecord.Tooltip}"
                                             ToolTipService.InitialShowDelay="150"
-                                            ToolTipService.Placement="Top" />
+                                            ToolTipService.Placement="Top">
+                                            <AutomationProperties.Name>
+                                                <MultiBinding StringFormat="{}{0}, {1}">
+                                                    <Binding Path="ToolTip" RelativeSource="{RelativeSource Self}" />
+                                                    <Binding Path="DisplayName" />
+                                                </MultiBinding>
+                                            </AutomationProperties.Name>
+                                        </ui:Button>
 
                                         <ui:Button
                                             Appearance="Secondary"
@@ -141,7 +155,14 @@
                                             Content="{ext:Loc Optimizer.Legacy.Revert}"
                                             Cursor="Hand"
                                             Icon="{ui:SymbolIcon ArrowClockwise24}"
-                                            IsEnabled="{Binding DataContext.ViewModel.IsNotBusy, RelativeSource={RelativeSource AncestorType=Page}}" />
+                                            IsEnabled="{Binding DataContext.ViewModel.IsNotBusy, RelativeSource={RelativeSource AncestorType=Page}}">
+                                            <AutomationProperties.Name>
+                                                <MultiBinding StringFormat="{}{0}, {1}">
+                                                    <Binding Path="Content" RelativeSource="{RelativeSource Self}" />
+                                                    <Binding Path="DisplayName" />
+                                                </MultiBinding>
+                                            </AutomationProperties.Name>
+                                        </ui:Button>
                                     </StackPanel>
                                 </Grid>
                             </Border>

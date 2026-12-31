@@ -7,7 +7,12 @@ namespace optimizerDuck.Common.Converters;
 /// <summary>Maps an ApplicationTheme via ConvertTheme; else returns GetDefault().</summary>
 public abstract class ThemeConverterBase<T> : IValueConverter
 {
-    public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    public virtual object? Convert(
+        object value,
+        Type targetType,
+        object parameter,
+        CultureInfo culture
+    )
     {
         if (value is ApplicationTheme theme)
             return ConvertTheme(theme, parameter);

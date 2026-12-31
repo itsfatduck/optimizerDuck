@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
+using System.Windows.Markup;
 using optimizerDuck.Resources.Languages;
 
 namespace optimizerDuck.Services.Configuration;
@@ -27,6 +28,8 @@ public class Loc : INotifyPropertyChanged
     /// <summary>Current UI language.</summary>
     public static CultureInfo CurrentCulture =>
         Translations.Culture ?? CultureInfo.CurrentUICulture;
+
+    public XmlLanguage Language => XmlLanguage.GetLanguage(CurrentCulture.IetfLanguageTag);
 
     /// <summary>True if current language is right-to-left (Arabic, Hebrew).</summary>
     public bool IsRtl => CurrentCulture.TextInfo.IsRightToLeft;
@@ -102,6 +105,7 @@ public class Loc : INotifyPropertyChanged
     public void ChangeCulture(CultureInfo culture)
     {
         Translations.Culture = culture;
+        OnPropertyChanged(nameof(Language));
         OnPropertyChanged(nameof(IsRtl));
         OnPropertyChanged(nameof(Direction));
         OnPropertyChanged("Item[]");

@@ -143,7 +143,9 @@
                         Cursor="Hand"
                         IsChevronVisible="False">
                         <ui:CardAction.Icon>
-                            <ui:ImageIcon Height="20" Source="{Binding CurrentApplicationTheme, Converter={StaticResource ThemeToGitHubIconConverter}}" />
+                            <ui:ImageIcon
+                                Height="20"
+                                Source="{Binding Foreground.Color, RelativeSource={RelativeSource Self}, Converter={StaticResource ThemeToGitHubIconConverter}}" />
                         </ui:CardAction.Icon>
                         <StackPanel>
                             <ui:TextBlock

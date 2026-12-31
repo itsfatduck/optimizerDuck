@@ -373,7 +373,9 @@
                                     Cursor="Hand"
                                     IsChevronVisible="False">
                                     <ui:CardAction.Icon>
-                                        <ui:ImageIcon Height="24" Source="{Binding ViewModel.CurrentApplicationTheme, Converter={StaticResource ThemeToGitHubIconConverter}}" />
+                                        <ui:ImageIcon
+                                            Height="24"
+                                            Source="{Binding Foreground.Color, RelativeSource={RelativeSource Self}, Converter={StaticResource ThemeToGitHubIconConverter}}" />
                                     </ui:CardAction.Icon>
                                     <StackPanel>
                                         <Grid ColumnDefinitions="* Auto">
