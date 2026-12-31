@@ -22,7 +22,7 @@
 
 **[Per Iniziare](https://optimizerduck.app/docs/guides/getting-started) | [Come Funziona](https://optimizerduck.app/docs/guides/how-it-works) | [FAQ](https://optimizerduck.app/docs/faq/general)**
 
-[English](../../README.md) | [Tiếng Việt](README.vi.md) | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md) | [Русский](README.ru-RU.md) | [Français](README.fr-FR.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [日本語](README.ja-JP.md) | [Português (BR)](README.pt-BR.md) | [Türkçe](README.tr-TR.md) | [العربية](README.ar-SA.md) | [Bahasa Indonesia](README.id-ID.md) | **Italiano** | [فارسی](README.fa-IR.md)
+[English](../../README.md) | [Tiếng Việt](README.vi.md) | [繁體中文](README.zh-TW.md) | [简体中文](README.zh-CN.md) | [Русский](README.ru-RU.md) | [Français](README.fr-FR.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [日本語](README.ja-JP.md) | [Português (BR)](README.pt-BR.md) | [Türkçe](README.tr-TR.md) | [العربية](README.ar-SA.md) | [Bahasa Indonesia](README.id-ID.md) | **Italiano** | [فارسی](README.fa-IR.md) | [Українська](README.uk-UA.md)
 
 <details>
 <summary>⭐ Star History</summary>
