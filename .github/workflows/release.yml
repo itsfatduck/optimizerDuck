@@ -6,13 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published release tag to rebuild (v2.29.0 or later). Empty = latest release.
+        description: Verify a published tag or fill missing assets (v2.29.0 or later). Empty = latest release.
         required: false
         type: string
       skip_notify:
-        description: Skip the Discord webhook notification (use for rebuilds).
+        description: Skip the Discord notification for this manual run.
         required: false
-        default: false
+        default: true
         type: boolean
 
 env:
@@ -80,6 +80,19 @@ jobs:
             throw 'Release tag moved since publication'
           }
 
+          if ($env:VERSION -cnotmatch '\A([0-9]+\.[0-9]+\.[0-9]+)(?:-[A-Za-z0-9][A-Za-z0-9._-]*)?\z') {
+            throw 'Expected a three-part release version with an optional suffix'
+          }
+          $core = $Matches[1]
+          if ([version]::Parse($core).ToString() -cne $core) { throw 'Noncanonical release version' }
+          [xml]$project = Get-Content -LiteralPath 'optimizerDuck/optimizerDuck.csproj' -Raw
+          foreach ($field in 'Version', 'FileVersion') {
+            $nodes = $project.SelectNodes("/Project/PropertyGroup/$field")
+            if ($nodes.Count -ne 1 -or $nodes[0].InnerText -cne $core) {
+              throw "Release tag $env:RELEASE_TAG does not match project $field"
+            }
+          }
+
           $staging = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
           $source = Join-Path $staging "optimizerDuck-$env:VERSION"
           $archive = "$staging.zip"
@@ -133,11 +146,19 @@ jobs:
         env:
           VERSION: ${{ steps.get_version.outputs.version }}
         run: |
-          Move-Item -LiteralPath "optimizerDuck/bin/Release/Single/net10.0/publish/win-x64/optimizerDuck.exe" -Destination "optimizerDuck-Windows-x64-$env:VERSION.exe"
-          Move-Item -LiteralPath "optimizerDuck/bin/Release/Single/net10.0/publish/win-arm64/optimizerDuck.exe" -Destination "optimizerDuck-Windows-arm64-$env:VERSION.exe"
+          $core = ($env:VERSION -split '-', 2)[0]
+          foreach ($arch in 'x64', 'arm64') {
+            $exe = Get-Item -LiteralPath "optimizerDuck/bin/Release/Single/net10.0/publish/win-$arch/optimizerDuck.exe"
+            $info = $exe.VersionInfo
+            $version = "$($info.FileMajorPart).$($info.FileMinorPart).$($info.FileBuildPart)"
+            if (!$exe.Length -or $version -cne $core -or $info.FilePrivatePart -ne 0) {
+              throw "Unexpected file version for $arch. Expected $core."
+            }
+            Move-Item -LiteralPath $exe.FullName -Destination "optimizerDuck-Windows-$arch-$env:VERSION.exe"
+          }
 
-      - name: Upload source before binaries to the published release
-        id: upload
+      - name: Upload missing assets and verify the published release
+        id: verify_asset
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -151,87 +172,64 @@ jobs:
             $remote = git ls-remote --exit-code --refs origin $ref
             if ($LASTEXITCODE -ne 0 -or $remote -cne "$env:TAG_OBJECT`t$ref") { throw 'Release tag changed before upload' }
 
-            $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$env:RELEASE_TAG" | ConvertFrom-Json
-            if ($LASTEXITCODE -ne 0 -or $release.id -ne $env:RELEASE_ID -or
+            $json = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$env:RELEASE_TAG"
+            if ($LASTEXITCODE -ne 0) { return $null }
+            $release = $json | ConvertFrom-Json
+            if ($release.id -ne $env:RELEASE_ID -or
                 $release.tag_name -cne $env:RELEASE_TAG -or $release.draft -ne $false -or !$release.published_at) {
               throw 'Published release changed before upload'
             }
             return $release
           }
 
-          # --clobber deletes the existing asset before a replacement has been uploaded.
-          $source = "optimizerDuck-Source-$env:VERSION.zip"
-          $published = (Get-PublishedRelease).assets | Where-Object name -eq $source
-          if (!$published) {
-            gh release upload $env:RELEASE_TAG $source --repo $env:GITHUB_REPOSITORY
-            if ($LASTEXITCODE -ne 0) { throw 'Source asset upload failed' }
-            $published = (Get-PublishedRelease).assets | Where-Object name -eq $source
-          }
-          $digest = "sha256:$((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash)"
-          if ($published.state -ne 'uploaded' -or $published.digest -ne $digest) {
-            throw 'Published source differs or is incomplete. Check the release before rebuilding.'
+          function Test-PublishedAsset($release, $name, [switch]$WaitForUpload) {
+            $assets = @($release.assets | Where-Object name -eq $name)
+            if (!$assets.Count) { return $false }
+            if ($assets.Count -ne 1 -or $assets[0].name -cne $name) {
+              throw "Ambiguous or case-mismatched release asset $name"
+            }
+            $asset = $assets[0]
+            if ($asset.state -cne 'uploaded' -or $asset.size -le 0 -or !$asset.digest) {
+              if ($WaitForUpload) { return $false }
+              throw "Incomplete asset $name. Check the release before rebuilding."
+            }
+            if ($asset.digest -ne $digests[$name]) {
+              throw "Published $name differs from this build. The existing file was retained."
+            }
+            return $true
           }
 
-          $binaries = "optimizerDuck-Windows-x64-$env:VERSION.exe", "optimizerDuck-Windows-arm64-$env:VERSION.exe"
-          gh release upload $env:RELEASE_TAG @binaries --repo $env:GITHUB_REPOSITORY --clobber
-          if ($LASTEXITCODE -ne 0) { throw 'Binary asset upload failed' }
-
-      - name: Verify uploaded assets
-        id: verify_asset
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ steps.get_version.outputs.tag }}
-          RELEASE_ID: ${{ steps.get_version.outputs.release_id }}
-          VERSION: ${{ steps.get_version.outputs.version }}
-        shell: pwsh
-        run: |
-          $targetAssets = @(
+          $targets = @(
+            "optimizerDuck-Source-$env:VERSION.zip",
             "optimizerDuck-Windows-x64-$env:VERSION.exe",
-            "optimizerDuck-Windows-arm64-$env:VERSION.exe",
-            "optimizerDuck-Source-$env:VERSION.zip"
+            "optimizerDuck-Windows-arm64-$env:VERSION.exe"
           )
           $digests = @{}
-          foreach ($name in $targetAssets) {
+          foreach ($name in $targets) {
+            if (!(Get-Item -LiteralPath $name).Length) { throw "Empty asset $name" }
             $digests[$name] = "sha256:$((Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash)"
           }
 
-          $maxRetries = 60
-          $retryDelay = 2
+          # Check every existing file before the first write. Upload and verify source first.
+          $release = Get-PublishedRelease
+          if (!$release) { throw 'Could not read published release assets' }
+          $missing = @($targets | Where-Object { !(Test-PublishedAsset $release $_) })
+          foreach ($name in $missing) {
+            gh release upload $env:RELEASE_TAG $name --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { throw "Upload failed for $name" }
 
-          for ($i = 0; $i -lt $maxRetries; $i++) {
-            try {
-              $response = Invoke-RestMethod -Uri "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/releases/tags/$env:RELEASE_TAG" `
-                -Headers @{
-                  "Authorization" = "Bearer $env:GITHUB_TOKEN"
-                  "Accept"        = "application/vnd.github+json"
-                }
-
-              if ($response.id -ne $env:RELEASE_ID -or $response.tag_name -cne $env:RELEASE_TAG -or
-                  $response.draft -ne $false -or !$response.published_at) {
-                throw 'Published release changed during verification'
-              }
-              $missing = @($targetAssets | Where-Object {
-                $name = $_
-                -not ($response.assets | Where-Object {
-                  $_.name -ceq $name -and $_.state -eq 'uploaded' -and $_.digest -eq $digests[$name]
-                })
-              })
-
-              if ($missing.Count -eq 0) {
-                Write-Host "::notice::Assets '$($targetAssets -join ', ')' found and ready!"
-                "verified=true" >> $env:GITHUB_OUTPUT
-                exit 0
-              }
-            } catch {
-              Write-Host "API call failed (attempt $($i+1)): $_"
+            for ($attempt = 1; $attempt -le 60; $attempt++) {
+              $release = Get-PublishedRelease
+              if ($release -and (Test-PublishedAsset $release $name -WaitForUpload)) { break }
+              if ($attempt -eq 60) { throw "Upload not confirmed for $name" }
+              Start-Sleep -Seconds 2
             }
-
-            Write-Host "Waiting for asset... attempt $($i+1)/$maxRetries"
-            Start-Sleep -Seconds $retryDelay
           }
 
-          Write-Host "::error::Asset verification failed after $maxRetries attempts"
-          exit 1
+          foreach ($name in $targets) {
+            if (!(Test-PublishedAsset $release $name)) { throw "Missing published asset $name" }
+          }
+          "verified=true" >> $env:GITHUB_OUTPUT
 
       - name: Send webhook notify
         if: steps.verify_asset.outputs.verified == 'true' && inputs.skip_notify != true
