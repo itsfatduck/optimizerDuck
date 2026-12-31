@@ -165,7 +165,7 @@
         <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusMedium}" />
+        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusSmall}" />
     </Style>
 
     <Style x:Key="ListRowStyle" TargetType="Border">
@@ -174,7 +174,7 @@
         <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusMedium}" />
+        <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusSmall}" />
         <Setter Property="Opacity" Value="1" />
     </Style>
 

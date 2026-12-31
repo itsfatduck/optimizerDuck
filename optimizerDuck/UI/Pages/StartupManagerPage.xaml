@@ -203,9 +203,9 @@
                                                 </Grid.ColumnDefinitions>
                                                 <Image
                                                     Grid.Column="0"
-                                                    Width="36"
-                                                    Height="36"
-                                                    Margin="0,0,12,0"
+                                                    Width="40"
+                                                    Height="40"
+                                                    Margin="0,0,16,0"
                                                     VerticalAlignment="Center"
                                                     Source="{Binding LogoImage}"
                                                     Stretch="UniformToFill" />
@@ -215,7 +215,8 @@
                                                     VerticalAlignment="Center">
                                                     <ui:TextBlock
                                                         HorizontalAlignment="Left"
-                                                        FontTypography="BodyStrong"
+                                                        FontSize="15"
+                                                        FontWeight="SemiBold"
                                                         Text="{Binding Name}"
                                                         TextTrimming="CharacterEllipsis"
                                                         TextWrapping="NoWrap"
@@ -377,9 +378,9 @@
 
                                                 <Image
                                                     Grid.Column="0"
-                                                    Width="36"
-                                                    Height="36"
-                                                    Margin="0,0,12,0"
+                                                    Width="40"
+                                                    Height="40"
+                                                    Margin="0,0,16,0"
                                                     VerticalAlignment="Center"
                                                     Source="{Binding LogoImage}"
                                                     Stretch="UniformToFill" />

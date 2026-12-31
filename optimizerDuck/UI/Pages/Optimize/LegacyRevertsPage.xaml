@@ -61,11 +61,12 @@
                                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                                 BorderThickness="1"
-                                CornerRadius="{StaticResource CornerRadiusMedium}">
+                                CornerRadius="{StaticResource CornerRadiusSmall}">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                         <ui:TextBlock
-                                            FontTypography="BodyStrong"
+                                            FontSize="16"
+                                            FontWeight="SemiBold"
                                             Text="{Binding DisplayName}"
                                             TextWrapping="Wrap" />
 

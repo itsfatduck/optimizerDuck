@@ -219,14 +219,14 @@
                                     </CheckBox.Style>
                                     <ui:SymbolIcon
                                         Margin="4,0,0,0"
-                                        FontSize="20"
+                                        FontSize="24"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         Symbol="{Binding Icon}" />
                                 </CheckBox>
 
                                 <StackPanel
                                     x:Name="Details"
-                                    Margin="80,12,12,12"
+                                    Margin="84,14,12,14"
                                     VerticalAlignment="Center">
                                     <ui:HyperlinkButton
                                         x:Name="FolderLink"
@@ -240,7 +240,8 @@
                                         <Grid ColumnDefinitions="*,Auto">
                                             <ui:TextBlock
                                                 VerticalAlignment="Center"
-                                                FontTypography="BodyStrong"
+                                                FontSize="15"
+                                                FontWeight="SemiBold"
                                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                 Text="{Binding Name}"
                                                 TextWrapping="Wrap" />

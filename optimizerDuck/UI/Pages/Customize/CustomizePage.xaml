@@ -65,11 +65,6 @@
                         Command="{Binding DataContext.ViewModel.NavigateToCategoryCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                         CommandParameter="{Binding}"
                         Cursor="Hand">
-                        <ui:CardAction.Style>
-                            <Style BasedOn="{StaticResource DefaultUiCardActionStyle}" TargetType="ui:CardAction">
-                                <Setter Property="Border.CornerRadius" Value="{StaticResource CornerRadiusMedium}" />
-                            </Style>
-                        </ui:CardAction.Style>
                         <ui:CardAction.Icon>
                             <ui:SymbolIcon
                                 FontSize="28"

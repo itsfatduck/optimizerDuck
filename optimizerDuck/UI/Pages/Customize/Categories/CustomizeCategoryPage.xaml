@@ -160,7 +160,6 @@
 
             <DataTemplate DataType="{x:Type models:SettingGroup}">
                 <ui:CardExpander
-                    CornerRadius="{DynamicResource CornerRadiusMedium}"
                     Margin="0,0,0,4"
                     AutomationProperties.Name="{Binding Title}"
                     ContentPadding="0"
@@ -200,7 +199,6 @@
                             <Style BasedOn="{StaticResource DefaultUiCardControlStyle}" TargetType="ui:CardControl">
                                 <Setter Property="MinHeight" Value="72" />
                                 <Setter Property="Padding" Value="16,14" />
-                                <Setter Property="CornerRadius" Value="{DynamicResource CornerRadiusMedium}" />
                             </Style>
                         </ItemsControl.Resources>
                         <ItemsControl.ItemContainerStyle>

@@ -125,6 +125,7 @@
                     </UniformGrid.Style>
                     <ui:CardAction
                         Margin="4"
+                        Padding="18,14"
                         VerticalAlignment="Stretch"
                         AutomationProperties.Name="{ext:Loc Dashboard.Actions.Discord.Title}"
                         Command="{Binding ViewModel.OpenActionCommand}"
@@ -134,7 +135,7 @@
                             <ui:ImageIcon Height="21" Source="pack://application:,,,/Resources/Images/DiscordLogo.png" />
                         </ui:CardAction.Icon>
                         <StackPanel>
-                            <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.Actions.Discord.Title}" TextWrapping="Wrap" />
+                            <ui:TextBlock FontSize="16" FontWeight="SemiBold" Text="{ext:Loc Dashboard.Actions.Discord.Title}" TextWrapping="Wrap" />
                             <ui:TextBlock
                                 FontTypography="Caption"
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -145,6 +146,7 @@
 
                     <ui:CardAction
                         Margin="4"
+                        Padding="18,14"
                         VerticalAlignment="Stretch"
                         AutomationProperties.Name="{ext:Loc Dashboard.Actions.GitHub.Title}"
                         Command="{Binding ViewModel.OpenActionCommand}"
@@ -156,7 +158,7 @@
                                 Source="{Binding Foreground.Color, RelativeSource={RelativeSource Self}, Converter={StaticResource ThemeToGitHubIconConverter}}" />
                         </ui:CardAction.Icon>
                         <StackPanel>
-                            <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.Actions.GitHub.Title}" TextWrapping="Wrap" />
+                            <ui:TextBlock FontSize="16" FontWeight="SemiBold" Text="{ext:Loc Dashboard.Actions.GitHub.Title}" TextWrapping="Wrap" />
                             <ui:TextBlock
                                 FontTypography="Caption"
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -167,6 +169,7 @@
 
                     <ui:CardAction
                         Margin="4"
+                        Padding="18,14"
                         VerticalAlignment="Stretch"
                         BorderThickness="1"
                         AutomationProperties.Name="{ext:Loc Dashboard.Actions.SupportMe.Title}"
@@ -177,11 +180,12 @@
                             <ui:SymbolIcon
                                 Filled="True"
                                 Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                FontSize="24"
                                 Symbol="Star24" />
                         </ui:CardAction.Icon>
 
                         <StackPanel>
-                            <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.Actions.SupportMe.Title}" TextWrapping="Wrap" />
+                            <ui:TextBlock FontSize="16" FontWeight="SemiBold" Text="{ext:Loc Dashboard.Actions.SupportMe.Title}" TextWrapping="Wrap" />
                             <ui:TextBlock
                                 FontTypography="Caption"
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -195,8 +199,9 @@
                     <ui:CardControl
                         IsTabStop="False"
                         Margin="4"
+                        Padding="18,14"
                         VerticalAlignment="Stretch"
-                        Icon="{ui:SymbolIcon Tv24}">
+                        Icon="{ui:SymbolIcon Tv24, FontSize=26}">
                         <ui:CardControl.Header>
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -205,8 +210,8 @@
                                 </Grid.RowDefinitions>
 
                                 <StackPanel Grid.Row="0">
-                                    <ui:TextBlock FontTypography="BodyStrong" Text="{Binding ViewModel.WindowsTitle}" />
-                                    <ui:TextBlock FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
+                                    <ui:TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding ViewModel.WindowsTitle}" />
+                                    <ui:TextBlock FontTypography="Body" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
                                         <Run Text="{Binding ViewModel.WindowsEditionDisplay, Mode=OneWay}" />
                                         <Run Text="·" />
                                         <Run Text="{Binding ViewModel.SystemInfo.Windows.Architecture, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}" />
@@ -248,8 +253,9 @@
                     <ui:CardControl
                         IsTabStop="False"
                         Margin="4"
+                        Padding="18,14"
                         VerticalAlignment="Stretch"
-                        Icon="{ui:SymbolIcon DeveloperBoard24}">
+                        Icon="{ui:SymbolIcon DeveloperBoard24, FontSize=26}">
                         <ui:CardControl.Header>
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -259,10 +265,11 @@
 
                                 <StackPanel Grid.Row="0">
                                     <ui:TextBlock
-                                        FontTypography="BodyStrong"
+                                        FontSize="16"
+                                        FontWeight="SemiBold"
                                         Text="{Binding ViewModel.SystemInfo.Cpu.Name, Converter={StaticResource NullToUnknownTextConverter}, Mode=OneWay}"
                                         TextWrapping="Wrap" />
-                                    <ui:TextBlock FontTypography="Caption" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
+                                    <ui:TextBlock FontTypography="Body" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
                                         <Run Text="{Binding ViewModel.SystemInfo.Cpu.Vendor, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}" />
                                         <Run Text="·" />
                                         <Run Text="{Binding ViewModel.CpuCountsText, Mode=OneWay}" />
@@ -313,8 +320,9 @@
                     <ui:CardControl
                         IsTabStop="False"
                         Margin="4"
+                        Padding="18,14"
                         VerticalAlignment="Stretch"
-                        Icon="{ui:SymbolIcon Memory16}">
+                        Icon="{ui:SymbolIcon Memory16, FontSize=26}">
                         <ui:CardControl.Header>
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -325,11 +333,12 @@
 
                                 <StackPanel Grid.Row="0">
                                     <ui:TextBlock
-                                        FontTypography="BodyStrong"
+                                        FontSize="16"
+                                        FontWeight="SemiBold"
                                         NumberSubstitution.Substitution="European"
                                         Text="{Binding ViewModel.MemoryTotalText, Mode=OneWay}" />
                                     <ui:TextBlock
-                                        FontTypography="Caption"
+                                        FontTypography="Body"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         Language="{Binding Language, Source={x:Static config:Loc.Instance}}"
                                         NumberSubstitution.Substitution="European"
@@ -390,8 +399,9 @@
                     <ui:CardControl
                         IsTabStop="False"
                         Margin="4"
+                        Padding="18,14"
                         VerticalAlignment="Stretch"
-                        Icon="{ui:SymbolIcon NetworkAdapter16}">
+                        Icon="{ui:SymbolIcon NetworkAdapter16, FontSize=26}">
                         <ui:CardControl.Header>
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -401,11 +411,12 @@
 
                                 <StackPanel Grid.Row="0">
                                     <ui:TextBlock
-                                        FontTypography="BodyStrong"
+                                        FontSize="16"
+                                        FontWeight="SemiBold"
                                         Text="{Binding ViewModel.SystemInfo.PrimaryGpu.Name, Converter={StaticResource NullToUnknownTextConverter}, Mode=OneWay}"
                                         TextWrapping="Wrap" />
                                     <ui:TextBlock
-                                        FontTypography="Caption"
+                                        FontTypography="Body"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         Text="{Binding ViewModel.SystemInfo.PrimaryGpu.Vendor, Converter={StaticResource EnumDisplayConverter}, Mode=OneWay}" />
                                 </StackPanel>
@@ -450,7 +461,7 @@
 
                 <UniformGrid Margin="-4,4,-4,-4" Style="{StaticResource DashboardGrid}">
                     <UniformGrid.Resources>
-                        <Style x:Key="InfoLabel" BasedOn="{StaticResource CaptionTextStyle}" TargetType="ui:TextBlock">
+                        <Style x:Key="InfoLabel" BasedOn="{StaticResource SecondaryTextStyle}" TargetType="ui:TextBlock">
                             <Setter Property="Margin" Value="0,8,12,0" />
                             <Setter Property="VerticalAlignment" Value="Center" />
                         </Style>
@@ -463,8 +474,8 @@
                     <Border Margin="4" Style="{StaticResource CardSurfaceStyle}">
                         <Grid ColumnDefinitions="*,1.3*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                             <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,4">
-                                <ui:SymbolIcon Margin="0,0,10,0" FontSize="18" Symbol="Power24" />
-                                <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.SystemInfo.Platform.Header}" TextWrapping="Wrap" />
+                                <ui:SymbolIcon Margin="0,0,12,0" FontSize="22" Symbol="Power24" />
+                                <ui:TextBlock FontSize="16" FontWeight="SemiBold" Text="{ext:Loc Dashboard.SystemInfo.Platform.Header}" TextWrapping="Wrap" />
                             </DockPanel>
                             <ui:TextBlock
                                 Grid.Row="1"
@@ -510,8 +521,8 @@
                     <Border Margin="4" Style="{StaticResource CardSurfaceStyle}">
                         <Grid ColumnDefinitions="2*,*" RowDefinitions="Auto,Auto,Auto,Auto">
                             <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,4">
-                                <ui:SymbolIcon Margin="0,0,10,0" FontSize="18" Symbol="ShieldCheckmark24" />
-                                <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.SystemInfo.Security.Header}" TextWrapping="Wrap" />
+                                <ui:SymbolIcon Margin="0,0,12,0" FontSize="22" Symbol="ShieldCheckmark24" />
+                                <ui:TextBlock FontSize="16" FontWeight="SemiBold" Text="{ext:Loc Dashboard.SystemInfo.Security.Header}" TextWrapping="Wrap" />
                             </DockPanel>
                             <ui:TextBlock
                                 Grid.Row="1"
@@ -546,7 +557,8 @@
 
                 <ui:TextBlock
                     Margin="0,20,0,8"
-                    FontTypography="BodyStrong"
+                    FontSize="16"
+                    FontWeight="SemiBold"
                     Text="{ext:Loc Dashboard.SystemInfo.Storage.Header}" />
 
                 <ItemsControl
@@ -568,7 +580,7 @@
                                 CommandParameter="{Binding}"
                                 Cursor="Hand">
                                 <ui:CardAction.Icon>
-                                    <ui:SymbolIcon Filled="True" Symbol="HardDrive20">
+                                    <ui:SymbolIcon Filled="True" FontSize="24" Symbol="HardDrive20">
                                         <ui:SymbolIcon.Style>
                                             <Style TargetType="ui:SymbolIcon">
                                                 <Style.Triggers>
@@ -592,7 +604,8 @@
                                         <ui:TextBlock
                                             Margin="0,0,8,0"
                                             FlowDirection="LeftToRight"
-                                            FontTypography="BodyStrong"
+                                            FontSize="16"
+                                            FontWeight="SemiBold"
                                             Text="{Binding DriveLetter, StringFormat='({0})'}" />
 
                                         <ui:TextBlock
@@ -647,7 +660,7 @@
                                         Margin="0,4,0,0"
                                         Orientation="Horizontal">
                                         <ui:TextBlock
-                                            FontTypography="Caption"
+                                            FontTypography="Body"
                                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                             Language="{Binding Language, Source={x:Static config:Loc.Instance}}"
                                             NumberSubstitution.Substitution="European"

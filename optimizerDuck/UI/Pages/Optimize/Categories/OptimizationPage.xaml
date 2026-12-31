@@ -166,12 +166,12 @@
 
                     <StackPanel
                         Grid.Column="1"
-                        Margin="8,3,0,0"
+                        Margin="8,4,0,0"
                         VerticalAlignment="Top"
                         Orientation="Horizontal">
                         <ui:SymbolIcon
                             Margin="4,0,0,0"
-                            FontSize="14"
+                            FontSize="17"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             Symbol="Options24"
                             ToolTip="{ext:Loc Optimizer.UI.Badge.Configurable}"
@@ -180,7 +180,7 @@
                             Visibility="{Binding IsConfigurable, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <ui:SymbolIcon
                             Margin="4,0,0,0"
-                            FontSize="14"
+                            FontSize="17"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             Symbol="ShieldLock24"
                             ToolTip="{ext:Loc Optimizer.UI.Badge.GroupPolicy.Tooltip}"
@@ -189,7 +189,7 @@
                             Visibility="{Binding SetsGroupPolicy, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <ui:SymbolIcon
                             Margin="4,0,0,0"
-                            FontSize="14"
+                            FontSize="17"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             Symbol="ArrowSync24"
                             ToolTip="{Binding RestartDisplay}"
@@ -202,7 +202,7 @@
                 <ItemsControl
                     IsTabStop="False"
                     Grid.Row="1"
-                    Margin="0,6,0,0"
+                    Margin="0,8,0,0"
                     ItemsSource="{Binding CardImpactDisplays}"
                     Visibility="{Binding CardImpactDisplays.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
                     <ItemsControl.ItemsPanel>
@@ -213,14 +213,14 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type optimization:OptimizationImpactDisplay}">
                             <Border
-                                Margin="0,0,4,4"
-                                Padding="6,2"
+                                Margin="0,0,6,4"
+                                Padding="8,3"
                                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                                 CornerRadius="{StaticResource CornerRadiusSmall}">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon
                                         Margin="0,0,4,0"
-                                        FontSize="12"
+                                        FontSize="14"
                                         Symbol="{Binding Icon}">
                                         <ui:SymbolIcon.Style>
                                             <Style TargetType="ui:SymbolIcon">
@@ -256,7 +256,7 @@
 
                 <ui:TextBlock
                     Grid.Row="2"
-                    Margin="0,8,0,0"
+                    Margin="0,10,0,0"
                     FontTypography="Body"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text="{Binding ShortDescription}"
@@ -372,11 +372,11 @@
 
         <DataTemplate x:Key="CardTemplate" DataType="{x:Type optimization:BaseOptimization}">
             <Border
-                Padding="16,16,16,6"
+                Padding="20,18,20,6"
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
-                CornerRadius="{StaticResource CornerRadiusMedium}">
+                CornerRadius="{StaticResource CornerRadiusSmall}">
                 <ContentPresenter
                     x:Name="Body"
                     Content="{Binding}"
