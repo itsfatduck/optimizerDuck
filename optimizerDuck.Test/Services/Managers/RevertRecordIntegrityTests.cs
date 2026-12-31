@@ -3,7 +3,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
+using optimizerDuck.Domain.Exceptions;
 using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Optimizations.Models.Power;
 using optimizerDuck.Domain.Revert;
 using optimizerDuck.Domain.Revert.Steps;
 using optimizerDuck.Domain.UI;
@@ -131,6 +133,39 @@ public class RevertRecordIntegrityTests
         );
         Assert.Equal(2, record.Attempt);
         Assert.True(record.RecordedDuringRevert);
+    }
+
+    [Theory]
+    [InlineData(10u, 20u, true)]
+    [InlineData(10u, 11u, false)]
+    [InlineData(10u, null, false)]
+    public void PowerSettingHistory_RequiresBothReadbacks(uint ac, uint? dc, bool verified)
+    {
+        var step = new PowerSettingRevertStep
+        {
+            SettingId = Guid.NewGuid(),
+            PreviousAcValue = 10,
+            PreviousDcValue = 20,
+        };
+        var write = new SettingWriteResult(OpResult.Success(), 5, 11);
+        var context = TestShell.Context();
+        if (verified)
+            step.VerifyRestore(context, write, ac, dc);
+        else
+            Assert.Throws<StepExecutionException>(() => step.VerifyRestore(context, write, ac, dc));
+
+        var result = new RevertResult();
+        result.RecordAttempt(context.Changes, 1, verified);
+        Assert.True(result.ModifiedSystem);
+        if (!verified)
+        {
+            Assert.Empty(result.RestoredSteps);
+            return;
+        }
+        var record = Assert.Single(result.RestoredSteps);
+        Assert.Equal(step.SettingId.ToString(), record.Target);
+        Assert.Equal("AC 5 / DC 11", record.PreviousValue);
+        Assert.Equal("AC 10 / DC 20", record.NewValue);
     }
 
     [Fact]

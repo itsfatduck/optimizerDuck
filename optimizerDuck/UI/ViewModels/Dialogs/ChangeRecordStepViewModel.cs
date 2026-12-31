@@ -40,7 +40,8 @@ public sealed class ChangeRecordStepViewModel
         var row = ChangeDetailPresentation.For(
             ChangeDetailCodec.Decode(step),
             step.Kind,
-            step.RecordedDuringRevert ? ChangeRecordOperation.Apply : operation
+            operation,
+            step.RecordedDuringRevert
         );
         OperationLabel = row.ActionKey is null
             ? null

@@ -2,9 +2,10 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Exceptions;
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Serialization;
-using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
+using optimizerDuck.Services.System.Primitives;
 
 namespace optimizerDuck.Domain.Revert.Steps;
 
@@ -74,7 +75,16 @@ public class PowerPlanRevertStep : IRevertStep
                     null
                 );
             if (activation.PreviousSchemeId is Guid previous && previous != PreviousSchemeId)
-                context.Changes.AddIrreversible(Type, Description);
+                context.RecordRestore(
+                    ServiceStrings.PowerPlanName,
+                    $"Restore active power plan {PreviousSchemeId}",
+                    new PowerPlanActivateDetail
+                    {
+                        PlanName = PreviousSchemeId.ToString(),
+                        PreviousPlanName = previous.ToString(),
+                        NewPlanName = PreviousSchemeId.ToString(),
+                    }
+                );
         }
 
         if (ownsPlan)
@@ -97,7 +107,11 @@ public class PowerPlanRevertStep : IRevertStep
                             ? $"Power scheme {InstalledSchemeId} still exists."
                             : $"PowerEnumerate failed after deleting {InstalledSchemeId}."
                     );
-                context.Changes.AddIrreversible(Type, Description);
+                context.RecordRestore(
+                    ServiceStrings.PowerPlanName,
+                    $"Remove power plan {InstalledSchemeId}",
+                    new PowerPlanInstallDetail { PlanName = InstalledSchemeId.ToString() }
+                );
             }
         }
 

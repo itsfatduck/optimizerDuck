@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Exceptions;
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Serialization;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System.Primitives;
@@ -70,8 +71,13 @@ public class UsbPowerRevertStep : IRevertStep
             .ToList();
 
         var result = restore(captured);
-        if (result?.Any(device => !device.Failed && device.Previous.HasValue) == true)
-            context?.Changes.AddIrreversible(Type, Description);
+        var changed = result?.Count(device => !device.Failed && device.Previous.HasValue) ?? 0;
+        if (changed > 0)
+            context?.RecordRestore(
+                ServiceStrings.UsbPowerName,
+                $"Restore USB power saving for {changed} device(s)",
+                new UsbPowerDetail { DeviceCount = changed }
+            );
         if (result is null || result.Any(device => device.Failed))
         {
             var detail = result is null

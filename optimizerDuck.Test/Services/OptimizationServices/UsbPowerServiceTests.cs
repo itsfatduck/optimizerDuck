@@ -5,13 +5,16 @@ using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Exceptions;
 using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Categories;
+using optimizerDuck.Domain.Revert;
 using optimizerDuck.Domain.Revert.Steps;
+using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Test.Services.Managers;
 using optimizerDuck.Test.TestDoubles;
+using optimizerDuck.UI.ViewModels.Dialogs;
 
 namespace optimizerDuck.Test.Services.OptimizationServices;
 
@@ -214,6 +217,39 @@ public class UsbPowerServiceTests
     }
 
     [Fact]
+    public void Restore_HistoryCountsOnlyHubsThatChanged()
+    {
+        var changed = new Hub("one", true);
+        var unchanged = new Hub("two", true);
+        var step = new UsbPowerRevertStep
+        {
+            States =
+            [
+                new() { InstanceName = "one", Enable = false },
+                new() { InstanceName = "two", Enable = true },
+            ],
+        };
+        var context = TestShell.Context();
+        var restored = step.Execute(
+            NullLogger.Instance,
+            states => UsbPowerService.Restore([changed, unchanged], states),
+            context
+        );
+
+        var result = new RevertResult();
+        result.RecordAttempt(context.Changes, 1, restored);
+        Assert.False(changed.Enabled);
+        Assert.Equal(0, unchanged.Writes);
+        var record = Assert.Single(result.RestoredSteps);
+        Assert.Equal(
+            1,
+            Assert.IsType<UsbPowerDetail>(ChangeDetailCodec.Decode(record)).DeviceCount
+        );
+        var row = new ChangeRecordStepViewModel(record, ChangeRecordOperation.Revert);
+        Assert.Equal(Loc.Instance["Revert.UsbPower.Description"], row.OperationLabel);
+    }
+
+    [Fact]
     public void Restore_LegacySnapshotKeepsMissingHubsPendingUntilTheirStateIsVerified()
     {
         var present = new Hub("first", true);
@@ -229,13 +265,23 @@ public class UsbPowerServiceTests
         };
         var legacy = UsbPowerRevertStep.FromData(step.ToData());
         Assert.Throws<StepExecutionException>(() => legacy.Execute(NullLogger.Instance, _ => null));
+        var context = TestShell.Context();
         var failure = Assert.Throws<StepExecutionException>(() =>
-            legacy.Execute(NullLogger.Instance, states =>
-                UsbPowerService.Restore([present, unrelated], states)
+            legacy.Execute(
+                NullLogger.Instance,
+                states => UsbPowerService.Restore([present, unrelated], states),
+                context
             )
         );
         Assert.Contains("second", failure.ErrorDetail);
         Assert.False(present.Enabled);
+        var history = new RevertResult();
+        history.RecordAttempt(context.Changes, 1, verified: false);
+        var record = Assert.Single(history.RestoredSteps);
+        Assert.Equal(
+            1,
+            Assert.IsType<UsbPowerDetail>(ChangeDetailCodec.Decode(record)).DeviceCount
+        );
 
         missing.IgnoreWrite = true;
         UsbPowerService.IHub[] connected = [present, missing, unrelated];

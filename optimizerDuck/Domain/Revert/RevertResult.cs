@@ -16,12 +16,17 @@ public class RevertResult : IMutationResult
     internal void RecordAttempt(ChangeSet changes, int attempt, bool verified)
     {
         _modifiedSystem |= changes.HasConfirmedMutation;
-        if (!verified)
-            return;
 
         foreach (var change in changes.SuccessfulSteps)
         {
-            if (change.Kind != ChangeKind.Change)
+            // A composite step can verify one restore before a later one fails.
+            var confirmed = change.Kind switch
+            {
+                ChangeKind.Change => verified,
+                ChangeKind.Irreversible => change.Detail is not null,
+                _ => false,
+            };
+            if (!confirmed)
                 continue;
 
             _restoredSteps.Add(
@@ -29,6 +34,7 @@ public class RevertResult : IMutationResult
                 {
                     Index = _restoredSteps.Count + 1,
                     Attempt = attempt,
+                    Kind = ChangeKind.Change,
                     RecordedDuringRevert = true,
                 }
             );

@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Exceptions;
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Serialization;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.System.Primitives;
@@ -57,7 +58,13 @@ public class HibernationRevertStep : IRevertStep
 
         var (before, after, request) = HibernationService.ChangeTo(present, read, write);
         if (request is not null && after == present)
-            context.Changes.AddIrreversible(Type, Description);
+            context.RecordRestore(
+                ServiceStrings.HibernationName,
+                "Restore hibernation file state",
+                request.Succeeded
+                    ? new HibernationDetail { PreviousPresent = before, NewPresent = after }
+                    : null
+            );
 
         if (request is { Succeeded: false })
         {

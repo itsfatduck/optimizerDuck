@@ -140,7 +140,7 @@ public sealed record ScheduledTaskDisableDetail : ChangeDetail
     public override bool HasValuePair => true;
 }
 
-/// <summary>Made an existing power plan the active one.</summary>
+/// <summary>Changed the active power plan.</summary>
 public sealed record PowerPlanActivateDetail : ChangeDetail
 {
     public override string Operation => "power.plan";
@@ -157,7 +157,7 @@ public sealed record PowerPlanActivateDetail : ChangeDetail
     public override bool HasValuePair => true;
 }
 
-/// <summary>Installed a power plan from a file and activated it.</summary>
+/// <summary>Identifies an imported power plan for installation or removal.</summary>
 public sealed record PowerPlanInstallDetail : ChangeDetail
 {
     public override string Operation => "power.planInstall";
@@ -186,7 +186,7 @@ public sealed record PowerSettingDetail : ChangeDetail
     public override bool HasValuePair => true;
 }
 
-/// <summary>Turned hibernation and Fast Startup off.</summary>
+/// <summary>Records the hibernation file state before and after a change.</summary>
 public sealed record HibernationDetail : ChangeDetail
 {
     public override string Operation => "hibernation";
@@ -204,7 +204,7 @@ public sealed record HibernationDetail : ChangeDetail
     public override bool HasValuePair => true;
 }
 
-/// <summary>Turned USB power saving off across the machine's root hubs.</summary>
+/// <summary>Records how many USB hubs a power-saving operation affected.</summary>
 public sealed record UsbPowerDetail : ChangeDetail
 {
     public override string Operation => "usb.power";

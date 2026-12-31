@@ -2,10 +2,11 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Exceptions;
+using optimizerDuck.Domain.Execution;
 using optimizerDuck.Domain.Optimizations.Models.Power;
 using optimizerDuck.Domain.Serialization;
-using optimizerDuck.Resources.Languages;
 using optimizerDuck.Services.Configuration;
+using optimizerDuck.Services.System.Primitives;
 
 namespace optimizerDuck.Domain.Revert.Steps;
 
@@ -45,7 +46,6 @@ public class PowerSettingRevertStep : IRevertStep
             PreviousDcValue,
             logger
         );
-        var result = write.Result;
 
         var ac = context.PowerPlans.GetSettingValue(
             SchemeId,
@@ -59,11 +59,29 @@ public class PowerSettingRevertStep : IRevertStep
             SettingId,
             PowerSource.Dc
         );
+        VerifyRestore(context, write, ac, dc);
+        return Task.FromResult(true);
+    }
+
+    internal void VerifyRestore(RevertContext context, SettingWriteResult write, uint? ac, uint? dc)
+    {
+        var result = write.Result;
         if (
             (ac.HasValue && write.PreviousAcValue.HasValue && ac != write.PreviousAcValue)
             || (dc.HasValue && write.PreviousDcValue.HasValue && dc != write.PreviousDcValue)
         )
-            context.Changes.AddIrreversible(Type, Description);
+            context.RecordRestore(
+                ServiceStrings.PowerPlanName,
+                $"Restore power setting {SchemeId}/{SubgroupId}/{SettingId}",
+                result.Ok && ac == PreviousAcValue && dc == PreviousDcValue
+                    ? new PowerSettingDetail
+                    {
+                        SettingId = SettingId.ToString(),
+                        PreviousValue = $"AC {write.PreviousAcValue} / DC {write.PreviousDcValue}",
+                        NewValue = $"AC {ac} / DC {dc}",
+                    }
+                    : null
+            );
         if (!result.Ok)
             throw new StepExecutionException(result.Error ?? Description, result.ErrorDetail);
         if (ac is null || dc is null)
@@ -76,7 +94,6 @@ public class PowerSettingRevertStep : IRevertStep
                 $"Power setting verify failed for {SchemeId}/{SubgroupId}/{SettingId}: expected AC={PreviousAcValue} DC={PreviousDcValue}, actual AC={ac} DC={dc}",
                 null
             );
-        return Task.FromResult(true);
     }
 
     /// <inheritdoc />

@@ -4,6 +4,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Exceptions;
+using optimizerDuck.Domain.Execution;
+using optimizerDuck.Domain.Revert;
 using optimizerDuck.Domain.Revert.Steps;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.Revert;
@@ -11,6 +13,7 @@ using optimizerDuck.Services.System;
 using optimizerDuck.Services.System.Primitives;
 using optimizerDuck.Test.Services.Managers;
 using optimizerDuck.Test.TestDoubles;
+using optimizerDuck.UI.ViewModels.Dialogs;
 
 namespace optimizerDuck.Test.Domain.Revert.Steps;
 
@@ -128,6 +131,19 @@ public class HibernationRevertStepTests
             Assert.Throws<StepExecutionException>(() => Restore());
         Assert.Equal(before.HasValue && before != target ? 1 : 0, writes);
         Assert.Equal(confirmsMutation, context.Changes.HasConfirmedMutation);
+        var result = new RevertResult();
+        result.RecordAttempt(context.Changes, 1, succeeds);
+        if (succeeds && confirmsMutation)
+        {
+            var stepRecord = Assert.Single(result.RestoredSteps);
+            var detail = Assert.IsType<HibernationDetail>(ChangeDetailCodec.Decode(stepRecord));
+            Assert.Equal(before, detail.PreviousPresent);
+            Assert.Equal(after, detail.NewPresent);
+            var row = new ChangeRecordStepViewModel(stepRecord, ChangeRecordOperation.Revert);
+            Assert.Equal(Loc.Instance["Revert.Hibernation.Description"], row.OperationLabel);
+        }
+        else
+            Assert.Empty(result.RestoredSteps);
     }
 
     private sealed class NonMutatingUndo(HibernationRevertStep step) : IRevertStep

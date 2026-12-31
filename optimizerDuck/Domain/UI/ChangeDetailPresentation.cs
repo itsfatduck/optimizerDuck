@@ -60,6 +60,13 @@ public static class ChangeDetailPresentation
         ChangeDetail? detail,
         ChangeKind kind,
         ChangeRecordOperation operation
+    ) => For(detail, kind, operation, recordedDuringRevert: false);
+
+    internal static ChangeDetailRow For(
+        ChangeDetail? detail,
+        ChangeKind kind,
+        ChangeRecordOperation operation,
+        bool recordedDuringRevert
     )
     {
         if (detail is null)
@@ -104,14 +111,26 @@ public static class ChangeDetailPresentation
             chips.Add(state);
         }
 
+        var action = operation == ChangeRecordOperation.Revert ? shape.RevertKey : shape.ApplyKey;
+        if (recordedDuringRevert)
+        {
+            if (detail is PowerPlanActivateDetail or PowerPlanInstallDetail or PowerSettingDetail)
+                chips.RemoveAll(chip => chip.Value == shape.ActionArg);
+
+            // Registry, service and task records already describe the direction of the write.
+            action = detail switch
+            {
+                HibernationDetail => "Revert.Hibernation.Description",
+                UsbPowerDetail => "Revert.UsbPower.Description",
+                PowerPlanActivateDetail or PowerPlanInstallDetail or PowerSettingDetail =>
+                    shape.RevertKey,
+                _ => shape.ApplyKey,
+            };
+        }
+
         return new ChangeDetailRow
         {
-            ActionKey =
-                kind == ChangeKind.Change
-                    ? operation == ChangeRecordOperation.Revert
-                        ? shape.RevertKey
-                        : shape.ApplyKey
-                    : null,
+            ActionKey = kind == ChangeKind.Change ? action : null,
             ActionArg = shape.ActionArg,
             Chips = chips,
         };

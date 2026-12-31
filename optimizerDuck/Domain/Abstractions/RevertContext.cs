@@ -13,6 +13,19 @@ public sealed record RevertContext
     /// <summary>Changes observed during this revert attempt.</summary>
     internal ChangeSet Changes { get; init; } = new();
 
+    internal void RecordRestore(
+        string provider,
+        string description,
+        ChangeDetail? verifiedDetail
+    ) =>
+        Changes.Add(
+            provider,
+            description,
+            true,
+            kind: ChangeKind.Irreversible,
+            detail: verifiedDetail
+        );
+
     /// <summary>Gets the shell execution service used to run shell-based compensation commands.</summary>
     public required ShellService Shell { get; init; }
 
