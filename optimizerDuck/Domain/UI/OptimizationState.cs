@@ -19,6 +19,7 @@ public partial class OptimizationState : ObservableObject
     private (string? Key, int Count) _lastPeriod;
     private readonly Lock _readLock = new();
     private long _readRevision;
+    private bool _sessionAlreadyOptimal;
     private List<PropertyChangedEventArgs>? _pendingChanges;
 
     internal event Action? StatusChanged;
@@ -116,10 +117,10 @@ public partial class OptimizationState : ObservableObject
         bool HasIncompleteOptions = false
     );
 
-    internal (OptimizationState State, long Revision, bool AlreadyOptimal) BeginRead()
+    internal (OptimizationState State, long Revision, bool SessionAlreadyOptimal) BeginRead()
     {
         lock (_readLock)
-            return (this, ++_readRevision, Presence == OptimizationPresence.AlreadyOptimal);
+            return (this, ++_readRevision, _sessionAlreadyOptimal);
     }
 
     internal void Publish(long revision, ProbeResult result) =>
@@ -135,9 +136,14 @@ public partial class OptimizationState : ObservableObject
         lock (_readLock)
         {
             if (revision is null)
+            {
                 _readRevision++;
+                _sessionAlreadyOptimal = status == OptimizationPresence.AlreadyOptimal;
+            }
             else if (revision != _readRevision)
                 return;
+            else if (status != OptimizationPresence.AlreadyOptimal)
+                _sessionAlreadyOptimal = false;
 
             // Generated setters also notify dependent bindings. Delay those until all values agree.
             changes = [];

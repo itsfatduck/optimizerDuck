@@ -530,7 +530,7 @@ public class OptimizationService(
                     (true, null) => OptimizationPresence.Unverified,
                     (true, _) => OptimizationPresence.Applied,
                     (false, true) => OptimizationPresence.AlreadyOptimal,
-                    (false, null) when reads[i].AlreadyOptimal =>
+                    (false, null) when reads[i].SessionAlreadyOptimal =>
                         OptimizationPresence.AlreadyOptimal,
                     _ => OptimizationPresence.NotApplied,
                 };

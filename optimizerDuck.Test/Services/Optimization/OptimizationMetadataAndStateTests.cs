@@ -839,6 +839,30 @@ public partial class OptimizationMetadataAndStateTests : IDisposable
         Assert.Equal(expected, actual);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UpdateOptimizationStateAsync_UnreadableProbeDoesNotKeepAPreviousMatch(
+        bool throws
+    )
+    {
+        var readable = true;
+        var opt = new ProbeStubOptimization(() =>
+            readable ? true
+            : throws ? throw new IOException()
+            : (bool?)null
+        );
+        var snapshot = PopulatedSnapshot();
+        await OptimizationService.UpdateOptimizationStateAsync(snapshot, opt);
+        Assert.True(opt.State.IsAlreadyOptimal);
+
+        readable = false;
+        await OptimizationService.UpdateOptimizationStateAsync(snapshot, opt);
+        Assert.Equal(OptimizationPresence.NotApplied, opt.State.Presence);
+        Assert.False(opt.State.IsAlreadyOptimal);
+        Assert.True(opt.State.ShowToggle);
+    }
+
     [Fact]
     public async Task UpdateOptimizationStateAsync_PreservesSessionAlreadyOptimalWhenProbeIsNullAndClearsOnFalse()
     {
@@ -866,6 +890,10 @@ public partial class OptimizationMetadataAndStateTests : IDisposable
         Assert.Equal(OptimizationPresence.NotApplied, opt.State.Presence);
         Assert.False(opt.State.IsAlreadyOptimal);
         Assert.True(opt.State.ShowToggle);
+
+        currentProbe = null;
+        await OptimizationService.UpdateOptimizationStateAsync(PopulatedSnapshot(), opt);
+        Assert.False(opt.State.IsAlreadyOptimal);
     }
 
     private sealed class CapturingOptionsStubOptimization
