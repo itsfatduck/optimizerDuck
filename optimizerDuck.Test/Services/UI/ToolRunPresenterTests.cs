@@ -24,6 +24,7 @@ using optimizerDuck.UI.ViewModels;
 using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
+using static optimizerDuck.Test.UI.StaThread;
 
 namespace optimizerDuck.Test.Services.UI;
 
@@ -72,6 +73,8 @@ public class ToolRunPresenterTests
                 ScanAppsAsync = () =>
                     ++reads == 1 ? Task.FromResult(new StartupScan<StartupApp>([app])) : scan.Task,
                 ScanTasksAsync = () => Task.FromResult(new StartupScan<StartupTask>([task])),
+                ReadAppState = _ => false,
+                ReadTaskState = _ => new("Disabled", TaskEnabledState.Disabled),
                 SetAppEnabledAsync = (_, _, _) => UnexpectedWriteAsync(),
                 SetTaskEnabledAsync = (_, _, _) => UnexpectedWriteAsync(),
                 InventoryRevisions = new CrossPageEventBus(),
@@ -81,16 +84,27 @@ public class ToolRunPresenterTests
             Assert.True(vm.ToggleAppCommand.CanExecute(app));
             Assert.True(vm.ToggleTaskCommand.CanExecute(task));
             var refresh = vm.RefreshCommand.ExecuteAsync(null);
-            Assert.True(vm.IsLoading);
-            Assert.False(vm.HasData);
-            Assert.Same(app, Assert.Single(vm.Apps));
-            Assert.Same(task, Assert.Single(vm.Tasks));
-            Assert.False(vm.ToggleAppCommand.CanExecute(app));
-            Assert.False(vm.ToggleTaskCommand.CanExecute(task));
-            await vm.ToggleAppCommand.ExecuteAsync(app);
-            await vm.ToggleTaskCommand.ExecuteAsync(task);
-            scan.SetResult(new([app]));
-            await refresh;
+            var appToggle = Task.CompletedTask;
+            var taskToggle = Task.CompletedTask;
+            try
+            {
+                Assert.True(vm.IsLoading);
+                Assert.False(vm.HasData);
+                Assert.Same(app, Assert.Single(vm.Apps));
+                Assert.Same(task, Assert.Single(vm.Tasks));
+                Assert.False(vm.ToggleAppCommand.CanExecute(app));
+                Assert.False(vm.ToggleTaskCommand.CanExecute(task));
+                var token = TestContext.Current.CancellationToken;
+                appToggle = vm.ToggleAppCommand.ExecuteAsync(app);
+                await appToggle.WaitAsync(TimeSpan.FromSeconds(5), token);
+                taskToggle = vm.ToggleTaskCommand.ExecuteAsync(task);
+                await taskToggle.WaitAsync(TimeSpan.FromSeconds(5), token);
+            }
+            finally
+            {
+                scan.SetResult(new([app]));
+                await Task.WhenAll(refresh, appToggle, taskToggle);
+            }
 
             Assert.False(app.IsEnabled);
             Assert.False(task.IsEnabled);
@@ -579,11 +593,17 @@ public class ToolRunPresenterTests
                 var pending = app
                     ? vm.ToggleAppCommand.ExecuteAsync(vm.Apps[1])
                     : vm.ToggleTaskCommand.ExecuteAsync(vm.Tasks[1]);
-                vm.AppSortByIndex = 1;
-                vm.TaskSortByIndex = 1;
-                Assert.Equal("Z", app ? vm.Apps[0].Name : vm.Tasks[0].TaskName);
-                release.SetResult();
-                await pending;
+                try
+                {
+                    vm.AppSortByIndex = 1;
+                    vm.TaskSortByIndex = 1;
+                    Assert.Equal("Z", app ? vm.Apps[0].Name : vm.Tasks[0].TaskName);
+                }
+                finally
+                {
+                    release.SetResult();
+                    await pending;
+                }
 
                 Assert.Equal("A", app ? vm.Apps[0].Name : vm.Tasks[0].TaskName);
                 Assert.False(app ? vm.Apps[1].IsEnabled : vm.Tasks[1].IsEnabled);
@@ -591,7 +611,6 @@ public class ToolRunPresenterTests
             }
             finally
             {
-                release.TrySetResult();
                 var subject = app
                     ? ToolSubjects.StartupManagerApps
                     : ToolSubjects.StartupManagerTasks;
@@ -760,21 +779,35 @@ public class ToolRunPresenterTests
                     ToggleSwitch.IsBusyProperty,
                     new Binding(nameof(StartupTask.IsToggling))
                 );
-                toggle.PerformClick();
-                var pending = Assert.IsAssignableFrom<Task>(command.ExecutionTask);
-                Assert.Equal(!initial, toggle.IsChecked);
-                Assert.True(toggle.IsBusy);
-                Assert.False(toggle.IsEnabled);
-                Assert.True(command.CanExecute(other));
-                await command.ExecuteAsync(row);
-                var refreshing = refreshDuringWrite ? refresh.ExecuteAsync(null) : null;
-                if (refreshing is not null)
-                    Assert.False(refreshing.IsCompleted);
-                Assert.Equal(1, scans);
-                release.SetResult();
-                await pending;
-                if (refreshing is not null)
-                    await refreshing;
+                var pending = Task.CompletedTask;
+                var duplicate = Task.CompletedTask;
+                var refreshing = Task.CompletedTask;
+                try
+                {
+                    toggle.PerformClick();
+                    pending = Assert.IsAssignableFrom<Task>(command.ExecutionTask);
+                    Assert.Equal(!initial, toggle.IsChecked);
+                    Assert.True(toggle.IsBusy);
+                    Assert.False(toggle.IsEnabled);
+                    Assert.True(command.CanExecute(other));
+                    duplicate = command.ExecuteAsync(row);
+                    await duplicate.WaitAsync(
+                        TimeSpan.FromSeconds(5),
+                        TestContext.Current.CancellationToken
+                    );
+                    if (refreshDuringWrite)
+                    {
+                        refreshing = refresh.ExecuteAsync(null);
+                        Assert.False(refreshing.IsCompleted);
+                    }
+                    Assert.Equal(1, scans);
+                }
+                finally
+                {
+                    release.SetResult();
+                    await Task.WhenAll(pending, duplicate, refreshing);
+                }
+
                 Assert.Equal(refreshDuringWrite ? 2 : 1, scans);
                 if (!refreshDuringWrite)
                     Assert.False(command.CanExecute(row));
@@ -834,7 +867,6 @@ public class ToolRunPresenterTests
             }
             finally
             {
-                release.TrySetResult();
                 Cleanup(subject.Id);
             }
         });
@@ -1194,53 +1226,6 @@ public class ToolRunPresenterTests
         )
             if (File.Exists(path))
                 File.Delete(path);
-    }
-
-    /// <summary>
-    ///     Runs the action on a single-threaded apartment with a dispatcher, without which a dialog
-    ///     cannot be touched.
-    /// </summary>
-    private static Task RunInStaThreadAsync(Func<Task> action)
-    {
-        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var thread = new Thread(() =>
-        {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            SynchronizationContext.SetSynchronizationContext(
-                new DispatcherSynchronizationContext(dispatcher)
-            );
-            var frame = new DispatcherFrame();
-            Exception? failure = null;
-
-            dispatcher.InvokeAsync(async () =>
-            {
-                try
-                {
-                    await action();
-                }
-                catch (Exception ex)
-                {
-                    failure = ex;
-                }
-                finally
-                {
-                    frame.Continue = false;
-                }
-            });
-
-            Dispatcher.PushFrame(frame);
-            dispatcher.InvokeShutdown();
-            if (failure is null)
-                tcs.SetResult();
-            else
-                tcs.SetException(failure);
-        });
-
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-
-        return tcs.Task;
     }
 
     private sealed class TestSwitch : ToggleSwitch

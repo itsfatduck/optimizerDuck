@@ -1,4 +1,3 @@
-using System.Windows.Threading;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Common.Helpers;
@@ -20,6 +19,7 @@ using optimizerDuck.UI.ViewModels;
 using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
+using static optimizerDuck.Test.UI.StaThread;
 
 namespace optimizerDuck.Test.Services.UI;
 
@@ -395,7 +395,10 @@ public class ScheduledTasksToolRunTests
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
             using var release = new ManualResetEventSlim();
-            var token = TestContext.Current.CancellationToken;
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(
+                TestContext.Current.CancellationToken
+            );
+            var token = deadline.Token;
             var reads = 0;
             var vm = new ScheduledTasksViewModel(
                 new ToolRunPresenter(
@@ -426,14 +429,25 @@ public class ScheduledTasksToolRunTests
                 },
             };
             await vm.OnNavigatedToAsync();
-            var oldRead = vm.RefreshTaskStateAsync(row);
             try
             {
-                await started.Task.WaitAsync(token);
-                await vm.ToggleTaskCommand.ExecuteAsync(row);
-                release.Set();
-                await oldRead;
+                deadline.CancelAfter(TimeSpan.FromSeconds(5));
+                var oldRead = vm.RefreshTaskStateAsync(row);
+                var toggle = Task.CompletedTask;
+                try
+                {
+                    await started.Task.WaitAsync(token);
+                    toggle = vm.ToggleTaskCommand.ExecuteAsync(row);
+                    await toggle.WaitAsync(token);
+                    token.ThrowIfCancellationRequested();
+                }
+                finally
+                {
+                    release.Set();
+                    await Task.WhenAll(oldRead, toggle);
+                }
 
+                Assert.False(await oldRead);
                 Assert.Equal(2, reads);
                 Assert.False(row.IsEnabled);
                 Assert.Equal("Disabled", row.State);
@@ -444,8 +458,6 @@ public class ScheduledTasksToolRunTests
             }
             finally
             {
-                release.Set();
-                await oldRead;
                 Cleanup(ToolSubjects.ScheduledTasks.Id);
             }
         });
@@ -633,35 +645,49 @@ public class ScheduledTasksToolRunTests
             ViewModel origin = fromStartup ? startup : scheduled;
             ViewModel destination = fromStartup ? scheduled : startup;
             await destination.OnNavigatedToAsync();
-            if (expanding)
-                scheduled.HideMicrosoftTasks = false;
-            await destination.OnNavigatedFromAsync();
-            await origin.OnNavigatedToAsync();
-            var startupRow = Assert.Single(startup.Tasks);
-            var scheduledRow = Assert.Single(scheduled.Tasks);
+            var token = TestContext.Current.CancellationToken;
             try
             {
-                var write = fromStartup
-                    ? startup.ToggleTaskCommand.ExecuteAsync(startupRow)
-                    : scheduled.ToggleTaskCommand.ExecuteAsync(scheduledRow);
-                await origin.OnNavigatedFromAsync();
-                var returning = destination.OnNavigatedToAsync();
-                Assert.False(returning.IsCompleted);
-                Assert.True(fromStartup ? scheduled.IsLoading : startup.IsLoading);
-                if (expanding)
+                var write = Task.CompletedTask;
+                var leaving = Task.CompletedTask;
+                var returning = Task.CompletedTask;
+                var duplicate = Task.CompletedTask;
+                try
                 {
-                    Assert.False(scheduled.RunTaskCommand.CanExecute(scheduledRow));
-                    Assert.False(scheduled.DeleteTaskCommand.CanExecute(scheduledRow));
-                    folders.SetResult(new ScheduledTaskScan([], true));
-                }
-                Assert.Equal(2, scans);
-                await (
-                    fromStartup
+                    if (expanding)
+                        scheduled.HideMicrosoftTasks = false;
+                    leaving = destination.OnNavigatedFromAsync();
+                    await leaving.WaitAsync(TimeSpan.FromSeconds(5), token);
+                    await origin.OnNavigatedToAsync();
+                    var startupRow = Assert.Single(startup.Tasks);
+                    var scheduledRow = Assert.Single(scheduled.Tasks);
+                    write = fromStartup
+                        ? startup.ToggleTaskCommand.ExecuteAsync(startupRow)
+                        : scheduled.ToggleTaskCommand.ExecuteAsync(scheduledRow);
+                    leaving = origin.OnNavigatedFromAsync();
+                    await leaving.WaitAsync(TimeSpan.FromSeconds(5), token);
+                    returning = destination.OnNavigatedToAsync();
+                    Assert.False(returning.IsCompleted);
+                    Assert.True(fromStartup ? scheduled.IsLoading : startup.IsLoading);
+                    if (expanding)
+                    {
+                        Assert.False(scheduled.RunTaskCommand.CanExecute(scheduledRow));
+                        Assert.False(scheduled.DeleteTaskCommand.CanExecute(scheduledRow));
+                        folders.SetResult(new ScheduledTaskScan([], true));
+                    }
+                    Assert.Equal(2, scans);
+                    duplicate = fromStartup
                         ? scheduled.ToggleTaskCommand.ExecuteAsync(scheduledRow)
-                        : startup.ToggleTaskCommand.ExecuteAsync(startupRow)
-                );
-                release.SetResult();
-                await Task.WhenAll(write, returning);
+                        : startup.ToggleTaskCommand.ExecuteAsync(startupRow);
+                    await duplicate.WaitAsync(TimeSpan.FromSeconds(5), token);
+                }
+                finally
+                {
+                    folders.TrySetResult(new ScheduledTaskScan([], true));
+                    release.SetResult();
+                    await Task.WhenAll(write, leaving, returning, duplicate);
+                }
+
                 Assert.Equal(1, writes);
                 Assert.Equal(1L, revisions.ScheduledTasksRevision);
                 Assert.Equal(3, scans);
@@ -672,12 +698,8 @@ public class ScheduledTasksToolRunTests
             }
             finally
             {
-                folders.TrySetResult(new ScheduledTaskScan([], true));
-                release.TrySetResult();
-                var subject = fromStartup
-                    ? ToolSubjects.StartupManagerTasks
-                    : ToolSubjects.ScheduledTasks;
-                Cleanup(subject.Id);
+                Cleanup(ToolSubjects.StartupManagerTasks.Id);
+                Cleanup(ToolSubjects.ScheduledTasks.Id);
             }
         });
 
@@ -885,12 +907,23 @@ public class ScheduledTasksToolRunTests
             Assert.Same(direct, Assert.Single(vm.Tasks));
             vm.HideMicrosoftTasks = true;
             vm.HideMicrosoftTasks = false;
-            await vm.OnNavigatedFromAsync();
-            var returning = vm.OnNavigatedToAsync();
-            Assert.True(vm.RunTaskCommand.CanExecute(direct));
-            vm.HideMicrosoftTasks = true;
-            pending.SetResult(new ScheduledTaskScan([child], true));
-            await returning;
+            var leaving = vm.OnNavigatedFromAsync();
+            var returning = Task.CompletedTask;
+            try
+            {
+                await leaving.WaitAsync(
+                    TimeSpan.FromSeconds(5),
+                    TestContext.Current.CancellationToken
+                );
+                returning = vm.OnNavigatedToAsync();
+                Assert.True(vm.RunTaskCommand.CanExecute(direct));
+                vm.HideMicrosoftTasks = true;
+            }
+            finally
+            {
+                pending.SetResult(new ScheduledTaskScan([child], true));
+                await Task.WhenAll(leaving, returning);
+            }
 
             Assert.True(vm.HideMicrosoftTasks);
             Assert.False(vm.IsLoadingMore);
@@ -1126,10 +1159,22 @@ public class ScheduledTasksToolRunTests
             await vm.OnNavigatedToAsync();
             vm.HideMicrosoftTasks = false;
             var waiting = vm.OnNavigatedToAsync();
-            await vm.OnNavigatedFromAsync();
-            vm.InventoryRevisions.NotifyScheduledTasksChanged();
-            pending.SetResult(new ScheduledTaskScan([InventoryRow(@"\Microsoft\Denied")], false));
-            await waiting;
+            var leaving = vm.OnNavigatedFromAsync();
+            try
+            {
+                await leaving.WaitAsync(
+                    TimeSpan.FromSeconds(5),
+                    TestContext.Current.CancellationToken
+                );
+                vm.InventoryRevisions.NotifyScheduledTasksChanged();
+            }
+            finally
+            {
+                pending.SetResult(
+                    new ScheduledTaskScan([InventoryRow(@"\Microsoft\Denied")], false)
+                );
+                await Task.WhenAll(leaving, waiting);
+            }
 
             Assert.Empty(vm.Tasks);
             Assert.Empty(snackbar.Shown);
@@ -1232,53 +1277,6 @@ public class ScheduledTasksToolRunTests
         )
             if (File.Exists(path))
                 File.Delete(path);
-    }
-
-    /// <summary>
-    ///     Runs the action on a single-threaded apartment with a dispatcher, without which a dialog
-    ///     cannot be touched.
-    /// </summary>
-    private static Task RunInStaThreadAsync(Func<Task> action)
-    {
-        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var thread = new Thread(() =>
-        {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            SynchronizationContext.SetSynchronizationContext(
-                new DispatcherSynchronizationContext(dispatcher)
-            );
-            var frame = new DispatcherFrame();
-            Exception? failure = null;
-
-            dispatcher.InvokeAsync(async () =>
-            {
-                try
-                {
-                    await action();
-                }
-                catch (Exception ex)
-                {
-                    failure = ex;
-                }
-                finally
-                {
-                    frame.Continue = false;
-                }
-            });
-
-            Dispatcher.PushFrame(frame);
-            dispatcher.InvokeShutdown();
-            if (failure is null)
-                tcs.SetResult();
-            else
-                tcs.SetException(failure);
-        });
-
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-
-        return tcs.Task;
     }
 
     private sealed class NoProgress : IProgress<ProcessingProgress>
