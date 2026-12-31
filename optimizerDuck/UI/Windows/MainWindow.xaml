@@ -156,6 +156,9 @@
             </ui:TitleBar.TrailingContent>
         </ui:TitleBar>
 
-        <ui:ContentDialogHost x:Name="RootContentDialogPresenter" IsTabStop="False" />
+        <ui:ContentDialogHost
+            x:Name="RootContentDialogPresenter"
+            IsDisableSiblingsEnabled="True"
+            IsTabStop="False" />
     </Grid>
 </ui:FluentWindow>

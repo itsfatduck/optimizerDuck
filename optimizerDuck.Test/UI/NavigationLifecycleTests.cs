@@ -425,6 +425,7 @@ public sealed class NavigationLifecycleTests
             await IdleAsync();
             Assert.Same(next, nav.SelectedItem);
             Assert.True(next.IsActive);
+            var legacyPage = Assert.IsType<SecondPage>(nav.Page);
             tabs.Move(1, 0);
             Assert.Same(next, nav.MenuItems[0]);
             Assert.Same(next, nav.SelectedItem);
@@ -435,7 +436,17 @@ public sealed class NavigationLifecycleTests
             Assert.False(next.IsActive);
             Assert.False(nav.HasRoute(next));
             Assert.False(nav.HasPage(next));
+            Assert.False(nav.Navigate(next.Id));
+            Assert.False(nav.Navigate("legacy"));
+            Assert.Same(legacyPage, nav.Page);
+            Assert.True(nav.CanGoBack);
+            Assert.True(nav.GoBack());
+            await IdleAsync();
+            Assert.Same(a, nav.SelectedItem);
+            Assert.True(a.IsActive);
+            Assert.IsType<FirstPage>(nav.Page);
             Assert.False(nav.CanGoBack);
+            Assert.False(nav.GoBack());
 
             var replacement = Item<FirstPage>("replaced");
             tabs[0] = replacement;
