@@ -52,6 +52,7 @@
                         AutomationProperties.Name="{ext:Loc LegalDialog.Language.Title}"
                         DisplayMemberPath="DisplayName"
                         ItemsSource="{Binding Languages}"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
                         SelectedValue="{Binding SelectedCultureName, Mode=TwoWay}"
                         SelectedValuePath="Culture.Name" />
                 </StackPanel>

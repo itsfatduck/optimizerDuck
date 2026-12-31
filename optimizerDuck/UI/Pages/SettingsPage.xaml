@@ -63,6 +63,7 @@
                         DisplayMemberPath="DisplayName"
                         IsEnabled="{Binding ViewModel.AreEditorsReady}"
                         ItemsSource="{Binding ViewModel.Languages}"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
                         SelectedValue="{Binding ViewModel.SelectedCultureName, Mode=TwoWay}"
                         SelectedValuePath="Culture.Name" />
                 </ui:CardControl>
