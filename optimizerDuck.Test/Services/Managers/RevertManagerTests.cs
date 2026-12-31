@@ -817,7 +817,55 @@ public class RevertIntegrityTests
     }
 
     [Fact]
-    public async Task Load_WhenTheStepArrayIsNull_IsTreatedAsUnreadable()
+    public async Task AppendingPastTheLastIndex_PreservesUndoOrderAndIdentity()
+    {
+        var id = Guid.NewGuid();
+        var path = Path.Combine(Shared.RevertDirectory, id + ".json");
+        var token = TestContext.Current.CancellationToken;
+        Directory.CreateDirectory(Shared.RevertDirectory);
+        var newest = Guid.NewGuid();
+        var original = new RevertData
+        {
+            OptimizationId = id,
+            Steps =
+            [
+                new()
+                {
+                    Index = int.MaxValue,
+                    Type = "Newer",
+                    EntryId = newest,
+                },
+                null,
+                new() { Index = 5, Type = "Older" },
+            ],
+        };
+
+        try
+        {
+            var json = JsonSerializer.Serialize(original, AppJsonContext.Default.RevertData);
+            await File.WriteAllTextAsync(path, json, token);
+            var step = new MockRevertStep();
+            await NewManager().AppendRevertStepAsync(id, "Test", step, token);
+
+            var saved = await RevertManager.GetRevertDataAsync(id);
+            Assert.NotNull(saved);
+            var undo = saved
+                .Steps.OfType<RevertStepData>()
+                .OrderByDescending(s => s.Index)
+                .ToList();
+            Assert.Equal([step.Type, "Newer", "Older"], undo.Select(s => s.Type));
+            Assert.Equal(newest, undo[1].EntryId);
+        }
+        finally
+        {
+            Cleanup(id);
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(",\"Steps\":null")]
+    public async Task Load_MissingOrNullStepArray_IsTreatedAsUnreadable(string steps)
     {
         var id = Guid.NewGuid();
         var path = Path.Combine(Shared.RevertDirectory, id + ".json");
@@ -826,12 +874,10 @@ public class RevertIntegrityTests
 
         try
         {
-            await File.WriteAllTextAsync(
-                path,
+            var json =
                 $"{{\"SchemaVersion\":1,\"OptimizationId\":\"{id}\","
-                    + "\"OptimizationName\":\"IntegrityTest\",\"Steps\":null}",
-                cancellationToken
-            );
+                + $"\"OptimizationName\":\"IntegrityTest\"{steps}}}";
+            await File.WriteAllTextAsync(path, json, cancellationToken);
 
             // The item was applied once, and this file is the only copy of what it held.
             Assert.True(await RevertManager.IsAppliedAsync(id));
@@ -849,10 +895,7 @@ public class RevertIntegrityTests
 
             var parked = Directory.GetFiles(Shared.RevertDirectory, id + ".json.unreadable-*");
             Assert.Single(parked);
-            Assert.Contains(
-                "\"Steps\":null",
-                await File.ReadAllTextAsync(parked[0], cancellationToken)
-            );
+            Assert.Equal(json, await File.ReadAllTextAsync(parked[0], cancellationToken));
         }
         finally
         {

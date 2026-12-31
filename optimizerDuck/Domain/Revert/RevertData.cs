@@ -65,5 +65,6 @@ public class RevertData
     ///     The array of revert steps. Gaps are represented as null entries.
     ///     Example: [step1, null, null, step4] for steps at indexes 1 and 4.
     /// </summary>
+    [JsonRequired]
     public RevertStepData?[] Steps { get; set; } = Array.Empty<RevertStepData?>();
 }

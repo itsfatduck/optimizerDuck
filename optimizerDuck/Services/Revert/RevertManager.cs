@@ -325,6 +325,13 @@ public class RevertManager(
                     merged.Count,
                     merged.OfType<RevertStepData>().Select(s => s.Index).DefaultIfEmpty().Max()
                 );
+                if (index > int.MaxValue - incoming.Count)
+                {
+                    index = 0;
+                    foreach (var entry in merged.OfType<RevertStepData>().OrderBy(s => s.Index))
+                        entry.Index = ++index;
+                }
+
                 foreach (var step in incoming)
                     merged.Add(
                         new RevertStepData
