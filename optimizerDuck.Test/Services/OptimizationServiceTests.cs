@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
@@ -19,6 +19,42 @@ namespace optimizerDuck.Test.Services;
 
 public class OptimizationServiceTests
 {
+    [Fact]
+    public void ClearDownloads_ReportsLockedFilesAndRespectsCancellation()
+    {
+        var root = Directory.CreateTempSubdirectory("optimizerDuck-cache-");
+        var previous = Shared.RootDirectory;
+        try
+        {
+            Shared.RootDirectory = root.FullName;
+            var logger = NullLogger.Instance;
+            var token = TestContext.Current.CancellationToken;
+            Assert.True(OptimizationService.TryClearDownloads(logger, token));
+
+            var folder = Directory.CreateDirectory(Shared.DownloadsDirectory);
+            var locked = Path.Combine(folder.FullName, "busy");
+            var other = Path.Combine(folder.FullName, "other");
+            File.WriteAllText(other, "download");
+            Assert.False(
+                OptimizationService.TryClearDownloads(logger, new CancellationToken(true))
+            );
+            Assert.True(File.Exists(other));
+
+            using (File.Create(locked))
+                Assert.False(OptimizationService.TryClearDownloads(logger, token));
+
+            Assert.False(File.Exists(other));
+            Assert.True(File.Exists(locked));
+            OptimizationService.ClearDownloads(logger);
+            Assert.False(File.Exists(locked));
+        }
+        finally
+        {
+            Shared.RootDirectory = previous;
+            root.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public async Task ApplyAsync_Success_PersistsRevertDataFile()
     {

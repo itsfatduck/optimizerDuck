@@ -924,27 +924,52 @@ public class OptimizationService(
         }
     }
 
-    /// <summary>
-    ///     Deletes all files in the downloads directory. Silently skips files that cannot be
-    ///     deleted.
-    /// </summary>
+    /// <summary>Clears downloaded files, logging any that could not be removed.</summary>
     /// <param name="logger">The logger for deletion errors.</param>
     public static void ClearDownloads(ILogger logger)
     {
         using var operation = OperationLifetime.Shared.TryEnter();
-        if (operation is null || !Directory.Exists(Shared.DownloadsDirectory))
-            return;
-        foreach (var f in Directory.GetFiles(Shared.DownloadsDirectory))
+        if (operation is not null)
+            TryClearDownloads(logger, operation.Token);
+    }
+
+    internal static bool TryClearDownloads(ILogger logger, CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested || OperationLifetime.Shared.IsStopping)
+            return false;
+
+        string[] files;
+        try
+        {
+            files = Directory.GetFiles(Shared.DownloadsDirectory);
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogError(ex, "Failed to list downloaded files");
+            return false;
+        }
+
+        var cleared = true;
+        foreach (var file in files)
+        {
+            if (cancellationToken.IsCancellationRequested || OperationLifetime.Shared.IsStopping)
+                return false;
+
             try
             {
-                if (operation.Token.IsCancellationRequested)
-                    return;
-                File.Delete(f);
+                File.Delete(file);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                logger.LogError(ex, "Failed to delete {File}", f);
+                logger.LogError(ex, "Failed to delete {File}", file);
+                cleared = false;
             }
+        }
+        return cleared;
     }
 }
 

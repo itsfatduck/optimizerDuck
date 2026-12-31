@@ -235,8 +235,24 @@ public partial class SettingsViewModel(
         var result = await ConfirmationDialogAsync(
             Loc.Instance["Settings.ClearDownloads.Description"]
         );
-        if (result == ContentDialogResult.Primary)
-            OptimizationService.ClearDownloads(logger);
+        if (result != ContentDialogResult.Primary)
+            return;
+
+        using var operation = OperationLifetime.Shared.TryEnter();
+        if (operation is null)
+            return;
+
+        var cleared = await Task.Run(() =>
+            OptimizationService.TryClearDownloads(logger, operation.Token)
+        );
+        if (!cleared && !OperationLifetime.Shared.IsStopping)
+            snackbarService.Show(
+                Loc.Instance["Settings.Advanced.ClearDownloads.Title"],
+                Loc.Instance["DiskCleanup.Error.Message"],
+                ControlAppearance.Danger,
+                new SymbolIcon { Symbol = SymbolRegular.ErrorCircle24, Filled = true },
+                TimeSpan.FromSeconds(5)
+            );
     }
 
     [RelayCommand]
