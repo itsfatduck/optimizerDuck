@@ -242,7 +242,7 @@ optimizerDuck applica le modifiche in locale e non invia statistiche di utilizzo
 
 ### Perché Gestione Attività mostra il 100% di CPU dopo aver applicato il piano di alimentazione? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-La segnalazione #29 riporta una lettura del 100% di utilizzo della CPU dopo l’applicazione del piano di alimentazione. Verifica l’utilizzo della CPU con un altro strumento di monitoraggio. Se vuoi annullare la modifica del piano e hai un backup, disattiva l’ottimizzazione.
+La versione precedente del piano di alimentazione disattivava gli stati di inattività della CPU quando il PC era collegato alla rete elettrica. Consumi e temperature possono quindi aumentare anche a riposo. L’aggiornamento dell’app da solo non modifica il piano già installato. Se hai un backup, annulla la modifica in optimizerDuck e riapplicala con l’app aggiornata. In caso contrario, seleziona il piano Bilanciato in Windows.
 
 ---
 

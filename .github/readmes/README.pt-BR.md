@@ -242,7 +242,7 @@ O optimizerDuck aplica as alterações localmente e não envia estatísticas de 
 
 ### Por que o Gerenciador de Tarefas mostra 100% de CPU após aplicar o plano de energia? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-A issue #29 relata uma leitura de 100% de uso da CPU após a aplicação do plano de energia. Verifique o uso da CPU com outra ferramenta de monitoramento. Se quiser desfazer a alteração do plano e tiver um backup, desative a otimização.
+As versões anteriores do plano de energia desativavam os estados ociosos da CPU quando o computador estava ligado à tomada. Isso pode aumentar a temperatura e o consumo de energia mesmo com o computador em repouso. Atualizar o aplicativo não altera o plano já instalado. Se tiver um backup, desfaça a otimização e aplique-a novamente com o aplicativo atualizado. Caso contrário, selecione o plano Equilibrado no Windows.
 
 ---
 

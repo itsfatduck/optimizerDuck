@@ -242,7 +242,7 @@ optimizerDuck aplica los cambios en tu equipo y no envía estadísticas de uso. 
 
 ### ¿Por qué el Administrador de tareas muestra 100 % de CPU después de aplicar el plan de energía? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-En la incidencia #29 se notificó una lectura del 100 % de uso de la CPU tras aplicar el plan de energía. Comprueba el uso de la CPU con otra herramienta de monitorización. Si quieres deshacer el cambio de plan y tienes una copia de seguridad, desactiva la optimización.
+Las versiones anteriores del plan desactivaban los estados de inactividad de la CPU cuando el equipo estaba conectado a la corriente. Esto puede aumentar la temperatura y el consumo de energía incluso en reposo. Actualizar la aplicación no modifica el plan instalado. Si tienes una copia de seguridad, deshaz la optimización y vuelve a aplicarla con la aplicación actualizada. Si no, selecciona el plan «Equilibrado» en Windows.
 
 ---
 

@@ -242,7 +242,7 @@ optimizerDuck applique les changements sur votre ordinateur et n’envoie pas de
 
 ### Pourquoi le Gestionnaire des tâches affiche 100 % du CPU après l'application du plan d'alimentation ? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-Le signalement #29 fait état d’une utilisation du processeur affichée à 100 % après l’application du mode de gestion de l’alimentation. Vérifiez la charge du processeur avec un autre outil de surveillance. Pour revenir au mode précédent, désactivez l’optimisation si vous disposez d’une sauvegarde.
+Les anciennes versions du mode de gestion de l’alimentation désactivaient les états de repos du processeur lorsque le PC était branché sur secteur. Cela peut augmenter la température et la consommation électrique, même au repos. La mise à jour de l’application ne modifie pas le mode déjà installé. Si vous avez une sauvegarde, annulez l’optimisation, puis réappliquez-la avec l’application à jour. Sinon, choisissez le mode « Utilisation normale » (Balanced) dans Windows.
 
 ---
 

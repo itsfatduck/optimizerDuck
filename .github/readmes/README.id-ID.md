@@ -242,7 +242,7 @@ optimizerDuck menerapkan perubahan di perangkat Anda dan tidak mengirim statisti
 
 ### Mengapa Task Manager menunjukkan penggunaan CPU 100% setelah menerapkan paket daya? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-Laporan #29 menyebutkan bahwa penggunaan CPU terlihat mencapai 100% setelah paket daya diterapkan. Periksa penggunaan CPU dengan alat pemantauan lain. Jika ingin membatalkan perubahan paket daya dan tersedia cadangan, nonaktifkan optimasi tersebut.
+Versi lama paket daya ini menonaktifkan kondisi idle CPU saat komputer terhubung ke listrik. Akibatnya, suhu dan konsumsi daya bisa meningkat meskipun komputer sedang tidak digunakan. Memperbarui aplikasi saja tidak mengubah paket daya yang sudah terpasang. Jika Anda memiliki cadangan, batalkan optimasi lalu terapkan kembali dengan aplikasi yang sudah diperbarui. Jika tidak, pilih paket daya Seimbang (Balanced) di Windows.
 
 ---
 

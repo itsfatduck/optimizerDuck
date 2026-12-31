@@ -242,7 +242,7 @@ optimizerDuck değişiklikleri bilgisayarınızda uygular ve kullanım istatisti
 
 ### Güç planını uyguladıktan sonra Görev Yöneticisi neden %100 CPU gösteriyor? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-Sorun kaydı #29’da, güç planı uygulandıktan sonra CPU kullanımının %100 göründüğü bildirildi. CPU kullanımını başka bir izleme aracıyla kontrol edin. Güç planı değişikliğini geri almak istiyorsanız ve yedeğiniz varsa optimizasyonu kapatın.
+Güç planının eski sürümleri, bilgisayar prize takılıyken işlemcinin boşta kalma durumlarını devre dışı bırakıyordu. Bu durum bilgisayar boştayken bile sıcaklığı ve güç tüketimini artırabilir. Yalnızca uygulamayı güncellemek yüklü güç planını değiştirmez. Yedeğiniz varsa optimizasyonu geri alın ve güncel uygulamayla yeniden uygulayın. Yedeğiniz yoksa Windows’ta Dengeli güç planına geçin.
 
 ---
 

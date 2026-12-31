@@ -242,7 +242,7 @@ optimizerDuck applies changes locally and doesn't send usage statistics. The Das
 
 ### Why does Task Manager show 100% CPU after applying the power plan? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-Issue #29 reports a 100% reading after applying the power plan. Check CPU usage with another monitor. If you want to undo the plan change, turn off the optimization when a backup is available.
+Older versions of the plan disabled CPU idle states on AC power. This can increase heat and power use even when your PC is idle. Updating the app alone leaves the installed plan unchanged. If you have a backup, revert the optimization, then apply it again with the updated app. Otherwise, switch to Balanced in Windows.
 
 ---
 

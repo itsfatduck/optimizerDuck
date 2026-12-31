@@ -242,7 +242,7 @@ optimizerDuck áp dụng thay đổi ngay trên máy của bạn và không gử
 
 ### Sao Task Manager lại hiện 100% CPU sau khi áp dụng power plan? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-Trong issue #29, người dùng báo Task Manager hiển thị mức sử dụng CPU 100% sau khi áp dụng power plan. Bạn nên kiểm tra lại bằng một công cụ theo dõi CPU khác. Nếu muốn quay về power plan cũ và còn bản sao lưu, hãy tắt mục tối ưu này.
+Các phiên bản power plan trước đây đã tắt chế độ nghỉ của CPU khi máy cắm điện. Điều này có thể khiến máy nóng hơn và tốn điện hơn ngay cả khi bạn không sử dụng. Chỉ cập nhật ứng dụng thì power plan đã cài vẫn giữ nguyên. Nếu còn bản sao lưu, bạn hãy hoàn tác mục tối ưu này rồi áp dụng lại bằng phiên bản mới. Nếu không còn bản sao lưu, hãy chuyển sang chế độ Balanced (Cân bằng) trong Windows.
 
 ---
 
