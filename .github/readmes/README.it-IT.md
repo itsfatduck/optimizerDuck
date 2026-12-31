@@ -101,7 +101,7 @@ Ogni stella aiuta a motivare futuri miglioramenti.
 > | 🇺🇦 | Ucraino | Українська | [mxsn997](https://github.com/mxsn997) |
 > | 🇭🇺 | Ungherese | Magyar | [kigyocsaba](https://github.com/kigyocsaba) |
 > 
-> Vuoi aggiungere la tua lingua? Vedi [CONTRIBUTING.md](../../CONTRIBUTING.md) ([Giapponese](../contributing/CONTRIBUTING.ja-JP.md), [Turco](../contributing/CONTRIBUTING.tr-TR.md)).
+> Vuoi aggiungere la tua lingua? Vedi [la guida italiana](../contributing/CONTRIBUTING.it-IT.md) ([Giapponese](../contributing/CONTRIBUTING.ja-JP.md), [Turco](../contributing/CONTRIBUTING.tr-TR.md)).
 
 ---
 
@@ -124,7 +124,7 @@ Gli strumenti integrati consentono di esaminare le voci di avvio e le attività 
 | Categoria | Cosa copre |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Prestazioni** | Ottimizzazione dell'host dei servizi in base alla tua RAM, regolazioni delle priorità dei processi, riduzione della latenza della tastiera e modifiche allo scheduler multimediale per un gaming più fluido |
-| **Privacy** | Disabilitazione della telemetria di Windows, segnalazione errori, ID pubblicitario, tracciamento posizione, Cortana e suggerimenti per la consegna dei contenuti |
+| **Sicurezza e privacy** | Disabilitazione della telemetria di Windows, segnalazione errori, ID pubblicitario, tracciamento posizione, Cortana e suggerimenti per la consegna dei contenuti |
 | **GPU** | Modifiche al registro specifiche per vendor AMD, NVIDIA e Intel, che coprono stati di alimentazione, clock gating e latenza di visualizzazione |
 | **Alimentazione** | Regola l’ibernazione e l’avvio rapido, disattiva il risparmio energetico per gli hub radice USB supportati, installa un piano di alimentazione personalizzato o disattiva la limitazione della potenza. |
 | **Bloatware e Servizi** | Gestione della reinstallazione delle app preinstallate, di alcuni servizi, dell’indicizzazione e dell’avvio di Edge in background |
@@ -142,8 +142,8 @@ Le 47 impostazioni sono suddivise in sei categorie.
 - **Personalizzazione** Modalità scura, Effetti di trasparenza, Cronologia appunti, Agita finestra, Menu Layout di ancoraggio, Notifiche toast, Notifiche sincronizzazione Esplora file, Suggerimenti di sistema
 - **Barra delle applicazioni** Allineamento barra delle applicazioni, Combina i pulsanti della barra delle applicazioni, Widget barra delle applicazioni, Pulsante Visualizzazione attività, Termina attività dalla barra, Ultimo clic attivo, Visualizzazione casella di ricerca, Ricerca Bing, Secondi nell'orologio di sistema, Animazioni barra delle applicazioni
 - **Esplora file** Estensioni file, File nascosti, Modalità compatta Esplora file, Caselle di selezione Esplora file, Menu contestuale classico, Posizione avvio Esplora file
-- **Giochi**: Modalità Gioco, Barra dei giochi, registrazione in background, accelerazione del mouse, ottimizzazioni schermo intero, pianificazione GPU con accelerazione hardware
-- **Sistema**: Abilita Bloc Num all'avvio, Modalità sviluppatore, app attendibili, supporto percorsi lunghi e percentuale batteria
+- **Giochi**: Modalità Gioco, Barra dei giochi, registrazione in background, accelerazione del mouse, ottimizzazioni schermo intero, pianificazione GPU con accelerazione hardware, Multi-Plane Overlay e l'indicatore NVIDIA DLSS
+- **Sistema**: Bloc Num all'avvio, Modalità sviluppatore, sideload di app attendibili, percorsi lunghi, percentuale batteria, messaggi di stato dettagliati, orologio hardware in UTC e risoluzione intelligente dei nomi
 
 ### Strumenti Integrati
 
@@ -222,7 +222,7 @@ L’effetto dipende dall’hardware, dalla versione di Windows e dal carico di l
 
 ### Cosa devo fare se Windows mostra un avviso sul file scaricato?
 
-Un avviso da solo non basta per stabilire se il file è sicuro. Se hai dubbi, lascia il file bloccato. Verifica la [versione ufficiale](https://github.com/itsfatduck/optimizerDuck/releases/latest) o compila l’app dal [codice sorgente](../../CONTRIBUTING.md#getting-started).
+Un avviso da solo non basta per stabilire se il file è sicuro. Se hai dubbi, lascia il file bloccato. Verifica la [versione ufficiale](https://github.com/itsfatduck/optimizerDuck/releases/latest) o compila l’app dal [codice sorgente](../contributing/CONTRIBUTING.it-IT.md#per-iniziare).
 
 ### Posso annullare le modifiche se qualcosa va storto?
 
@@ -294,7 +294,7 @@ Guide, dettagli sulle ottimizzazioni e consigli d'uso.
 
 ## Contribuisci
 
-Segnalazioni di bug, nuove ottimizzazioni, miglioramenti alla documentazione e traduzioni sono tutti benvenuti. Vedi [CONTRIBUTING.md](../../CONTRIBUTING.md) ([Giapponese](../contributing/CONTRIBUTING.ja-JP.md), [Turco](../contributing/CONTRIBUTING.tr-TR.md)).
+Segnalazioni di bug, nuove ottimizzazioni, miglioramenti alla documentazione e traduzioni sono tutti benvenuti. Vedi [la guida italiana](../contributing/CONTRIBUTING.it-IT.md) ([Giapponese](../contributing/CONTRIBUTING.ja-JP.md), [Turco](../contributing/CONTRIBUTING.tr-TR.md)).
 
 ---
 
