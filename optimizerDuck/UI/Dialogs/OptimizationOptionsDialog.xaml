@@ -52,66 +52,40 @@
                 TextWrapping="Wrap" />
         </Grid>
 
-        <Border
-            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="{StaticResource CornerRadiusMedium}"
-            Visibility="{Binding Options.Count, Converter={StaticResource GreaterThanZeroToVisibilityConverter}}">
-            <ItemsControl AlternationCount="2147483647" IsTabStop="False" ItemsSource="{Binding Options}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type dialogVm:OptimizationOptionItemViewModel}">
+        <ItemsControl IsTabStop="False" ItemsSource="{Binding Options}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type dialogVm:OptimizationOptionItemViewModel}">
+                    <Border
+                        Margin="0,0,0,4"
+                        Padding="16,14"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource CornerRadiusSmall}">
                         <StackPanel>
-                            <Rectangle
-                                Height="1"
-                                Margin="16,0"
-                                Fill="{DynamicResource DividerStrokeColorDefaultBrush}">
-                                <Rectangle.Style>
-                                    <Style TargetType="Rectangle">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="0">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Rectangle.Style>
-                            </Rectangle>
-
-                            <Grid
-                                Margin="{StaticResource ListRowPadding}"
-                                ColumnDefinitions="Auto,*,Auto"
-                                Visibility="{Binding IsToggle, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <Border
-                                    Grid.Column="0"
-                                    Width="34"
-                                    Height="34"
-                                    Margin="0,1,12,0"
-                                    VerticalAlignment="Top"
-                                    Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                    CornerRadius="{StaticResource CornerRadiusMedium}"
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <ui:SymbolIcon
+                                    Margin="0,0,14,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="{StaticResource CardLeadingIconSize}"
+                                    Symbol="{Binding Icon}"
                                     Visibility="{Binding HasIcon, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <ui:SymbolIcon
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        FontSize="20"
-                                        Symbol="{Binding Icon}">
-                                        <ui:SymbolIcon.Style>
-                                            <Style TargetType="ui:SymbolIcon">
-                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsLockedAlreadySet}" Value="True">
-                                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </ui:SymbolIcon.Style>
-                                    </ui:SymbolIcon>
-                                </Border>
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsLockedAlreadySet}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <ui:TextBlock
-                                        FontTypography="BodyStrong"
+                                        FontSize="16"
+                                        FontWeight="SemiBold"
                                         Text="{Binding Label}"
                                         TextWrapping="Wrap">
                                         <ui:TextBlock.Style>
@@ -128,7 +102,7 @@
 
                                     <ui:TextBlock
                                         Margin="0,3,0,0"
-                                        FontTypography="Caption"
+                                        FontTypography="Body"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         Text="{Binding Description}"
                                         TextWrapping="Wrap"
@@ -158,6 +132,7 @@
 
                                 <Grid
                                     Grid.Column="2"
+                                    Visibility="{Binding IsToggle, Converter={StaticResource BooleanToVisibilityConverter}}"
                                     Margin="14,0,0,0"
                                     VerticalAlignment="Center">
                                     <ui:ToggleSwitch
@@ -195,60 +170,13 @@
                                 </Grid>
                             </Grid>
 
-                            <StackPanel Margin="{StaticResource ListRowPadding}" Visibility="{Binding IsSingleChoice, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <Grid Margin="0,0,0,10" ColumnDefinitions="Auto,*">
-                                    <Border
-                                        Grid.Column="0"
-                                        Width="34"
-                                        Height="34"
-                                        Margin="0,0,12,0"
-                                        VerticalAlignment="Center"
-                                        Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                        CornerRadius="{StaticResource CornerRadiusMedium}"
-                                        Visibility="{Binding HasIcon, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                        <ui:SymbolIcon
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"
-                                            FontSize="20"
-                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                            Symbol="{Binding Icon}" />
-                                    </Border>
-
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <ui:TextBlock
-                                            FontTypography="BodyStrong"
-                                            Text="{Binding Label}"
-                                            TextWrapping="Wrap" />
-                                        <ui:TextBlock
-                                            Margin="0,2,0,0"
-                                            FontTypography="Caption"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            Text="{Binding Description}"
-                                            TextWrapping="Wrap"
-                                            Visibility="{Binding HasDescription, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                    </StackPanel>
-                                </Grid>
-
-                                <Rectangle
-                                    Height="1"
-                                    Margin="0,0,0,10"
-                                    Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
-
-                                <ItemsControl AlternationCount="2147483647" IsTabStop="False" ItemsSource="{Binding Choices}">
-                                    <ItemsControl.ItemContainerStyle>
-                                        <Style TargetType="ContentPresenter">
-                                            <Setter Property="Margin" Value="0,8,0,0" />
-                                            <Setter Property="HorizontalAlignment" Value="Stretch" />
-                                            <Style.Triggers>
-                                                <Trigger Property="ItemsControl.AlternationIndex" Value="0">
-                                                    <Setter Property="Margin" Value="0" />
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ItemsControl.ItemContainerStyle>
+                            <StackPanel Visibility="{Binding IsSingleChoice, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Rectangle Height="1" Margin="0,12,0,10" Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
+                                <ItemsControl IsTabStop="False" ItemsSource="{Binding Choices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type dialogVm:OptimizationOptionChoiceViewModel}">
                                             <RadioButton
+                                                Margin="0,3"
                                                 HorizontalAlignment="Stretch"
                                                 HorizontalContentAlignment="Stretch"
                                                 AutomationProperties.Name="{Binding Label, Mode=OneWay}"
@@ -257,7 +185,7 @@
                                                 IsChecked="{Binding IsSelected, Mode=TwoWay}">
                                                 <StackPanel Margin="4,0,0,0">
                                                     <ui:TextBlock
-                                                        FontTypography="Body"
+                                                        FontTypography="BodyStrong"
                                                         Text="{Binding Label}"
                                                         TextWrapping="Wrap" />
                                                     <ui:TextBlock
@@ -274,10 +202,10 @@
                                 </ItemsControl>
                             </StackPanel>
                         </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </Border>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
         <Grid
             Margin="2,10,2,0"
