@@ -135,11 +135,13 @@ jobs:
       - name: Test
         run: dotnet run --project optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build -- -longRunning 30
 
-      - name: Publish Single
-        run: |
-          dotnet publish optimizerDuck/optimizerDuck.csproj -c Release -r win-x64 --nologo /p:PublishProfile=Single
-          dotnet publish optimizerDuck/optimizerDuck.csproj -c Release -r win-arm64 --nologo /p:PublishProfile=Single
+      - name: Publish x64
         shell: pwsh
+        run: dotnet publish optimizerDuck/optimizerDuck.csproj -c Release -r win-x64 --nologo /p:PublishProfile=Single
+
+      - name: Publish ARM64
+        shell: pwsh
+        run: dotnet publish optimizerDuck/optimizerDuck.csproj -c Release -r win-arm64 --nologo /p:PublishProfile=Single
 
       - name: Rename output files
         shell: pwsh
