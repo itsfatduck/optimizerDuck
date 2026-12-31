@@ -137,6 +137,39 @@ public sealed class OptimizationCategoryViewModelTests
             return Task.CompletedTask;
         });
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public Task StatusSort_HoldsPositionUntilExplicitSort(int sort) =>
+        RunInStaThreadAsync(() =>
+        {
+            using var systemInfo = TestSystemInfo.Create();
+            using var provider = CreateProvider(systemInfo);
+            var first = new MockOptimization(Guid.NewGuid());
+            var second = new MockOptimization(Guid.NewGuid());
+            var vm = ActivatorUtilities.CreateInstance<OptimizationCategoryViewModel>(
+                provider,
+                new Performance { Optimizations = [first, second] }
+            );
+            vm.SelectedSortByIndex = 2;
+            vm.SelectedSortByIndex = sort;
+            var cards = vm.OrderedOptimizations;
+
+            second.State.IsApplied = true;
+            vm.HideApplied = true;
+            Assert.Same(first, Assert.Single(vm.Optimizations));
+            vm.HideApplied = false;
+            Assert.Same(cards, vm.OrderedOptimizations);
+            Assert.Equal([first, second], vm.Optimizations);
+
+            vm.SelectedSortByIndex = sort == 0 ? 3 : 0;
+            Assert.Equal([second, first], vm.Optimizations);
+            second.State.IsApplied = false;
+            vm.SelectedRiskFilterIndex = 1;
+            Assert.Equal([second, first], vm.Optimizations);
+            return Task.CompletedTask;
+        });
+
     [Fact]
     public Task Filter_ReplacesChangedInstancesAndTracksOrderAndVisibility() =>
         RunInStaThreadAsync(() =>

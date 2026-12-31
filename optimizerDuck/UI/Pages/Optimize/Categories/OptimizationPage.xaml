@@ -323,7 +323,7 @@
                             CommandParameter="{Binding}"
                             Cursor="Hand"
                             IsChecked="{Binding State.IsUndoSelected, Mode=OneWay}"
-                            IsEnabled="{Binding DataContext.ViewModel.IsProcessing, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource InverseBooleanConverter}}"
+                            IsBusy="{Binding DataContext.ViewModel.IsProcessing, RelativeSource={RelativeSource AncestorType=Page}}"
                             Visibility="{Binding State.ShowToggle, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <ui:Button
                             MinWidth="32"

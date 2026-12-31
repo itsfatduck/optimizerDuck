@@ -114,7 +114,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
 
     partial void OnSelectedRiskFilterIndexChanged(int value) => ApplyFilter();
 
-    partial void OnSelectedSortByIndexChanged(int value) => ApplyFilter();
+    partial void OnSelectedSortByIndexChanged(int value) => SortAndFilter();
 
     partial void OnHideAppliedChanged(bool value) => ApplyFilter();
 
@@ -576,7 +576,7 @@ public partial class OptimizationCategoryViewModel : ViewModel
             await UiThread.InvokeAsync(() =>
             {
                 EvaluateConditions(_systemInfoService.Snapshot);
-                ApplyFilter();
+                SortAndFilter();
             });
         }
         finally
@@ -593,16 +593,19 @@ public partial class OptimizationCategoryViewModel : ViewModel
         _ = ReEvaluateConditionsAsync();
 
     protected override void OnLanguageChanged(CultureInfo newCulture) =>
-        _ = ReEvaluateConditionsAsync();
+        _ = ReEvaluateConditionsAsync(sort: SelectedSortByIndex == 1);
 
-    private Task ReEvaluateConditionsAsync() =>
+    private Task ReEvaluateConditionsAsync(bool sort = false) =>
         UiThread.InvokeAsync(() =>
         {
             if (!_active || !IsInitialized)
                 return;
 
             EvaluateConditions(_systemInfoService.Snapshot);
-            ApplyFilter();
+            if (sort)
+                SortAndFilter();
+            else
+                ApplyFilter();
         });
 
     /// <summary>
@@ -631,10 +634,9 @@ public partial class OptimizationCategoryViewModel : ViewModel
         {
             var snapshot = _systemInfoService.Snapshot;
             if (!snapshot.IsUnknown)
-            {
                 await OptimizationService.UpdateOptimizationStateAsync(snapshot, _allOptimizations);
-                await ReEvaluateConditionsAsync();
-            }
+
+            await ReEvaluateConditionsAsync(sort: true);
         }
     }
 
@@ -661,10 +663,13 @@ public partial class OptimizationCategoryViewModel : ViewModel
         );
     }
 
-    /// <summary>
-    ///     Applies the current search, risk filter and sort to the optimizations.
-    /// </summary>
-    private void ApplyFilter()
+    private void SortAndFilter()
+    {
+        SortCards();
+        ApplyFilter();
+    }
+
+    private void SortCards()
     {
         var ordered = SelectedSortByIndex switch
         {
@@ -674,10 +679,16 @@ public partial class OptimizationCategoryViewModel : ViewModel
             _ => _allOptimizations.OrderBy(o => o.Risk).ThenByDescending(o => o.State.IsApplied),
         };
 
-        // UniformGrid realizes the entire category. Replacing its source rebuilds every card.
         var cards = ordered.ToArray();
         if (!OrderedOptimizations.SequenceEqual(cards, ReferenceEqualityComparer.Instance))
             OrderedOptimizations = cards;
+    }
+
+    private void ApplyFilter()
+    {
+        // Keep the current card under the pointer after apply or undo.
+        if (OrderedOptimizations.Count == 0 && _allOptimizations.Count > 0)
+            SortCards();
 
         var query = OrderedOptimizations.AsEnumerable();
 
