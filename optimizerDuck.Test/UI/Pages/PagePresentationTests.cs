@@ -55,6 +55,37 @@ public sealed class PagePresentationTests
         });
 
     [Fact]
+    public Task LegalDialog_ExploreAlignsImageAndSymbolIcons() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var page = LoadPart("UI/Dialogs/LegalDialog.xaml", view =>
+            {
+                var cards = view.Descendants().Where(x => x.Name.LocalName == "CardAction");
+                var panel = new XElement(view.Name.Namespace + "StackPanel", cards);
+                panel.Elements().Attributes("Click").Remove();
+                foreach (var source in panel.Descendants().Attributes("Source"))
+                    source.Value = source.Value.Replace(
+                        "pack://application:,,,/Resources/",
+                        "pack://application:,,,/optimizerDuck;component/Resources/"
+                    );
+                return panel;
+            });
+            await LayoutAsync(page);
+            var cards = Descendants<Ui.CardAction>(page).ToArray();
+            Assert.Equal(4, cards.Length);
+            var labels = cards.Select(card =>
+                Assert.IsType<StackPanel>(card.Content).TranslatePoint(new Point(), page).X
+            );
+            var centers = cards.Select(card =>
+            {
+                var icon = Assert.IsAssignableFrom<FrameworkElement>(card.Icon);
+                return icon.TranslatePoint(new Point(icon.ActualWidth / 2, 0), page).X;
+            });
+            Assert.InRange(labels.Max() - labels.Min(), 0, 1);
+            Assert.InRange(centers.Max() - centers.Min(), 0, 1);
+        });
+
+    [Fact]
     public Task Dashboard_ChangingDirection_KeepsDriveTokensAndLaunchTargetsIntact() =>
         RunInStaThreadAsync(async () =>
         {

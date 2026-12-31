@@ -37,7 +37,6 @@
         <Border
             Margin="0,16,0,12"
             Padding="16"
-            CornerRadius="{StaticResource CornerRadiusMedium}"
             Style="{StaticResource ToolbarSurfaceStyle}">
             <UniformGrid Columns="2">
                 <StackPanel Margin="0,0,8,0">
@@ -168,13 +167,11 @@
             Padding="16,14"
             AutomationProperties.Name="{ext:Loc LegalDialog.Extras.Header}"
             ContentPadding="8"
-            CornerRadius="{StaticResource CornerRadiusMedium}"
             Header="{ext:Loc LegalDialog.Extras.Header}"
             Icon="{ui:SymbolIcon Book24}">
             <StackPanel>
                 <StackPanel.Resources>
                     <Style BasedOn="{StaticResource DefaultUiCardActionStyle}" TargetType="ui:CardAction">
-                        <Setter Property="Border.CornerRadius" Value="{StaticResource CornerRadiusMedium}" />
                         <Setter Property="Padding" Value="16,12" />
                     </Style>
                 </StackPanel.Resources>
@@ -184,7 +181,9 @@
                     Cursor="Hand">
                     <ui:CardAction.Icon>
                         <ui:ImageIcon
+                            Width="20"
                             Height="20"
+                            Margin="2,0"
                             Source="{Binding Foreground.Color, RelativeSource={RelativeSource Self}, Converter={StaticResource ThemeToGitHubIconConverter}}" />
                     </ui:CardAction.Icon>
                     <StackPanel>
@@ -204,8 +203,10 @@
                     Margin="0,4,0,0"
                     Command="{Binding OpenWebsiteCommand}"
                     CommandParameter="Documentation"
-                    Cursor="Hand"
-                    Icon="{ui:SymbolIcon Book24}">
+                    Cursor="Hand">
+                    <ui:CardAction.Icon>
+                        <ui:SymbolIcon Width="24" FontSize="22" Symbol="Book24" />
+                    </ui:CardAction.Icon>
                     <StackPanel>
                         <ui:TextBlock
                             FontTypography="BodyStrong"
@@ -225,7 +226,7 @@
                     CommandParameter="Discord"
                     Cursor="Hand">
                     <ui:CardAction.Icon>
-                        <ui:ImageIcon Height="20" Source="pack://application:,,,/Resources/Images/DiscordLogo.png" />
+                        <ui:ImageIcon Width="24" VerticalAlignment="Center" Source="pack://application:,,,/Resources/Images/DiscordLogo.png" />
                     </ui:CardAction.Icon>
                     <StackPanel>
                         <ui:TextBlock
@@ -244,8 +245,10 @@
                     Margin="0,4,0,0"
                     AutomationProperties.Name="{ext:Loc LegalDialog.Extras.Acknowledgements.Title}"
                     Click="ShowLicenses"
-                    Cursor="Hand"
-                    Icon="{ui:SymbolIcon Heart24}">
+                    Cursor="Hand">
+                    <ui:CardAction.Icon>
+                        <ui:SymbolIcon Width="24" FontSize="22" Symbol="Heart24" />
+                    </ui:CardAction.Icon>
                     <StackPanel>
                         <ui:TextBlock
                             FontTypography="BodyStrong"
