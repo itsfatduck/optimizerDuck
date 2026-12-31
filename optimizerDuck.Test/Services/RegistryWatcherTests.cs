@@ -94,6 +94,140 @@ public class RegistryWatcherTests : IDisposable
     }
 
     [Fact]
+    public async Task RegistryChange_WriteFromSubscriber_ReportsTheFinalValue()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var key = Registry.CurrentUser.CreateSubKey(TestRootNative);
+        using var subscriber = Registry.CurrentUser.OpenSubKey(TestRootNative, writable: true);
+        Assert.NotNull(subscriber);
+        using var watcher = new RegistryWatcher(NullLogger<RegistryWatcher>.Instance);
+        var final = new TaskCompletionSource<object?>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        watcher.RegistryKeyChanged += (_, _) =>
+        {
+            var value = subscriber.GetValue("Switch");
+            if (value is 1)
+                subscriber.SetValue("Switch", 0);
+            else
+                final.TrySetResult(value);
+        };
+        watcher.Watch(TestRoot);
+        key.SetValue("Switch", 1);
+
+        Assert.Equal(0, await final.Task.WaitAsync(TimeSpan.FromSeconds(5), token));
+    }
+
+    [Theory]
+    [InlineData("keep")]
+    [InlineData("rewatch")]
+    [InlineData("dispose")]
+    public async Task RegistryChange_BurstOnlyReachesTheOriginalActiveWatch(string action)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var timeout = TimeSpan.FromSeconds(5);
+        using var key = Registry.CurrentUser.CreateSubKey(TestRootNative);
+        using var clock = new BurstClock();
+        using var watcher = new RegistryWatcher(NullLogger<RegistryWatcher>.Instance, clock);
+        var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var second = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var deliveries = 0;
+        watcher.RegistryKeyChanged += (_, _) =>
+        {
+            if (Interlocked.Increment(ref deliveries) == 1)
+                first.TrySetResult();
+            else
+                second.TrySetResult();
+        };
+        watcher.Watch(TestRoot);
+        key.SetValue("Switch", 1);
+        await first.Task.WaitAsync(timeout, token);
+
+        clock.Advance(TimeSpan.FromMilliseconds(180));
+        key.SetValue("Switch", 0);
+        var pending = await clock.Scheduled.Task.WaitAsync(timeout, token);
+        Assert.Equal(TimeSpan.FromMilliseconds(120), pending.Delay);
+        Assert.Equal(1, Volatile.Read(ref deliveries));
+        if (action == "keep")
+        {
+            clock.Advance(pending.Delay);
+            pending.Fire();
+            await second.Task.WaitAsync(timeout, token);
+            Assert.Equal(2, Volatile.Read(ref deliveries));
+            return;
+        }
+
+        if (action == "dispose")
+            watcher.Dispose();
+        else
+        {
+            watcher.Unwatch(TestRoot);
+            watcher.Watch(TestRoot);
+        }
+
+        await clock.Stopped.Task.WaitAsync(timeout, token);
+        pending.Fire();
+        Assert.Equal(1, Volatile.Read(ref deliveries));
+    }
+
+    [Fact]
+    public async Task RegistryChange_KeyCreatedBeforeRetry_RefreshesWithoutAnotherWrite()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var timeout = TimeSpan.FromSeconds(5);
+        using var clock = new BurstClock();
+        using var watcher = new RegistryWatcher(NullLogger<RegistryWatcher>.Instance, clock);
+        var changed = new TaskCompletionSource<string>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        watcher.RegistryKeyChanged += (_, path) => changed.TrySetResult(path);
+        watcher.Watch(TestRoot);
+        var retry = await clock.Scheduled.Task.WaitAsync(timeout, token);
+
+        using var key = Registry.CurrentUser.CreateSubKey(TestRootNative);
+        key.SetValue("Switch", 1);
+        clock.Advance(retry.Delay);
+        retry.Fire();
+
+        Assert.Equal(TestRoot, await changed.Task.WaitAsync(timeout, token));
+    }
+
+    private sealed class BurstClock : TimeProvider, ITimer
+    {
+        private long _ticks;
+        public TaskCompletionSource<(TimeSpan Delay, Action Fire)> Scheduled { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Stopped { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => Interlocked.Read(ref _ticks);
+
+        public void Advance(TimeSpan duration) => Interlocked.Add(ref _ticks, duration.Ticks);
+
+        public override ITimer CreateTimer(
+            TimerCallback callback,
+            object? state,
+            TimeSpan dueTime,
+            TimeSpan period
+        )
+        {
+            Scheduled.TrySetResult((dueTime, () => callback(state)));
+            return this;
+        }
+
+        public bool Change(TimeSpan dueTime, TimeSpan period) => throw new NotSupportedException();
+
+        public void Dispose() => Stopped.TrySetResult();
+
+        public ValueTask DisposeAsync()
+        {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    [Fact]
     public async Task RegistryChange_AfterUnwatch_DoesNotFire()
     {
         var token = TestContext.Current.CancellationToken;
@@ -126,8 +260,6 @@ public class RegistryWatcherTests : IDisposable
         control.Watch(TestRoot);
         watcher.Unwatch(TestRoot);
 
-        // A surviving registration suppresses changes for 300 ms after its first delivery.
-        await Task.Delay(350, token);
         key.SetValue("TestValue", 99);
         Assert.Equal(TestRoot, await second.Task.WaitAsync(TimeSpan.FromSeconds(5), token));
         await Assert.ThrowsAsync<TimeoutException>(() =>

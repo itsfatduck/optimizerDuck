@@ -14,6 +14,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Win32;
 using optimizerDuck.Domain.Abstractions;
 using optimizerDuck.Domain.Attributes;
 using optimizerDuck.Domain.Conditions;
@@ -23,6 +24,7 @@ using optimizerDuck.Domain.UI;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.History;
 using optimizerDuck.Services.System;
+using optimizerDuck.Test.Services.OptimizationServices;
 using optimizerDuck.Test.TestDoubles;
 using optimizerDuck.UI.Pages.Customize;
 using optimizerDuck.UI.ViewModels.Customize;
@@ -527,6 +529,81 @@ public sealed class CustomizeCategoryViewModelTests
             finally
             {
                 await page.OnNavigatedFromAsync();
+            }
+        });
+
+    [CustomizeSetting(Icon = SymbolRegular.Settings24)]
+    private sealed class WatchedToggle(string path, string name) : BaseCustomizeSetting
+    {
+        protected override IEnumerable<RegistryToggle> RegistryToggles =>
+            [new() { Path = path, Name = name }];
+    }
+
+    [Fact]
+    public Task RegistryBurst_RefreshesTheLoadedToggleAndKeepsItOnReentry() =>
+        StaThread.RunInStaThreadAsync(async () =>
+        {
+            using var registry = new TestRegistryKey();
+            using var key = Registry.CurrentUser.CreateSubKey(registry.NativePath);
+            key.SetValue("First", 0);
+            key.SetValue("Second", 0);
+            using var service = TestSystemInfo.Create();
+            using var watcher = new RegistryWatcher(NullLogger<RegistryWatcher>.Instance);
+            var first = new WatchedToggle(registry.Path, "First")
+            {
+                OwnerType = typeof(FakeCategory),
+            };
+            var second = new WatchedToggle(registry.Path, "Second")
+            {
+                OwnerType = typeof(FakeCategory),
+            };
+            var page = CreateViewModel(service, watcher, [first, second]);
+            try
+            {
+                await page.OnNavigatedToAsync();
+                var rows = Assert.Single(page.Sections).Features;
+                var sibling = rows.Single(row => row.Setting == first);
+                var target = rows.Single(row => row.Setting == second);
+                var template = (DataTemplate)LoadEditors()[CustomizeControlType.Toggle];
+                var editor = Assert.IsType<ToggleSwitch>(template.LoadContent());
+                editor.DataContext = target;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.False(editor.IsChecked);
+
+                await WaitForRowAsync(
+                    target,
+                    () => key.SetValue("Second", 1),
+                    () => target.IsEnabled
+                );
+                Assert.True(editor.IsChecked);
+
+                await Task.WhenAll(
+                    WaitForRowAsync(
+                        sibling,
+                        () => key.SetValue("First", 1),
+                        () => sibling.IsEnabled
+                    ),
+                    WaitForRowAsync(
+                        target,
+                        () => key.SetValue("Second", 0),
+                        () => !target.IsEnabled
+                    )
+                );
+                Assert.False(editor.IsChecked);
+
+                await page.OnNavigatedFromAsync();
+                await page.OnNavigatedToAsync();
+                Assert.Contains(target, Assert.Single(page.Sections).Features);
+                Assert.True(sibling.IsEnabled);
+                Assert.False(target.IsEnabled);
+                Assert.False(editor.IsChecked);
+                Assert.Equal(0, key.GetValue("Second"));
+            }
+            finally
+            {
+                await page.OnNavigatedFromAsync();
+                foreach (var item in page.Sections.SelectMany(section => section.Features))
+                    item.Dispose();
             }
         });
 

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 
@@ -29,29 +28,27 @@ internal sealed partial class RegistryWatcher(ILogger<RegistryWatcher> logger) :
 {
     public event EventHandler<string>? RegistryKeyChanged;
 
-    private readonly ConcurrentDictionary<string, PathWatcher> _watchers = new(
+    private readonly TimeProvider _clock = TimeProvider.System;
+    private readonly Lock _lock = new();
+    private readonly Dictionary<string, PathWatcher> _watchers = new(
         StringComparer.OrdinalIgnoreCase
     );
     private bool _disposed;
 
+    internal RegistryWatcher(ILogger<RegistryWatcher> logger, TimeProvider clock)
+        : this(logger) => _clock = clock;
+
     public void Watch(string registryPath)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        if (string.IsNullOrWhiteSpace(registryPath))
-            return;
-
-        if (_watchers.ContainsKey(registryPath))
-            return;
-
-        var watcher = new PathWatcher(registryPath, OnPathChanged, logger);
-        if (_watchers.TryAdd(registryPath, watcher))
+        lock (_lock)
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (string.IsNullOrWhiteSpace(registryPath) || _watchers.ContainsKey(registryPath))
+                return;
+
+            var watcher = new PathWatcher(registryPath, OnPathChanged, logger, _clock);
+            _watchers.Add(registryPath, watcher);
             watcher.Start();
-        }
-        else
-        {
-            watcher.Dispose();
         }
     }
 
@@ -60,208 +57,223 @@ internal sealed partial class RegistryWatcher(ILogger<RegistryWatcher> logger) :
         if (string.IsNullOrWhiteSpace(registryPath))
             return;
 
-        if (_watchers.TryRemove(registryPath, out var watcher))
+        PathWatcher? watcher;
+        lock (_lock)
         {
-            watcher.Dispose();
+            _watchers.Remove(registryPath, out watcher);
         }
+        watcher?.Dispose();
     }
 
-    private void OnPathChanged(string path)
+    private void OnPathChanged(PathWatcher watcher)
     {
-        RegistryKeyChanged?.Invoke(this, path);
+        EventHandler<string>? handlers;
+        lock (_lock)
+        {
+            if (!_watchers.TryGetValue(watcher.Path, out var current) || current != watcher)
+                return;
+            handlers = RegistryKeyChanged;
+        }
+        handlers?.Invoke(this, watcher.Path);
     }
 
     public void Dispose()
     {
-        if (_disposed)
-            return;
-
-        _disposed = true;
-
-        foreach (var watcher in _watchers.Values)
+        PathWatcher[] watchers;
+        lock (_lock)
         {
-            watcher.Dispose();
+            if (_disposed)
+                return;
+
+            _disposed = true;
+            watchers = [.. _watchers.Values];
+            _watchers.Clear();
         }
-        _watchers.Clear();
+        foreach (var watcher in watchers)
+            watcher.Dispose();
     }
 
-    private sealed class PathWatcher : IDisposable
+    private sealed class PathWatcher(
+        string path,
+        Action<PathWatcher> onChanged,
+        ILogger logger,
+        TimeProvider clock
+    ) : IDisposable
     {
-        private readonly string _path;
-        private readonly Action<string> _onChanged;
-        private readonly ILogger _logger;
+        public string Path { get; } = path;
+
+        private readonly CancellationTokenSource _lifetime = new();
         private readonly Lock _lock = new();
 
         private IntPtr _hKey;
         private AutoResetEvent? _event;
         private RegisteredWaitHandle? _registeredWait;
-        private CancellationTokenSource? _retryCts;
-        private DateTime _lastFiredTime = DateTime.MinValue;
-        private bool _isWatching;
+        private long? _lastDelivery;
+        private bool _delivering;
+        private bool _changedAgain;
         private bool _disposed;
 
-        public PathWatcher(string path, Action<string> onChanged, ILogger logger)
-        {
-            _path = path;
-            _onChanged = onChanged;
-            _logger = logger;
-        }
-
-        public void Start()
-        {
-            lock (_lock)
-            {
-                if (_disposed || _isWatching)
-                    return;
-
-                _isWatching = true;
-                _retryCts = new CancellationTokenSource();
-                _ = ArmWatcherAsync(_retryCts.Token);
-            }
-        }
+        public void Start() => _ = ArmWatcherAsync(_lifetime.Token);
 
         private async Task ArmWatcherAsync(CancellationToken token)
         {
             var attempt = 0;
             while (!token.IsCancellationRequested)
             {
-                IntPtr hKey = IntPtr.Zero;
-                AutoResetEvent? evt = null;
-                RegisteredWaitHandle? registeredWait = null;
-
-                try
+                lock (_lock)
                 {
-                    var (hive, subKey) = ParseRegistryPath(_path);
-                    var error = NativeMethods.RegOpenKeyEx(
-                        hive,
-                        subKey,
-                        0,
-                        NativeMethods.KEY_NOTIFY,
-                        out hKey
-                    );
-
-                    if (error != 0 || hKey == IntPtr.Zero)
-                    {
-                        var delay = Math.Min(30000, 1000 * (1 << Math.Min(attempt++, 5)));
-                        await Task.Delay(delay, token);
-                        continue;
-                    }
-
-                    evt = new AutoResetEvent(false);
-
-                    var notifyError = NativeMethods.RegNotifyChangeKeyValue(
-                        hKey,
-                        false,
-                        NativeMethods.REG_NOTIFY_CHANGE_LAST_SET
-                            | NativeMethods.REG_NOTIFY_CHANGE_NAME,
-                        evt.SafeWaitHandle.DangerousGetHandle(),
-                        true
-                    );
-
-                    if (notifyError != 0)
-                    {
-                        NativeMethods.RegCloseKey(hKey);
-                        hKey = IntPtr.Zero;
-                        evt.Dispose();
-                        evt = null;
-                        var delay = Math.Min(30000, 1000 * (1 << Math.Min(attempt++, 5)));
-                        await Task.Delay(delay, token);
-                        continue;
-                    }
-
-                    registeredWait = ThreadPool.RegisterWaitForSingleObject(
-                        evt,
-                        OnKeyChangedCallback,
-                        null,
-                        Timeout.Infinite,
-                        true
-                    );
-
-                    // Store handles only after ALL setup steps succeed
-                    lock (_lock)
-                    {
-                        if (_disposed || token.IsCancellationRequested)
-                        {
-                            registeredWait.Unregister(null);
-                            NativeMethods.RegCloseKey(hKey);
-                            evt.Dispose();
-                            return;
-                        }
-
-                        _hKey = hKey;
-                        _event = evt;
-                        _registeredWait = registeredWait;
-                    }
-
-                    return;
-                }
-                catch (Exception ex) when (!token.IsCancellationRequested)
-                {
-                    if (registeredWait != null)
-                        registeredWait.Unregister(null);
-                    if (hKey != IntPtr.Zero)
-                        NativeMethods.RegCloseKey(hKey);
-                    evt?.Dispose();
-
-                    _logger.LogWarning(
-                        ex,
-                        "RegistryWatcher: Failed to watch {Path}, retrying",
-                        _path
-                    );
+                    if (_disposed)
+                        return;
 
                     try
                     {
-                        var delay = Math.Min(30000, 1000 * (1 << Math.Min(attempt++, 5)));
-                        await Task.Delay(delay, token);
+                        if (TryArm())
+                            break;
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        break;
+                        logger.LogWarning(
+                            ex,
+                            "RegistryWatcher: Failed to watch {Path}, retrying",
+                            Path
+                        );
                     }
+
+                    CleanupArm();
                 }
+
+                var delay = TimeSpan.FromSeconds(Math.Min(30, 1 << Math.Min(attempt++, 5)));
+                await Task.Delay(delay, clock, token).ConfigureAwait(false);
             }
+
+            // A key created while we could not open it may already contain its final values.
+            if (attempt > 0 && !token.IsCancellationRequested)
+                QueueDelivery(token);
+        }
+
+        private bool TryArm()
+        {
+            var (hive, subKey) = ParseRegistryPath(Path);
+            var error = NativeMethods.RegOpenKeyEx(
+                hive,
+                subKey,
+                0,
+                NativeMethods.KEY_NOTIFY,
+                out var hKey
+            );
+            if (error != 0 || hKey == IntPtr.Zero)
+                return false;
+
+            _hKey = hKey;
+            _event = new AutoResetEvent(false);
+            var notifyError = NativeMethods.RegNotifyChangeKeyValue(
+                _hKey,
+                false,
+                NativeMethods.REG_NOTIFY_CHANGE_LAST_SET
+                    | NativeMethods.REG_NOTIFY_CHANGE_NAME
+                    | NativeMethods.REG_NOTIFY_THREAD_AGNOSTIC,
+                _event.SafeWaitHandle.DangerousGetHandle(),
+                true
+            );
+            if (notifyError != 0)
+                return false;
+
+            _registeredWait = ThreadPool.RegisterWaitForSingleObject(
+                _event,
+                OnKeyChangedCallback,
+                _event,
+                Timeout.Infinite,
+                true
+            );
+            return true;
         }
 
         private void OnKeyChangedCallback(object? state, bool timedOut)
         {
+            CancellationToken token;
             lock (_lock)
             {
-                if (_disposed || !_isWatching)
+                if (_disposed || state != _event)
                     return;
 
+                token = _lifetime.Token;
                 CleanupArm();
+            }
 
-                var now = DateTime.UtcNow;
-                if (now - _lastFiredTime > TimeSpan.FromMilliseconds(300))
+            // A subscriber can write to the same key before returning.
+            _ = ArmWatcherAsync(token);
+            QueueDelivery(token);
+        }
+
+        private void QueueDelivery(CancellationToken token)
+        {
+            lock (_lock)
+            {
+                if (_disposed)
+                    return;
+                if (_delivering)
                 {
-                    _lastFiredTime = now;
-                    _onChanged(_path);
+                    _changedAgain = true;
+                    return;
                 }
 
-                if (_retryCts != null && !_retryCts.Token.IsCancellationRequested)
+                _delivering = true;
+            }
+
+            _ = DeliverAsync(token);
+        }
+
+        private async Task DeliverAsync(CancellationToken token)
+        {
+            while (!token.IsCancellationRequested)
+            {
+                if (_lastDelivery is long last)
                 {
-                    _ = ArmWatcherAsync(_retryCts.Token);
+                    var delay = TimeSpan.FromMilliseconds(300) - clock.GetElapsedTime(last);
+                    if (delay > TimeSpan.Zero)
+                        await Task.Delay(delay, clock, token).ConfigureAwait(false);
+                }
+
+                lock (_lock)
+                {
+                    if (_disposed)
+                        return;
+
+                    _changedAgain = false;
+                    _lastDelivery = clock.GetTimestamp();
+                }
+
+                try
+                {
+                    onChanged(this);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "RegistryWatcher: Could not notify {Path}", Path);
+                }
+
+                lock (_lock)
+                {
+                    if (_changedAgain)
+                        continue;
+
+                    _delivering = false;
+                    return;
                 }
             }
         }
 
         private void CleanupArm()
         {
-            if (_registeredWait != null)
-            {
-                _registeredWait.Unregister(null);
-                _registeredWait = null;
-            }
-            if (_event != null)
-            {
-                _event.Dispose();
-                _event = null;
-            }
+            _registeredWait?.Unregister(null);
+            _registeredWait = null;
             if (_hKey != IntPtr.Zero)
             {
                 NativeMethods.RegCloseKey(_hKey);
                 _hKey = IntPtr.Zero;
             }
+            _event?.Dispose();
+            _event = null;
         }
 
         public void Dispose()
@@ -272,15 +284,8 @@ internal sealed partial class RegistryWatcher(ILogger<RegistryWatcher> logger) :
                     return;
 
                 _disposed = true;
-                _isWatching = false;
-
-                if (_retryCts != null)
-                {
-                    _retryCts.Cancel();
-                    _retryCts.Dispose();
-                    _retryCts = null;
-                }
-
+                _lifetime.Cancel();
+                _lifetime.Dispose();
                 CleanupArm();
             }
         }
@@ -325,6 +330,7 @@ internal sealed partial class RegistryWatcher(ILogger<RegistryWatcher> logger) :
         internal const int KEY_NOTIFY = 0x0010;
         internal const uint REG_NOTIFY_CHANGE_NAME = 0x00000001;
         internal const uint REG_NOTIFY_CHANGE_LAST_SET = 0x00000004;
+        internal const uint REG_NOTIFY_THREAD_AGNOSTIC = 0x10000000;
 
         [LibraryImport(
             "advapi32.dll",
