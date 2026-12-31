@@ -156,8 +156,9 @@
             </ui:TitleBar.TrailingContent>
         </ui:TitleBar>
 
-        <ui:ContentDialogHost
+        <controls:AppDialogHost
             x:Name="RootContentDialogPresenter"
+            Style="{StaticResource DefaultContentDialogHostStyle}"
             IsDisableSiblingsEnabled="True"
             IsTabStop="False" />
     </Grid>

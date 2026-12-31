@@ -5,6 +5,8 @@ using optimizerDuck.Domain.Optimizations.Models.Services;
 using optimizerDuck.Services.Configuration;
 using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.UI;
+using optimizerDuck.UI.Controls;
+using optimizerDuck.UI.Dialogs;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 
@@ -12,6 +14,27 @@ namespace optimizerDuck.Test.UI;
 
 public class WindowCloseCoordinatorTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task Progress_ReplacedBeforeReveal_DoesNotHideTheNextDialog(bool motion) =>
+        RunInStaThreadAsync(() =>
+        {
+            var host = new AppDialogHost { IsDisableSiblingsEnabled = true };
+            Motion.SetIsEnabled(host, motion);
+            var progress = new ContentDialog { Content = new ProcessingDialog() };
+            host.Content = progress;
+            Assert.True(host.HasAnimatedProperties);
+            Assert.True(host.IsHitTestVisible);
+
+            host.Content = new ContentDialog();
+            Assert.Equal(1, host.Opacity);
+            Assert.False(host.HasAnimatedProperties);
+            host.Content = null;
+            Assert.Equal(1, host.Opacity);
+            return Task.CompletedTask;
+        });
+
     [Fact]
     public Task Closing_LeavesDispatcherResponsiveAndDecidesRestartAfterDrain() =>
         RunInStaThreadAsync(async () =>
