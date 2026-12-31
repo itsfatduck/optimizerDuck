@@ -506,6 +506,9 @@ public static partial class RegistryService
         uint? missing = null
     )
     {
+        if (!uint.IsPow2(mask))
+            throw new ArgumentOutOfRangeException(nameof(mask));
+
         string? Update(RegistryValueRead current)
         {
             if (current.StringFlags(missing) is not { } flags)
@@ -521,7 +524,8 @@ public static partial class RegistryService
             new RegistryItem(item.Path, item.Name, null, RegistryValueKind.String),
             next => Task.FromResult(WriteStringFlag(next, item, mask, enabled, missing)),
             Update,
-            createIfMissing: missing.HasValue
+            createIfMissing: missing.HasValue,
+            flagMask: mask
         );
     }
 
@@ -530,7 +534,8 @@ public static partial class RegistryService
         RegistryItem item,
         Func<OpCall, Task<OpResult>>? retry,
         Func<RegistryValueRead, object?>? update = null,
-        bool createIfMissing = true
+        bool createIfMissing = true,
+        uint? flagMask = null
     )
     {
         var name = ServiceStrings.RegistryName;
@@ -613,6 +618,7 @@ public static partial class RegistryService
                         Name = valueName,
                         Value = current.Value,
                         Kind = current.Kind,
+                        FlagMask = current.State == RegistryReadState.Present ? flagMask : null,
                         CreatedSubKeys = createdSubKeys,
                     };
 

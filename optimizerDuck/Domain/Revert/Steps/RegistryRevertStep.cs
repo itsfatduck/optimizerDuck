@@ -56,6 +56,8 @@ public class RegistryRevertStep : IRevertStep
     /// </summary>
     public RegistryValueKind Kind { get; init; }
 
+    internal uint? FlagMask { get; init; }
+
     /// <inheritdoc />
     public string Type => "Registry";
 
@@ -102,6 +104,7 @@ public class RegistryRevertStep : IRevertStep
                 );
         }
 
+        var expected = Value;
         OpResult result = Action switch
         {
             RevertAction.NoPreviousValue when !ambiguousLegacyAction => RegistryService.DeleteValue(
@@ -112,6 +115,11 @@ public class RegistryRevertStep : IRevertStep
             RevertAction.NoPreviousValue => OpResult.Success(),
             RevertAction.CleanupCreatedKeys when CreatedSubKeys?.Count > 0 => OpResult.Success(),
 
+            RevertAction.RestorePrevious when FlagMask is uint mask => RestoreFlag(
+                opCall,
+                mask,
+                out expected
+            ),
             RevertAction.RestorePrevious => Value == null
                 ? RegistryService.DeleteValue(opCall, new RegistryItem(Path, Name))
                 : RegistryService.Write(opCall, new RegistryItem(Path, Name, Value, Kind)),
@@ -134,7 +142,7 @@ public class RegistryRevertStep : IRevertStep
             throw new StepExecutionException(result.Error ?? Description, result.ErrorDetail);
 
         if (!ambiguousLegacyAction)
-            VerifyRestore(opCall);
+            VerifyRestore(opCall, expected);
 
         if (CreatedSubKeys?.Count > 0)
         {
@@ -148,6 +156,25 @@ public class RegistryRevertStep : IRevertStep
         return true;
     }
 
+    private OpResult RestoreFlag(OpCall call, uint mask, out object? expected)
+    {
+        var saved = new RegistryValueRead(RegistryReadState.Present, Kind, Value);
+        var current = RegistryService.ReadValue(new RegistryItem(Path, Name), call.Logger);
+        if (saved.StringFlags() is not uint before || current.StringFlags() is not uint live)
+            throw VerificationError($"Cannot read the flags at {Path}:{Name}.");
+
+        var restored = (live & ~mask) | (before & mask);
+        expected =
+            restored == live ? current.Value
+            : restored == before ? Value
+            : restored.ToString(CultureInfo.InvariantCulture);
+        return RegistryService.WriteIfUnchanged(
+            call,
+            new RegistryItem(Path, Name, expected, Kind),
+            current
+        );
+    }
+
     /// <inheritdoc />
     public JsonObject ToData()
     {
@@ -158,6 +185,9 @@ public class RegistryRevertStep : IRevertStep
             [nameof(Name)] = Name,
             [nameof(Kind)] = Kind.ToString(),
         };
+
+        if (FlagMask is uint mask)
+            obj[nameof(FlagMask)] = mask;
 
         if (CreatedSubKeys?.Count > 0)
         {
@@ -311,6 +341,21 @@ public class RegistryRevertStep : IRevertStep
                 _ => throw new FormatException($"Invalid registry backup value for {kind}."),
             };
 
+        uint? flagMask = null;
+        if (data.TryGetPropertyValue(nameof(FlagMask), out var rawMask))
+        {
+            if (
+                treeRoot is not null
+                || action != RevertAction.RestorePrevious
+                || kind != RegistryValueKind.String
+                || value is null
+                || !JsonNodeHelpers.TryGetUInt32(rawMask, out var mask)
+                || !uint.IsPow2(mask)
+            )
+                throw new FormatException("Invalid registry flag backup.");
+            flagMask = mask;
+        }
+
         List<string>? createdSubKeys = null;
         if (data[nameof(CreatedSubKeys)]?.AsArray() is { Count: > 0 } subKeysArray)
         {
@@ -366,6 +411,7 @@ public class RegistryRevertStep : IRevertStep
             Name = data[nameof(Name)]?.GetValue<string>(),
             Value = value,
             Kind = kind,
+            FlagMask = flagMask,
             CreatedSubKeys = createdSubKeys,
             SubSteps = subSteps,
         };
@@ -389,7 +435,7 @@ public class RegistryRevertStep : IRevertStep
         return value;
     }
 
-    private void VerifyRestore(OpCall call)
+    private void VerifyRestore(OpCall call, object? expected)
     {
         switch (Action)
         {
@@ -401,12 +447,12 @@ public class RegistryRevertStep : IRevertStep
                     throw VerificationError($"Could not read the registry value at {Path}:{Name}.");
 
                 if (
-                    Value is null
+                    expected is null
                         ? actual.State != RegistryReadState.Missing
-                        : !actual.Matches(Value, Kind)
+                        : !actual.Matches(expected, Kind)
                 )
                     throw VerificationError(
-                        $"Registry verify failed at {Path}:{Name}: expected {Kind} '{Value}', "
+                        $"Registry verify failed at {Path}:{Name}: expected {Kind} '{expected}', "
                             + $"read {actual.State} ({actual.Kind} '{actual.Value}')."
                     );
                 break;

@@ -12,6 +12,8 @@ using optimizerDuck.Domain.Revert.Steps;
 using optimizerDuck.Services.Optimization;
 using optimizerDuck.Services.Revert;
 using optimizerDuck.Services.System;
+using optimizerDuck.Services.System.Primitives;
+using optimizerDuck.Test.Services.OptimizationServices;
 using optimizerDuck.Test.TestDoubles;
 
 namespace optimizerDuck.Test.Services.Managers;
@@ -124,6 +126,55 @@ public class RevertJournalTests
         finally
         {
             Registry.CurrentUser.DeleteSubKeyTree(nativePath, false);
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("invalid")]
+    [InlineData(27)]
+    public async Task HotkeyUndo_LeavesUnreadableFlagsAloneAndRetriesAgainstTheLatestValue(
+        object? replacement
+    )
+    {
+        using var registry = new TestRegistryKey();
+        using var key = Registry.CurrentUser.CreateSubKey(registry.NativePath);
+        key.SetValue("Flags", "30");
+        var call = new OpCall { Logger = NullLogger.Instance };
+        var flags = new RegistryItem(registry.Path, "Flags");
+        Assert.True(RegistryService.WriteStringFlag(call, flags, 4, enabled: false).Ok);
+        Assert.Equal("26", key.GetValue("Flags"));
+
+        var id = Guid.NewGuid();
+        var token = TestContext.Current.CancellationToken;
+        var manager = CreateManager();
+        try
+        {
+            await manager.SaveRevertDataAsync(call.Changes, id, "Test", token);
+            if (replacement is null)
+                key.DeleteValue("Flags");
+            else
+                key.SetValue("Flags", replacement);
+
+            var result = await manager.RevertAsync(
+                new MockOptimization(id),
+                cancellationToken: token
+            );
+            Assert.False(result.Success);
+            Assert.False(result.ModifiedSystem);
+            Assert.Equal(replacement, key.GetValue("Flags"));
+            Assert.True(await RevertManager.IsAppliedAsync(id));
+
+            key.SetValue("Flags", "27");
+            var retry = Assert.Single(result.FailedSteps).Retry;
+            Assert.NotNull(retry);
+            Assert.True((await retry(new OpCall { Logger = NullLogger.Instance })).Ok);
+            Assert.Equal("31", key.GetValue("Flags"));
+            Assert.False(await RevertManager.IsAppliedAsync(id));
+        }
+        finally
+        {
+            await manager.RemoveRevertDataAsync(id);
         }
     }
 

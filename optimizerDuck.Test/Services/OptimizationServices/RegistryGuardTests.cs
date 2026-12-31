@@ -32,6 +32,7 @@ public sealed class RegistryGuardTests : IDisposable
 
     [Theory]
     [InlineData("31", "27")]
+    [InlineData("00031", "27")]
     [InlineData("7", "3")]
     [InlineData("39", "35")]
     [InlineData("2147483653", "2147483649")]
@@ -70,6 +71,68 @@ public sealed class RegistryGuardTests : IDisposable
         var undo = Assert.IsType<RegistryRevertStep>(context.Changes.Changes[0].Revert);
         Assert.True(await undo.ExecuteAsync(TestShell.Context(), NullLogger.Instance));
         Assert.Equal(before, key.GetValue("Flags"));
+    }
+
+    [Theory]
+    [InlineData("30", 4u, false, "27", "31")]
+    [InlineData("7", 4u, false, "2", "6")]
+    [InlineData("2147483648", 2u, true, "2147483651", "2147483649")]
+    public async Task RestoringFlag_KeepsLaterChangesToOtherBits(
+        string before,
+        uint mask,
+        bool enabled,
+        string later,
+        string expected
+    )
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(_path);
+        key.SetValue("Flags", before);
+        var write = RegistryService.WriteStringFlag(NewCall(), Flags, mask, enabled);
+        var undo = RegistryRevertStep.FromData(
+            Assert.IsType<RegistryRevertStep>(write.Revert).ToData()
+        );
+
+        key.SetValue("Flags", later);
+        var context = TestShell.Context();
+        Assert.True(await undo.ExecuteAsync(context, NullLogger.Instance));
+        Assert.Equal(expected, key.GetValue("Flags"));
+        var change = Assert.Single(context.Changes.Changes);
+        var detail = Assert.IsType<RegistryValueWriteDetail>(change.Detail);
+        Assert.Equal(later, detail.PreviousValue);
+        Assert.Equal(expected, detail.NewValue);
+    }
+
+    [Fact]
+    public async Task UnmaskedBackup_RestoresTheWholeOriginalString()
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(_path);
+        key.SetValue("Flags", "27");
+        var data = new RegistryRevertStep
+        {
+            Action = RevertAction.RestorePrevious,
+            Path = Flags.Path,
+            Name = Flags.Name,
+            Kind = RegistryValueKind.String,
+            Value = "00030",
+        }.ToData();
+
+        var undo = RegistryRevertStep.FromData(data);
+        Assert.True(await undo.ExecuteAsync(TestShell.Context(), NullLogger.Instance));
+        Assert.Equal("00030", key.GetValue("Flags"));
+    }
+
+    [Theory]
+    [InlineData(0u)]
+    [InlineData(6u)]
+    public void InvalidMask_DoesNotFallBackToRestoringTheWholeValue(uint mask)
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(_path);
+        key.SetValue("Flags", "30");
+        var write = RegistryService.WriteStringFlag(NewCall(), Flags, 4, enabled: false);
+        var data = Assert.IsType<RegistryRevertStep>(write.Revert).ToData();
+        data["FlagMask"] = mask;
+
+        Assert.Throws<FormatException>(() => RegistryRevertStep.FromData(data));
     }
 
     [Theory]
