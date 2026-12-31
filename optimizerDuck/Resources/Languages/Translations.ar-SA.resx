@@ -3329,5 +3329,11 @@
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>لم يكتمل الفحص. قد تكون بعض العناصر مفقودة أو قديمة. اختر «تحديث» للمحاولة مجددًا.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>ادعم optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>تساعد نجمتك على GitHub الآخرين في العثور على التطبيق. وتساعدني التبرعات على مواصلة تحديثه.</value>
+  </data>
 </root>
 

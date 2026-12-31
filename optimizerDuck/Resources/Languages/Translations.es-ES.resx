@@ -5038,4 +5038,10 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>Análisis incompleto. Puede que falten elementos o que estén desactualizados. Selecciona «Actualizar» para volver a intentarlo.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>Apoya a optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>Una estrella en GitHub ayuda a otros a encontrar la aplicación. Las donaciones me ayudan a mantenerla al día.</value>
+  </data>
 </root>

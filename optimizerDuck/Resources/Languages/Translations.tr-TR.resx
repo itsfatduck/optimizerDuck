@@ -3278,4 +3278,10 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>Tarama tamamlanamadı. Bazı öğeler eksik veya güncelliğini yitirmiş olabilir. Tekrar denemek için Yenile’yi seçin.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>optimizerDuck’a destek olun</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>GitHub’da verdiğiniz bir yıldız, başkalarının uygulamayı bulmasına yardımcı olur. Bağışlarınız uygulamayı güncel tutmama yardımcı olur.</value>
+  </data>
 </root>

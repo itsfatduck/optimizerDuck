@@ -3344,4 +3344,10 @@
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>اسکن کامل نشد. ممکن است برخی موارد نمایش داده نشوند یا به‌روز نباشند. برای تلاش دوباره «به‌روزرسانی» را انتخاب کنید.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>حمایت از optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>با ستاره دادن در GitHub به دیگران کمک می‌کنید برنامه را پیدا کنند. کمک‌های مالی به من امکان می‌دهد برنامه را به‌روز نگه دارم.</value>
+  </data>
 </root>

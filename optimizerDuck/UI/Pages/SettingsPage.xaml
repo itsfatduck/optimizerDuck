@@ -39,7 +39,10 @@
 
             <StackPanel Style="{StaticResource SettingsSectionStyle}">
                 <ui:TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{ext:Loc Settings.Appearance.Header}" />
-                <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon Globe24}">
+                <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
+                    <ui:CardControl.Icon>
+                        <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="Globe24" />
+                    </ui:CardControl.Icon>
                     <ui:CardControl.Header>
                         <StackPanel>
                             <ui:TextBlock
@@ -63,7 +66,10 @@
                         SelectedValue="{Binding ViewModel.SelectedCultureName, Mode=TwoWay}"
                         SelectedValuePath="Culture.Name" />
                 </ui:CardControl>
-                <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon DarkTheme24}">
+                <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
+                    <ui:CardControl.Icon>
+                        <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="DarkTheme24" />
+                    </ui:CardControl.Icon>
                     <ui:CardControl.Header>
                         <StackPanel>
                             <ui:TextBlock
@@ -93,7 +99,7 @@
 
                 <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
                     <ui:CardControl.Icon>
-                        <ui:SymbolIcon Symbol="Color24" Foreground="{DynamicResource SystemFillColorAttentionBrush}" />
+                        <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="Color24" Foreground="{DynamicResource SystemFillColorAttentionBrush}" />
                     </ui:CardControl.Icon>
                     <ui:CardControl.Header>
                         <StackPanel>
@@ -121,7 +127,10 @@
                     </ComboBox>
                 </ui:CardControl>
 
-                <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon SlideTransition24}">
+                <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
+                    <ui:CardControl.Icon>
+                        <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="SlideTransition24" />
+                    </ui:CardControl.Icon>
                     <ui:CardControl.Header>
                         <StackPanel>
                             <ui:TextBlock
@@ -147,7 +156,10 @@
                     </ComboBox>
                 </ui:CardControl>
 
-                <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon PhoneVerticalScroll24}">
+                <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
+                    <ui:CardControl.Icon>
+                        <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="PhoneVerticalScroll24" />
+                    </ui:CardControl.Icon>
                     <ui:CardControl.Header>
                         <StackPanel>
                             <ui:TextBlock
@@ -177,7 +189,7 @@
 
                     <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
                         <ui:CardControl.Icon>
-                            <ui:SymbolIcon Foreground="{DynamicResource SystemFillColorCriticalBrush}" Symbol="Clock24" />
+                            <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Symbol="Clock24" />
                         </ui:CardControl.Icon>
                         <ui:CardControl.Header>
                             <StackPanel>
@@ -207,7 +219,10 @@
                             Value="{Binding ViewModel.ShellTimeoutMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource ObjectToNullableDoubleConverter}, ConverterParameter=Int}" />
                     </ui:CardControl>
 
-                    <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon Alert24}">
+                    <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
+                        <ui:CardControl.Icon>
+                            <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="Alert24" />
+                        </ui:CardControl.Icon>
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <ui:TextBlock
@@ -238,7 +253,10 @@
                 <StackPanel Style="{StaticResource SettingsSectionStyle}">
                     <ui:TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{ext:Loc Settings.Bloatware.Header}" />
 
-                    <ui:CardControl IsTabStop="False" Margin="0,0,0,4" Icon="{ui:SymbolIcon UninstallApp24}">
+                    <ui:CardControl IsTabStop="False" Margin="0,0,0,4">
+                        <ui:CardControl.Icon>
+                            <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="UninstallApp24" />
+                        </ui:CardControl.Icon>
                         <ui:CardControl.Header>
                             <StackPanel>
                                 <ui:TextBlock
@@ -271,12 +289,11 @@
 
                     <ui:CardAction
                         Margin="0,0,0,4"
-                        Padding="16,14"
                         AutomationProperties.Name="{ext:Loc Settings.Advanced.ClearDownloads.Title}"
                         Command="{Binding ViewModel.ClearDownloadsCommand}"
                         Cursor="Hand">
                         <ui:CardAction.Icon>
-                            <ui:SymbolIcon Foreground="{DynamicResource SystemFillColorCriticalBrush}" Symbol="Archive24" />
+                            <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Symbol="Archive24" />
                         </ui:CardAction.Icon>
                         <StackPanel>
                             <ui:TextBlock
@@ -293,12 +310,11 @@
 
                     <ui:CardAction
                         Margin="0,0,0,4"
-                        Padding="16,14"
                         AutomationProperties.Name="{ext:Loc Settings.Advanced.ClearRevertDatas.Title}"
                         Command="{Binding ViewModel.ClearAllRevertDataCommand}"
                         Cursor="Hand">
                         <ui:CardAction.Icon>
-                            <ui:SymbolIcon Foreground="{DynamicResource SystemFillColorCriticalBrush}" Symbol="DatabaseLightning20" />
+                            <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Symbol="DatabaseLightning20" />
                         </ui:CardAction.Icon>
                         <StackPanel>
                             <ui:TextBlock
@@ -315,12 +331,13 @@
 
                     <ui:CardAction
                         Margin="0,0,0,4"
-                        Padding="16,14"
                         AutomationProperties.Name="{ext:Loc Settings.Advanced.OpenRootDir.Title}"
                         Command="{Binding ViewModel.OpenRootDirCommand}"
                         Cursor="Hand"
-                        Icon="{ui:SymbolIcon Folder24}"
                         IsChevronVisible="False">
+                        <ui:CardAction.Icon>
+                            <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="Folder24" />
+                        </ui:CardAction.Icon>
                         <Grid ColumnDefinitions="* Auto">
                             <StackPanel>
                                 <ui:TextBlock
@@ -347,153 +364,135 @@
 
                     <ui:CardExpander
                         Margin="0,0,0,4"
-                        Padding="16,14"
+                        Padding="20,14"
+                        ContentPadding="0"
                         AutomationProperties.Name="{ext:Loc Settings.About.Header}"
                         IsExpanded="True">
                         <ui:CardExpander.Icon>
-                            <ui:ImageIcon Height="25" Source="pack://application:,,,/optimizerDuck;component/Resources/Images/Duck.png" />
+                            <ui:ImageIcon Margin="0,0,2,0" Width="{StaticResource CardLeadingIconSize}" Height="{StaticResource CardLeadingIconSize}" Source="pack://application:,,,/optimizerDuck;component/Resources/Images/Duck.png" />
                         </ui:CardExpander.Icon>
 
                         <ui:CardExpander.Header>
-                            <Grid ColumnDefinitions="* Auto">
-                                <StackPanel>
-                                    <ui:TextBlock
-                                        FontTypography="BodyStrong"
-                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                        Text="optimizerDuck"
-                                        TextWrapping="Wrap" />
-                                    <ui:TextBlock
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Text="{ext:Loc Settings.About.Duck.Description,
-                                                       {Binding ViewModel.Version}}"
-                                        TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Grid>
+                            <StackPanel>
+                                <ui:TextBlock
+                                    FontTypography="BodyStrong"
+                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                    Text="optimizerDuck"
+                                    TextWrapping="Wrap" />
+                                <ui:TextBlock
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{ext:Loc Settings.About.Duck.Description,
+                                                   {Binding ViewModel.Version}}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
                         </ui:CardExpander.Header>
 
-                        <Border>
-                            <StackPanel>
-                                <ui:CardAction
-                                    Margin="0,0,0,4"
-                                    Padding="16,14"
-                                    VerticalAlignment="Stretch"
-                                    AutomationProperties.Name="{ext:Loc Dashboard.Actions.GitHub.Title}"
-                                    Command="{Binding ViewModel.OpenWebsiteCommand}"
-                                    CommandParameter="GitHub"
-                                    Cursor="Hand"
-                                    IsChevronVisible="False">
-                                    <ui:CardAction.Icon>
-                                        <ui:ImageIcon
-                                            Height="24"
-                                            Source="{Binding Foreground.Color, RelativeSource={RelativeSource Self}, Converter={StaticResource ThemeToGitHubIconConverter}}" />
-                                    </ui:CardAction.Icon>
+                        <StackPanel>
+                            <StackPanel.Resources>
+                                <Style BasedOn="{StaticResource DefaultUiCardActionStyle}" TargetType="ui:CardAction">
+                                    <Setter Property="Padding" Value="20,14" />
+                                    <Setter Property="MinHeight" Value="72" />
+                                    <Setter Property="BorderThickness" Value="0,1,0,0" />
+                                    <Setter Property="Border.CornerRadius" Value="0" />
+                                    <Setter Property="IsChevronVisible" Value="False" />
+                                    <Setter Property="Cursor" Value="Hand" />
+                                </Style>
+                            </StackPanel.Resources>
+                            <ui:CardAction
+                                AutomationProperties.Name="{ext:Loc Dashboard.Actions.GitHub.Title}"
+                                AutomationProperties.HelpText="{ext:Loc Dashboard.Actions.GitHub.Description}"
+                                Command="{Binding ViewModel.OpenWebsiteCommand}"
+                                CommandParameter="GitHub">
+                                <ui:CardAction.Icon>
+                                    <ui:ImageIcon Width="{StaticResource CardLeadingIconSize}" Height="{StaticResource CardLeadingIconSize}" Source="{Binding Foreground.Color, RelativeSource={RelativeSource Self}, Converter={StaticResource ThemeToGitHubIconConverter}}" />
+                                </ui:CardAction.Icon>
+                                <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel>
-                                        <Grid ColumnDefinitions="* Auto">
-                                            <StackPanel>
-                                                <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.Actions.GitHub.Title}" />
-                                                <ui:TextBlock
-                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                    Text="{ext:Loc Dashboard.Actions.GitHub.Description}"
-                                                    TextWrapping="Wrap" />
-                                            </StackPanel>
-
-                                            <ui:SymbolIcon
-                                                Grid.Column="1"
-                                                FontSize="20"
-                                                Symbol="Open24" />
-                                        </Grid>
+                                        <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Dashboard.Actions.GitHub.Title}" TextWrapping="Wrap" />
+                                        <ui:TextBlock
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{ext:Loc Dashboard.Actions.GitHub.Description}"
+                                            TextWrapping="Wrap" />
                                     </StackPanel>
-                                </ui:CardAction>
-
-                                <ui:CardAction
-                                    Margin="0,0,0,4"
-                                    Padding="16,14"
-                                    VerticalAlignment="Stretch"
-                                    AutomationProperties.Name="{ext:Loc Settings.About.Documentation.Title}"
-                                    Command="{Binding ViewModel.OpenWebsiteCommand}"
-                                    CommandParameter="Documentation"
-                                    Cursor="Hand"
-                                    Icon="{ui:SymbolIcon Book20}"
-                                    IsChevronVisible="False">
+                                    <ui:SymbolIcon Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" FontSize="18" Symbol="Open24" />
+                                </Grid>
+                            </ui:CardAction>
+                            <ui:CardAction
+                                AutomationProperties.Name="{ext:Loc Settings.About.Documentation.Title}"
+                                AutomationProperties.HelpText="{ext:Loc Settings.About.Documentation.Description}"
+                                Command="{Binding ViewModel.OpenWebsiteCommand}"
+                                CommandParameter="Documentation">
+                                <ui:CardAction.Icon>
+                                    <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="Book24" />
+                                </ui:CardAction.Icon>
+                                <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel>
-                                        <Grid ColumnDefinitions="* Auto">
-                                            <StackPanel>
-                                                <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Settings.About.Documentation.Title}" />
-                                                <ui:TextBlock
-                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                    Text="{ext:Loc Settings.About.Documentation.Description}"
-                                                    TextWrapping="Wrap" />
-                                            </StackPanel>
-
-                                            <ui:SymbolIcon
-                                                Grid.Column="1"
-                                                FontSize="20"
-                                                Symbol="Open24" />
-                                        </Grid>
+                                        <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Settings.About.Documentation.Title}" TextWrapping="Wrap" />
+                                        <ui:TextBlock
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{ext:Loc Settings.About.Documentation.Description}"
+                                            TextWrapping="Wrap" />
                                     </StackPanel>
-                                </ui:CardAction>
-
-                                <ui:CardAction
-                                    Margin="0,0,0,4"
-                                    Padding="16,14"
-                                    AutomationProperties.Name="{ext:Loc Settings.About.NeedHelp.Title}"
-                                    Command="{Binding ViewModel.OpenWebsiteCommand}"
-                                    CommandParameter="Help"
-                                    Cursor="Hand"
-                                    Icon="{ui:SymbolIcon ChatBubblesQuestion24}"
-                                    IsChevronVisible="False">
-                                    <Grid ColumnDefinitions="* Auto">
-                                        <StackPanel>
-                                            <ui:TextBlock
-                                                Padding="0"
-                                                FontTypography="BodyStrong"
-                                                Text="{ext:Loc Settings.About.NeedHelp.Title}" />
-                                            <ui:TextBlock
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Text="{ext:Loc Settings.About.NeedHelp.Description}"
-                                                TextWrapping="Wrap" />
-                                        </StackPanel>
-
-                                        <ui:SymbolIcon
-                                            Grid.Column="1"
-                                            FontSize="20"
-                                            Symbol="Open24" />
-                                    </Grid>
-                                </ui:CardAction>
-
-                                <ui:CardAction
-                                    Margin="0,0,0,4"
-                                    Padding="16,14"
-                                    VerticalAlignment="Stretch"
-                                    AutomationProperties.Name="{ext:Loc Settings.About.Acknowledgements.Title}"
-                                    Click="ShowLicenses"
-                                    Cursor="Hand"
-                                    IsChevronVisible="False">
-                                    <ui:CardAction.Icon>
-                                        <ui:SymbolIcon Symbol="DocumentHeart24" />
-                                    </ui:CardAction.Icon>
-
-                                    <Grid ColumnDefinitions="* Auto">
-                                        <StackPanel>
-                                            <ui:TextBlock
-                                                FontTypography="BodyStrong"
-                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                Text="{ext:Loc Settings.About.Acknowledgements.Title}"
-                                                TextWrapping="Wrap" />
-                                            <ui:TextBlock
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Text="{ext:Loc Settings.About.Acknowledgements.Description}"
-                                                TextWrapping="Wrap" />
-                                        </StackPanel>
-
-                                        <ui:SymbolIcon
-                                            Grid.Column="1"
-                                            FontSize="20"
-                                            Symbol="DocumentText24" />
-                                    </Grid>
-                                </ui:CardAction>
-                            </StackPanel>
-                        </Border>
+                                    <ui:SymbolIcon Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" FontSize="18" Symbol="Open24" />
+                                </Grid>
+                            </ui:CardAction>
+                            <ui:CardAction
+                                AutomationProperties.Name="{ext:Loc Settings.About.NeedHelp.Title}"
+                                AutomationProperties.HelpText="{ext:Loc Settings.About.NeedHelp.Description}"
+                                Command="{Binding ViewModel.OpenWebsiteCommand}"
+                                CommandParameter="Help">
+                                <ui:CardAction.Icon>
+                                    <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="ChatBubblesQuestion24" />
+                                </ui:CardAction.Icon>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Settings.About.NeedHelp.Title}" TextWrapping="Wrap" />
+                                        <ui:TextBlock
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{ext:Loc Settings.About.NeedHelp.Description}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ui:SymbolIcon Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" FontSize="18" Symbol="Open24" />
+                                </Grid>
+                            </ui:CardAction>
+                            <ui:CardAction
+                                AutomationProperties.Name="{ext:Loc Settings.About.Acknowledgements.Title}"
+                                AutomationProperties.HelpText="{ext:Loc Settings.About.Acknowledgements.Description}"
+                                Click="ShowLicenses">
+                                <ui:CardAction.Icon>
+                                    <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="DocumentHeart24" />
+                                </ui:CardAction.Icon>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Settings.About.Acknowledgements.Title}" TextWrapping="Wrap" />
+                                        <ui:TextBlock
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{ext:Loc Settings.About.Acknowledgements.Description}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ui:SymbolIcon Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" FontSize="18" Symbol="DocumentText24" />
+                                </Grid>
+                            </ui:CardAction>
+                            <ui:CardAction
+                                AutomationProperties.Name="{ext:Loc Settings.About.Support.Title}"
+                                AutomationProperties.HelpText="{ext:Loc Settings.About.Support.Description}"
+                                Command="{Binding ViewModel.OpenWebsiteCommand}"
+                                CommandParameter="Support">
+                                <ui:CardAction.Icon>
+                                    <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="Star24" Filled="True" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                </ui:CardAction.Icon>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <ui:TextBlock FontTypography="BodyStrong" Text="{ext:Loc Settings.About.Support.Title}" TextWrapping="Wrap" />
+                                        <ui:TextBlock
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{ext:Loc Settings.About.Support.Description}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ui:SymbolIcon Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" FontSize="18" Symbol="Open24" />
+                                </Grid>
+                            </ui:CardAction>
+                        </StackPanel>
                     </ui:CardExpander>
                 </StackPanel>
             </StackPanel>

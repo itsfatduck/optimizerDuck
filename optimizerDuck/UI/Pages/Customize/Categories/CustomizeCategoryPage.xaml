@@ -102,7 +102,7 @@
             <DataTemplate x:Key="SettingCardTemplate">
                 <ui:CardControl IsTabStop="False">
                     <ui:CardControl.Icon>
-                        <ui:SymbolIcon FontSize="24" Symbol="{Binding Icon}" />
+                        <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="{Binding Icon}" />
                     </ui:CardControl.Icon>
                     <ui:CardControl.Header>
                         <StackPanel VerticalAlignment="Center">
@@ -165,7 +165,7 @@
                     ContentPadding="0"
                     IsExpanded="{Binding DataContext.ViewModel.IsGroupExpanded, RelativeSource={RelativeSource AncestorType=Page}, Mode=TwoWay}">
                     <ui:CardExpander.Icon>
-                        <ui:SymbolIcon Symbol="{Binding Icon}" />
+                        <ui:SymbolIcon FontSize="{StaticResource CardLeadingIconSize}" Symbol="{Binding Icon}" />
                     </ui:CardExpander.Icon>
                     <ui:CardExpander.Header>
                         <StackPanel VerticalAlignment="Center">
@@ -317,7 +317,7 @@
                             <Grid ColumnDefinitions="Auto,*">
                                 <ui:SymbolIcon
                                     Margin="0,0,12,0"
-                                    FontSize="24"
+                                    FontSize="{StaticResource CardLeadingIconSize}"
                                     Foreground="{DynamicResource SystemFillColorCautionBrush}"
                                     Symbol="Warning24" />
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">

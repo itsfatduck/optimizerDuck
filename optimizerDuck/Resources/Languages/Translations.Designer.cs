@@ -8296,6 +8296,24 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A GitHub star helps others find the app. Donations help me keep it updated..
+        /// </summary>
+        internal static string Settings_About_Support_Description {
+            get {
+                return ResourceManager.GetString("Settings.About.Support.Description", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Support optimizerDuck.
+        /// </summary>
+        internal static string Settings_About_Support_Title {
+            get {
+                return ResourceManager.GetString("Settings.About.Support.Title", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Delete all files downloaded during the optimization process..
         /// </summary>
         internal static string Settings_Advanced_ClearDownloads_Description {

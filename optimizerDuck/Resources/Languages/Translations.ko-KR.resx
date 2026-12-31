@@ -3278,4 +3278,10 @@
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>검사를 완료하지 못했습니다. 일부 항목이 누락되었거나 최신 정보가 아닐 수 있습니다. 다시 시도하려면 ‘새로 고침’을 선택하세요.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>optimizerDuck 후원하기</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>GitHub에서 별표를 누르면 다른 사람들이 앱을 더 쉽게 찾을 수 있어요. 후원금은 앱을 꾸준히 업데이트하는 데 도움이 돼요.</value>
+  </data>
 </root>

@@ -3282,4 +3282,10 @@
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>掃描未完成。部分項目可能遺漏或資訊已過時。請選取「重新整理」再試一次。</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>支持 optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>在 GitHub 上給顆星，能讓更多人發現這款應用程式。您的捐款能幫助我持續更新。</value>
+  </data>
 </root>

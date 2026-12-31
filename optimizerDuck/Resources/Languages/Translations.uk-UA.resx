@@ -3345,4 +3345,10 @@
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>Сканування не завершено. Деякі елементи можуть бути відсутніми або застарілими. Натисніть «Оновити», щоб спробувати ще раз.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>Підтримати optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>Зірка на GitHub допомагає іншим знайти застосунок. Пожертви допомагають мені випускати оновлення.</value>
+  </data>
 </root>

@@ -293,6 +293,7 @@ public partial class SettingsViewModel(
         {
             "Documentation" => Shared.WebsiteURL + "docs/guides/getting-started",
             "GitHub" => Shared.GitHubRepoURL,
+            "Support" => Shared.WebsiteURL + "docs/contribute/support-me",
             "Help" => Shared.CommunityURL,
             _ => null,
         };

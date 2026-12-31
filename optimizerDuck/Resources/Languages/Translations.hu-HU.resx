@@ -3344,4 +3344,10 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>Az ellenőrzés nem fejeződött be. Egyes elemek hiányozhatnak vagy elavultak lehetnek. Az újrapróbálkozáshoz válassza a Frissítés lehetőséget.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>Az optimizerDuck támogatása</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>Egy csillag a GitHubon segít másoknak megtalálni az alkalmazást. Az adományokkal segítesz, hogy továbbra is frissíthessem.</value>
+  </data>
 </root>

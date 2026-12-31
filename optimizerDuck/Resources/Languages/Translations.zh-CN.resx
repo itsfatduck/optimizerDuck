@@ -3295,4 +3295,10 @@
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>扫描未完成。部分项目可能缺失或信息已过时。请选择“刷新”重试。</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>支持 optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>在 GitHub 上点星能让更多人发现这款应用。捐赠能帮助我持续更新应用。</value>
+  </data>
 </root>

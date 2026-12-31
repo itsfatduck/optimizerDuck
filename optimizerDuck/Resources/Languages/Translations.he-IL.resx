@@ -3344,4 +3344,10 @@
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>הסריקה לא הושלמה. ייתכן שחלק מהפריטים חסרים או לא מעודכנים. כדי לנסות שוב, יש לבחור באפשרות ״רענן״.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>תמיכה ב־optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>כוכב ב־GitHub עוזר לאחרים למצוא את האפליקציה. תרומות עוזרות לי להמשיך לעדכן אותה.</value>
+  </data>
 </root>

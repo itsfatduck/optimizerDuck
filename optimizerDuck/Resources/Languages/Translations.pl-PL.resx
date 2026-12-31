@@ -3287,4 +3287,10 @@ Zaktualizuj teraz, aby korzystać z najnowszych funkcji, ulepszeń i poprawek b�
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>Nie ukończono skanowania. Niektórych elementów może brakować lub mogą być nieaktualne. Wybierz „Odśwież”, aby spróbować ponownie.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>Wesprzyj optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>Gwiazdka na GitHubie pomaga innym znaleźć aplikację. Darowizny pomagają mi ją regularnie aktualizować.</value>
+  </data>
 </root>

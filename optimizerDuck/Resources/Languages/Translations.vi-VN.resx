@@ -3279,4 +3279,10 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>Quét chưa hoàn tất. Danh sách có thể thiếu mục hoặc hiển thị thông tin cũ. Chọn Làm mới để thử lại.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>Ủng hộ optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>Một sao trên GitHub giúp nhiều người tìm thấy ứng dụng hơn. Khoản đóng góp của bạn giúp mình tiếp tục cập nhật ứng dụng.</value>
+  </data>
 </root>

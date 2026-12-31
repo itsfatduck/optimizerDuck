@@ -54,14 +54,17 @@ public sealed class PagePresentationTests
             }
         });
 
-    [Fact]
-    public Task LegalDialog_ExploreAlignsImageAndSymbolIcons() =>
+    [Theory]
+    [InlineData("UI/Dialogs/LegalDialog.xaml", 4)]
+    [InlineData("UI/Pages/SettingsPage.xaml", 5)]
+    public Task LinkCards_AlignImageAndSymbolIcons(string path, int count) =>
         RunInStaThreadAsync(async () =>
         {
-            var page = LoadPart("UI/Dialogs/LegalDialog.xaml", view =>
+            var page = LoadPart(path, view =>
             {
-                var cards = view.Descendants().Where(x => x.Name.LocalName == "CardAction");
-                var panel = new XElement(view.Name.Namespace + "StackPanel", cards);
+                var github = view.Descendants()
+                    .Single(x => (string?)x.Attribute("CommandParameter") == "GitHub");
+                var panel = Assert.IsType<XElement>(github.Parent);
                 panel.Elements().Attributes("Click").Remove();
                 foreach (var source in panel.Descendants().Attributes("Source"))
                     source.Value = source.Value.Replace(
@@ -72,9 +75,12 @@ public sealed class PagePresentationTests
             });
             await LayoutAsync(page);
             var cards = Descendants<Ui.CardAction>(page).ToArray();
-            Assert.Equal(4, cards.Length);
+            Assert.Equal(count, cards.Length);
             var labels = cards.Select(card =>
-                Assert.IsType<StackPanel>(card.Content).TranslatePoint(new Point(), page).X
+                Assert
+                    .IsAssignableFrom<FrameworkElement>(card.Content)
+                    .TranslatePoint(new Point(), page)
+                    .X
             );
             var centers = cards.Select(card =>
             {

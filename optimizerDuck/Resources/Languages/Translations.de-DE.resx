@@ -3339,4 +3339,10 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>Scan unvollständig. Einige Einträge fehlen möglicherweise oder sind veraltet. Wähle „Aktualisieren“, um es erneut zu versuchen.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>optimizerDuck unterstützen</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>Ein Stern auf GitHub hilft anderen, die App zu finden. Spenden helfen mir, sie aktuell zu halten.</value>
+  </data>
 </root>

@@ -3279,4 +3279,10 @@
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>スキャンが完了しませんでした。一部の項目が表示されていないか、情報が古い可能性があります。［更新］を選んで再試行してください。</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>optimizerDuck を支援する</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>GitHub でスターを付けると、他の人がこのアプリを見つけやすくなります。寄付は継続的な更新の支えになります。</value>
+  </data>
 </root>

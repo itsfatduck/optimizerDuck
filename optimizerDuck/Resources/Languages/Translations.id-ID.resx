@@ -3344,4 +3344,10 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>Pemindaian tidak selesai. Beberapa item mungkin tidak muncul atau sudah tidak mutakhir. Pilih Segarkan untuk mencoba lagi.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>Dukung optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>Bintang di GitHub membantu orang lain menemukan aplikasi ini. Donasi membantu saya terus memperbaruinya.</value>
+  </data>
 </root>

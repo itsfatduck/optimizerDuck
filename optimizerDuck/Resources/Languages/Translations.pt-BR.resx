@@ -3287,4 +3287,10 @@ Atualize agora para desfrutar das últimas funcionalidades, melhorias e correç�
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>Verificação incompleta. Alguns itens podem estar ausentes ou desatualizados. Selecione Atualizar para tentar novamente.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>Apoie o optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>Uma estrela no GitHub ajuda outras pessoas a encontrar o aplicativo. As doações me ajudam a mantê-lo atualizado.</value>
+  </data>
 </root>

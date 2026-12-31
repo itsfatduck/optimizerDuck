@@ -3295,4 +3295,10 @@ Aggiorna ora per godere delle ultime funzionalità, miglioramenti e correzioni.<
   <data name="Common.Scan.Incomplete" xml:space="preserve">
     <value>Scansione incompleta. Alcuni elementi potrebbero mancare o non essere aggiornati. Seleziona Aggiorna per riprovare.</value>
   </data>
+  <data name="Settings.About.Support.Title" xml:space="preserve">
+    <value>Sostieni optimizerDuck</value>
+  </data>
+  <data name="Settings.About.Support.Description" xml:space="preserve">
+    <value>Una stella su GitHub aiuta gli altri a trovare l’app. Le donazioni mi aiutano a tenerla aggiornata.</value>
+  </data>
 </root>

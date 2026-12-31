@@ -13,6 +13,7 @@
     <CornerRadius x:Key="CornerRadiusSmall">4</CornerRadius>
     <CornerRadius x:Key="CornerRadiusMedium">8</CornerRadius>
     <CornerRadius x:Key="CornerRadiusLarge">12</CornerRadius>
+    <sys:Double x:Key="CardLeadingIconSize">24</sys:Double>
     <Thickness x:Key="PageMargin">42,32,42,0</Thickness>
     <Thickness x:Key="PageInnerMargin">0,0,16,0</Thickness>
     <Thickness x:Key="SectionMargin">0,0,0,24</Thickness>
