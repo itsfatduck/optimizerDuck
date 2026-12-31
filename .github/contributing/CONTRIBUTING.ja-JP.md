@@ -33,7 +33,7 @@
 
 | 要件 | 備考 |
 |---|---|
-| **Windows 10/11 x64** | アプリは管理者として実行し、システムを変更します — Windows 専用 |
+| **Windows 10/11 x64 または ARM64** | システム設定を変更するため、アプリの実行には管理者権限が必要です。 |
 | **.NET 10 SDK** | [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0) からダウンロード |
 | **IDE** | [Visual Studio 2026](https://visualstudio.microsoft.com/)（`.NET desktop development` ワークロード）、[JetBrains Rider](https://www.jetbrains.com/rider/)、または VS Code + C# Dev Kit |
 | **Git** | バージョン管理 |
@@ -47,10 +47,10 @@ dotnet --version
 
 <h3 id="fork-and-clone">2. フォークとクローン</h3>
 
-```bash
+```powershell
 # まず GitHub でリポジトリをフォークし、自分のフォークをクローンします
-git clone --recurse-submodules https://github.com/<your-username>/optimizerDuck.git
-cd optimizerDuck
+git clone --recurse-submodules "https://github.com/<your-username>/optimizerDuck.git"
+Set-Location -LiteralPath optimizerDuck
 
 # メインリポジトリと同期するために upstream を追加します
 git remote add upstream https://github.com/itsfatduck/optimizerDuck.git
@@ -63,37 +63,38 @@ git checkout -b feature/your-feature-name
 
 <h3 id="restore-build-test">3. 復元、ビルド、テスト</h3>
 
-ソリューションは `.slnx` 形式（XML ベースのソリューションファイル、`.sln` ではありません）を使用します。
+リポジトリのルートで実行してください。コントロールのテストプロジェクトは `optimizerDuck.slnx` に含まれていないため、別途実行します。
 
-```bash
+```powershell
 # 依存関係を復元
 dotnet restore optimizerDuck.slnx
 
 # ビルド（CI は Release、Debug でも動作します）
 dotnet build optimizerDuck.slnx --configuration Release --no-restore
 
-# テストを実行
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build
+# アプリのテスト
+dotnet run --project optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build -- -longRunning 30
 
-# アプリを実行（システム設定を変更するため管理者権限のプロンプトが必要）
-dotnet run --project optimizerDuck/optimizerDuck.csproj
-
-# CSharpier でコードを整形
-csharpier format .
+# コントロールのテスト
+dotnet test --project upstream/wpfui/tests/Wpf.Ui.UnitTests/Wpf.Ui.UnitTests.csproj --configuration Release
 ```
+
+書式を検証するには `csharpier check .`、整形するには `csharpier format .` を使います。
+
+アプリを起動するには、管理者権限のプロンプトで `dotnet run --project optimizerDuck/optimizerDuck.csproj` を実行します。設定を適用すると Windows の構成が変わります。
 
 > 新しい NuGet 依存関係を追加した場合は、再度 `dotnet restore` を実行してください（以降のビルドでは `--no-restore` を使用します）。
 
-<h3 id="publishing">4. 公開（Publishing）</h3>
+<h3 id="publishing">4. 公開（メンテナーのみ）</h3>
 
-```bash
-publish.bat portable              # ポータブルフォルダ（テスト用に推奨）
-publish.bat single                # 単一ファイルの実行可能ファイル
-publish.bat single --skip-tests   # 素早い反復のためにテストをスキップ
-publish.bat portable --no-pause   # 最後に一時停止しない（CI 向け）
+`publish.bat` はアプリのテストを実行してから、指定したプロファイルで発行します。`--no-pause` を付けると終了時に入力を待ちません。`--skip-tests` は同じリビジョンをテスト済みの場合にのみ使用してください。
+
+```powershell
+.\publish.bat portable x64
+.\publish.bat single arm64 --no-pause
 ```
 
-`publish.bat` はまずテストを実行し（`--skip-tests` を渡した場合はスキップ）、選択したプロファイル（`Portable` または `Single`）で `dotnet publish` を呼び出します。
+[リリースワークフロー](../../.github/workflows/release.yml) はソースと x64、ARM64 用の実行ファイルをパッケージ化します。タグの 3 つの数値を [optimizerDuck.csproj](../../optimizerDuck/optimizerDuck.csproj) の `Version` と `FileVersion` に合わせてください。未登録のファイルだけをアップロードします。公開済みのファイルを上書きせず、修正版には新しいバージョンを使用してください。
 
 <h3 id="quick-start-checklist">5. クイックスタートチェックリスト</h3>
 
@@ -101,7 +102,7 @@ publish.bat portable --no-pause   # 最後に一時停止しない（CI 向け�
 
 - [ ] リポジトリをフォークしてクローンする
 - [ ] `dotnet build` が成功する（エラー 0 件）
-- [ ] `dotnet test` が通る（すべてのテストが成功）
+- [ ] [CI 統合](#ci-integration-jp) のアプリとコントロールのテストが両方とも成功する
 - [ ] `csharpier format .` がエラーなく整形できる（`csharpier check .` で検証）
 - [ ] 下記の [アーキテクチャ概要](#architecture-overview) を読む
 
@@ -114,11 +115,12 @@ publish.bat portable --no-pause   # 最後に一時停止しない（CI 向け�
 ```
 optimizerDuck.slnx                          # ソリューションファイル（.slnx 形式）
 ├── optimizerDuck/                          # メイン WPF アプリ（net10.0-windows）
-│   ├── App.xaml.cs                         # DI 登録、スタートアップ、テーマ、ログ
-│   ├── optimizerDuck.csproj                # TFM: net10.0-windows10.0.17763.0, UseWPF=true
+│   ├── App.xaml.cs                         # ホストの起動、テーマ、ログ
+│   ├── ApplicationServiceCollectionExtensions.cs  # DI 登録
+│   ├── optimizerDuck.csproj                # TargetFramework net10.0-windows, UseWPF=true
 │   ├── app.manifest                        # requireAdministrator UAC レベル
 │   │
-│   ├── Domain/                             # 純粋なモデル、インターフェイス、属性（WPF 依存なし）
+│   ├── Domain/                             # モデル、インターフェイス、属性、設定の定義
 │   │   ├── Abstractions/                   # IOptimization, ICustomizeSetting, IRevertStep, IWindow,
 │   │   │                                   #   ICustomizeCategory, IOptimizationCategory
 │   │   ├── Attributes/                     # [Optimization], [CustomizeSetting],
@@ -149,31 +151,31 @@ optimizerDuck.slnx                          # ソリューションファイル�
 │   │   │       ├── Services/               # RegistryItem, ServiceItem, ShellResult, ServiceStartupType
 │   │   │       └── StartupManager/         # StartupApp, StartupTask モデル
 │   │   ├── Revert/                         # RevertData, RevertResult, リバートステップ型
-│   │   │   └── Steps/                      # RegistryRevertStep, ServiceRevertStep,
-│   │   │                                   #   ScheduledTaskRevertStep, ShellRevertStep, UsbPowerRevertStep
+│   │   │   └── Steps/                      # 型別のリバート手順
 │   │   └── UI/                             # Enums & helpers: OptimizationRisk, OptimizationTags,
 │   │                                       #   OptimizationCategoryOrder, CustomizeOrder,
-│   │                                       #   LanguageOption, SupportedLanguages (single source of truth, 17 locales),
+│   │                                       #   LanguageOption, SupportedLanguages,
 │   │                                       #   OptimizationState, RiskVisual, ProcessingProgress, ...
 │   │
 │   ├── Common/                             # Shared helpers, extensions, converters
-│   │   ├── Converters/                     # WPF value converters (BooleanToVisibility, MBToGB, ThemeToIndexConverter, ThemeToGitHubIconConverter, ...)
+│   │   ├── Converters/                     # MBToGBConverter, ThemeToGitHubIconConverter, ...
 │   │   ├── Extensions/                     # StringExtensions, page-registry extensions,
 │   │   │                                   #   LanguageExtensions
 │   │   └── Helpers/                        # Shared.cs, ReflectionHelper.cs, SystemRefreshService.cs,
-│   │                                       #   EmbeddedResourceHelper.cs, WmiHelper.cs,
+│   │                                       #   EmbeddedResourceHelper.cs, UiThread.cs,
 │   │                                       #   GitHubSourceHelper.cs, ThemeResource.cs など
 │   │
 │   ├── Services/                           # ビジネスロジック層
 │   │   ├── Conditions/                     # ConditionEvaluator（静的評価のエントリポイント）
-│   │   ├── Configuration/                  # ConfigManager, LanguageManager
+│   │   ├── Configuration/                  # ConfigManager, Loc
 │   │   ├── Customize/                      # CustomizeRegistry（リフレクションベースの検出）
-│   │   ├── Optimization/                   # OptimizationRegistry, OptimizationService
-│   │   │   └── Providers/                  # インスタンス型: RegistryService, ShellService (+ ShellPolicy),
-│   │   │                                   #   ScheduledTaskService, ServiceProcessService, ProcessRunner（共有プロセス実行）。明示的な OpCall を受け取り、call.Changes に記録し、call.Logger でログし、OpResult を返す
-│   │   ├── Revert/                         # RevertManager（リバート JSON のアトミック読み書き）
-│   │   ├── System/                         # RegistryWatcher (+ IRegistryWatcher), SystemInfoService,
-│   │   │                                   #   StreamService, UpdaterService, CrossPageEventBus
+│   │   ├── History/                        # ChangeRecordStore
+│   │   ├── Optimization/                   # OptimizationRegistry, OptimizationService, OperationRunner
+│   │   ├── Revert/                         # RevertManager (revert JSON files)
+│   │   ├── System/                         # RegistryWatcher, SystemInfoService, PowerPlanService,
+│   │   │   │                               #   StreamService, UpdaterService, CrossPageEventBus
+│   │   │   └── Primitives/                 # RegistryService, ScheduledTaskService, ServiceProcessService,
+│   │   │                                   #   ShellService, ProcessRunner, PowerPlanChanges, ...
 │   │   └── UI/                             # BloatwareService, DiskCleanupService, StartupManagerService
 │   │
 │   ├── UI/                                 # WPF ページ、ViewModel、コントロール、スタイル
@@ -188,7 +190,7 @@ optimizerDuck.slnx                          # ソリューションファイル�
 │   │   │   ├── DiskCleanupPage
 │   │   │   ├── StartupManagerPage
 │   │   │   └── ScheduledTasksPage
-│   │   ├── Styles/                         # FluentDesign.xaml, NavigationViewOverride.xaml, ToolTipOverride.xaml
+│   │   ├── Styles/                         # FluentDesign.xaml, NavigationViewOverride.xaml
 │   │   ├── ViewModels/                     # Page, dialog and window ViewModels
 │   │   │   ├── Dialogs/                    # LegalDialogViewModel (transient, runtime language/theme)
 │   │   │   ├── Pages/                      # DashboardViewModel, SettingsViewModel, ...
@@ -199,7 +201,8 @@ optimizerDuck.slnx                          # ソリューションファイル�
 │       ├── Images/                         # Duck.png, GitHub ロゴ, Discord ロゴ
 │       └── Languages/                      # Translations.resx（デフォルト）+ ロケール版
 │
-└── optimizerDuck.Test/                     # xUnit v3 テストプロジェクト（InternalsVisibleTo）
+├── optimizerDuck.Test/                     # xUnit v3 テストプロジェクト（InternalsVisibleTo）
+└── upstream/wpfui/src/                     # Wpf.Ui, Wpf.Ui.Abstractions, Wpf.Ui.DependencyInjection
 ```
 
 > **上のツリーを厳密な仕様として参照しないでください。** これは地図であり仕様ではありません — フォルダやファイルは進化します。迷ったら実際のフォルダを確認してください。本セクション末尾の「プロジェクト構造」も参照してください。
@@ -209,23 +212,19 @@ optimizerDuck.slnx                          # ソリューションファイル�
 | 判断 | 理由 |
 |---|---|
 | **リフレクションによる自動検出** | DI 登録配列を更新する必要がありません。`ReflectionHelper.FindImplementationsInLoadedAssemblies<T>()` が `optimizerDuck.*` アセンブリをスキャンします。新しい最適化や設定は自動的に検出されます。 |
-| **プロバイダーサービス** | ステートレスなサービス（`RegistryService`、`ScheduledTaskService`、`ServiceProcessService`）は **static** です — 明示的な `OpCall`（`context`）で直接呼びます。`ShellService`（+ `ProcessRunner`）は DI シングルトンです（ライブ設定状態を持つ）。ドメインコードは `context.Shell`（`ShellService`）を使います。例外：`PowerPlanService` は lean な DI シングルトンです（読み取りは id のみ、書き込みは `ILogger?` のみで何も記録しません。名前付き record 結果）。記録は `PowerPlanChanges` がエッジで行います。 |
-| **ファイルベースのリバート追跡** | 適用状態 = ディスク上にファイルが存在する（`%localappdata%\optimizerDuck\Revert\{id}.json`）。データベースは使用しません。`File.Replace()` によるアトミック書き込み。 |
+| **プロバイダーサービス** | `RegistryService`、`ScheduledTaskService`、`ServiceProcessService` は静的メソッドに現在の `OpCall` を渡して使います。`OptimizationContext` から `Shell` と `PowerPlans` を利用できます。電源プランの変更は `PowerPlanChanges` で記録します。 |
+| **ファイルベースのリバート追跡** | `%LocalAppData%\optimizerDuck\Revert\{id}.json` にリバート手順を保存します。現在の Windows の設定が目標値と一致するかは、実際の値を読み取って確認します。 |
 | **条件システム（フェイルオープン）** | 最適化や設定は互換性条件を宣言できます。評価の失敗がアイテムを隠すことはありません — [条件システム](#the-condition-system) を参照。 |
 | **統合スタイルのテスト** | 実際のファイルシステム、実際のレジストリ（`HKCU\Software\TestOptimizerDuck*` 配下）、実際のプロセス実行。モックライブラリは使用せず、手書きのテストダブルのみ。 |
-| **非同期サービスメソッド** | 外部プロセスを実行するプロバイダーメソッドは非同期（`*Async` サフィックス）。最適化の `ApplyAsync` では `async`/`await` で UI の応答性を保ちます。 |
-| **静的な WMI ヘルパー** | `WmiHelper.Initialize()` が起動時に実行され、異常終了時の WMI クリーンアップハンドラを登録します。 |
-| **保留中の変更トラッキング** | `App.HasPendingChanges` が未リバートの最適化を追跡。終了時に PC/Explorer 再起動または終了のオプションを表示します。 |
+| **非同期処理** | プロバイダーが返すタスクを `await` します。戻り値が `Task` でも、時間のかかる同期処理は UI スレッドの外で実行してください。 |
+| **WMI ヘルパー** | `WmiHelper.Initialize()` は `ProcessExit` 時にキャッシュ済みの WMI スコープを解放する処理を登録します。 |
+| **保留中の変更トラッキング** | `App.HasPendingChanges` は終了時に再起動を促すかどうかを制御します。適用時もリバート時も、システムを変更するとこのフラグが立つことがあります。 |
 
 <h3 id="project-structure">プロジェクト構造</h3>
 
-信頼できる構造は次の 3 か所にあり、移動やリネームの際は常に同期を保つ必要があります：
+[optimizerDuck.slnx](../../optimizerDuck.slnx) は `optimizerDuck/` のアプリ、`optimizerDuck.Test/` のテスト、[コントロールのサブモジュール](../../upstream/README.md) にある 3 つのプロジェクトで構成されます。
 
-1. **ディスク上のフォルダ** — `optimizerDuck/`（アプリ）と `optimizerDuck.Test/`（テスト）。これ以外のトップレベルプロジェクトディレクトリはありません。
-2. **`optimizerDuck.csproj`** — 埋め込みリソース、画像、パッケージ参照。
-3. **`App.xaml.cs`** — DI 登録と起動シーケンス。
-
-これら 2 つのプロジェクトフォルダ以外のトップレベルディレクトリを作成**しないでください**。
+ファイルを移動する際は [optimizerDuck.csproj](../../optimizerDuck/optimizerDuck.csproj) のリソースと参照を確認してください。[App.xaml.cs](../../optimizerDuck/App.xaml.cs) がホストを作成し、[ApplicationServiceCollectionExtensions.cs](../../optimizerDuck/ApplicationServiceCollectionExtensions.cs) の `AddOptimizerApplication` を呼び出します。
 
 ---
 
@@ -253,10 +252,10 @@ optimizerDuck.slnx                          # ソリューションファイル�
 1. `ReflectionHelper.FindImplementationsInLoadedAssemblies<IOptimizationCategory>()` がすべてのカテゴリクラスを検出します。
 2. 各カテゴリについて、`IOptimization` を実装する**ネストされた public クラス**をスキャンします。
 3. 各最適化をインスタンス化し、`OwnerType` を割り当て、`[Optimization]` メタデータ（`Condition` を含む）を検証します。
-4. `OptimizationService.UpdateOptimizationStateAsync` がディスク上のリバートファイルをスキャンし、各最適化を適用済み/未適用としてマークします。
+4. `OptimizationService.UpdateOptimizationStateAsync` は検出時にバックアップの有無を調べます。その後、システムのスナップショットを使って状態を更新する際に、実際の設定を確認します。
 5. Optimize ページもバインド前に同じメソッドを呼び出します。検出中なら、その処理の完了を待ちます。
 
-**あなたの作業**：カテゴリ内にネストされたクラスを作成し、`BaseOptimization` を継承し、`[Optimization]` を付与する。以上です — 登録の更新は不要です。
+カテゴリに `public` の入れ子クラスを追加し、`[Optimization]` を付けます。検出処理によって自動登録されます。
 
 <h3 id="optimization-categories">最適化カテゴリ</h3>
 
@@ -265,86 +264,55 @@ optimizerDuck.slnx                          # ソリューションファイル�
 | ファイル | 対象 |
 |---|---|
 | `Performance.cs` | RAM 調整、プロセス優先度、キーボードレイテンシ、マルチメディアスケジューラ、アクセシビリティホットキー |
-| `SecurityAndPrivacy.cs` | テレメトリ、エラー報告、広告 ID、位置情報、Copilot、アクティビティ履歴、配信最適化など |
+| `SecurityAndPrivacy.cs` | テレメトリ、エラー報告、広告 ID、位置情報、アクティビティ履歴、配信最適化など |
 | `Gpu.cs` | AMD/NVIDIA/Intel レジストリ調整、電源状態、クロックゲーティング、ASPM、非同期フリップ |
-| `PowerManagement.cs` | 休止状態、高速スタートアップ、USB 選択的サスペンド、カスタム電源プランのインストール |
+| `PowerManagement.cs` | 休止状態、高速スタートアップ、対応する USB ルートハブの省電力機能、カスタム電源プラン |
 | `BloatwareAndServices.cs` | OEM プリインストールアプリのブロック、Windows サービス起動タイプの最適化 |
-| `UserExperience.cs` | メニュー遅延、視覚効果、タスクバーアニメーション、透明度、スタートメニューの Web 検索 |
-| `AI.cs` | Windows AI 機能（Recall、Click To Do） |
+| `UserExperience.cs` | メニューの表示遅延、視覚効果、スタートメニューの Web 検索、エクスプローラーの検索候補 |
+| `AI.cs` | Recall、Click To Do、Copilot、AI Fabric の起動、Edge、ペイント、メモ帳の AI 機能 |
 
 各カテゴリクラスは `[OptimizationCategory(typeof(SomePage))]` 属性で UI ページと紐づけられています。
 
 <h3 id="step-by-step-add-to-existing-category">ステップバイステップ：既存カテゴリへの追加</h3>
 
-最も適したカテゴリファイルを選び、ネストされたクラスを追加します：
-
-```csharp
-[OptimizationCategory(typeof(PerformanceOptimizerPage))]
-public class Performance : IOptimizationCategory
-{
-    public string Name => Loc.Instance[$"Optimizer.{nameof(Performance)}"];
-    public OptimizationCategoryOrder Order { get; init; } = OptimizationCategoryOrder.Performance;
-    public ObservableCollection<IOptimization> Optimizations { get; init; } = [];
-
-    [Optimization(
-        Id = "a1b2c3d4-...",                          // 新しい GUID を生成
-        Risk = OptimizationRisk.Safe,                   // Safe / Moderate / Risky
-        Tags = OptimizationTags.Performance,            // フラグ — | で組み合わせ
-        Condition = typeof(Windows11Condition)          // 任意（「条件システム」を参照）
-    )]
-    public class MyNewTweak : BaseOptimization
-    {
-        public override async Task<ApplyResult> ApplyAsync(
-            IProgress<ProcessingProgress> progress,
-            OptimizationContext context)
-        {
-            // 1. インスタンス型プロバイダーでシステムを変更 — 明示的な OpCall（ここでは context）を渡す
-            RegistryService.Write(new RegistryItem(
-                @"HKLM\SOFTWARE\Something", "ValueName", 1), context);
-
-            // 2. 非同期操作を await — UI スレッドを解放
-            await ServiceProcessService.ChangeServiceStartupTypeAsync(
-                new ServiceItem("SomeService", ServiceStartupType.Disabled),
-                context);
-
-            // 3. 集められた変更から結果を返す
-            return context.Changes.ToApplyResult();
-        }
-    }
-}
-```
+1. [`Performance.ProcessPriority`](../../optimizerDuck/Domain/Optimizations/Categories/Performance.cs) を参考に、新しい GUID、リスク評価、タグを設定します。既存の ID はバックアップの識別に使うため変更しないでください。
+2. 対象が固定なら [`DeclarativeOptimization`](../../optimizerDuck/Domain/Optimizations/Models/DeclarativeOptimization.cs) を継承し、`RegistryItems`、`DeleteRegistryValues`、`Services`、`ScheduledTasks` を必要に応じて定義します。基底クラスは変更の適用にも状態の確認にも同じ定義を使います。
+3. 独自の処理が必要なら `BaseOptimization` を継承し、`ApplyAsync` と `IsSystemAtTargetAsync` を実装します。両方で同じ対象とオプションを使い、状態を確認できない場合は `null` を返します。設定可能な例は [`PowerManagement.DisableHibernateAndFastStartup`](../../optimizerDuck/Domain/Optimizations/Categories/PowerManagement.cs) を参照してください。
+4. `Metadata` に影響と、タイトル付きの HTTPS 参照元を 1 件以上指定します。再起動の要否は `RequiresRestart` で指定し、[ローカライズキー](#localization-keys-optimization) を追加します。
+5. 対応する Windows ビルドごとに適用、再適用、失敗、リバートをテストします。[OptimizationValidationTests](../../optimizerDuck.Test/Services/OptimizationValidationTests.cs) で ID、メタデータ、表示テキストを検証してください。
 
 <h3 id="key-rules">重要なルール</h3>
 
 | ルール | 詳細 |
 |---|---|
 | **`Id` は新しい GUID であること** | リバートファイルの命名と適用状態の追跡に使用。PowerShell で `[guid]::NewGuid()` で生成。 |
-| **`BaseOptimization` を継承する** | 属性とローカライズキーから `Name`、`ShortDescription`、`RiskVisual`、`TagDisplays` を提供。 |
+| **基底クラスを使う** | `BaseOptimization` は `Name`、`ShortDescription`、`RiskVisual`、`TagDisplays` を提供します。 |
 | **`OwnerType` は自動で割り当てられる** | 検出処理が設定します — 自分で設定しないこと。 |
-| **`context.Changes.ToApplyResult()` を返す** | `call.Changes`（`ChangeSet`）に集められた変更から `ApplyResult` を導出。早期終了の失敗時を除き、手動で `ApplyResult` を構築しないこと。 |
+| **`OpCall` として `context` を渡す** | レジストリやサービスへの書き込みでは `RegistryService.Write(context, item)` のように最初の引数に渡します。 |
+| **`context.Changes.ToApplyResult()` を返す** | プロバイダーの処理結果をまとめます。`OperationRunner` がリバートデータの保存を試みた後で最終結果を決めます。 |
 | **進捗を報告する** | `progress.Report(new ProcessingProgress { ... })` で UI ダイアログを更新。 |
-| **すべての例外をキャッチしない** | 例外は上位に伝播。プロバイダーが `OpResult` に成功/失敗を記録し、`OptimizationService` が `ChangeSet` から処理。 |
-| **リバートステップを手動で作成しない** | インスタンス型プロバイダーが `call.Changes` への記録経由で自動的に行う。電源呼び出しは `PowerPlanChanges` 経由で記録し、手動で行わない。 |
+| **すべての例外をキャッチしない** | `OperationRunner` が例外を処理し、失敗するまでに記録されたリバート手順の保存を試みます。 |
+| **プロバイダーのリバート手順を使う** | プロバイダーは結果を `context.Changes` に記録します。電源プランの操作は `PowerPlanChanges` で記録します。 |
 | **`context.Logger` を使用する** | 重要な診断情報の記録に使用。 |
 | **`context.Snapshot` を使用する** | `OptimizationContext.Snapshot`（`SystemInfo`）が RAM、GPU、CPU、OS 情報を提供。条件分岐に使用。 |
-| **`context.StreamService` を使用する** | リモートリソース（電源プランなど）をダウンロードする最適化向け。 |
+| **`context.StreamService` を使用する** | リモートリソースの取得には共通のダウンローダーを使います。組み込みの電源プランはアプリに同梱されています。 |
 | **必要なら `Condition` を宣言する** | Windows バージョンやハードウェアでゲート — [条件システム](#the-condition-system) を参照。 |
 
 <h3 id="available-service-providers">利用可能なサービスプロバイダー</h3>
 
-ステートレスなサービスは **static** で直接呼びます（`new` 不要・割り当てなし）。`Shell` は `BaseOptimization`／`BaseCustomizeSetting` のプロパティを使います。これらのクラスはログ記録、エラー処理、`call.Changes` への変更記録を担当し、各操作は `OpResult` を返します。例外は lean な電源コアです：`ILogger?` を取り、何も記録しません。`ShellService` と `ProcessRunner` は DI シングルトンです（タイムアウトは設定からライブ読み取り）。
+[Services/System/Primitives](../../optimizerDuck/Services/System/Primitives) の静的プロバイダーには、同じ `OpCall` を渡してください。シェルは `OptimizationContext.Shell` から利用できます。
 
 | サービス | 主要メソッド | 使用理由 |
 |---|---|---|
-| **`RegistryService`**（static） | `Write()`、`Read<T>()`、`DeleteValue()`、`CreateSubKey()`、`DeleteSubKeyTree()`、`KeyExists()`、`CleanupEmptyKeys()` | レジストリキーの読み書き/削除。リバート用に元の値をバックアップ。params 配列でバッチ書き込み可能。単体は `Write(item, context)`、バッチは `Write(context, items)`。 |
-| **`context.Shell`**（`ShellService`） | `CMDAsync()`、`PowerShellAsync()`、`CMD()`（同期）、`PowerShell()`（同期）、`QueryCMDAsync()`／`QueryPowerShellAsync()`（記録なしの素の実行） | CMD / PowerShell コマンドの実行。非同期版を推奨。元に戻すコマンドを `revertCommand` で指定可能。非標準終了コードは `ShellPolicy` を参照。 |
-| **`ScheduledTaskService`**（static） | `DisableTask(path, context)`、`EnableTask(path, context)`、`GetTaskEnabledState()`、`DeleteTask()`、`GetAllTasks()`、`RegisterTask()`、`RunTask()`、`StopTask()` | Windows スケジュールタスクの管理。 |
-| **`ServiceProcessService`**（static） | `ChangeServiceStartupTypeAsync(item, context)`（単体／配列）、`GetStartupTypeAsync()` | Windows サービスの管理。常に非同期版を使用。配列でバッチ変更可能。 |
+| **`RegistryService`**（static） | `Write()`、`ReadValue()`、`Read<T>()`、`DeleteValue()`、`CreateSubKey()`、`DeleteSubKeyTree()`、`KeyExists()`、`CleanupEmptyKeys()` | レジストリキーの読み書き/削除。リバート用に元の値をバックアップ。params 配列でバッチ書き込み可能。単体は `Write(context, item)`、バッチは `Write(context, items)`。 |
+| **`context.Shell`**（`ShellService`） | `CMDAsync()`、`PowerShellAsync()`、読み取り専用の `QueryCMDAsync()` と `QueryPowerShellAsync()` | リバートには `revertCommand` または `IRevertStep` を渡します。標準以外の終了コードは `ShellPolicy` を参照してください。 |
+| **`ScheduledTaskService`**（static） | `DisableTask(context, path)`、`EnableTask(context, path)`、`GetTaskEnabledState()`、`DeleteTask()`、`GetAllTasks()`、`RegisterTask()`、`RunTask()`、`StopTask()` | 有効化と無効化ではリバート手順を記録できます。実行、停止、登録、削除は元に戻せません。 |
+| **`ServiceProcessService`**（static） | `ChangeServiceStartupTypeAsync(context, item)`（単体／配列）、`GetStartupTypeAsync()` | 起動の種類の読み取りが拒否された場合は失敗を記録します。書き込みが拒否され、起動の種類が変更されなかった場合は `Refused` を記録します。変更後に遅延開始フラグの設定が拒否された場合は、失敗したステップに元の起動の種類を保持します。 |
 | **`PowerPlanService`**（DI シングルトン、lean）+ **`PowerPlanChanges`**（static エッジ記録） | `GetActiveSchemeId()`、`ListSchemes()`、`SetActiveScheme()`、`SetSetting()`、`ImportSchemeAsync()`、`InstallSchemeAsync()` | id を直接読み、書き込みはロガーのみ。複数値の戻り値は名前付き record（`ActivationResult`、`SettingWriteResult`、`SchemeRefResult`、`InstallResult`）。メンバーで読み、位置分解しない。`InstallAsync` 1 回で単一のリバートステップを記録。 |
 
-> **params 配列で複数アイテムを受け付けるメソッド**：ほとんどの書き込み/変更メソッドは params 配列を受け付けます（例：`RegistryService.Write(context, item1, item2, item3)`）。個別呼び出しより効率的です。
+> **レジストリへの一括書き込み**には `RegistryService.Write(context, item1, item2, item3)` を使えます。
 
-使用例：
+書き込み結果で分岐する場合は `OpResult` を確認します。状態の判定には `RegistryService.ReadValue(item)` を使い、`Present`、`Missing`、`Error` を区別してください。`Read<T>()` は値がない場合、読み取りに失敗した場合、型変換に失敗した場合のいずれも既定値を返します。
 
 ```csharp
 // 同期レジストリ書き込み — 複数アイテムを一度に
@@ -352,50 +320,33 @@ RegistryService.Write(context,
     new RegistryItem(@"HKLM\...", "Value1", 1),
     new RegistryItem(@"HKLM\...", "Value2", 0)
 );
-RegistryService.DeleteValue(new RegistryItem(@"HKCU\...", "OldValue"), context);
+RegistryService.DeleteValue(context, new RegistryItem(@"HKCU\...", "OldValue"));
 
-// 非同期サービス変更 — 複数サービスを一度に
 await ServiceProcessService.ChangeServiceStartupTypeAsync(
-    [
-        new ServiceItem("DiagTrack", ServiceStartupType.Disabled),
-        new ServiceItem("dmwappushservice", ServiceStartupType.Disabled),
-    ],
-    context);
-
-// リバートコマンド付きの非同期シェルコマンド
-var result = await context.Shell.CMDAsync(
-    "powercfg /h off",
     context,
-    "powercfg /h on"     // 元に戻すコマンドを保存
-);
+    [new ServiceItem("DiagTrack", ServiceStartupType.Disabled),
+     new ServiceItem("dmwappushservice", ServiceStartupType.Disabled)]);
 
+// 変更前の状態に基づいてリバートコマンドを決める
+var result = await context.Shell.CMDAsync(command, context, revertCommand, ct: context.CancellationToken);
+if (!result.Ok)
+{
+    context.Logger.LogError("Command failed: {Error}", result.Error);
+    return context.Changes.ToApplyResult();
+}
+
+// 読み取り専用の PowerShell クエリ
+var usbStates = await context.Shell.QueryPowerShellAsync(
+    "Get-CimInstance -Namespace root\\wmi -ClassName MSPower_DeviceEnable",
+    context.Logger,
+    ct: context.CancellationToken);
 ```
 
 <h3 id="handling-async">非同期操作の扱い</h3>
 
-すべての最適化が `async`/`await` を必要とするわけではありません。同期レジストリ書き込みのみ（非同期呼び出しなし）の場合は `Task.FromResult()` を返せます：
+同期のレジストリ操作では、処理後に `Task.FromResult(context.Changes.ToApplyResult())` を返せます。プロバイダーがタスクを返す場合は `await` を使い、指定できる場合は `context.CancellationToken` を渡します。
 
-```csharp
-public override Task<ApplyResult> ApplyAsync(
-    IProgress<ProcessingProgress> progress,
-    OptimizationContext context)
-{
-    RegistryService.Write(new RegistryItem(@"HKLM\...", "Value", 1), context);
-    context.Logger.LogInformation("Applied tweak");
-    return Task.FromResult(context.Changes.ToApplyResult());
-}
-```
-
-ただし、非同期プロバイダー（サービス、シェル、タスク）を使う場合は常に `await` します：
-
-```csharp
-public override async Task<ApplyResult> ApplyAsync(...)
-{
-    await ServiceProcessService.ChangeServiceStartupTypeAsync(new ServiceItem("SomeService", ServiceStartupType.Disabled), context);
-    return context.Changes.ToApplyResult();
-}
-```
-
+[単一サービス用のオーバーロード](../../optimizerDuck/Services/System/Primitives/ServiceProcessService.cs) はサービス制御マネージャーを同期的に呼び出し、完了済みのタスクを返します。一括処理ではサービスごとにキャンセルを確認します。
 
 <h3 id="new-category">新しいカテゴリの作成</h3>
 
@@ -405,39 +356,20 @@ public override async Task<ApplyResult> ApplyAsync(...)
 2. `IOptimizationCategory` を実装します。
 3. `[OptimizationCategory(typeof(YourPage))]` を適用します — XAML ページも必要です（[新機能の構築](#building-new-features) を参照）。
 4. `Domain/UI/OptimizationCategoryOrder.cs` の `OptimizationCategoryOrder` 列挙型にメンバーを追加し、並び順を整えます。
-5. XAML ページは `App.xaml.cs` の `services.AddAllOptimizationPages()` で自動登録されます。
+5. XAML ページは `ApplicationServiceCollectionExtensions.cs` の `services.AddAllOptimizationPages()` で自動登録されます。
 
 <h3 id="helper-base-class">最適化ヘルパーベースクラスの作成</h3>
 
-複数の最適化が同じ構造を共有する場合（検出された GPU を反復する GPU ツイークなど）、抽象中間クラスを作成します：
-
-```csharp
-public abstract class GpuRegistryOptimization : BaseOptimization
-{
-    protected abstract GpuVendor Vendor { get; }
-    protected abstract IReadOnlyList<RegistryItem> CreateItems(string registryPath);
-
-    public override Task<ApplyResult> ApplyAsync(...)
-    {
-        foreach (var gpu in context.Snapshot.Gpus.Where(g => g.Vendor == Vendor))
-        {
-            var path = $@"HKLM\...\{index:D4}";
-            RegistryService.Write(context, CreateItems(path).ToArray());
-        }
-        return Task.FromResult(context.Changes.ToApplyResult());
-    }
-}
-```
-
-AMD、NVIDIA、Intel のサブクラスを使った実例は `Domain/Optimizations/Categories/Gpu.cs` を参照してください。
+同じ処理を複数の最適化で使う場合は、中間の抽象クラスにまとめます。[GpuRegistryOptimization](../../optimizerDuck/Domain/Optimizations/Categories/Gpu.cs) は各 GPU の PnP デバイス ID からレジストリのクラスキーパスを特定します。特定できない GPU への書き込みはスキップします。状態の確認にも適用にも `CreateItems(path)` を使い、パスを特定できない場合は状態の確認で `null` を返します。
 
 <h3 id="localization-keys-optimization">ローカライズキー</h3>
 
-すべての最適化には `Translations.resx` へのエントリが必要です。キーは厳格な規則に従います：
+`Name` と `ShortDescription` を追加します。リスクが `Moderate` または `Risky` の場合と、`ImpactDirection.TradeOff` の影響がある場合は `TradeOff` も必要です。`Progress` と `Error` は処理に合わせて追加します。
 
 ```
 Optimizer.{CategoryName}.{OptimizationKey}.Name
 Optimizer.{CategoryName}.{OptimizationKey}.ShortDescription
+Optimizer.{CategoryName}.{OptimizationKey}.TradeOff
 Optimizer.{CategoryName}.{OptimizationKey}.Progress.{CustomKey}
 Optimizer.{CategoryName}.{OptimizationKey}.Error.{CustomKey}
 ```
@@ -445,7 +377,7 @@ Optimizer.{CategoryName}.{OptimizationKey}.Error.{CustomKey}
 `CategoryName` = カテゴリクラス名（例：`Performance`）、`OptimizationKey` = ネストされたクラス名。
 
 > [!IMPORTANT]
-> **翻訳は必須です**。キーを追加し忘れると、アプリは `"Optimizer.Performance.MyNewTweak.Name"` のような生のキー文字列を表示します。最低限 `Translations.resx`（英語）にエントリを追加してください。
+> `Translations.resx` と全翻訳ファイルでキーとプレースホルダーを揃えてください。
 
 ---
 
@@ -455,12 +387,14 @@ Optimizer.{CategoryName}.{OptimizationKey}.Error.{CustomKey}
 
 <h3 id="customize-categories">カスタマイズカテゴリ</h3>
 
-カテゴリは `Domain/Customize/Categories/` にファイル単位で配置されています — 正確な一覧はそのフォルダを確認してください。執筆時点：
+[CustomizeRegistry](../../optimizerDuck/Services/Customize/CustomizeRegistry.cs) は 47 項目を 6 ページに分けます。タスクバーとエクスプローラーの設定は履歴 ID に宣言元の型が含まれるため、`Preferences.cs` の入れ子クラスのままにします。`Taskbar` と `Explorer` の各セクションに応じて表示ページが決まります。
 
 | ファイル | 対象 |
 |---|---|
 | `Desktop.cs` | デスクトップアイコン（PC、ごみ箱、ネットワーク、ユーザーファイル、コントロールパネル）、全体の表示/非表示、ショートカット矢印の表示 |
-| `Preferences.cs` | タスクバー配置、ウィジェット、タスクビュー、タスク終了、ダークモード、ファイル拡張子、隠しファイル、クリップボード履歴、検索モード、秒表示、Bing 検索、クラシックコンテキストメニュー |
+| `Preferences.cs` | 個人用設定およびタスクバーとエクスプローラーの設定定義 |
+| `TaskbarSettings.cs` | 配置、ボタンの結合、ウィジェット、タスクビュー、検索、時計などを表示するページ |
+| `FileExplorerSettings.cs` | 拡張子、隠しファイル、コンパクト表示、起動場所などを表示するページ |
 | `Gaming.cs` | ゲームモード、ゲームバー、バックグラウンド録画、マウス加速度、フルスクリーン最適化、GPU スケジューリング |
 | `SystemFeatures.cs` | 起動時の Num Lock、開発者モード、長いパス、バッテリー残量表示 |
 
@@ -468,36 +402,11 @@ Optimizer.{CategoryName}.{OptimizationKey}.Error.{CustomKey}
 
 <h3 id="step-by-step-simple-registry-toggle">ステップバイステップ：シンプルなレジストリトグル</h3>
 
-シンプルな ON/OFF レジストリトグルの場合、基底クラスがすべての処理を行います：
+[`Preferences.TaskbarTaskViewButton`](../../optimizerDuck/Domain/Customize/Categories/Preferences.cs) は 1 つのレジストリ値でタスクビューボタンの表示を切り替えます。
 
-```csharp
-private enum Sections { Taskbar, Widgets, Advanced }
-
-[CustomizeSetting(
-    Section = nameof(Sections.Taskbar),        // UI で設定をグループ化
-    Icon = SymbolRegular.AlignCenter24,         // Wpf.Ui.Controls.SymbolRegular から
-    Recommendation = RecommendationState.On,    // On / Off / Depends / Experimental / None
-    Condition = typeof(Windows11Condition)      // 任意の互換性条件
-)]
-public class TaskbarAlignment : BaseCustomizeSetting
-{
-    protected override IEnumerable<RegistryToggle> RegistryToggles =>
-        [
-            new()
-            {
-                Path = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-                Name = "TaskbarAl",
-                OnValues = [0],       // ON のときの値（複数可）
-                OffValues = [1],      // OFF のときの値（複数可）
-                DefaultValue = 1,     // デフォルト状態の値（キー欠落時に使用）
-            },
-        ];
-
-    // 変更後にリフレッシュが必要な対象を宣言
-    protected override CustomizeRefreshScope RefreshScope =>
-        CustomizeRefreshScope.TaskbarSettings;
-}
-```
+1. `BaseCustomizeSetting` を継承し、`[CustomizeSetting]` でセクションとアイコンを指定します。
+2. `RegistryToggles` にパス、値名、型、オンとオフの値を指定します。この例では `ShowTaskViewButton` がない場合、ボタンを表示する設定と判定します。
+3. 変更後に必要な[リフレッシュスコープ](#the-refresh-scope-system)を選びます。この例では `CustomizeRefreshScope.TaskbarSettings` を使います。
 
 <h3 id="registrytoggle-properties">RegistryToggle プロパティ</h3>
 
@@ -505,26 +414,26 @@ public class TaskbarAlignment : BaseCustomizeSetting
 |---|---|---|---|
 | `Path` | `string` | 必須 | レジストリキーの完全パス（例：`@"HKCU\Software\..."`） |
 | `Name` | `string` | 必須 | レジストリ値の名前 |
-| `OnValues` | `IReadOnlyList<object?>` | `[1]` | 「オン」状態を表す値のリスト。`null` は「キー不在 = オン」。 |
-| `OffValues` | `IReadOnlyList<object?>` | `[0]` | 「オフ」状態を表す値のリスト。`null` は「キー不在 = オフ」。 |
-| `DefaultValue` | `object?` | `0` | キー欠落時のデフォルト状態値（デフォルトへのリセットに使用）。 |
-| `IsOptional` | `bool` | `false` | `true` の場合、状態検出に不要。 |
+| `OnValues` | `IReadOnlyList<object?>` | `[1]` | オンと判定する値のリストです。`null` を含めると、値がない場合もオンになります。 |
+| `OffValues` | `IReadOnlyList<object?>` | `[0]` | オフに設定する値のリストです。`null` を含めると、値がない場合もオフになります。 |
+| `DefaultValue` | `object?` | `0` | 値が存在せず、`OnValues` と `OffValues` のどちらにも `null` がない場合の判定に使います。 |
+| `IsOptional` | `bool` | `false` | 必須のトグルがある場合は、`true` の項目を状態判定から除外します。 |
 | `ValueKind` | `RegistryValueKind` | `DWord` | レジストリ値の型（DWord、String など）。 |
 
-**状態検出ロジック**：`GetState()`（`BaseCustomizeSetting` 内）は非オプションの `RegistryToggles` をすべて集め、**すべて**の必須トグルが `OnValues` のいずれかに一致する場合のみ `true` を返します。
+`BaseCustomizeSetting.GetStateAsync()` は必須のトグルがすべてオンのときに `true` を返します。全項目が任意ならすべてを確認し、項目がなければ `false` を返します。読み取れない値はエラーになります。`RegistryToggle.SetState` は対象リストの先頭の値を書き込みます。先頭が `null` ならそのレジストリ値を削除します。
 
 <h3 id="control-types">コントロールタイプ</h3>
 
 | 型 | 表示形式 | 用途 |
 |---|---|---|
 | `Toggle` | ON/OFF スイッチ | ほとんどの設定（デフォルト） |
-| `Dropdown` | コンボボックス | 複数選択（例：電源プラン、検索ボックスモード、タスクバー配置） |
-| `Option` | ラジオボタングループ | 排他的な視覚オプション（例：左/中央揃え） |
-| `NumberInt` | 整数テキスト入力 | 数値（例：秒数） |
-| `NumberFloat` | 小数テキスト入力 | 精度の高い値 |
+| `Dropdown` | `ComboBox` | 検索ボックスの表示やタスクバーの配置など、選択肢から 1 つ選ぶ設定 |
+| `Option` | 横並びの `ListBox` | 選択肢の一覧から 1 つ選ぶ設定 |
+| `NumberInt` | `NumberBox` | 整数 |
+| `NumberFloat` | `NumberBox` | 小数 |
 | `String` | テキスト入力 | 自由形式のテキスト |
 
-UI コントロールを変更するには `ControlType` をオーバーライドします：
+[エディター](../../optimizerDuck/UI/Pages/Customize/Categories/SettingEditors.xaml) を指定するには `ControlType` をオーバーライドします。基底クラスはトグルとドロップダウンのバインディングを処理します。他の種類では値の取得と適用を実装してください。
 
 ```csharp
 public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
@@ -532,27 +441,7 @@ public override CustomizeControlType ControlType => CustomizeControlType.Dropdow
 
 <h3 id="dropdown-with-options">オプション付きドロップダウン</h3>
 
-ドロップダウンのオプションは `RegistryBinding` を宣言するため、基底クラスが現在値の自動読み取りと選択時の自動書き込みを行えます。`Option()` ヘルパーを使用します：
-
-```csharp
-[CustomizeSetting(Section = nameof(Sections.Taskbar), Icon = SymbolRegular.AlignCenter24)]
-public class TaskbarAlignment : BaseCustomizeSetting
-{
-    private const string RegPath =
-        @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
-    private const string RegName = "TaskbarAl";
-
-    public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
-
-    // Option(key, regPath, regName, value) はラベルを
-    //   Customize.{Category}.{Feature}.Options.{key} から読み取る
-    protected override IReadOnlyList<SettingOption>? GetOptions() =>
-        [Option("Center", RegPath, RegName, 1), Option("Left", RegPath, RegName, 0)];
-
-    protected override CustomizeRefreshScope RefreshScope =>
-        CustomizeRefreshScope.TaskbarSettings;
-}
-```
+[`Preferences.TaskbarAlignment`](../../optimizerDuck/Domain/Customize/Categories/Preferences.cs) は `Windows11Condition` を指定したドロップダウンです。`Option()` で `Center` と `Left` を `TaskbarAl` にバインドします。`Center` に `matchMissingAsDefault: true` を指定するため、値がないときは中央揃えになります。ラベルのキーは `Customize.{Category}.{Feature}.Options.{key}` です。
 
 **複数**のレジストリ値に触れるオプションでは、明示的なバインディングを渡します：
 
@@ -572,7 +461,7 @@ protected override IReadOnlyList<SettingOption>? GetOptions() =>
 
 <h3 id="dynamic-options">動的オプション（プラットフォーム対応）</h3>
 
-Windows バージョンに応じてオプションを条件付きで表示できます：
+[`SearchBoxTaskbarMode`](../../optimizerDuck/Domain/Customize/Categories/Preferences.cs) は Windows 10 と Windows 11 で異なる選択肢と値を使います。
 
 ```csharp
 protected override IReadOnlyList<SettingOption>? GetOptions()
@@ -596,93 +485,21 @@ protected override IReadOnlyList<SettingOption>? GetOptions()
 
 <h3 id="custom-logic-override">カスタムロジック（GetStateAsync / ApplyAsync のオーバーライド）</h3>
 
-シンプルなレジストリトグルでない設定（マウス加速度が 3 つのレジストリ値を組み合わせるなど）の場合：
+[MouseAcceleration](../../optimizerDuck/Domain/Customize/Categories/Gaming.cs) は `MouseSpeed` を読み取ってスイッチの状態を判断します。書き込み時は `RegistryService.Write(call, ...)` で `MouseSpeed` と 2 つのしきい値をまとめて設定します。
 
-```csharp
-[CustomizeSetting(
-    Section = nameof(Sections.Input),
-    Icon = SymbolRegular.Cursor24,
-    Recommendation = RecommendationState.Off
-)]
-public class MouseAcceleration : BaseCustomizeSetting
-{
-    private const string Path = @"HKCU\Control Panel\Mouse";
-
-    // 監視パスにより外部変更時に UI が自動リフレッシュされる
-    protected override IReadOnlyList<string> GetWatchedRegistryPaths() => [Path];
-
-    public override Task<bool> GetStateAsync()
-    {
-        return Task.Run(() =>
-        {
-            var speed = RegistryService.Read<string>(new RegistryItem(Path, "MouseSpeed"));
-            var t1 = RegistryService.Read<string>(new RegistryItem(Path, "MouseThreshold1"));
-            var t2 = RegistryService.Read<string>(new RegistryItem(Path, "MouseThreshold2"));
-            return (int.TryParse(speed, out var s) && s != 0)
-                || (int.TryParse(t1, out var a) && a != 0)
-                || (int.TryParse(t2, out var b) && b != 0);
-        });
-    }
-
-    public override async Task ApplyAsync(object? value, OpCall call)
-    {
-        var isOn = value is bool b && b;
-        RegistryService.Write(new RegistryItem(Path, "MouseSpeed", isOn ? "1" : "0"), call);
-        RegistryService.Write(new RegistryItem(Path, "MouseThreshold1", isOn ? "6" : "0"), call);
-        RegistryService.Write(new RegistryItem(Path, "MouseThreshold2", isOn ? "10" : "0"), call);
-
-        if (NeedsPostAction)
-            await ExecutePostActionAsync();
-    }
-
-    protected override CustomizeRefreshScope RefreshScope => CustomizeRefreshScope.Default;
-}
-```
-
-> `ApplyAsync` をオーバーライドする場合、**必ず** `await ExecutePostActionAsync()` を自分で呼び出してください（`NeedsPostAction` でガード）。基底クラスが自動的に行うのは、デフォルトの `RegistryToggles` ベースとドロップダウンバインディングベースの適用経路のみです。
+`ApplyAsync(object? value, OpCall call)` をオーバーライドする場合は、プロバイダーの `OpResult` を返します。`NeedsPostAction && call.Changes.HasConfirmedMutation` のときは `await ExecutePostActionAsync()` を呼び出します。後の書き込みが失敗しても、先に成功した変更を反映するために更新が必要な場合があります。
 
 <h3 id="state-detection-retry">リトライ付きの状態検出</h3>
 
-値の適用後、UI は `GetStateWithRetryAsync()`（`GetStateAsync()` ではありません）を呼び出します。このメソッドは：
-
-1. 状態を `maxRetries`（デフォルト 3）回、`delayMs`（デフォルト 80ms）間隔で読み取ります。
-2. 連続する 2 回の読み取りが同じ値で一致したら（収束チェック）返します。
-3. リトライを使い切ったら最後の読み取り値にフォールバックします。
-
-これにより、書き込み後にレジストリが落ち着くまでの間、UI が古い値を表示するのを防ぎます。
+書き込み後、`CustomizeItemViewModel` は `GetStateWithRetryAsync()` で 80 ミリ秒間隔で最大 3 回、トグルの状態を読み取ります。連続する 2 回の値が一致すれば、その値を採用します。一致しなければ最後の読み取り結果を使います。最後の読み取りに失敗した場合は、再び読み取れるまで設定を操作できません。ドロップダウンの選択値は別に読み取ります。
 
 <h3 id="non-registry-deps">非レジストリ依存のカスタムロジック</h3>
 
-埋め込みリソースの抽出を伴う設定（ショートカット矢印を空白アイコンに置き換えるなど）の場合：
-
-```csharp
-public override async Task ApplyAsync(object? value, OpCall call)
-{
-    var isOn = value is bool b && b;
-    if (isOn)
-    {
-        RegistryService.DeleteValue(new RegistryItem(Path, "29"), call);
-    }
-    else
-    {
-        var outputPath = Path.Combine(Shared.AssetsDirectory, nameof(Desktop), "blank.ico");
-        EmbeddedResourceHelper.TryExtract("Icons.blank.ico", outputPath);
-        RegistryService.Write(new RegistryItem(Path, "29", outputPath), call);
-    }
-    await ExecutePostActionAsync();
-}
-```
-
-埋め込みリソースをアセンブリからディスクに抽出するには `EmbeddedResourceHelper.TryExtract(resourceName, outputPath)` を使用します。
+[ShortcutArrow](../../optimizerDuck/Domain/Customize/Categories/Desktop.cs) は既存のオーバーレイを確認し、埋め込みアイコンを検証します。値が存在しない場合だけ書き込み、削除するのは読み取った値と現在の値が一致する場合だけです。書き込み後は Windows の設定を再度読み取って結果を確認します。
 
 <h3 id="recommendation-system">レコメンデーションシステム</h3>
 
-各カスタマイズ設定はレコメンデーションを宣言できます：
-
-```csharp
-[CustomizeSetting(..., Recommendation = RecommendationState.On)]
-// 利用可能: On, Off, Depends, Experimental, None
-```
+`[CustomizeSetting]` で `Recommendation` を指定します。例として `TaskbarWidgets` は `RecommendationState.Off` を使います。
 
 - **`On`**: オン推奨 — システム改善
 - **`Off`**: オフ推奨 — システム改善
@@ -713,7 +530,7 @@ public override async Task ApplyAsync(object? value, OpCall call)
 2. `[CustomizeCategory(PageType = typeof(YourPage))]` 付きで `ICustomizeCategory` を実装します。
 3. `Domain/UI/CustomizeOrder.cs` の `CustomizeOrder` 列挙型にメンバーを追加します。
 4. XAML ページを作成します（`UI/Pages/Customize/Categories/` に新しいクラス）。
-5. ページは `App.xaml.cs` の `services.AddAllCustomizeCategoryPages()` で自動登録されます。
+5. ページは `ApplicationServiceCollectionExtensions.cs` の `services.AddAllCustomizeCategoryPages()` で自動登録されます。
 
 <h3 id="localization-keys-customize">カスタマイズ設定のローカライズキー</h3>
 
@@ -744,24 +561,11 @@ Customize.{CategoryName}.Section.{SectionName}                (セクション�
 | `ConditionValidation` | 検出時に `Condition = typeof(...)` メタデータを検証し、設定ミスを起動時に早期検出。 |
 | `WindowsBuilds` | OS ビルド番号の定数（例：`Windows11`、`Windows11_24H2`）。 |
 
-**フェイルオープンの原則**：アイテムをブロックするのは `Unsupported` のみで、それも未適用（またはユーザーが非表示にしていない）の場合だけです。`Error` や未取得のスナップショットがアイテムを隠すことはありません — 不完全なハードウェア検出が利用可能な選択肢を奪ってはなりません。
+`Unsupported` のみが操作をブロックします。`Error` は操作を妨げません。スナップショットが未取得なら `ConditionEvaluator` は評価を省略します。最適化では適用済み、またはバックアップがある項目を元に戻す操作が可能です。カスタマイズでは非対応の設定を編集できません。
 
 <h3 id="declaring-a-condition">条件の宣言</h3>
 
-両方の属性が任意の `Condition` を受け付けます：
-
-```csharp
-// 最適化
-[Optimization(Id = "...", Risk = OptimizationRisk.Safe,
-    Tags = OptimizationTags.Privacy | OptimizationTags.System,
-    Condition = typeof(Windows11_24H2OrGreaterCondition))]
-public class DisableRecall : BaseOptimization { ... }
-
-// カスタマイズ設定
-[CustomizeSetting(Section = ..., Icon = SymbolRegular.Grid24,
-    Condition = typeof(Windows11Condition))]
-public class TaskbarWidgets : BaseCustomizeSetting { ... }
-```
+`[Optimization]` または `[CustomizeSetting]` で `Condition` を指定します。[`DisableRecall`](../../optimizerDuck/Domain/Optimizations/Categories/AI.cs) は `RecallInstalledCondition`、[`TaskbarWidgets`](../../optimizerDuck/Domain/Customize/Categories/Preferences.cs) は `Windows11Condition` を使います。
 
 <h3 id="built-in-conditions">組み込み条件</h3>
 
@@ -806,7 +610,7 @@ public sealed class MyCondition : ConditionBase
 
 1. 検出処理が `ConditionValidation.Validate(...)` を呼び、宣言された型が `ICondition` を実装し構築可能であることを確認します。
 2. UI は `ConditionEvaluator.Evaluate(conditionType, snapshot, logger)` を呼び出します。条件インスタンスをキャッシュし、決して例外を投げません。
-3. `Unsupported` のアイテムはブロック/非対応状態で表示されます（ユーザーはセッション中だけ非表示にできます）。適用済みのアイテムが再ブロックされることはありません。
+3. UI が評価結果に応じて編集を制限します。バックアップのある最適化では[リバート](#revert-system)を利用できるようにしてください。
 
 ---
 
@@ -825,7 +629,7 @@ public sealed class MyCondition : ConditionBase
 | `Taskbar` | `1 << 3` | タスクバー向け `WM_SETTINGCHANGE`（"TraySettings"）をブロードキャスト | `SendMessageTimeout(HWND_BROADCAST, WM_SETTINGCHANGE, "TraySettings")` |
 | `PolicyUpdate` | `1 << 4` | ユーザー単位パラメータのため `SPIF_SENDCHANGE` 付き `SystemParametersInfo` をプッシュ | `SystemParametersInfo` |
 | `Theme` | `1 << 5` | `WM_THEMECHANGED` をブロードキャスト | `SendMessageTimeout(HWND_BROADCAST, WM_THEMECHANGED)` |
-| `DesktopIconCache` | `1 << 6` | HideIcons レジストリの切り替え + `WM_COMMAND 0x7402` をデスクトップへ送信 | レジストリ読み取り + `SendMessage(Progman, WM_COMMAND)` |
+| `DesktopIconCache` | `1 << 6` | `HideIcons` を読み、表示状態が異なる場合だけ `WM_COMMAND 0x7402` を通知 | `SendMessageTimeout` |
 
 <h3 id="named-composites">名前付きコンポジット</h3>
 
@@ -839,17 +643,11 @@ public sealed class MyCondition : ConditionBase
 
 <h3 id="how-refresh-flows">リフレッシュの流れ</h3>
 
-```
-設定トグル → BaseCustomizeSetting.ApplyAsync(value)
-  ├─ RegistryToggles を書き込み（あれば）、または選択オプションのバインディングを適用
-  ├─ NeedsPostAction を確認（RefreshScope != None なら true）
-  └─ Task.Run → ExecutePostActionAsync()
-       ├─ 各 CustomizeRefreshScope フラグを確認
-       ├─ SystemRefreshService のメソッド（P/Invoke）を呼び出し
-       └─ Win32 通知を Windows へ送信
-```
+1. `BaseCustomizeSetting.ApplyAsync(value, call)` がトグルまたは選択したオプションのバインディングを適用します。
+2. `NeedsPostAction && call.Changes.HasConfirmedMutation` の場合に `await ExecutePostActionAsync()` を呼び出します。後の書き込みが失敗しても、先に変更した設定の反映が必要な場合があります。
+3. 既定の実装は `RefreshScope` に応じて `SystemRefreshService` を呼び出します。
 
-`ApplyAsync` をオーバーライドする場合、**必ず** `await ExecutePostActionAsync()` を自分で呼び出してください（上記の例を参照）。基底クラスが自動的に行うのは、デフォルトの `RegistryToggles` ベースとドロップダウンバインディングベースの適用のみです。
+`ApplyAsync` をオーバーライドし、基底クラスの処理を使わない場合も、同じ条件を確認してから `await ExecutePostActionAsync()` を呼び出してください。
 
 ---
 
@@ -858,94 +656,36 @@ public sealed class MyCondition : ConditionBase
 新しいページやツール（例：「ネットワークモニター」）を追加する場合：
 
 1. **まず GitHub Issue を作成する** — 機能、ユースケース、設計を説明し、メンテナのフィードバックを待ちます。
-2. **実装順序**：
+2. Windows の操作を `Services/UI/` または `Services/System/` に実装します。変更は `OperationRunner` を通してください。
+3. `UI/ViewModels/Pages/` に ViewModel を追加します。[ViewModel](../../optimizerDuck/UI/ViewModels/ViewModel.cs) は `LocalizedObject` を継承し、`INavigationAware` を実装しています。
+4. `UI/Pages/` に XAML ページとコードビハインドを追加し、コンストラクターで ViewModel を受け取ります。
+
+<h3 id="di-registration-pattern">DI 登録パターン</h3>
+
+ページと ViewModel は [`AddOptimizerApplication`](../../optimizerDuck/ApplicationServiceCollectionExtensions.cs) にシングルトンとして登録します。ナビゲーションには `INavigationService` を使います。最適化とカスタマイズのカテゴリページは自動登録されます。
+
+サイドバーにツールを追加する場合は、[`MainWindow.xaml`](../../optimizerDuck/UI/Windows/MainWindow.xaml) にナビゲーション項目を追加し、`TargetPageType` に新しいページを指定します。
 
 ```csharp
-// 1. Service layer in Services/UI or Services/System/YourService.cs
-public class YourService(ILogger<YourService> logger) { ... }
-
-// 2. ViewModel in UI/ViewModels/Pages/YourViewModel.cs
-//    Extends ViewModel (which extends ObservableValidator + INavigationAware)
-
-// 3. XAML Page in UI/Pages/YourPage.xaml (+ code-behind)
-
-// 4. Register as singletons in App.xaml.cs
-services.AddSingleton<YourViewModel>();
-services.AddSingleton<YourPage>();
-
-// 4b. Dialogs are transient (fresh instance per show, supports runtime language/theme)
-services.AddTransient<YourDialogViewModel>();
-services.AddTransient<YourDialog>();
-```
-
-- ViewModel とページは `App.xaml.cs` にシングルトンとして登録する必要があり、ダイアログはトランジェント（`AddTransient`）で登録する必要があります。シングルトンとトランジェントの使い分けに注意し、`App.AppHost` 経由で解決されることに留意してください。
-- ナビゲーションは WPF UI（`INavigationService`）が処理します。ダイアログは `App.AppHost.Services.GetRequiredService<T>()` で解決されます（`MainWindow.xaml.cs` → `LegalDialog` を参照）。
-- 既存のパターンに従ってください — `DashboardPage`、`OptimizePage`、`BloatwarePage`、`DiskCleanupPage`、`ScheduledTasksPage`、`StartupManagerPage`、および `LegalDialog`（ViewModel + トランジェント登録）などを参照。
-
-<h3 id="di-registration-pattern">DI 登録パターン（App.xaml.cs より）</h3>
-```csharp
-// ページ + ViewModel — 機能ごとに 1 ペア（シングルトン）
-services.AddSingleton<DashboardViewModel>();
-services.AddSingleton<DashboardPage>();
-
-services.AddSingleton<OptimizeViewModel>();
-services.AddSingleton<OptimizePage>();
-
-services.AddSingleton<SettingsViewModel>();
-services.AddSingleton<SettingsPage>();
-
-services.AddSingleton<BloatwareViewModel>();
-services.AddSingleton<BloatwarePage>();
-
-services.AddSingleton<DiskCleanupViewModel>();
-services.AddSingleton<DiskCleanupPage>();
-
+services.AddSingleton<StartupManagerService>();
 services.AddSingleton<StartupManagerViewModel>();
 services.AddSingleton<StartupManagerPage>();
 
-services.AddSingleton<ScheduledTasksViewModel>();
-services.AddSingleton<ScheduledTasksPage>();
-
-// Dialogs — transient (fresh instance per show)
 services.AddTransient<LegalDialogViewModel>();
-services.AddTransient<LegalDialog>();
-
-// Customize
-services.AddSingleton<CustomizeViewModel>();
-services.AddSingleton<CustomizePage>();
-
-// 自動ページ登録（リフレクションによるカテゴリページ）
-services.AddAllCustomizeCategoryPages();   // [CustomizeCategory] 属性をスキャン
-services.AddAllOptimizationPages();        // [OptimizationCategory] 属性をスキャン
-
-// マネージャー
-services.AddSingleton<ConfigManager>();
-services.AddSingleton<RevertManager>();
-
-// サービス
-services.AddSingleton<OptimizationRegistry>();
-services.AddSingleton<CustomizeRegistry>();
-services.AddSingleton<OptimizationService>();
-services.AddSingleton<BloatwareService>();
-services.AddSingleton<DiskCleanupService>();
-services.AddSingleton<StartupManagerService>();
-services.AddSingleton<SystemInfoService>();
-services.AddSingleton<StreamService>();
-services.AddSingleton<UpdaterService>();
-services.AddSingleton<IRegistryWatcher, RegistryWatcher>();
+services.AddTransient<optimizerDuck.UI.Dialogs.LegalDialog>();
 ```
 
-> これは把握のためのスナップショットです — 現在の登録は `App.xaml.cs` が正です。また、起動時の呼び出し `RevertManager.RemoveOrphanedTempFiles(_logger)`（stale `.tmp` の掃除）と `WmiHelper.Initialize()`、およびトランジェントなダイアログの解決に使われる公開プロパティ `App.AppHost` にも注意してください。
+[MainWindow](../../optimizerDuck/UI/Windows/MainWindow.xaml.cs) は表示のたびに新しい `LegalDialog` を取得します。`ChangeSet` など操作ごとの状態は DI に登録しないでください。
 
 <h3 id="system-services">システムサービスリファレンス</h3>
 
 | サービス | 目的 |
 |---|---|
 | `SystemInfoService` | `OptimizationContext` と条件システムが使う `SystemInfo`（CPU、RAM、GPU、OS、ディスク）を提供。 |
-| `StreamService` | リモートリソース（更新された電源プランなど）をダウンロード。`OptimizationContext.StreamService` 経由。 |
+| `StreamService` | `OptimizationContext.StreamService` から `TryDownloadAsync()` を呼べます。組み込みの電源プランは埋め込みリソースから取得します。 |
 | `UpdaterService` | GitHub リリースの更新確認。Dashboard に更新プロンプトを表示。 |
 | `RegistryWatcher` | 外部変更を監視して UI にリフレッシュ通知。`IRegistryWatcher` を実装。 |
-| `BloatwareService` | プリインストール AppX パッケージを一覧表示し、Safe/Caution/Dangerous に分類。 |
+| `BloatwareService` | AppX パッケージを一覧表示し、`Safe`、`Caution`、`Unknown` に分類します。 |
 | `DiskCleanupService` | クリーンアップ対象（一時ファイル、キャッシュ、ログ）をスキャン。 |
 | `StartupManagerService` | スタートアップアプリとスケジュールタスクを一覧・管理。 |
 | `ConditionEvaluator` | 互換性条件を評価する静的エントリポイント（[条件システム](#the-condition-system) を参照）。 |
@@ -954,79 +694,73 @@ services.AddSingleton<IRegistryWatcher, RegistryWatcher>();
 
 <h1 id="revert-system">リバートシステム</h1>
 
-```
-ApplyAsync()
-  │
-  ├─ OptimizationService が ChangeSet を用意し、OptimizationContext（OpCall の一種）で渡す
-  │
-  ├─ RegistryService.Write(context, ...)               ← RegistryRevertStep を call.Changes に記録
-  ├─ await ServiceProcessService.ChangeServiceStartupTypeAsync(item, context)  ← ServiceRevertStep を記録
-  ├─ await context.Shell.CMDAsync(cmd, context, revertCommand)       ← ShellRevertStep を記録
-  │
-  ├─ context.Changes.ToApplyResult() → ApplyResult  ← 集められた変更から導出
-  │
-  └─ OptimizationService が RevertManager.SaveRevertDataAsync() で永続化
-```
+`OperationRunner` は最適化のリバート手順を `%LocalAppData%\optimizerDuck\Revert\{optimizationId}.json` に保存します。スキップしたステップや元に戻せない操作は保存されません。カスタマイズやツールの操作ではこの保存機能は無効です。
+
+1. `OptimizationService.ApplyAsync` が `RevertPersistence.Enabled` を指定した `OperationRequest` を渡します。`OperationRunner` は対象 ID のロックを取得し、バックアップと一時ファイルへのアクセスを確認してからプロバイダーを呼び出します。
+2. プロバイダーは結果を `context.Changes` に記録します。途中で失敗しても、それまでに成功した書き込みのリバート手順は残してください。
+3. 結果を報告する前に、`OperationRunner` は `RevertManager.SaveRevertDataAsync` で手順の保存を試みます。例外やキャンセルの前に行った変更も対象です。保存に失敗すると、その旨が結果に表示され、その実行のリトライは無効になります。
 
 <h3 id="explicit-context-jp">明示的コンテキスト（OpCall / ChangeSet / OpResult）</h3>
 
 | 要素 | 役割 |
 |---|---|
-| `OpCall` | 操作ごとの明示的コンテキスト：`Changes`（変更コレクター）、`Logger`、キャンセル。すべてのプロバイダーメソッドがパラメーターで受け取る。`OptimizationContext` は `OpCall` を継承し、`Snapshot` と `StreamService` を追加したもの。 |
-| `ChangeSet` | スレッドセーフな変更コレクター。`Add()` で自動連番（`Seq`）を付与。`SuccessfulSteps`／`FailedSteps`／`HasSuccessfulSteps` を提供。 |
-| `Change` | 1 件の記録：安定キー（`Key`）、実行順（`Seq`、1 始まり、リバートファイルのインデックスとして保持）、成否（`Ok`）、リバート手順、エラー、リトライ（`Func<OpCall, Task<OpResult>>`）。 |
-| `OpResult` | 単一プロバイダー操作の結果：成功時は任意でリバート手順、失敗時はエラーと詳細。環境的なエラー状態の代わりにここに流す。 |
-| `context.Changes.ToApplyResult()` | 記録から適用結果を導出。成功が 1 件でもあれば成功、すべて失敗なら先頭エラーを運ぶ。何も記録がなければ失敗。 |
+| `OpCall` | 操作ごとに `Changes`、`Logger`、`CancellationToken` を渡します。`ApplyAsync` が受け取る `OptimizationContext` には `Snapshot`、`StreamService`、`Shell`、`PowerPlans`、`Options` もあります。 |
+| `ChangeSet` | スレッドセーフな変更コレクターです。元に戻せるステップは `call.Changes.Add(name, description, ok, revert, error)` で記録します。 |
+| `Change` | 1 件の処理の記録です。実行中の `Index` とリバートファイルの `Index` は別々に採番されます。 |
+| `OpResult` | 1 回の操作の結果です。`Ok` を確認し、失敗した場合は `Error` をログに記録します。 |
+| `context.Changes.ToApplyResult()` | 記録が空、または成功が 1 件以上あれば成功を返します。すべて失敗した場合は、最初に見つかったエラーか代替メッセージを返します。 |
+
+失敗したステップは `call.Changes` に記録し、失敗を示す `OpResult` を返してください。同じ失敗を例外として再度報告する必要はありません。安全に繰り返せる場合だけ `Retry` を設定し、リトライ時に渡された新しい `OpCall` を使います。リトライは `OptimizationService` が処理します。最適化から `RevertManager` を直接呼び出さないでください。
+
+変更前に目的の状態なら `Skip`、対象がなければ `NotApplicable`、Windows が書き込み要求を拒否し、変更がなかった場合は `Refused` を記録します。これらだけの実行結果は `NothingToDo` です。変更がなく失敗した場合は `Failed` です。元に戻せない変更は `Irreversible` として記録します。**詳細と履歴** 用に `%LocalAppData%\optimizerDuck\History\{id}.json` へのレポート保存を試みます。このレポートから設定を復元したり、現在の状態を確認したりすることはできません。
 
 <h3 id="step-types-jp">ステップタイプ</h3>
 
-| ステップタイプ | 記録内容 | 自動作成元 |
+| ステップタイプ | 記録内容 | 記録元 |
 |---|---|---|
-| **`RegistryRevertStep`** | 変更前の元のレジストリ値 | `RegistryService.Write()`、`DeleteValue()`、`CreateSubKey()`、`DeleteSubKeyTree()` |
+| **`RegistryRevertStep`** | 変更前のレジストリ値またはキーの状態 | `RegistryService.Write()`、`DeleteValue()`、`CreateSubKey()`、`DeleteSubKeyTree()` |
 | **`ServiceRevertStep`** | 元のサービス起動タイプ | `ServiceProcessService.ChangeServiceStartupTypeAsync()` |
 | **`ScheduledTaskRevertStep`** | 元のタスク状態（有効/無効） | `ScheduledTaskService.DisableTask()`、`EnableTask()` |
 | **`ShellRevertStep`** | 元に戻すシェルコマンド | `context.Shell.CMDAsync()`、`context.Shell.PowerShellAsync()` — `revertCommand` パラメータを渡す |
-| **`UsbPowerRevertStep`** | USB 電源設定（デバイス別） | USB 関連の最適化（`call.Changes.Add(...)` で手動記録） |
+| **`UsbPowerRevertStep`** | デバイスごとの USB 電源設定 | `DisableUSBPowerSaving` |
+| **`HibernationRevertStep`** | 休止状態ファイルが存在していたかどうか | `DisableHibernateAndFastStartup` |
+| **`PowerPlanRevertStep`** | 変更前またはインストールした電源プランの ID | `PowerPlanChanges.Activate()`、`InstallAsync()` |
+| **`PowerSettingRevertStep`** | 変更前の AC 電源時とバッテリー駆動時の値 | `PowerPlanChanges.WriteSetting()` |
 
 <h3 id="revert-command">シェル呼び出しへのリバートコマンド追加</h3>
 
-`CMDAsync` または `PowerShellAsync` を呼ぶとき、元に戻すために保存される `revertCommand` パラメータを任意で渡せます：
-
-```csharp
-// "powercfg /h on" がこの変更を元に戻すために保存される
-await context.Shell.CMDAsync("powercfg /h off", context, "powercfg /h on");
-```
+`CMDAsync` や `PowerShellAsync` に `revertCommand` を渡すのは、変更前の状態に戻せる場合だけです。`ShellRevertStep` はコマンドの終了コードを確認します。設定を読み直して確認する必要があれば、対象に応じた専用のステップを使ってください。
 
 <h3 id="revert-data-format-jp">リバートデータ形式</h3>
 
 ```json
 {
   "SchemaVersion": 1,
-  "OptimizationId": "guid",
-  "OptimizationName": "DisableTelemetry",
+  "OptimizationId": "7c949970-76ca-41cf-8465-f09213e696d4",
+  "OptimizationName": "ExampleOptimization",
   "AppliedAt": "2026-06-02T12:00:00Z",
   "Steps": [
-    { "Index": 1, "Type": "Registry", "Data": { "..." } },
-    { "Index": 2, "Type": "Service", "Data": { "..." } }
+    null,
+    {
+      "Index": 2,
+      "EntryId": "f632070f-75c1-4665-b534-ca4eee5868b2",
+      "Type": "Service",
+      "Data": { "ServiceName": "ExampleService", "OriginalStartupType": "Manual" }
+    }
   ]
 }
 ```
 
-補償データを持つステップはすべて永続化され、各エントリに新しい連番が振られます。失敗ステップ用の null ギャップはありません。システムを変更した後に失敗したステップも永続化されるため、部分適用でも元に戻せます。再適用は新しいエントリを追記します。
+最適化の再適用やリトライ時に、`RevertManager` は新しいリバート手順を追記し、各エントリに `Index` と `EntryId` を割り当てます。リバートに成功した箇所は、ほかの手順が残っている間は `null` になります。最後の手順を取り除くとファイルを削除します。
 
 <h3 id="key-details-jp">重要な詳細</h3>
 
-- **適用状態**はディスク上のファイルの存在から推論されます（`RevertManager.IsAppliedAsync(id)`）。
-- **アトミック書き込み**：`FileStream(WriteThrough)`＋`Flush(flushToDisk: true)` で `.tmp` に書き込んでから `File.Replace()` — クラッシュ安全。起動時に孤立した `.tmp` を掃除（`RemoveOrphanedTempFiles`）。
-- **同時アクセス**：ファイルごとの `SemaphoreSlim` ロックで競合を防止、30 秒タイムアウト。使用中のロックエントリは破棄しません。
-- **明示的コンテキスト**：プロバイダーは `OpCall` をパラメーターで受け取り、`call.Changes` に記録、`call.Logger` でログします。環境的な共有状態はありません。
-- **リバートは逆順で実行**（最後に適用 = 最初にリバート、LIFO）。
-- **部分成功**：一部のステップが失敗しても続行。失敗ステップには `Func<OpCall, Task<OpResult>>` 型のリトライアクションが記録されます。
-- **システムを変更したステップは補償を保持する**：1 つのステップが複数の対象を書き込む場合、先の書き込みが成立していれば、ステップが失敗しても補償を必ず添付します。`ServiceProcessService`（開始種類を書き込んだ後に遅延自動開始フラグが拒否された場合）と `DisableUSBPowerSaving`（一部のデバイスを変更し、1 台が拒否した場合）がこの形の例です。エンジンは補償を保持するステップをそのまま保存するため、失敗したステップも元に戻せ、実行は「変更なし」ではなく部分成功として報告されます。
-- **書き込んでいないものを Change として記録しない**：既に目的の状態だった、対象が存在しない、Windows が拒否した、のいずれかならば、スキップ／該当なし／拒否として記録します。何も書いていないステップを Change として記録するのは欠陥です。
-- **リトライ**：`OptimizationService.RetryFailedStepsWithResultsAsync()` が新しい `OpCall` で個別の失敗ステップを再実行し、回復したステップは `AppendRevertStepAsync()` で追記します（上書きしません — LIFO リバートが最新のバックアップを先に戻し、元のバックアップが真の初期状態を復元します）。
-- **ステップレジストリ**：リバートステップのデシリアライズはリフレクションベースの `_stepRegistry` — 新しいステップ型は `IRevertStep` を実装し静的な `FromData(JObject)` メソッドを持つだけで自動登録。未知の型は明確なメッセージの失敗ステップになり、黙ってスキップされません（生ペイロードは保持）。
-- **主要メソッド**：`SaveRevertDataAsync()`、`RevertAsync()`、`AppendRevertStepAsync()`、`RemoveRevertStepsAtIndexesAsync()`、`IsAppliedAsync(id)`、`GetRevertDataAsync(id)`、`ClearAllRevertData()`、`RemoveOrphanedTempFiles()`。
+- **バックアップ**はアプリ外で設定を変更した後も残ることがあります。バックアップがあり、実際の設定が目標と異なる場合は `Drifted`、判定できない場合は `Unverified` です。オプション情報のない旧形式のバックアップでもリバートは可能です。
+- **アトミック書き込み**で保存済みのファイルを保護します。一時ファイルをディスクにフラッシュしてから、所定の場所に移動するか既存のファイルと置き換えます。Windows の設定変更から保存までの間にクラッシュやストレージ障害が発生すると、その変更のリバートデータが残らないことがあります。
+- 適用、リトライ、リバートはプロセス間で **ID ごとのファイルロック**を共有します。共有違反が発生した場合はロックの取得かキャンセルまで待ちます。
+- リバートは **インデックスの降順**に実行します。失敗したステップと対象が重なる古いステップは保留し、独立したステップは続行できます。進捗の保存に失敗した場合は処理を中断します。
+- 後から**リバートを再試行**する際は、元のエントリが今も一致し、より新しいエントリが処理を妨げていないことを確認します。
+- レジストリ、サービス、スケジュールタスクは再読み取りで結果を**検証**します。読み取れないステップや未知の型は復旧のためファイルに残します。
 
 ---
 
@@ -1057,77 +791,46 @@ optimizerDuck.Test/
 │   └── Revert/Steps/
 └── Services/
     ├── Managers/
+    ├── Optimization/
     ├── OptimizationServices/
     └── ApplyRevertComprehensiveTests.cs
 ```
 
-アプリの構造を反映してください：`Services/OptimizationServices/` のテストは `Services/OptimizationServices/` に、ドメインモデルのテストは対応する `Domain/` サブディレクトリに配置します。
+`Services/System/Primitives/` のプロバイダーのテストは [optimizerDuck.Test/Services/OptimizationServices](../../optimizerDuck.Test/Services/OptimizationServices) に、ドメインモデルのテストは `optimizerDuck.Test/Domain/` の対応するフォルダーに配置します。アプリのテストはプロセス全体の状態を共有するため、直列に実行します。
 
 <h3 id="running-tests-jp">テストの実行</h3>
 
-```bash
-# ビルド後
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build
+リポジトリのルートで Microsoft.Testing.Platform を使って `dotnet test` を実行します。クラスとメソッドを指定する例では、ビルド済みの Release 版を使います。
 
-# ビルド + テストを一度に
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release
+```powershell
+# アプリのテストをビルドして実行
+dotnet test --project optimizerDuck.Test/optimizerDuck.Test.csproj -c Release
 
-# 名前で単一テストを実行
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build --filter "FullyQualifiedName~TestName"
+# クラスを 1 つ指定して実行
+dotnet test --project optimizerDuck.Test/optimizerDuck.Test.csproj -c Release --no-build --filter-class "*UpdaterServiceTests*"
+
+# メソッドを 1 つ指定して実行
+dotnet test --project optimizerDuck.Test/optimizerDuck.Test.csproj -c Release --no-build --filter-method "*BuildUserAgentHeader_NamesTheRunningBuild"
 ```
 
 <h3 id="ci-integration-jp">CI 統合</h3>
 
-CI パイプライン（`.github/workflows/ci.yml`）は以下を実行します：
+[CI](../../.github/workflows/ci.yml) はアプリのテストに xUnit のコンソールランナーを使い、コントロールのテストを別のステップで実行します。
 
-```bash
+```powershell
 dotnet restore optimizerDuck.slnx
 dotnet build optimizerDuck.slnx --configuration Release --no-restore
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build --blame-hang --blame-hang-timeout 30s
+dotnet run --project optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build -- -longRunning 30
+dotnet test --project upstream/wpfui/tests/Wpf.Ui.UnitTests/Wpf.Ui.UnitTests.csproj --configuration Release
 ```
 
-`--blame-hang --blame-hang-timeout 30s` フラグにより、テストが 30 秒以上ハングしないことを保証します。これは実 Windows サービスとやり取りする統合スタイルのテストにとって重要です。
+`-longRunning 30` は 30 秒を超えるテストを報告します。テストを停止することはありません。
 
 <h3 id="writing-tests-jp">プロバイダーサービスのテスト作成</h3>
 
-```csharp
-public class MyOptimizationTests
-{
-    [Fact]
-    public async Task ApplyAsync_Success_PersistsRevertDataFile()
-    {
-        var optimization = new TestOptimization
-        {
-            ApplyImpl = args =>
-            {
-                args.context.Changes.Add("Test", "Step 1", true);
-                return Task.FromResult(args.context.Changes.ToApplyResult());
-            },
-        };
+[OptimizationServiceTests](../../optimizerDuck.Test/Services/OptimizationServiceTests.cs) の `ApplyAsync_Success_PersistsRevertDataFile` は、元に戻せるステップを記録し、結果と保存ファイルの両方を確認します。クリーンアップ前に最適化 ID とリバート手順を検証してください。
 
-        var service = CreateService();
-        var result = await service.ApplyAsync(optimization, new Progress<ProcessingProgress>());
-
-        Assert.Equal(OptimizationSuccessResult.Success, result.Status);
-    }
-
-    private static OptimizationService CreateService()
-    {
-        return new OptimizationService(
-            new RevertManager(
-                NullLogger<RevertManager>.Instance,
-                new ShellService(new ProcessRunner(120000)),
-                TimeProvider.System
-            ),
-            NullLoggerFactory.Instance,
-            new SystemInfoService(NullLogger<SystemInfoService>.Instance),
-            new StreamService(NullLogger<StreamService>.Instance),
-            null!,
-            NullLogger<OptimizationService>.Instance
-        );
-    }
-}
-```
+[OperationRunnerTests](../../optimizerDuck.Test/Services/OperationRunnerTests.cs) では、一部だけ実行された場合、保存が無効な場合、書き込みの前後でストレージ障害が起きた場合を確認できます。
 
 ---
 
@@ -1177,9 +880,9 @@ public class MyOptimizationTests
 
 <h3 id="dependency-injection-jp">依存性注入</h3>
 
-- サービス、ViewModel、ページは `App.xaml.cs` にシングルトンとして登録します。
+- サービス、ViewModel、ページは `ApplicationServiceCollectionExtensions.cs` で登録します。多くはシングルトンです。`LegalDialog` とその ViewModel はトランジェントです。
 - コンストラクタ注入を使用：`public class Foo(Bar bar, Baz baz)` または `public class Foo(ILogger<Foo> logger)`。
-- プロバイダーサービスはインスタンス型です：`BaseOptimization`／`BaseCustomizeSetting` のプロパティ（`Reg`／`Svc`／`Tasks`／`Shell`）かローカルな `new` で使います。`ShellService` と `ProcessRunner` のみ DI シングルトンとして登録されます（タイムアウトは設定からライブ読み取り）。
+- `ShellService` と `ProcessRunner` は DI シングルトンです。`RegistryService`、`ScheduledTaskService`、`ServiceProcessService` は静的サービスです。シェルと電源プランのサービスは `IRevertStep.ExecuteAsync(RevertContext, ILogger)` の実行コンテキストで渡されます。
 - テストダブルは手書き（モックライブラリなし）。
 
 <h3 id="error-handling-jp">エラー処理</h3>
@@ -1187,7 +890,7 @@ public class MyOptimizationTests
 | レイヤー | プラクティス |
 |---|---|
 | **最適化** | スローせず `ApplyResult.False("reason")` を返す（早期終了の失敗時のみ）。ステップ単位の失敗追跡は `call.Changes` への記録に任せる。 |
-| **プロバイダーサービス** | システム呼び出しを try/catch で囲みエラーをログ。失敗時は `OpResult.Fail(...)` を返し、`call.Changes` に `Func<OpCall, Task<OpResult>>` 型のリトライアクションを記録。 |
+| **プロバイダーサービス** | エラーをログに出力し、失敗したステップを記録します。安全に繰り返せるステップだけにリトライ処理を指定します。 |
 | **ViewModel** | コマンドハンドラーで例外をキャッチし、ユーザーフレンドリーなスナックバーを表示。 |
 | **条件** | `ConditionResult.Error()` を返すか throw — `ConditionEvaluator` がキャッチして `Error`（ブロックしない）に変換。 |
 | **してはいけない** | 処理できない例外のキャッチ。すべての例外を黙って握りつぶさない。 |
@@ -1200,7 +903,7 @@ public class MyOptimizationTests
 - `TaskScheduler.UnobservedTaskException` — 未監視のタスク例外を捕捉
 - `DispatcherUnhandledException` — 未処理の UI スレッド例外を捕捉
 
-クラッシュの詳細はすべて `%localappdata%\optimizerDuck\Crashes\crash_*.log` に記録されます。
+例外の詳細は `%LocalAppData%\optimizerDuck\Crashes\crash_*.log` に記録されます。書き込みに失敗した場合はログが残らないことがあります。
 
 ---
 
@@ -1208,7 +911,7 @@ public class MyOptimizationTests
 
 <h3 id="resx-files-jp">RESX ファイル</h3>
 
-すべてのユーザー向け文字列は `Resources/Languages/Translations.resx`（英語のデフォルト）に格納されています。C# では型付きの `Translations` クラス、動的ルックアップでは `Loc.Instance["Key"]` を使用します。
+UI に表示する文字列は `Resources/Languages/Translations.resx` と全翻訳ファイルに追加し、キーとプレースホルダーを揃えます。C# では `Loc.Instance["Key"]` を使います。
 
 - `Translations.Designer.cs` は**直接編集しないでください** — 自動生成です。
 - [ResXManager](https://marketplace.visualstudio.com/items?itemName=TomEnglert.ResXManager)（VS）または Rider 組み込みのリソースエディタを使用します。
@@ -1217,28 +920,25 @@ public class MyOptimizationTests
 
 <h3 id="available-locales-jp">利用可能なロケール</h3>
 
-アプリは**17言語**を同梱しており、その数は増え続けています。ここに列挙すると古くなってしまうため、代わりに次を確認してください：
-
-- **ロケールファイル自体**：`optimizerDuck/Resources/Languages/` — 言語ごとに `Translations.{locale}.resx` が 1 つ、英語のデフォルトとして `Translations.resx` があります。
-- **単一の真実の情報源**：`Domain/UI/SupportedLanguages.cs` — `SupportedLanguages.All` が UI に表示される言語の正式なリストです（`SettingsViewModel` と `LegalDialogViewModel` が使用）。リストを重複させないでください。
+アプリには英語と 19 言語の翻訳が含まれます。言語選択には [SupportedLanguages.All](../../optimizerDuck/Domain/UI/SupportedLanguages.cs) を使います。[Resources/Languages](../../optimizerDuck/Resources/Languages) に英語の `Translations.resx` と各言語の `Translations.{locale}.resx` があります。
 
 <h3 id="adding-a-new-language-jp">新しい言語の追加</h3>
 
-1. `Translations.{locale}.resx`（例：`Translations.de-DE.resx`）を `Translations.resx` と同じすべてのキーで作成します。
-2. 言語を `Domain/UI/SupportedLanguages.cs` に登録します：
+1. `Translations.resx` と同じキーとプレースホルダーで `Translations.{locale}.resx` を作成します。
+2. `de-DE` などの既存の項目を参考に、`SupportedLanguages.All` に表示名とカルチャを追加します。
+3. [optimizerDuck.csproj](../../optimizerDuck/optimizerDuck.csproj) の `SatelliteResourceLanguages` にカルチャを追加します。
+4. [LanguageManagerTests](../../optimizerDuck.Test/Services/Configuration/LanguageManagerTests.cs) を実行し、リポジトリのルートでリソースを検証します。
 
-```csharp
-new() { DisplayName = "Deutsch", Culture = new CultureInfo("de-DE") },
+```powershell
+python .agents/skills/resx-translation/helpers/resx_audit.py optimizerDuck/Resources/Languages --check-designer --no-untranslated
 ```
-
-Settings とダイアログは `SupportedLanguages.All` 経由で自動的に反映されます — 他のファイルを更新する必要はありません。
 
 <h3 id="runtime-language-switching-jp">ランタイム言語切り替え</h3>
 
 アプリは再起動なしで言語を切り替えできます（`Loc.Instance.ChangeCulture`）。ベストプラクティス：
 
 - ランタイムで更新すべき C# 文字列には `Loc.Instance["Key"]` または `Loc.Instance["Key", arg0, arg1]`（内部で `string.Format`）を使用します。
-- 選択を `ConfigManager.SetAsync(x => x.App.Language, cultureName)` で永続化し、fire-and-forget + 失敗時リバートパターンを使います（`SettingsViewModel` と `LegalDialogViewModel` を参照）。
+- 言語のプレビューと保存は [LegalDialogViewModel](../../optimizerDuck/UI/ViewModels/Dialogs/LegalDialogViewModel.cs) を参照してください。`SettingEdit` は最新の保存が失敗した場合にだけ保存済みの言語に戻します。
 - 開いたまま言語が変わるダイアログでは、`ContentDialog` のプロパティを `Loc.Instance` にバインドしてタイトル/ボタンがライブ更新されるようにします：
 
 ```csharp
@@ -1249,25 +949,19 @@ dialog.SetBinding(ContentDialog.PrimaryButtonTextProperty,
 ```
 
 - 言語ピッカーには `SupportedLanguages.All` を再利用します（`ComboBox` で `DisplayMemberPath="DisplayName"`、`SelectedValuePath="Culture.Name"`、`SelectedValue="{Binding SelectedCultureName}"`）。
-- 英語が最も正確である旨のヒントを表示します：`LegalDialog.Language.Tip` / `LegalDialog.Theme.Tip` — `Caption` + `Italic` + `TextFillColorTertiaryBrush`。
 
 <h3 id="dialog-localization-jp">ダイアログのローカライズ</h3>
 
-`LegalDialog` のようなダイアログは `Transient` で、表示ごとに `ViewModel` が再生成されます。`InitializeOnceAsync` で現在の `App.Language`/`App.Theme` を読み込み、`SelectedCultureName`/`CurrentApplicationTheme` を双方向バインディングで公開します。テーマは `ApplicationThemeManager.Apply` + `ThemeToIndexConverter`、GitHub アイコンは `ThemeToGitHubIconConverter` でライト/ダークを切り替えます。
+[LegalDialog](../../optimizerDuck/UI/Dialogs/LegalDialog.xaml) とその ViewModel は表示のたびに新しく生成されます。`InitializeOnceAsync` が `App.Language` と `App.Theme` を読み込みます。選択項目は `SelectedCultureName` と `SelectedTheme` にバインドしてください。
 
 <h3 id="hardcoded-string-rule-jp">文字列ハードコードの禁止</h3>
 
 **文字列をハードコードしないでください**。常に次を使用します：
 
 ```csharp
-// 型付き（推奨）
-string title = Translations.Features_Desktop_Name;
-
-// フォーマット引数付き — string.Format より Loc インデクサを推奨
-string msg = Loc.Instance["Dashboard.SystemInfo.Storage.DiskInfo", used, total, percent];
-
-// 動的キールックアップ（規則ベースのキー用）
-string title = Loc.Instance[$"Optimizer.{category}.{key}.Name"];
+string title = Loc.Instance["Dashboard.Header.Title"];
+string message = Loc.Instance["Dashboard.SystemInfo.Storage.DiskInfo", used, total, free];
+string name = Loc.Instance[$"Optimizer.{category}.{key}.Name"];
 ```
 
 XAML：
@@ -1307,19 +1001,10 @@ XAML：
    | `i18n:` | 翻訳の更新 |
    | `chore:` | メンテナンス、ビルド設定、依存関係 |
 
-3. **プッシュ前に確認**：
+3. アプリとコントロールの [CI コマンド](#ci-integration-jp) を実行します。プッシュ前に書式とステージ済みの変更を確認してください。
 
-   ```bash
-   # 1. ビルド
-   dotnet build optimizerDuck.slnx --configuration Release
-
-   # 2. テスト
-   dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build
-
-   # 3. 整形
-   csharpier format .
-
-   # 4. git status を確認 — 意図したファイルだけがステージされていることを確認
+   ```powershell
+   csharpier check .
    git status
    git diff --cached
    ```
@@ -1335,10 +1020,10 @@ XAML：
 <h3 id="pr-checklist-jp">PR チェックリスト</h3>
 
 - [ ] 既存のパターンに従っている（検出、属性、非同期命名）
-- [ ] ローカライズキーが最低限 `Translations.resx` に追加されている
+- [ ] `Translations.resx` と全翻訳ファイルでキーとプレースホルダーが一致する
 - [ ] 関連する場合は条件が宣言されている（[条件システム](#the-condition-system) を参照）
 - [ ] `dotnet build` が成功（エラー 0 件）
-- [ ] `dotnet test` が成功（全テスト緑）
+- [ ] アプリとコントロールのテストが両方とも成功する
 - [ ] `csharpier format .` を実行済み（`csharpier check .` で検証）
 - [ ] ハードコード文字列なし
 - [ ] リバートステップが適切に記録されている（該当する場合）
@@ -1348,7 +1033,7 @@ XAML：
 
 <h1 id="issue-guidelines">Issue ガイドライン</h1>
 
-- **バグ報告**：Bug Report テンプレートを使用。再現手順、期待/実際の動作、`%localappdata%\optimizerDuck\optimizerDuck.log` のログ + システム仕様を含めてください。
+- バグ報告にはテンプレートを使い、再現手順、期待した結果と実際の結果、Windows ビルド、関連するハードウェアを記入します。`%LocalAppData%\optimizerDuck\optimizerDuck.log` は関係する箇所だけを抜粋し、ユーザー名、パス、デバイス ID を削除してから共有してください。
 - **機能リクエスト**：ユースケース、解決する問題、動作の仕方を説明します。
 - **最適化の提案**：レジストリパス、サービス名、CLI コマンドを含めます。ドキュメントや信頼できる情報源へのリンクを付けます。
 - **質問**：GitHub Discussions または [Discord](https://discord.gg/tDUBDCYw9Q) を利用してください。
@@ -1377,7 +1062,7 @@ XAML：
 
 - 属性に宣言された `Condition = typeof(...)` を確認してください。
 - 条件型が `ICondition` を実装し、具象型で、public のパラメータなしコンストラクタを持つことを確認してください（`ConditionValidation` が起動時に強制します）。
-- アイテムがブロックされるのは**未適用**の場合のみです。適用済みアイテムは常に通常のカードを表示します。
+- 最適化では、適用済みの項目やバックアップのある項目はリバート用に表示されます。カスタマイズでは非対応の項目を編集できません。
 
 <h3>カスタマイズ設定が表示されない</h3>
 
@@ -1388,11 +1073,11 @@ XAML：
 
 <h3>テスト後にリバートデータファイルがない</h3>
 
-リバートデータを確認するテストは `%localappdata%\optimizerDuck\Revert\` のファイルを期待します。テストのクリーンアップは `finally` ブロックで実行されます — アサーションがクリーンアップの前に実行されることを確認してください。
+`TestAppDataFixture` が `Shared.RootDirectory` を一時フォルダーに設定します。クリーンアップ前に `Shared.RevertDirectory` を確認し、保存を有効にした状態で元に戻せるステップを記録したか確かめてください。
 
 <h3>最適化の適用中に UI がフリーズする</h3>
 
-非同期プロバイダー呼び出し（`ChangeServiceStartupTypeAsync`、`CMDAsync`、`PowerShellAsync`）では `ApplyAsync` が `async`/`await` を使っていることを確認してください。`Task.FromResult` や `.Result` / `.Wait()` でのブロックは UI スレッドをフリーズさせます。
+UI スレッドで時間のかかる Windows API、`.Result`、`.Wait()` を呼んでいないか確認してください。プロバイダーのタスクには `await` を使います。`Task.FromResult` に渡す結果を求める同期処理は、呼び出し元のスレッドで実行されます。
 
 <h3>GUID の生成方法</h3>
 
@@ -1412,20 +1097,20 @@ uuidgen
 
 <h3>リバート時に「No revert data」エラー</h3>
 
-最適化の `Id` GUID が変更されていないことを確認してください。リバートファイルは `Id` でキー付けされます。GUID を再生成すると、以前に適用した最適化に一致するリバートファイルがなくなります。
+最適化の `Id` を確認します。新しい GUID で元のバックアップを参照することはできません。読み取れるバックアップは **最適化 > 旧バックアップ** を確認してください。`*.json.unreadable-*` が残っていても復元できる保証はありません。
 
 <h3>新しいリバートステップタイプの追加方法</h3>
 
 1. `Domain/Revert/Steps/` に `IRevertStep` を実装する新しいクラスを作成します。
-2. デシリアライズ用に静的な `FromData(JObject data)` メソッドを追加します。
-3. `RevertManager` のリフレクションベースの `_stepRegistry` が自動検出します。
-4. `call.Changes.Add(key, name, description, ok, revertStep)` で `revertStep` パラメータとして記録します（プロバイダーは自動的に行います）。
+2. `RevertManager` が検出できるように、一意の `Type`、引数のない公開コンストラクター、公開静的メソッド `FromData(JsonObject data)` を定義します。
+3. `ToData()` と `ExecuteAsync(RevertContext context, ILogger logger)` を実装します。成功を返す前に、変更前の状態に戻ったことを確認します。
+4. `call.Changes.Add(name, description, ok, revertStep)` でステップを記録します。
 
 <h3>クラッシュセーフティの仕組み</h3>
 
-- リバートファイルはアトミック書き込み（`.tmp` + `File.Replace`）。
+- リバートファイルはアトミックに書き込まれます。保存前にクラッシュすると、変更のリバートデータが残らない場合があります。[リバートシステム](#revert-system) を参照してください。
 - クラッシュログは `%localappdata%\optimizerDuck\Crashes\crash_*.log` に書き込み。
-- `WmiHelper.Initialize()` が起動時に異常終了の WMI クリーンアップを登録。
+- `WmiHelper.Initialize()` が `ProcessExit` 時に WMI スコープを解放する処理を登録します。
 - `App.xaml.cs` が 3 つのグローバル例外ハンドラを登録。
 
 ---

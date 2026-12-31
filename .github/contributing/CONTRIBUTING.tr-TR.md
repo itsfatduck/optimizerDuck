@@ -33,7 +33,7 @@ Birçok şekilde yardımcı olabilirsiniz:
 
 | Gereksinim | Notlar |
 |---|---|
-| **Windows 10/11 x64** | Uygulama yönetici olarak çalışır ve sistemde değişiklikler yapar — Sadece Windows |
+| **Windows 10/11 x64 veya ARM64** | Uygulama sistem ayarlarını değiştirdiği için yönetici hakları gerektirir. |
 | **.NET 10 SDK** | [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0) adresinden indirin |
 | **IDE** | [Visual Studio 2026](https://visualstudio.microsoft.com/) (`.NET masaüstü geliştirme` iş yükü), [JetBrains Rider](https://www.jetbrains.com/rider/) veya VS Code + C# Dev Kit |
 | **Git** | Sürüm kontrolü |
@@ -47,10 +47,10 @@ dotnet --version
 
 <h3 id="fork-and-clone">2. Forklayın ve Klonlayın</h3>
 
-```bash
+```powershell
 # Önce GitHub'da depoyu forklayın, ardından kendi çatalınızı klonlayın
-git clone --recurse-submodules https://github.com/<kullanici-adiniz>/optimizerDuck.git
-cd optimizerDuck
+git clone --recurse-submodules "https://github.com/<kullanici-adiniz>/optimizerDuck.git"
+Set-Location -LiteralPath optimizerDuck
 
 # Ana depo ile senkronize kalmak için upstream remote ekleyin
 git remote add upstream https://github.com/itsfatduck/optimizerDuck.git
@@ -63,37 +63,38 @@ Mevcut bir klonda, pull işleminden sonra `git submodule update --init --recursi
 
 <h3 id="restore-build-test">3. Geri Yükleme, Derleme ve Test</h3>
 
-Çözüm, `.slnx` formatını kullanır (XML tabanlı çözüm dosyası, `.sln` değil).
+Komutları depo kökünde çalıştırın. Denetim kitaplığının test projesi `optimizerDuck.slnx` içinde yer almadığından bu testleri ayrı çalıştırın.
 
-```bash
+```powershell
 # Bağımlılıkları geri yükle
 dotnet restore optimizerDuck.slnx
 
 # Derle (CI Release kullanır, Debug da çalışır)
 dotnet build optimizerDuck.slnx --configuration Release --no-restore
 
-# Testleri çalıştır
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build
+# Uygulama testleri
+dotnet run --project optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build -- -longRunning 30
 
-# Uygulamayı çalıştır (sistem ayarlarını değiştirdiği için yükseltilmiş komut istemi gerekir)
-dotnet run --project optimizerDuck/optimizerDuck.csproj
-
-# CSharpier ile kodu biçimlendir
-csharpier format .
+# Denetim kitaplığı testleri
+dotnet test --project upstream/wpfui/tests/Wpf.Ui.UnitTests/Wpf.Ui.UnitTests.csproj --configuration Release
 ```
+
+Biçimlendirmeyi `csharpier check .` ile denetleyin. Değişiklikleri biçimlendirmek için `csharpier format .` kullanın.
+
+Uygulamayı çalıştırmak için yönetici olarak açtığınız terminalde `dotnet run --project optimizerDuck/optimizerDuck.csproj` komutunu kullanın. Ayarları uyguladığınızda Windows yapılandırması değişir.
 
 > Yeni NuGet bağımlılıkları eklerseniz, `dotnet restore` komutunu tekrar çalıştırın (sonraki derlemelerde `--no-restore` kullanabilirsiniz).
 
-<h3 id="publishing">4. Yayımlama (Publishing)</h3>
+<h3 id="publishing">4. Yayımlama (yalnızca bakımcılar)</h3>
 
-```bash
-publish.bat portable              # Taşınabilir klasör (test için önerilir)
-publish.bat single                # Tek dosyalı yürütülebilir program
-publish.bat single --skip-tests   # Hızlı yineleme için testleri atlar
-publish.bat portable --no-pause   # Sonunda duraklamaz (CI dostu)
+`publish.bat`, seçilen profille yayımlamadan önce uygulama testlerini çalıştırır. `--no-pause` ile betik bitince girdi beklemez. `--skip-tests` seçeneğini yalnızca aynı revizyonu test ettiyseniz kullanın.
+
+```powershell
+.\publish.bat portable x64
+.\publish.bat single arm64 --no-pause
 ```
 
-`publish.bat` önce test paketini çalıştırır (`--skip-tests` geçilmediyse), ardından seçilen profille (`Portable` veya `Single`) `dotnet publish` çağırır.
+[Sürüm iş akışı](../../.github/workflows/release.yml) kaynak kodu, x64 ve ARM64 yürütülebilir dosyalarını paketler. Etiketin üç parçalı sürüm numarası [optimizerDuck.csproj](../../optimizerDuck/optimizerDuck.csproj) içindeki `Version` ve `FileVersion` ile eşleşmelidir. Yalnızca eksik dosyaları yükleyin. Yayımlanan dosyaların üzerine yazmayın. Düzeltmeler için yeni bir sürüm kullanın.
 
 <h3 id="quick-start-checklist">5. Hızlı Başlangıç Kontrol Listesi</h3>
 
@@ -101,7 +102,7 @@ publish.bat portable --no-pause   # Sonunda duraklamaz (CI dostu)
 
 - [ ] Depoyu forkladınız ve klonladınız
 - [ ] `dotnet build` başarılı oldu (0 hata)
-- [ ] `dotnet test` geçer (tüm testler yeşil)
+- [ ] [CI Entegrasyonu](#ci-integration-tr) bölümündeki uygulama ve denetim kitaplığı testleri geçti
 - [ ] `csharpier format .` hatasız şekilde kodunuzu biçimlendiriyor (`csharpier check .` ile doğrulayın)
 - [ ] Aşağıdaki [Mimariye Genel Bakış](#architecture-overview) bölümünü okudunuz
 
@@ -114,11 +115,12 @@ publish.bat portable --no-pause   # Sonunda duraklamaz (CI dostu)
 ```
 optimizerDuck.slnx                          # Solution file (.slnx format)
 ├── optimizerDuck/                          # Main WPF app (net10.0-windows)
-│   ├── App.xaml.cs                         # DI registration, startup, theme, logging
-│   ├── optimizerDuck.csproj                # TFM: net10.0-windows10.0.17763.0, UseWPF=true
+│   ├── App.xaml.cs                         # Host startup, theme, logging
+│   ├── ApplicationServiceCollectionExtensions.cs  # DI registrations
+│   ├── optimizerDuck.csproj                # TargetFramework net10.0-windows, UseWPF=true
 │   ├── app.manifest                        # requireAdministrator UAC level
 │   │
-│   ├── Domain/                             # Pure models, interfaces, attributes (no WPF deps)
+│   ├── Domain/                             # Models, interfaces, attributes, and tweak definitions
 │   │   ├── Abstractions/                   # IOptimization, ICustomizeSetting, IRevertStep, IWindow,
 │   │   │                                   #   ICustomizeCategory, IOptimizationCategory
 │   │   ├── Attributes/                     # [Optimization], [CustomizeSetting],
@@ -149,31 +151,31 @@ optimizerDuck.slnx                          # Solution file (.slnx format)
 │   │   │       ├── Services/               # RegistryItem, ServiceItem, ShellResult, ServiceStartupType
 │   │   │       └── StartupManager/         # StartupApp, StartupTask models
 │   │   ├── Revert/                         # RevertData, RevertResult, revert step types
-│   │   │   └── Steps/                      # RegistryRevertStep, ServiceRevertStep,
-│   │   │                                   #   ScheduledTaskRevertStep, ShellRevertStep, UsbPowerRevertStep
+│   │   │   └── Steps/                      # Typed undo steps (see Revert System)
 │   │   └── UI/                             # Enums & helpers: OptimizationRisk, OptimizationTags,
 │   │                                       #   OptimizationCategoryOrder, CustomizeOrder,
-│   │                                       #   LanguageOption, SupportedLanguages (single source of truth, 17 locales),
+│   │                                       #   LanguageOption, SupportedLanguages,
 │   │                                       #   OptimizationState, RiskVisual, ProcessingProgress, ...
 │   │
 │   ├── Common/                             # Shared helpers, extensions, converters
-│   │   ├── Converters/                     # WPF value converters (BooleanToVisibility, MBToGB, ThemeToIndexConverter, ThemeToGitHubIconConverter, ...)
+│   │   ├── Converters/                     # MBToGBConverter, ThemeToGitHubIconConverter, ...
 │   │   ├── Extensions/                     # StringExtensions, page-registry extensions,
 │   │   │                                   #   LanguageExtensions
 │   │   └── Helpers/                        # Shared.cs, ReflectionHelper.cs, SystemRefreshService.cs,
-│   │                                       #   EmbeddedResourceHelper.cs, WmiHelper.cs,
+│   │                                       #   EmbeddedResourceHelper.cs, UiThread.cs,
 │   │                                       #   GitHubSourceHelper.cs, ThemeResource.cs, ...
 │   │
 │   ├── Services/                           # Business logic layer
 │   │   ├── Conditions/                     # ConditionEvaluator (static evaluation entry point)
-│   │   ├── Configuration/                  # ConfigManager, LanguageManager
+│   │   ├── Configuration/                  # ConfigManager, Loc
 │   │   ├── Customize/                      # CustomizeRegistry (reflection-based discovery)
-│   │   ├── Optimization/                   # OptimizationRegistry, OptimizationService
-│   │   │   └── Providers/                  # Örnek (instance): RegistryService, ShellService (+ ShellPolicy),
-│   │   │                                   #   ScheduledTaskService, ServiceProcessService, ProcessRunner
-│   │   ├── Revert/                         # RevertManager (atomic write/read of revert JSON files)
-│   │   ├── System/                         # RegistryWatcher (+ IRegistryWatcher), SystemInfoService,
-│   │   │                                   #   StreamService, UpdaterService, CrossPageEventBus
+│   │   ├── History/                        # ChangeRecordStore
+│   │   ├── Optimization/                   # OptimizationRegistry, OptimizationService, OperationRunner
+│   │   ├── Revert/                         # RevertManager (revert JSON files)
+│   │   ├── System/                         # RegistryWatcher, SystemInfoService, PowerPlanService,
+│   │   │   │                               #   StreamService, UpdaterService, CrossPageEventBus
+│   │   │   └── Primitives/                 # RegistryService, ScheduledTaskService, ServiceProcessService,
+│   │   │                                   #   ShellService, ProcessRunner, PowerPlanChanges, ...
 │   │   └── UI/                             # BloatwareService, DiskCleanupService, StartupManagerService
 │   │
 │   ├── UI/                                 # WPF pages, ViewModels, controls, styles
@@ -188,7 +190,7 @@ optimizerDuck.slnx                          # Solution file (.slnx format)
 │   │   │   ├── DiskCleanupPage
 │   │   │   ├── StartupManagerPage
 │   │   │   └── ScheduledTasksPage
-│   │   ├── Styles/                         # FluentDesign.xaml, NavigationViewOverride.xaml, ToolTipOverride.xaml
+│   │   ├── Styles/                         # FluentDesign.xaml, NavigationViewOverride.xaml
 │   │   ├── ViewModels/                     # Page, dialog and window ViewModels
 │   │   │   ├── Dialogs/                    # LegalDialogViewModel (transient, runtime language/theme)
 │   │   │   ├── Pages/                      # DashboardViewModel, SettingsViewModel, ...
@@ -199,7 +201,8 @@ optimizerDuck.slnx                          # Solution file (.slnx format)
 │       ├── Images/                         # Duck.png, GitHub logos, Discord logo
 │       └── Languages/                      # Translations.resx (default) + locale variants
 │
-└── optimizerDuck.Test/                     # xUnit v3 test project (InternalsVisibleTo)
+├── optimizerDuck.Test/                     # xUnit v3 test project (InternalsVisibleTo)
+└── upstream/wpfui/src/                     # Wpf.Ui, Wpf.Ui.Abstractions, Wpf.Ui.DependencyInjection
 ```
 
 > **Yukarıdaki ağacı katı bir referans olarak almayın.** Bu bir haritadır, şartname değildir — klasörler ve dosyalar gelişir. Şüpheye düştüğünüzde gerçek klasörlere bakın. Bu bölümün sonundaki [Proje Yapısı](#project-structure) notuna da bakın.
@@ -209,23 +212,19 @@ optimizerDuck.slnx                          # Solution file (.slnx format)
 | Karar | Gerekçe |
 |---|---|
 | **Yansıma tabanlı keşif** | Güncellenecek DI kayıt dizisi yok. `ReflectionHelper.FindImplementationsInLoadedAssemblies<T>()` `optimizerDuck.*` derlemelerini tarar. Yeni optimizasyonlar/ayarlar otomatik keşfedilir. |
-| **Sağlayıcı hizmetler** | Durumsuz hizmetler (`RegistryService`, `ScheduledTaskService`, `ServiceProcessService`) **statik**tir — açık `OpCall` (`context`) ile doğrudan çağırın. `ShellService` (+ `ProcessRunner`) DI singleton'dır (canlı ayar durumuna sahiptir); domain kodu `Shell` özelliğini kullanır. İstisna: `PowerPlanService` yalın bir DI singleton'dır. Okumalar id alır, yazmalar yalnızca `ILogger?` alır ve hiçbir şey kaydetmez (adlandırılmış record sonuçları). Kaydı kenarda `PowerPlanChanges` yapar. |
-| **Dosya tabanlı geri alma takibi** | Uygulanma durumu = diskte dosya var (`%localappdata%\optimizerDuck\Revert\{id}.json`). Veritabanı yok. `File.Replace()` ile atomik yazma. |
+| **Sağlayıcı hizmetler** | Statik `RegistryService`, `ScheduledTaskService` ve `ServiceProcessService` metotlarına geçerli `OpCall` nesnesini iletin. `Shell` ve `PowerPlans` hizmetlerine `OptimizationContext` üzerinden erişin. Güç planı değişikliklerini `PowerPlanChanges` ile kaydedin. |
+| **Dosya tabanlı geri alma takibi** | `%LocalAppData%\optimizerDuck\Revert\{id}.json` dosyası geri alma adımlarını tutar. Uygulama, Windows ayarlarının hâlâ hedeflenen değerlerle eşleşip eşleşmediğini denetlemek için güncel değerleri okur. |
 | **Koşul sistemi (açık kalma)** | Optimizasyonlar ve ayarlar uyumluluk koşulları bildirebilir. Değerlendirme hataları asla bir öğeyi gizlemez — [Koşul Sistemi](#the-condition-system) bölümüne bakın. |
 | **Entegrasyon tarzı testler** | Gerçek dosya sistemi, gerçek kayıt defteri (`HKCU\Software\TestOptimizerDuck*` altında), gerçek süreç yürütme. Mock kütüphanesi yok — yalnızca elle yazılmış test ikizleri. |
-| **Asenkron hizmet metotları** | Harici süreç çalıştıran sağlayıcı metotları asenkrondur (`*Async` eki). Optimizasyon `ApplyAsync` metotları, UI'nın duyarlı kalması için `async`/`await` kullanmalıdır. |
-| **Statik WMI yardımcısı** | `WmiHelper.Initialize()` başlangıçta çalışır ve anormal sonlanma için WMI temizleme işleyicilerini kaydeder. |
-| **Bekleyen değişiklik takibi** | `App.HasPendingChanges`, geri alınmamış optimizasyonları izler. Uygulama kapanırken PC/Explorer'ı yeniden başlatma veya çıkış seçenekleri sunar. |
+| **Asenkron işlemler** | Sağlayıcıların döndürdüğü görevleri `await` ile bekleyin. Metot `Task` döndürse bile engelleyici Windows çağrılarını arayüz iş parçacığı dışında çalıştırın. |
+| **WMI yardımcısı** | `WmiHelper.Initialize()` önbellekteki WMI kapsamlarını `ProcessExit` sırasında temizleyen bir işleyici kaydeder. |
+| **Bekleyen değişiklik takibi** | `App.HasPendingChanges`, kapanışta yeniden başlatma isteminin gösterilip gösterilmeyeceğini belirler. Hem uygulama hem de geri alma işlemi sistemi değiştirdiğinde bu bayrağı ayarlayabilir. |
 
 <h3 id="project-structure">Proje Yapısı</h3>
 
-Yetkili yapı üç yerde bulunur; bir şeyi taşıdığınızda veya yeniden adlandırdığınızda bunların hepsi senkron tutulmalıdır:
+[optimizerDuck.slnx](../../optimizerDuck.slnx), `optimizerDuck/` altındaki uygulamayı, `optimizerDuck.Test/` altındaki testleri ve [denetim kitaplığı alt modülündeki](../../upstream/README.md) üç projeyi içerir.
 
-1. **Diskteki klasörler** — `optimizerDuck/` (uygulama) ve `optimizerDuck.Test/` (testler). Başka üst düzey proje dizini yoktur.
-2. **`optimizerDuck.csproj`** — gömülü kaynaklar, resimler, paket referansları.
-3. **`App.xaml.cs`** — DI kayıtları ve başlangıç sırası.
-
-Bu iki proje klasörünün dışında üst düzey dizin oluşturmayın.
+Dosya taşırken [optimizerDuck.csproj](../../optimizerDuck/optimizerDuck.csproj) içindeki kaynakları ve başvuruları denetleyin. [App.xaml.cs](../../optimizerDuck/App.xaml.cs) uygulamanın `Host` nesnesini oluşturur ve [ApplicationServiceCollectionExtensions.cs](../../optimizerDuck/ApplicationServiceCollectionExtensions.cs) içindeki `AddOptimizerApplication` metodunu çağırır.
 
 ---
 
@@ -253,10 +252,10 @@ Başlangıçta `OptimizationRegistry.EnsurePreloadedAsync()` arka plan iş parç
 1. `ReflectionHelper.FindImplementationsInLoadedAssemblies<IOptimizationCategory>()` her kategori sınıfını bulur.
 2. Her kategori için `IOptimization` uygulayan **iç içe public sınıfları** tarar.
 3. Her optimizasyon örneklenir, `OwnerType` atanır ve `[Optimization]` meta verisi (`Condition` dahil) doğrulanır.
-4. `OptimizationService.UpdateOptimizationStateAsync` diskteki geri alma dosyalarını tarar ve her optimizasyonu Uygulandı/Uygulanmadı olarak işaretler.
+4. `OptimizationService.UpdateOptimizationStateAsync` keşif sırasında yedekleri kontrol eder. Sonraki yenilemede sistemin anlık görüntüsünü kullanarak güncel ayarları denetler.
 5. Optimize sayfası bağlamadan önce aynı yöntemi çağırır. Keşif sürüyorsa tamamlanmasını bekler.
 
-**Sizin işiniz**: Bir kategorinin içinde iç içe bir sınıf oluşturun, `BaseOptimization`'dan türetin ve `[Optimization]` ile işaretleyin. Hepsi bu — güncellenecek kayıt yok.
+Kategoriye iç içe bir `public` sınıf ekleyip `[Optimization]` özniteliğiyle işaretleyin. Keşif sırasında otomatik olarak kaydedilir.
 
 <h3 id="optimization-categories">Optimizasyon Kategorileri</h3>
 
@@ -265,87 +264,55 @@ Kategoriler `Domain/Optimizations/Categories/` içinde, her dosyada bir kategori
 | Dosya | Odak |
 |---|---|
 | `Performance.cs` | RAM ayarı, süreç önceliği, klavye gecikmesi, multimedya zamanlayıcı, erişilebilirlik kısayol tuşları |
-| `SecurityAndPrivacy.cs` | Telemetri, hata raporlama, reklam kimliği, konum, Copilot, etkinlik geçmişi, teslimat optimizasyonu vb. |
+| `SecurityAndPrivacy.cs` | Telemetri, hata raporlama, reklam kimliği, konum, etkinlik geçmişi, teslimat optimizasyonu vb. |
 | `Gpu.cs` | AMD/NVIDIA/Intel kayıt defteri ayarları, güç durumları, saat geçitleme, ASPM, asenkron çevirme |
-| `PowerManagement.cs` | Hazırda bekletme, hızlı başlangıç, USB seçici askıya alma, özel güç planı kurulumu |
+| `PowerManagement.cs` | Hazırda bekletme, Hızlı Başlatma, desteklenen USB kök hub’larında güç tasarrufu, özel güç planı |
 | `BloatwareAndServices.cs` | OEM önceden yüklü uygulama engelleme, Windows hizmeti başlangıç türü optimizasyonu |
-| `UserExperience.cs` | Menü gecikmeleri, görsel efektler, görev çubuğu animasyonları, saydamlık, Başlat Menüsü web araması |
-| `AI.cs` | Windows AI özellikleri (Recall, Click To Do) |
+| `UserExperience.cs` | Menü gecikmesi, görsel efektler, Başlat menüsünde web araması ve Dosya Gezgini arama önerileri |
+| `AI.cs` | Recall, Click To Do, Copilot, AI Fabric başlangıcı, Edge, Paint ve Not Defteri'ndeki yapay zekâ özellikleri |
 
 Her kategori sınıfı, onu UI sayfasına bağlayan bir `[OptimizationCategory(typeof(SomePage))]` özniteliği taşır.
 
 <h3 id="step-by-step-add-to-existing-category">Adım Adım: Mevcut Kategoriye Ekleme</h3>
 
-En uygun kategori dosyasını seçin ve iç içe bir sınıf ekleyin:
-
-```csharp
-[OptimizationCategory(typeof(PerformanceOptimizerPage))]
-public class Performance : IOptimizationCategory
-{
-    public string Name => Loc.Instance[$"Optimizer.{nameof(Performance)}"];
-    public OptimizationCategoryOrder Order { get; init; } = OptimizationCategoryOrder.Performance;
-    public ObservableCollection<IOptimization> Optimizations { get; init; } = [];
-
-    [Optimization(
-        Id = "a1b2c3d4-...",                          // YENİ bir GUID oluşturun
-        Risk = OptimizationRisk.Safe,                   // Safe / Moderate / Risky
-        Tags = OptimizationTags.Performance,            // Bayraklar — | ile birleştirin
-        Condition = typeof(Windows11Condition)          // İsteğe bağlı ("Koşul Sistemi"ne bakın)
-    )]
-    public class MyNewTweak : BaseOptimization
-    {
-        public override async Task<ApplyResult> ApplyAsync(
-            IProgress<ProcessingProgress> progress,
-            OptimizationContext context)
-        {
-            // 1. Örnek sağlayıcıları (`Reg`/`Svc`/`Tasks`/`Shell`) açık bağlamla kullanın
-            RegistryService.Write(
-                new RegistryItem(@"HKLM\SOFTWARE\Something", "ValueName", 1), context);
-
-            // 2. Asenkron işlemleri await edin — bu UI iş parçacığını serbest bırakır
-            await ServiceProcessService.ChangeServiceStartupTypeAsync(
-                [new ServiceItem("SomeService", ServiceStartupType.Disabled)],
-                context);
-
-            // 3. Toplanan değişikliklerden sonucu döndürün
-            return context.Changes.ToApplyResult();
-        }
-    }
-}
-```
+1. [`Performance.ProcessPriority`](../../optimizerDuck/Domain/Optimizations/Categories/Performance.cs) örneğini izleyerek yeni sınıfa benzersiz bir GUID, risk düzeyi ve etiketler verin. Mevcut kimlikler yedekleri belirlediği için bunları değiştirmeyin.
+2. Sabit hedefler için [`DeclarativeOptimization`](../../optimizerDuck/Domain/Optimizations/Models/DeclarativeOptimization.cs) sınıfından türetin. Gereken `RegistryItems`, `DeleteRegistryValues`, `Services` veya `ScheduledTasks` hedeflerini tanımlayın. Taban sınıf, değişiklikleri uygularken ve güncel durumu denetlerken aynı hedefleri kullanır.
+3. Özel işlemler için `BaseOptimization` sınıfından türetin ve `ApplyAsync` ile `IsSystemAtTargetAsync` metotlarını aynı hedef ve seçeneklerle uygulayın. Durumu doğrulayamıyorsanız denetimden `null` döndürün. Yapılandırılabilir bir örnek için [`PowerManagement.DisableHibernateAndFastStartup`](../../optimizerDuck/Domain/Optimizations/Categories/PowerManagement.cs) sınıfına bakın.
+4. `Metadata` içinde etkileri ve başlığı olan en az bir HTTPS kaynağını belirtin. Gerekiyorsa `RequiresRestart` değerini ayarlayın ve [yerelleştirme anahtarlarını](#localization-keys-optimization) ekleyin.
+5. Desteklenen Windows derlemelerinde uygulama, tekrar uygulama, hata ve geri alma durumlarını test edin. Kimlikleri, meta verileri ve kullanıcıya gösterilen metinleri [OptimizationValidationTests](../../optimizerDuck.Test/Services/OptimizationValidationTests.cs) ile doğrulayın.
 
 <h3 id="key-rules">Temel Kurallar</h3>
 
 | Kural | Detay |
 |---|---|
 | **`Id` yeni bir GUID olmalı** | Geri alma dosyası adlandırma ve uygulanma durumu takibi için kullanılır. PowerShell'de `[guid]::NewGuid()` ile oluşturun. |
-| **`BaseOptimization`'dan türetin** | Öznitelik + yerelleştirme anahtarlarından `Name`, `ShortDescription`, `RiskVisual`, `TagDisplays` sağlar. |
+| **Taban sınıfı kullanın** | `BaseOptimization`, `Name`, `ShortDescription`, `RiskVisual` ve `TagDisplays` değerlerini sağlar. |
 | **`OwnerType` otomatik atanır** | Keşif bunu ayarlar — kendiniz ayarlamayın. |
-| **`async Task<ApplyResult>` kullanın** | Hizmet sağlayıcıları asenkrondur — UI'nın duyarlı kalması için `await` edin. |
-| **`context.Changes.ToApplyResult()` döndürün** | `call.Changes` içinde toplanan değişikliklerden `ApplyResult` türetir. Erken çıkıştaki başarısızlıklar dışında `ApplyResult`'ı elle oluşturmayın. |
+| **`OpCall` olarak `context` geçirin** | Kayıt defteri ve hizmet yazma işlemlerinde ilk bağımsız değişken olarak bağlamı geçirin. Örnek çağrı `RegistryService.Write(context, item)`. |
+| **`context.Changes.ToApplyResult()` döndürün** | Sağlayıcının işlemlerini özetler. `OperationRunner` geri alma verilerini kaydetmeyi denedikten sonra nihai durumu belirler. |
 | **İlerlemeyi bildirin** | UI diyaloğunu güncellemek için `progress.Report(new ProcessingProgress { ... })` kullanın. |
-| **Tüm istisnaları yakalamayın** | Yukarı yayılsın. Başarı/başarısızlık `ChangeSet` içinde izlenir; `OptimizationService` istisnaları işler. |
-| **Geri alma adımlarını elle oluşturmayın** | Örnek sağlayıcılar bunu otomatik yapar (`call.Changes` içine kaydeder). `ChangeSet.Add()` ile elle kayıt yapmayın (USB durumları gibi özel sağlayıcı dışı durumlar dışında). Güç çağrılarını `PowerPlanChanges` ile kaydedin, elle yapmayın. |
+| **Tüm istisnaları yakalamayın** | `OperationRunner` istisnaları işler ve hatadan önce kaydedilen geri alma adımlarını saklamayı dener. |
+| **Sağlayıcının geri alma adımlarını kullanın** | Sağlayıcılar sonuçları `context.Changes` içine kaydeder. Güç planı işlemlerini `PowerPlanChanges` ile kaydedin. |
 | **`context.Logger` kullanın** | Önemli tanılama bilgileri için günlük kaydı sağlar. |
 | **`context.Snapshot` kullanın** | `OptimizationContext.Snapshot` (`SystemInfo`) RAM, GPU, CPU, OS bilgisi verir. Koşullu mantık için kullanın. |
-| **`context.StreamService` kullanın** | Uzak kaynakları (örn. güç planları) indiren optimizasyonlar için. |
+| **`context.StreamService` kullanın** | Uzak kaynaklar için ortak indirme hizmetini kullanın. Yerleşik güç planı uygulamayla birlikte gelir. |
 | **Gerekirse `Condition` bildirin** | Windows sürümü veya donanımla kapılayın — [Koşul Sistemi](#the-condition-system) bölümüne bakın. |
 
 <h3 id="available-service-providers">Mevcut Hizmet Sağlayıcılar</h3>
 
-Bu sınıflar günlük kaydı, hata işleme ve otomatik geri alma adımı kaydını yönetir. Her yazma/değiştirme çağrısı açık bir `OpCall` alır (`OptimizationContext` bir `OpCall`'dır), değişikliği `call.Changes` içine kaydeder ve `OpResult` döndürür. İstisna yalın güç çekirdeğidir: `ILogger?` alır ve hiçbir şey kaydetmez. Durumsuz hizmetler statiktir (doğrudan çağırın); `Shell` için hazır özelliği kullanın.
+[Services/System/Primitives](../../optimizerDuck/Services/System/Primitives) altındaki statik sağlayıcılara aynı `OpCall` nesnesini iletin. Kabuk hizmetine `OptimizationContext.Shell` üzerinden erişin.
 
 | Hizmet | Temel Metotlar | Neden Kullanılır |
 |---|---|---|
-| **`RegistryService`** | `Write(item, call)`, `Write(call, params items)`, `Read<T>(item, call?)`, `DeleteValue(item, call)`, `CreateSubKey(item, call)`, `DeleteSubKeyTree(item, call)`, `KeyExists(item, call?)`, `CleanupEmptyKeys(keys, call?)` | Kayıt defteri anahtarlarını oku/yaz/sil. Geri alma için orijinal değerleri yedekler. Toplu yazma için ikinci `Write` aşırı yüklemesini kullanın. |
-| **`context.Shell`**（`ShellService`） | `CMDAsync(command, call, revertCommand?)`, `PowerShellAsync(command, call, revertCommand?)`, ham çalıştırma için `QueryCMDAsync` / `QueryPowerShellAsync` | CMD veya PowerShell komutları çalıştırır. Asenkron sürümleri tercih edin. Geri alma için isteğe bağlı `revertCommand` parametresi. Standart dışı çıkış kodları için `ShellPolicy`'ye bakın. Ham `Run*` metotları değişiklik **kaydetmez**. |
-| **`ScheduledTaskService`** | `DisableTask(path, call)`, `EnableTask(path, call)`, `GetTaskEnabledState(path, call?)`, `DeleteTask(...)`, `GetAllTasks(call?)`, `RegisterTask(...)`, `RunTask(...)`, `StopTask(...)` | Windows Zamanlanmış Görevlerini yönetir. |
-| **`ServiceProcessService`** | `ChangeServiceStartupTypeAsync(item, call)`, `ChangeServiceStartupTypeAsync(items, call)`, `GetStartupTypeAsync(name, call?)` | Windows Hizmetlerini yönetir. Her zaman asenkron sürümleri kullanın. Toplu değişikliği dizi aşırı yüklemesiyle yapın. |
+| **`RegistryService`** | `Write(call, item)`, `Write(call, item1, item2)`, `ReadValue(item, logger)`, `Read<T>(item, logger)`, `DeleteValue(call, item)`, `CreateSubKey(call, item)`, `DeleteSubKeyTree(call, item)`, `KeyExists(item)`, `CleanupEmptyKeys(keys)` | Kayıt defterini okur ve değiştirir. Geri alma için önceki değerleri kaydeder. |
+| **`context.Shell`** (`ShellService`) | `CMDAsync()`, `PowerShellAsync()` ve salt okunur sorgular için `QueryCMDAsync()` ile `QueryPowerShellAsync()` | Geri alma için `revertCommand` veya `IRevertStep` geçirin. Standart dışı çıkış kodları için `ShellPolicy` sınıfına bakın. |
+| **`ScheduledTaskService`** | `DisableTask(call, path)`, `EnableTask(call, path)`, `GetTaskEnabledState(path)`, `DeleteTask(...)`, `GetAllTasks()`, `RegisterTask(...)`, `RunTask(...)`, `StopTask(...)` | Etkinleştirme ve devre dışı bırakma işlemlerinde geri alma adımı kaydedilebilir. Çalıştırma, durdurma, kaydetme ve silme işlemleri geri alınamaz. |
+| **`ServiceProcessService`** | `ChangeServiceStartupTypeAsync(call, item)`, `ChangeServiceStartupTypeAsync(call, items)`, `GetStartupTypeAsync(name)` | Başlangıç türü sorgusuna erişim reddedilirse işlem başarısız olarak kaydedilir. Windows yazma isteğini başlangıç türü değişmeden reddederse sağlayıcı `Refused` kaydeder. Windows yazma sonrasında gecikmeli başlatma bayrağını reddederse başarısız adım önceki başlangıç türünü saklar. |
 | **`PowerPlanService`** (DI singleton, yalın) + **`PowerPlanChanges`** (statik kenar kaydedici) | `GetActiveSchemeId()`, `ListSchemes()`, `SetActiveScheme()`, `SetSetting()`, `ImportSchemeAsync()`, `InstallSchemeAsync()` | id'leri doğrudan okuyun, yazmalarda yalnızca logger kullanın. Çok değerli dönüşler adlandırılmış record'tur (`ActivationResult`, `SettingWriteResult`, `SchemeRefResult`, `InstallResult`). Üyelere erişin, konumsal parçalama yapmayın. Tek `InstallAsync` çağrısı tek geri alma adımını kaydeder. |
 
-> **Toplu çağrılar**: Tekil params yerine `RegistryService.Write(context, item1, item2)` ve `ServiceProcessService.ChangeServiceStartupTypeAsync([item1, item2], context)` kullanın. Bu, tek tek çağrılardan daha verimlidir.
+> **Toplu çağrılar** için `RegistryService.Write(context, item1, item2)` ve `ServiceProcessService.ChangeServiceStartupTypeAsync(context, [item1, item2])` kullanabilirsiniz.
 
-Örnek kullanım:
+Yazma sonucuna göre karar verirken `OpResult` değerini kontrol edin. Durum denetiminde `Present`, `Missing` ve `Error` sonuçlarını ayırt etmek için `RegistryService.ReadValue(item)` kullanın. `Read<T>()` değer eksikse ya da okuma veya dönüştürme başarısız olursa varsayılan değeri döndürür.
 
 ```csharp
 // Senkron kayıt defteri yazma — birden çok öğeyi tek seferde
@@ -354,52 +321,33 @@ RegistryService.Write(
     new RegistryItem(@"HKLM\...", "Value1", 1),
     new RegistryItem(@"HKLM\...", "Value2", 0)
 );
-RegistryService.DeleteValue(new RegistryItem(@"HKCU\...", "OldValue"), context);
+RegistryService.DeleteValue(context, new RegistryItem(@"HKCU\...", "OldValue"));
 
-// Asenkron hizmet değişiklikleri — birden çok hizmeti tek seferde
 await ServiceProcessService.ChangeServiceStartupTypeAsync(
-    [
-        new ServiceItem("DiagTrack", ServiceStartupType.Disabled),
-        new ServiceItem("dmwappushservice", ServiceStartupType.Disabled),
-    ],
-    context);
-
-// Geri alma komutuyla asenkron kabuk komutu
-var result = await context.Shell.CMDAsync(
-    "powercfg /h off",
     context,
-    "powercfg /h on"     // geri alma komutu saklanır
-);
+    [new ServiceItem("DiagTrack", ServiceStartupType.Disabled),
+     new ServiceItem("dmwappushservice", ServiceStartupType.Disabled)]);
+
+// Geri alma komutunu önceki duruma göre belirleyin.
+var result = await context.Shell.CMDAsync(command, context, revertCommand, ct: context.CancellationToken);
+if (!result.Ok)
+{
+    context.Logger.LogError("Command failed: {Error}", result.Error);
+    return context.Changes.ToApplyResult();
+}
 
 // Ham PowerShell sorgusu (değişiklik kaydetmez — salt okuma içindir)
 var usbStates = await context.Shell.QueryPowerShellAsync(
     "Get-CimInstance -Namespace root\\wmi -ClassName MSPower_DeviceEnable",
-    context.Logger);
+    context.Logger,
+    ct: context.CancellationToken);
 ```
 
 <h3 id="handling-async">Asenkron İşlemleri Yönetme</h3>
 
-Tüm optimizasyonların `async`/`await`'e ihtiyacı yoktur. Optimizasyonunuz yalnızca senkron kayıt defteri yazma yapıyorsa (asenkron çağrı yok), `Task.FromResult()` döndürebilirsiniz:
+Senkron kayıt defteri işlemi tamamlandığında `Task.FromResult(context.Changes.ToApplyResult())` döndürebilirsiniz. Sağlayıcı görev döndürüyorsa `await` ile bekleyin. Destekleyen metotlara `context.CancellationToken` iletin.
 
-```csharp
-public override Task<ApplyResult> ApplyAsync(
-    IProgress<ProcessingProgress> progress,
-    OptimizationContext context)
-{
-    RegistryService.Write(new RegistryItem(@"HKLM\...", "Value", 1), context);
-    context.Logger.LogInformation("Applied tweak");
-    return Task.FromResult(context.Changes.ToApplyResult());
-}
-```
-
-Ancak herhangi bir asenkron sağlayıcı (hizmet, kabuk, görev) kullanıyorsanız her zaman `await` edin:
-
-```csharp
-public override async Task<ApplyResult> ApplyAsync(...)
-{
-    await ServiceProcessService.ChangeServiceStartupTypeAsync(new ServiceItem("SomeService", ServiceStartupType.Disabled), context);
-    return context.Changes.ToApplyResult();
-```
+[Tek hizmet işleyen sürüm](../../optimizerDuck/Services/System/Primitives/ServiceProcessService.cs), Hizmet Denetim Yöneticisi’ni senkron çağırıp tamamlanmış bir görev döndürür. Toplu işlemde her hizmetten önce iptal isteği denetlenir.
 
 <h3 id="new-category">Yeni Kategori Oluşturma</h3>
 
@@ -409,39 +357,20 @@ Yalnızca optimizasyonlarınız hiçbir mevcut kategoriye uymuyorsa. Aşırı sp
 2. `IOptimizationCategory` uygulayın.
 3. `[OptimizationCategory(typeof(YourPage))]` uygulayın — bir XAML sayfasına da ihtiyacınız olacak ([Yeni Özellikler Geliştirme](#building-new-features) bölümüne bakın).
 4. Kategorinin doğru sıralanması için `Domain/UI/OptimizationCategoryOrder.cs` içindeki `OptimizationCategoryOrder` enum'una bir üye ekleyin.
-5. XAML sayfası `App.xaml.cs` içindeki `services.AddAllOptimizationPages()` ile otomatik kaydedilir.
+5. XAML sayfası `ApplicationServiceCollectionExtensions.cs` içindeki `services.AddAllOptimizationPages()` ile otomatik kaydedilir.
 
 <h3 id="helper-base-class">Optimizasyon Yardımcı Taban Sınıfı Oluşturma</h3>
 
-Birkaç optimizasyon aynı yapıyı paylaşıyorsa (algılanan GPU'lar üzerinde yinelenen GPU ayarları gibi), soyut bir ara sınıf oluşturun:
-
-```csharp
-public abstract class GpuRegistryOptimization : BaseOptimization
-{
-    protected abstract GpuVendor Vendor { get; }
-    protected abstract IReadOnlyList<RegistryItem> CreateItems(string registryPath);
-
-    public override Task<ApplyResult> ApplyAsync(...)
-    {
-        foreach (var gpu in context.Snapshot.Gpus.Where(g => g.Vendor == Vendor))
-        {
-            var path = $@"HKLM\...\{index:D4}";
-            RegistryService.Write(context, CreateItems(path).ToArray());
-        }
-        return Task.FromResult(context.Changes.ToApplyResult());
-    }
-}
-```
-
-AMD, NVIDIA ve Intel alt sınıflarıyla gerçek bir örnek için `Domain/Optimizations/Categories/Gpu.cs` dosyasına bakın.
+Birden fazla optimizasyonda ortak olan işlemleri soyut bir ara sınıfta toplayın. [GpuRegistryOptimization](../../optimizerDuck/Domain/Optimizations/Categories/Gpu.cs), her GPU için kayıt defterindeki sınıf anahtarının yolunu PnP cihaz kimliğinden belirler. Yolu belirleyemediği GPU’ları atlar. Durum denetimi ve uygulama aynı `CreateItems(path)` metodunu kullanır. Yol belirlenemiyorsa denetim `null` döndürür.
 
 <h3 id="localization-keys-optimization">Yerelleştirme Anahtarları</h3>
 
-Her optimizasyonun `Translations.resx` içinde girdileri olmalıdır. Anahtarlar katı bir kuralı izler:
+`Name` ve `ShortDescription` anahtarlarını ekleyin. Risk `Moderate` veya `Risky` ise ya da bir etki `ImpactDirection.TradeOff` yönündeyse `TradeOff` da gereklidir. Gerektiğinde `Progress` ve `Error` anahtarlarını ekleyin.
 
 ```
 Optimizer.{CategoryName}.{OptimizationKey}.Name
 Optimizer.{CategoryName}.{OptimizationKey}.ShortDescription
+Optimizer.{CategoryName}.{OptimizationKey}.TradeOff
 Optimizer.{CategoryName}.{OptimizationKey}.Progress.{CustomKey}
 Optimizer.{CategoryName}.{OptimizationKey}.Error.{CustomKey}
 ```
@@ -449,7 +378,7 @@ Optimizer.{CategoryName}.{OptimizationKey}.Error.{CustomKey}
 Burada `CategoryName` = kategori sınıf adı (örn. `Performance`), `OptimizationKey` = iç içe sınıf adı.
 
 > [!IMPORTANT]
-> **Çeviriler zorunludur**. Bu anahtarları eklemeyi atlarsanız, uygulama `"Optimizer.Performance.MyNewTweak.Name"` gibi ham anahtar dizeleri gösterir. En azından `Translations.resx` (İngilizce) içine girdi ekleyin.
+> `Translations.resx` ve tüm çeviri dosyalarında anahtarlar ve yer tutucular eşleşmelidir.
 
 ---
 
@@ -459,12 +388,14 @@ Burada `CategoryName` = kategori sınıf adı (örn. `Performance`), `Optimizati
 
 <h3 id="customize-categories">Özelleştirme Kategorileri</h3>
 
-Kategoriler `Domain/Customize/Categories/` içinde, her dosyada bir kategori olacak şekilde bulunur — yetkili liste için oraya bakın. Bu yazı yazıldığı sırada:
+[CustomizeRegistry](../../optimizerDuck/Services/Customize/CustomizeRegistry.cs) 47 ayarı altı sayfaya ayırır. Geçmiş kimlikleri, ayarı içeren türü de kullandığı için görev çubuğu ve Dosya Gezgini ayarlarını `Preferences.cs` içinde tutun. `Taskbar` ve `Explorer` bölümleri bu ayarların hangi sayfada görüneceğini belirler.
 
 | Dosya | Odak |
 |---|---|
 | `Desktop.cs` | Masaüstü simgeleri (Bu PC, Geri Dönüşüm Kutusu, Ağ, Kullanıcı Dosyaları, Denetim Masası), genel göster/gizle, kısayol oku görünürlüğü |
-| `Preferences.cs` | Görev çubuğu hizalaması, widget'lar, görev görünümü, görevi sonlandırma, koyu mod, dosya uzantıları, gizli dosyalar, pano geçmişi, arama modu, saatte saniye, Bing araması, klasik bağlam menüsü |
+| `Preferences.cs` | Kişiselleştirme, görev çubuğu ve Dosya Gezgini ayarlarının tanımları |
+| `TaskbarSettings.cs` | Hizalama, düğme gruplama, widget, Görev Görünümü, arama ve saat ayarlarının sayfası |
+| `FileExplorerSettings.cs` | Uzantıların, gizli dosyaların, kompakt görünümün ve başlangıç konumunun ayar sayfası |
 | `Gaming.cs` | Oyun Modu, Oyun Çubuğu, arka plan kaydı, fare hızlandırma, tam ekran optimizasyonları, GPU zamanlaması |
 | `SystemFeatures.cs` | Önyüklemede Num Lock, Geliştirici Modu, uzun yollar, pil yüzdesi |
 
@@ -472,36 +403,11 @@ Her kategori sınıfı, onu UI sayfasına bağlayan bir `[CustomizeCategory(Page
 
 <h3 id="step-by-step-simple-registry-toggle">Adım Adım: Basit Kayıt Defteri Anahtarı</h3>
 
-Basit bir aç/kapat kayıt defteri anahtarı için taban sınıf tüm işi yapar:
+[`Preferences.TaskbarTaskViewButton`](../../optimizerDuck/Domain/Customize/Categories/Preferences.cs), Görev Görünümü düğmesini tek bir kayıt defteri değeriyle gösterir veya gizler.
 
-```csharp
-private enum Sections { Taskbar, Widgets, Advanced }
-
-[CustomizeSetting(
-    Section = nameof(Sections.Taskbar),        // UI'da ayarları gruplar
-    Icon = SymbolRegular.AlignCenter24,         // Wpf.Ui.Controls.SymbolRegular'dan
-    Recommendation = RecommendationState.On,    // On / Off / Depends / Experimental / None
-    Condition = typeof(Windows11Condition)      // İsteğe bağlı uyumluluk koşulu
-)]
-public class TaskbarAlignment : BaseCustomizeSetting
-{
-    protected override IEnumerable<RegistryToggle> RegistryToggles =>
-        [
-            new()
-            {
-                Path = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-                Name = "TaskbarAl",
-                OnValues = [0],       // anahtar AÇIK olduğundaki değer(ler)
-                OffValues = [1],      // anahtar KAPALI olduğundaki değer(ler)
-                DefaultValue = 1,     // varsayılan durum değeri (anahtar yokken kullanılır)
-            },
-        ];
-
-    // Bu ayar değiştikten sonra neyin yenilenmesi gerektiğini bildirin
-    protected override CustomizeRefreshScope RefreshScope =>
-        CustomizeRefreshScope.TaskbarSettings;
-}
-```
+1. `BaseCustomizeSetting` sınıfından türetin. `[CustomizeSetting]` içinde bölümü ve simgeyi belirtin.
+2. `RegistryToggles` içinde yolu, değer adını, türünü ve açık/kapalı değerlerini tanımlayın. Bu örnekte `ShowTaskViewButton` yoksa düğme görünür kabul edilir.
+3. Değişiklikten sonra gereken [yenileme kapsamını](#the-refresh-scope-system) seçin. Bu örnekte `CustomizeRefreshScope.TaskbarSettings` kullanılır.
 
 <h3 id="registrytoggle-properties">RegistryToggle Özellikleri</h3>
 
@@ -509,26 +415,26 @@ public class TaskbarAlignment : BaseCustomizeSetting
 |---|---|---|---|
 | `Path` | `string` | zorunlu | Tam kayıt defteri anahtarı yolu (örn. `@"HKCU\Software\..."`) |
 | `Name` | `string` | zorunlu | Kayıt defteri değer adı |
-| `OnValues` | `IReadOnlyList<object?>` | `[1]` | "Açık" durumunu temsil eden değerler. Listede `null` "anahtar yok = açık" demektir. |
-| `OffValues` | `IReadOnlyList<object?>` | `[0]` | "Kapalı" durumunu temsil eden değerler. Listede `null` "anahtar yok = kapalı" demektir. |
-| `DefaultValue` | `object?` | `0` | Anahtar yokken varsayılan durum değeri (Varsayılana Sıfırla için kullanılır). |
-| `IsOptional` | `bool` | `false` | `true` ise durum algılama için gerekli değildir. |
+| `OnValues` | `IReadOnlyList<object?>` | `[1]` | Açık durumunu belirleyen değerlerdir. Liste `null` içeriyorsa eksik değer açık sayılır. |
+| `OffValues` | `IReadOnlyList<object?>` | `[0]` | Kapalı durumu için kullanılan değerlerdir. Liste `null` içeriyorsa eksik değer kapalı sayılır. |
+| `DefaultValue` | `object?` | `0` | Kayıt defteri değeri eksikse ve `OnValues` ile `OffValues` listelerinin hiçbirinde `null` yoksa kullanılır. |
+| `IsOptional` | `bool` | `false` | Zorunlu anahtar varsa `true` işaretli öğeler durum denetiminin dışında kalır. |
 | `ValueKind` | `RegistryValueKind` | `DWord` | Kayıt defteri değer türü (DWord, String, vb.). |
 
-**Durum algılama mantığı**: `GetState()` (`BaseCustomizeSetting` içinde) zorunlu olmayan `RegistryToggles`'ı toplar ve yalnızca **her** zorunlu anahtar `OnValues`'tan biriyle eşleştiğinde `true` döndürür.
+`BaseCustomizeSetting.GetStateAsync()` tüm zorunlu anahtarlar açıksa `true` döndürür. Tümü isteğe bağlıysa hepsini denetler. Liste boşsa `false` döndürür. Okunamayan bir değer okuma hatasına yol açar. `RegistryToggle.SetState` hedef listenin ilk değerini yazar. İlk değer `null` ise kayıt defteri değerini siler.
 
 <h3 id="control-types">Kontrol Türleri</h3>
 
 | Tür | Görüntülenen | Kullanım |
 |---|---|---|
 | `Toggle` | Aç/kapat anahtarı | Çoğu ayar (varsayılan) |
-| `Dropdown` | ComboBox | Çoklu seçim (örn. güç planı, arama kutusu modu, görev çubuğu hizalaması) |
-| `Option` | Radyo düğmesi grubu | Birbirini dışlayan görsel seçenekler (örn. sol/orta hizalama) |
-| `NumberInt` | Tam sayı metin girişi | Sayısal değerler (örn. saniyeler) |
-| `NumberFloat` | Ondalık metin girişi | Hassas değerler |
+| `Dropdown` | `ComboBox` | Arama kutusu görünümü veya görev çubuğu hizalaması gibi tek seçimli ayarlar |
+| `Option` | Yatay `ListBox` | Listeden tek seçim |
+| `NumberInt` | `NumberBox` | Tam sayı |
+| `NumberFloat` | `NumberBox` | Ondalık sayı |
 | `String` | Metin girişi | Serbest biçimli metin |
 
-UI kontrolünü değiştirmek için `ControlType`'ı geçersiz kılın:
+[Düzenleyiciyi](../../optimizerDuck/UI/Pages/Customize/Categories/SettingEditors.xaml) seçmek için `ControlType` özelliğini geçersiz kılın. Taban sınıf anahtarları ve açılır menü bağlamalarını işler. Diğer türlerde değeri okuma ve uygulama mantığını yazın.
 
 ```csharp
 public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
@@ -536,27 +442,7 @@ public override CustomizeControlType ControlType => CustomizeControlType.Dropdow
 
 <h3 id="dropdown-with-options">Seçenekli Açılır Menü</h3>
 
-Açılır menü seçenekleri bir `RegistryBinding` bildirir, böylece taban sınıf mevcut değeri otomatik okuyabilir ve seçimde otomatik yazabilir. `Option()` yardımcısını kullanın:
-
-```csharp
-[CustomizeSetting(Section = nameof(Sections.Taskbar), Icon = SymbolRegular.AlignCenter24)]
-public class TaskbarAlignment : BaseCustomizeSetting
-{
-    private const string RegPath =
-        @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
-    private const string RegName = "TaskbarAl";
-
-    public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
-
-    // Option(key, regPath, regName, value) etiketini şuradan okur:
-    //   Customize.{Category}.{Feature}.Options.{key}
-    protected override IReadOnlyList<SettingOption>? GetOptions() =>
-        [Option("Center", RegPath, RegName, 1), Option("Left", RegPath, RegName, 0)];
-
-    protected override CustomizeRefreshScope RefreshScope =>
-        CustomizeRefreshScope.TaskbarSettings;
-}
-```
+[`Preferences.TaskbarAlignment`](../../optimizerDuck/Domain/Customize/Categories/Preferences.cs) açılır menüsü `Windows11Condition` kullanır. `Option()` ile `Center` ve `Left` seçeneklerini `TaskbarAl` değerine bağlar. `Center` için `matchMissingAsDefault: true` belirtildiğinden değer eksikse ortalama seçilir. Etiket anahtarları `Customize.{Category}.{Feature}.Options.{key}` biçimindedir.
 
 **Birden çok** kayıt defteri değerine dokunan seçenekler için açık bağlamalar geçirin:
 
@@ -576,7 +462,7 @@ Taban sınıf mevcut değeri bağlamalardan okur, canlı değer hiçbir bildiril
 
 <h3 id="dynamic-options">Dinamik Seçenekler (Platforma Duyarlı)</h3>
 
-Seçenekleri Windows sürümüne göre koşullu gösterebilirsiniz:
+[`SearchBoxTaskbarMode`](../../optimizerDuck/Domain/Customize/Categories/Preferences.cs), Windows 10 ve Windows 11 için farklı seçenekler ve değerler kullanır.
 
 ```csharp
 protected override IReadOnlyList<SettingOption>? GetOptions()
@@ -600,93 +486,21 @@ protected override IReadOnlyList<SettingOption>? GetOptions()
 
 <h3 id="custom-logic-override">Özel Mantık (GetStateAsync / ApplyAsync'i Geçersiz Kılma)</h3>
 
-Basit kayıt defteri anahtarı olmayan ayarlar için (örn. fare hızlandırma 3 kayıt defteri değerini birleştirir):
+[MouseAcceleration](../../optimizerDuck/Domain/Customize/Categories/Gaming.cs) anahtarın durumunu belirlemek için `MouseSpeed` değerini okur. `MouseSpeed` ile iki eşik değerini tek bir `RegistryService.Write(call, ...)` çağrısında yazar.
 
-```csharp
-[CustomizeSetting(
-    Section = nameof(Sections.Input),
-    Icon = SymbolRegular.Cursor24,
-    Recommendation = RecommendationState.Off
-)]
-public class MouseAcceleration : BaseCustomizeSetting
-{
-    private const string Path = @"HKCU\Control Panel\Mouse";
-
-    // İzlenen yollar, dış değişiklikler olduğunda UI'nın otomatik yenilenmesini sağlar
-    protected override IReadOnlyList<string> GetWatchedRegistryPaths() => [Path];
-
-    public override Task<bool> GetStateAsync()
-    {
-        return Task.Run(() =>
-        {
-            var speed = RegistryService.Read<string>(new RegistryItem(Path, "MouseSpeed"));
-            var t1 = RegistryService.Read<string>(new RegistryItem(Path, "MouseThreshold1"));
-            var t2 = RegistryService.Read<string>(new RegistryItem(Path, "MouseThreshold2"));
-            return (int.TryParse(speed, out var s) && s != 0)
-                || (int.TryParse(t1, out var a) && a != 0)
-                || (int.TryParse(t2, out var b) && b != 0);
-        });
-    }
-
-    public override async Task ApplyAsync(object? value, OpCall call)
-    {
-        var isOn = value is bool b && b;
-        RegistryService.Write(new RegistryItem(Path, "MouseSpeed", isOn ? "1" : "0"), call);
-        RegistryService.Write(new RegistryItem(Path, "MouseThreshold1", isOn ? "6" : "0"), call);
-        RegistryService.Write(new RegistryItem(Path, "MouseThreshold2", isOn ? "10" : "0"), call);
-
-        if (NeedsPostAction)
-            await ExecutePostActionAsync();
-    }
-
-    protected override CustomizeRefreshScope RefreshScope => CustomizeRefreshScope.Default;
-}
-```
-
-> `ApplyAsync`'i geçersiz kıldığınızda, **kendiniz** `await ExecutePostActionAsync()` çağırmalısınız (`NeedsPostAction` ile korunur). Taban sınıf bunu yalnızca varsayılan `RegistryToggles` tabanlı ve açılır menü bağlama tabanlı yollar için otomatik yapar.
+`ApplyAsync(object? value, OpCall call)` metodunu geçersiz kıldığınızda sağlayıcının `OpResult` sonucunu döndürün. `NeedsPostAction && call.Changes.HasConfirmedMutation` koşulu sağlanıyorsa `await ExecutePostActionAsync()` çağrısını yapın. Sonraki yazma işlemi başarısız olsa bile önceki bir değişikliğin yansıması için yenileme gerekebilir.
 
 <h3 id="state-detection-retry">Yeniden Denemeli Durum Algılama</h3>
 
-Bir değer uygulandıktan sonra UI `GetStateWithRetryAsync()` çağırır (`GetStateAsync()` değil). Bu metot:
-
-1. Durumu `maxRetries` (varsayılan 3) kez, denemeler arasında `delayMs` (varsayılan 80ms) bekleyerek okur.
-2. Ardışık iki okuma aynı değerde anlaştığında (yakınsama kontrolü) döner.
-3. Denemeler tükendiğinde son okunan değere düşer.
-
-Bu, yazma sonrası kayıt defteri otururken UI'nın bayat değerler göstermesini önler.
+Yazma işleminden sonra `CustomizeItemViewModel`, `GetStateWithRetryAsync()` ile anahtarın durumunu 80 ms arayla en fazla üç kez okur. Ardışık iki okuma eşleşirse o değer kullanılır. Eşleşme olmazsa son deneme belirleyicidir. Son okuma başarısız olursa ayar yeniden okunabilene kadar arayüzde kullanılamaz. Açılır menüdeki seçili değer ayrı okunur.
 
 <h3 id="non-registry-deps">Kayıt Defteri Dışı Bağımlılıklarla Özel Mantık</h3>
 
-Gömülü kaynak çıkarmayı içeren ayarlar için (kısayol oklarını boş bir simgeyle değiştirmek gibi):
-
-```csharp
-public override async Task ApplyAsync(object? value, OpCall call)
-{
-    var isOn = value is bool b && b;
-    if (isOn)
-    {
-        RegistryService.DeleteValue(new RegistryItem(Path, "29"), call);
-    }
-    else
-    {
-        var outputPath = Path.Combine(Shared.AssetsDirectory, nameof(Desktop), "blank.ico");
-        EmbeddedResourceHelper.TryExtract("Icons.blank.ico", outputPath);
-        RegistryService.Write(new RegistryItem(Path, "29", outputPath), call);
-    }
-    await ExecutePostActionAsync();
-}
-```
-
-Gömülü kaynakları derlemeden diske çıkarmak için `EmbeddedResourceHelper.TryExtract(resourceName, outputPath)` kullanın.
+[ShortcutArrow](../../optimizerDuck/Domain/Customize/Categories/Desktop.cs) mevcut simge katmanını ve gömülü simgeyi denetler. Değer yalnızca yoksa yazılır. Mevcut değer ancak daha önce okunan değerle hâlâ eşleşiyorsa silinir. Yazma işleminden sonra sonucu Windows ayarını yeniden okuyarak doğrulayın.
 
 <h3 id="recommendation-system">Öneri Sistemi</h3>
 
-Her özelleştirme ayarı bir öneri bildirebilir:
-
-```csharp
-[CustomizeSetting(..., Recommendation = RecommendationState.On)]
-// Mevcut: On, Off, Depends, Experimental, None
-```
+`[CustomizeSetting]` içinde `Recommendation` değerini belirtin. Örneğin `TaskbarWidgets`, `RecommendationState.Off` kullanır.
 
 - **`On`**: AÇIK önerilir — sistemi iyileştirir
 - **`Off`**: KAPALI önerilir — sistemi iyileştirir
@@ -717,7 +531,7 @@ Yerelleştirme anahtarıyla isteğe bağlı bir neden ekleyin: `Customize.{Categ
 2. `[CustomizeCategory(PageType = typeof(YourPage))]` ile `ICustomizeCategory` uygulayın.
 3. `Domain/UI/CustomizeOrder.cs` içindeki `CustomizeOrder` enum'una bir üye ekleyin.
 4. XAML sayfasını oluşturun (`UI/Pages/Customize/Categories/` içinde yeni bir sınıf).
-5. Sayfa `App.xaml.cs` içindeki `services.AddAllCustomizeCategoryPages()` ile otomatik kaydedilir.
+5. Sayfa `ApplicationServiceCollectionExtensions.cs` içindeki `services.AddAllCustomizeCategoryPages()` ile otomatik kaydedilir.
 
 <h3 id="localization-keys-customize">Özelleştirme Ayarları için Yerelleştirme Anahtarları</h3>
 
@@ -748,24 +562,11 @@ Koşullar `Domain/Conditions/` içinde bulunur ve `Services/Conditions/` içinde
 | `ConditionValidation` | Keşif sırasında `Condition = typeof(...)` meta verisini doğrular; yanlış yapılandırmalar başlangıçta hızlıca başarısız olur. |
 | `WindowsBuilds` | OS derleme numarası sabitleri (örn. `Windows11`, `Windows11_24H2`). |
 
-**Açık kalma ilkesi**: bir öğeyi yalnızca `Unsupported` engeller, o da yalnızca zaten uygulanmadıysa (veya kullanıcı gizlemediyse). `Error` ve doldurulmamış bir anlık görüntü hiçbir şeyi asla gizlemez — eksik donanım algılaması, kullanıcının hâlâ kullanabileceği seçenekleri kaldırmamalıdır.
+Yalnızca `Unsupported` işlemi engeller. `Error` durumunda ayar kullanılabilir. Anlık görüntü henüz dolmamışsa `ConditionEvaluator` değerlendirmeyi atlar. Optimize Et bölümünde uygulanan veya yedeği bulunan öğeler geri alma için erişilebilir kalır. Özelleştir bölümünde desteklenmeyen ayarlar düzenlenemez.
 
 <h3 id="declaring-a-condition">Koşul Bildirme</h3>
 
-Her iki öznitelik de isteğe bağlı bir `Condition` kabul eder:
-
-```csharp
-// Optimizasyon
-[Optimization(Id = "...", Risk = OptimizationRisk.Safe,
-    Tags = OptimizationTags.Privacy | OptimizationTags.System,
-    Condition = typeof(Windows11_24H2OrGreaterCondition))]
-public class DisableRecall : BaseOptimization { ... }
-
-// Özelleştirme ayarı
-[CustomizeSetting(Section = ..., Icon = SymbolRegular.Grid24,
-    Condition = typeof(Windows11Condition))]
-public class TaskbarWidgets : BaseCustomizeSetting { ... }
-```
+`Condition` değerini `[Optimization]` veya `[CustomizeSetting]` üzerinde belirtin. [`DisableRecall`](../../optimizerDuck/Domain/Optimizations/Categories/AI.cs) için `RecallInstalledCondition`, [`TaskbarWidgets`](../../optimizerDuck/Domain/Customize/Categories/Preferences.cs) için `Windows11Condition` kullanılır.
 
 <h3 id="built-in-conditions">Yerleşik Koşullar</h3>
 
@@ -810,7 +611,7 @@ Yönergeler:
 
 1. Keşif, bildirilen türün `ICondition` uyguladığını ve oluşturulabilir olduğunu doğrulamak için `ConditionValidation.Validate(...)` çağırır.
 2. UI, `ConditionEvaluator.Evaluate(conditionType, snapshot, logger)` çağırır; bu, koşul örneklerini önbelleğe alır ve asla fırlatmaz.
-3. `Unsupported` sonucu olan öğeler engellenmiş/desteklenmeyen durumda gösterilir (kullanıcı oturum için gizleyebilir). Zaten uygulanmış öğeler asla yeniden engellenmez.
+3. Arayüz, sonuca göre düzenlemeyi engeller. Yedeği olan optimizasyonlarda [geri alma](#revert-system) seçeneğini erişilebilir tutun.
 
 ---
 
@@ -829,7 +630,7 @@ Bir özelleştirme ayarı durum değiştirdiğinde, farklı Windows yüzeyleri f
 | `Taskbar` | `1 << 3` | Görev çubuğu hedefli `WM_SETTINGCHANGE` ("TraySettings") yayınla | `SendMessageTimeout(HWND_BROADCAST, WM_SETTINGCHANGE, "TraySettings")` |
 | `PolicyUpdate` | `1 << 4` | Kullanıcı başına parametreler için `SPIF_SENDCHANGE` ile `SystemParametersInfo` it | `SystemParametersInfo` |
 | `Theme` | `1 << 5` | Tema/görsel ayarlar için `WM_THEMECHANGED` yayınla | `SendMessageTimeout(HWND_BROADCAST, WM_THEMECHANGED)` |
-| `DesktopIconCache` | `1 << 6` | HideIcons kayıt defterini değiştir + `WM_COMMAND 0x7402` masaüstüne gönder | Kayıt defteri okuma + `SendMessage(Progman, WM_COMMAND)` |
+| `DesktopIconCache` | `1 << 6` | `HideIcons` değerini okur ve görünürlük farklıysa `WM_COMMAND 0x7402` gönderir | `SendMessageTimeout` |
 
 <h3 id="named-composites">Adlandırılmış Bileşimler</h3>
 
@@ -843,17 +644,11 @@ Bir özelleştirme ayarı durum değiştirdiğinde, farklı Windows yüzeyleri f
 
 <h3 id="how-refresh-flows">Yenileme Akışı</h3>
 
-```
-Ayar anahtarı → BaseCustomizeSetting.ApplyAsync(value)
-  ├─ RegistryToggles'ı yazar (varsa) veya seçilen seçeneğin bağlamalarını uygular
-  ├─ NeedsPostAction'ı kontrol eder (RefreshScope != None ise true)
-  └─ Task.Run → ExecutePostActionAsync()
-       ├─ Her CustomizeRefreshScope bayrağını kontrol eder
-       ├─ SystemRefreshService metotlarını (P/Invoke) çağırır
-       └─ Win32 bildirimlerini Windows'a gönderir
-```
+1. `BaseCustomizeSetting.ApplyAsync(value, call)` anahtarları veya seçilen seçeneğin bağlamalarını uygular.
+2. `NeedsPostAction && call.Changes.HasConfirmedMutation` koşulunda `await ExecutePostActionAsync()` çağrısını yapar. Sonraki yazma başarısız olsa bile önceki değişikliğin yansıması için yenileme gerekebilir.
+3. Varsayılan uygulama, `RefreshScope` değerine göre `SystemRefreshService` metotlarını çağırır.
 
-`ApplyAsync`'i geçersiz kılarsanız, **kendiniz** `await ExecutePostActionAsync()` çağırmalısınız (yukarıdaki örneklere bakın). Taban sınıf bunu yalnızca varsayılan `RegistryToggles` tabanlı ve açılır menü bağlama tabanlı uygulama için otomatik yapar.
+`ApplyAsync` metodunu geçersiz kılıp taban sınıfı çağırmıyorsanız `await ExecutePostActionAsync()` öncesinde aynı koşulu denetleyin.
 
 ---
 
@@ -862,95 +657,36 @@ Ayar anahtarı → BaseCustomizeSetting.ApplyAsync(value)
 Yeni bir sayfa veya araç eklemek istiyorsanız (örn. bir "Ağ Monitörü"):
 
 1. **Önce bir GitHub Sorunu açın** — özelliği, kullanım durumunu ve tasarımı açıklayın. Bakımcı geri bildirimini bekleyin.
-2. **Uygulama sırası**:
+2. Windows işlemlerini `Services/UI/` veya `Services/System/` altındaki uygun hizmete ekleyin. Değişiklikleri `OperationRunner` üzerinden yürütün.
+3. `UI/ViewModels/Pages/` altına bir görünüm modeli ekleyin. [ViewModel](../../optimizerDuck/UI/ViewModels/ViewModel.cs) taban sınıfı `LocalizedObject` sınıfından türetilmiştir ve `INavigationAware` arayüzünü uygular.
+4. `UI/Pages/` altına XAML sayfasını ve kod dosyasını ekleyin. Görünüm modelini yapıcıya geçirin.
+
+<h3 id="di-registration-pattern">DI Kayıt Deseni</h3>
+
+Sayfayı ve görünüm modelini [`AddOptimizerApplication`](../../optimizerDuck/ApplicationServiceCollectionExtensions.cs) içinde singleton olarak kaydedin. Gezinme için `INavigationService` kullanın. Optimize Et ve Özelleştir kategori sayfaları otomatik kaydedilir.
+
+Aracı kenar çubuğunda göstermek için [`MainWindow.xaml`](../../optimizerDuck/UI/Windows/MainWindow.xaml) dosyasına bir gezinme öğesi ekleyin ve `TargetPageType` özelliğini yeni sayfaya ayarlayın.
 
 ```csharp
-// 1. Service layer in Services/UI or Services/System/YourService.cs
-public class YourService(ILogger<YourService> logger) { ... }
-
-// 2. ViewModel in UI/ViewModels/Pages/YourViewModel.cs
-//    Extends ViewModel (which extends ObservableValidator + INavigationAware)
-
-// 3. XAML Page in UI/Pages/YourPage.xaml (+ code-behind)
-
-// 4. Register as singletons in App.xaml.cs
-services.AddSingleton<YourViewModel>();
-services.AddSingleton<YourPage>();
-
-// 4b. Dialogs are transient (fresh instance per show, supports runtime language/theme)
-services.AddTransient<YourDialogViewModel>();
-services.AddTransient<YourDialog>();
-```
-
-- ViewModel'ler ve Sayfalar `App.xaml.cs` içinde **singleton olarak kaydedilmelidir**. Diyaloglar **transient olmalıdır**.
-- Gezinme WPF UI (`INavigationService`) tarafından yönetilir. Diyaloglar `App.AppHost.Services.GetRequiredService<T>()` ile çözülür (`MainWindow.xaml.cs` → `LegalDialog`'a bakın).
-- Mevcut desenleri izleyin — `DashboardPage`, `OptimizePage`, `BloatwarePage`, `DiskCleanupPage`, `ScheduledTasksPage`, `StartupManagerPage` ve `LegalDialog` (ViewModel + transient kaydı) vb.'ye bakın.
-
-<h3 id="di-registration-pattern">DI Kayıt Deseni (App.xaml.cs'ten)</h3>
-
-```csharp
-// Sayfalar + ViewModel'ler — özellik başına bir çift (singleton)
-services.AddSingleton<DashboardViewModel>();
-services.AddSingleton<DashboardPage>();
-
-services.AddSingleton<OptimizeViewModel>();
-services.AddSingleton<OptimizePage>();
-
-services.AddSingleton<SettingsViewModel>();
-services.AddSingleton<SettingsPage>();
-
-services.AddSingleton<BloatwareViewModel>();
-services.AddSingleton<BloatwarePage>();
-
-services.AddSingleton<DiskCleanupViewModel>();
-services.AddSingleton<DiskCleanupPage>();
-
+services.AddSingleton<StartupManagerService>();
 services.AddSingleton<StartupManagerViewModel>();
 services.AddSingleton<StartupManagerPage>();
 
-services.AddSingleton<ScheduledTasksViewModel>();
-services.AddSingleton<ScheduledTasksPage>();
-
-// Diyaloglar — transient (her gösterimde taze örnek)
 services.AddTransient<LegalDialogViewModel>();
-services.AddTransient<LegalDialog>();
-
-// Customize
-services.AddSingleton<CustomizeViewModel>();
-services.AddSingleton<CustomizePage>();
-
-// Otomatik sayfa kaydı (yansıma kullanan kategori sayfaları)
-services.AddAllCustomizeCategoryPages();   // [CustomizeCategory] özniteliklerini tarar
-services.AddAllOptimizationPages();        // [OptimizationCategory] özniteliklerini tarar
-
-// Yöneticiler
-services.AddSingleton<ConfigManager>();
-services.AddSingleton<RevertManager>();
-
-// Hizmetler
-services.AddSingleton<OptimizationRegistry>();
-services.AddSingleton<CustomizeRegistry>();
-services.AddSingleton<OptimizationService>();
-services.AddSingleton<BloatwareService>();
-services.AddSingleton<DiskCleanupService>();
-services.AddSingleton<StartupManagerService>();
-services.AddSingleton<SystemInfoService>();
-services.AddSingleton<StreamService>();
-services.AddSingleton<UpdaterService>();
-services.AddSingleton<IRegistryWatcher, RegistryWatcher>();
+services.AddTransient<optimizerDuck.UI.Dialogs.LegalDialog>();
 ```
 
-> Bu, oryantasyon için bir anlık görüntüdür — güncel kayıtlar için `App.xaml.cs` kaynaktır. Ayrıca başlangıç çağrılarına dikkat edin: DI içine kayıtlı `ProcessRunner`/`ShellService` tekilleri ve `WmiHelper.Initialize()`, ve transient diyalogları çözmek için kullanılan `App.AppHost` özelliği.
+[MainWindow](../../optimizerDuck/UI/Windows/MainWindow.xaml.cs) her açılışta yeni bir `LegalDialog` örneği alır. `ChangeSet` gibi işleme özgü durumu DI içine kaydetmeyin.
 
 <h3 id="system-services">Sistem Hizmetleri Referansı</h3>
 
 | Hizmet | Amaç |
 |---|---|
 | `SystemInfoService` | `OptimizationContext` ve koşul sisteminin kullandığı `SystemInfo`'ı (CPU, RAM, GPU, OS, disk) sağlar. |
-| `StreamService` | Uzak kaynakları (örn. güncellenmiş güç planı dosyaları) indirir. `OptimizationContext.StreamService` ile kullanılır. |
+| `StreamService` | `TryDownloadAsync()` metoduna `OptimizationContext.StreamService` üzerinden erişilir. Yerleşik güç planı gömülü bir kaynaktan alınır. |
 | `UpdaterService` | Güncellemeler için GitHub sürümlerini kontrol eder. Dashboard'da güncelleme istemi gösterir. |
 | `RegistryWatcher` | Kayıt defteri anahtarlarını dış değişiklikler için izler ve UI'ya yenileme bildirir. `IRegistryWatcher` uygular. |
-| `BloatwareService` | Önceden yüklü AppX paketlerini listeler, Güvenli/Dikkatli/Tehlikeli olarak sınıflandırır. |
+| `BloatwareService` | AppX paketlerini listeler ve `Safe`, `Caution` veya `Unknown` olarak sınıflandırır. |
 | `DiskCleanupService` | Diskleri temizlik fırsatları için tarar (geçici dosyalar, önbellekler, günlükler). |
 | `StartupManagerService` | Başlangıç uygulamalarını ve zamanlanmış görevleri listeler ve yönetir. |
 | `ConditionEvaluator` | Uyumluluk koşullarını değerlendirmek için statik giriş noktası ([Koşul Sistemi](#the-condition-system) bölümüne bakın). |
@@ -959,90 +695,84 @@ services.AddSingleton<IRegistryWatcher, RegistryWatcher>();
 
 <h1 id="revert-system">Geri Alma Sistemi</h1>
 
-Uygulanan her optimizasyon `%localappdata%\optimizerDuck\Revert\{optimizationId}.json` konumunda bir JSON dosyası oluşturur.
+`OperationRunner` optimizasyonların geri alma adımlarını `%LocalAppData%\optimizerDuck\Revert\{optimizationId}.json` dosyasına kaydeder. Atlanan veya geri alınamayan adımlar dosyaya eklenmez. Özelleştirme ve araç işlemlerinde bu kayıt özelliği devre dışıdır.
 
 <h3 id="how-it-works-tr">Nasıl Çalışır</h3>
 
-```
-ApplyAsync(progress, context)   ← context: OptimizationContext (bir OpCall)
-  │
-  ├─ RegistryService.Write(item, context)                     ← RegistryRevertStep'i context.Changes'e kaydeder
-  ├─ await ServiceProcessService.ChangeServiceStartupTypeAsync(item, context)  ← ServiceRevertStep'i context.Changes'e kaydeder
-  ├─ await context.Shell.CMDAsync(cmd, context, revert)   ← ShellRevertStep'i context.Changes'e kaydeder
-  │
-  ├─ context.Changes.ToApplyResult() → ApplyResult  ← toplanan değişikliklerden türetilir
-  │
-  └─ OptimizationService → RevertManager.SaveRevertDataAsync(changes, id, key)
-       └─ yalnızca başarılı adımlar, sıkı (compact) eklemeli günlük olarak kalıcılaşır
-```
+1. `OptimizationService.ApplyAsync`, `RevertPersistence.Enabled` ile bir `OperationRequest` gönderir. `OperationRunner` ilgili kimliğin kilidini alır. Sağlayıcıyı çağırmadan önce yedeğe ve geçici dosyaya erişimi kontrol eder.
+2. Sağlayıcılar sonuçları `context.Changes` içine kaydeder. Sonraki bir işlem başarısız olsa bile tamamlanan yazma işleminin geri alma adımını koruyun.
+3. `OperationRunner` sonucu bildirmeden önce bu adımları `RevertManager.SaveRevertDataAsync` ile kaydetmeyi dener. İstisna veya iptal öncesindeki kısmi değişiklikler de buna dahildir. Kayıt başarısız olursa hata sonuçta görünür ve o çalışma için yeniden deneme devre dışı kalır.
 
 <h3 id="call-context-tr">Çağrı Bağlamı (`OpCall` / `ChangeSet` / `OpResult`)</h3>
 
 | Parça | Amaç |
 |---|---|
-| `OpCall` | Açık işlem bağlamı: `Changes` (toplayıcı), `Logger`, `CancellationToken`. Parametre olarak geçirin — ortamda taşınan duruma güvenmeyin. `OptimizationContext`, `Snapshot` ve `StreamService` ekleyen bir `OpCall`'dır. |
-| `ChangeSet` | İş parçacığı güvenli değişiklik toplayıcı. Sağlayıcılar her işlemi `Add()` ile buraya ekler; motor sonuç ve geri alma verisini buradan türetir (`ToApplyResult()`). |
-| `OpResult` | Tek sağlayıcı işleminin sonucu (`Ok`, `Revert`, `Error`, `ErrorDetail`). Hatalar burada taşınır. |
-| `Change` | Tek kayıt: kararlı `Key`, 1 tabanlı sıra `Seq` (geri alma dosyası dizini olur), `Retry` (`Func<OpCall, Task<OpResult>>`). |
+| `OpCall` | Her işlem için `Changes`, `Logger` ve `CancellationToken` sağlar. `ApplyAsync` metoduna iletilen `OptimizationContext`, bunlara `Snapshot`, `StreamService`, `Shell`, `PowerPlans` ve `Options` ekler. |
+| `ChangeSet` | İş parçacığı güvenli değişiklik koleksiyonu. Geri alınabilen adımları `call.Changes.Add(name, description, ok, revert, error)` ile kaydedin. |
+| `OpResult` | Tek işlemin sonucu. `Ok` değerini denetleyin ve başarısızlık durumunda `Error` değerini günlüğe yazın. |
+| `Change` | Tek bir adımın kaydı. İşlem sırasındaki `Index` ve geri alma dosyasındaki `Index` ayrı ayrı atanır. |
+| `context.Changes.ToApplyResult()` | Kayıt yoksa veya en az bir adım başarılıysa başarı döndürür. Tüm adımlar başarısızsa ilk kullanılabilir hata iletisini veya varsayılan iletiyi içerir. |
+
+Başarısız adımı `call.Changes` içine kaydedin ve başarısız bir `OpResult` döndürün. Aynı hata için ayrıca istisna fırlatmayın. `Retry` işlevini yalnızca adımı tekrarlamak güvenliyse tanımlayın ve bu işleve verilen yeni `OpCall` nesnesini kullanın. Yeniden denemeleri `OptimizationService` yönetir. Optimizasyondan doğrudan `RevertManager` çağırmayın.
+
+Hedef değer zaten ayarlıysa `Skip`, hedef yoksa `NotApplicable`, Windows yazma isteğini reddeder ve değişiklik yapılmazsa `Refused` kaydedin. Çalışmanın tüm adımları bu türlerdense sonuç `NothingToDo` olur. Değişiklik yapılmadan hata oluşursa sonuç `Failed` olur. Geri alınamayan değişiklikleri `Irreversible` olarak kaydedin. Uygulama **Ayrıntılar ve geçmiş** için `%LocalAppData%\optimizerDuck\History\{id}.json` dosyasına rapor yazmayı dener. Bu rapor ayarları geri yükleyemez veya güncel durumlarını doğrulayamaz.
 
 <h3 id="provider-instances-tr">Sağlayıcı Örnekleri</h3>
 
 | Kullanım | Detay |
 |---|---|
-| Optimizasyonlar | `BaseOptimization` üzerindeki `Reg`/`Svc`/`Tasks`/`Shell` özelliklerini kullanın. |
-| Özelleştirme ayarları | `BaseCustomizeSetting` üzerindeki aynı `Reg`/`Svc`/`Tasks`/`Shell` özelliklerini kullanın (`ApplyAsync(value, call)` içinden). |
-| DI tekilleri | `ShellService` + `ProcessRunner` DI tekilidir (zaman aşımı ayarlardan canlı okunur). Geri kalanı gerektiği yerde `new` ile kurulur. |
-| Ham sorgular | `context.Shell.QueryCMDAsync(cmd, logger)` / `context.Shell.QueryPowerShellAsync(cmd, logger)` değişiklik **kaydetmez** — salt okuma sorguları içindir. USB tespiti gibi ham sonuç + elle kayıt gereken durumlarda `context.Changes.Add(...)` kullanın. |
+| Optimizasyonlar | Statik sağlayıcılara `context` geçirin. Kabuk işlemleri için `context.Shell` kullanın. |
+| Özelleştirme ayarları | `ApplyAsync(value, call)` içinden statik sağlayıcılara `call` geçirin. |
+| DI tekilleri | `ShellService` ve `ProcessRunner` tekil olarak kaydedilir. |
+| Salt okunur sorgular | `context.Shell.QueryCMDAsync(cmd, logger)` ve `context.Shell.QueryPowerShellAsync(cmd, logger)` değişiklik kaydetmez. |
 
 <h3 id="step-types-tr">Adım Türleri</h3>
 
-| Adım Türü | Kaydettiği | Otomatik Oluşturan |
+| Adım Türü | Kaydettiği | Kaydeden |
 |---|---|---|
-| **`RegistryRevertStep`** | Değişiklikten önceki orijinal kayıt defteri değeri | `RegistryService.Write()`, `DeleteValue()`, `CreateSubKey()`, `DeleteSubKeyTree()` (açık `OpCall` ile) |
+| **`RegistryRevertStep`** | Önceki kayıt defteri değeri veya anahtar durumu | `RegistryService.Write()`, `DeleteValue()`, `CreateSubKey()`, `DeleteSubKeyTree()` (açık `OpCall` ile) |
 | **`ServiceRevertStep`** | Orijinal hizmet başlangıç türü | `ServiceProcessService.ChangeServiceStartupTypeAsync()` (açık `OpCall` ile) |
 | **`ScheduledTaskRevertStep`** | Orijinal görev durumu (etkin/devre dışı) | `ScheduledTaskService.DisableTask()`, `ScheduledTaskService.EnableTask()` (açık `OpCall` ile) |
 | **`ShellRevertStep`** | Değişikliği tersine çeviren kabuk komutu | `context.Shell.CMDAsync()`, `context.Shell.PowerShellAsync()` — bir `revertCommand` parametresi geçirin |
-| **`UsbPowerRevertStep`** | USB güç ayarları (cihaz başına) | USB ile ilgili optimizasyonlar (`context.Changes.Add(...)` ile elle) |
+| **`UsbPowerRevertStep`** | Her cihazın USB güç ayarları | `DisableUSBPowerSaving` |
+| **`HibernationRevertStep`** | Hazırda bekletme dosyasının daha önce var olup olmadığı | `DisableHibernateAndFastStartup` |
+| **`PowerPlanRevertStep`** | Önceki veya yüklenen güç planının kimliği | `PowerPlanChanges.Activate()` ve `InstallAsync()` |
+| **`PowerSettingRevertStep`** | Önceki AC ve DC değerleri | `PowerPlanChanges.WriteSetting()` |
 
 <h3 id="revert-command">Kabuk Çağrılarına Geri Alma Komutu Ekleme</h3>
 
-`CMDAsync` veya `PowerShellAsync` çağırırken, geri alma için saklanan `revertCommand` parametresini isteğe bağlı geçebilirsiniz:
-
-```csharp
-// "powercfg /h on" bu değişikliği tersine çevirmek için saklanır
-await context.Shell.CMDAsync("powercfg /h off", context, "powercfg /h on");
-```
+`CMDAsync` veya `PowerShellAsync` çağrısına yalnızca önceki durumu geri yükleyen bir `revertCommand` geçirin. `ShellRevertStep` komutun çıkış kodunu denetler. Ayarı tekrar okuyarak doğrulamak gerekiyorsa ayara özgü bir geri alma adımı kullanın.
 
 <h3 id="revert-data-format-tr">Geri Alma Veri Formatı</h3>
 
 ```json
 {
   "SchemaVersion": 1,
-  "OptimizationId": "guid",
-  "OptimizationName": "DisableTelemetry",
+  "OptimizationId": "7c949970-76ca-41cf-8465-f09213e696d4",
+  "OptimizationName": "ExampleOptimization",
   "AppliedAt": "2026-06-02T12:00:00Z",
-    { "Index": 1, "Type": "Registry", "Data": { "..." } },
-    { "Index": 2, "Type": "Service", "Data": { "..." } }
+  "Steps": [
+    null,
+    {
+      "Index": 2,
+      "EntryId": "f632070f-75c1-4665-b534-ca4eee5868b2",
+      "Type": "Service",
+      "Data": { "ServiceName": "ExampleService", "OriginalStartupType": "Manual" }
+    }
   ]
 }
 ```
 
-Sıkı ve yalnızca eklemeli günlük: telafi verisi taşıyan her adım kalıcılaşır, her biri taze bir dizinle. Başarısız adımlar için boş yuva ayrılmaz. Sistemi değiştirdikten sonra başarısız olan bir adım da kalıcılaşır, böylece kısmi uygulama da geri alınabilir. Yeniden uygulama yeni girdiler ekler; dizinler asla yeniden kullanılmaz, böylece diskteki girdiler kayıtlar arasında kararlı kalır.
+Bir optimizasyonu yeniden uyguladığınızda veya yeniden denediğinizde `RevertManager` yeni geri alma adımlarını dosyanın sonuna ekler. Her kayda ayrı bir `Index` ve `EntryId` atar. Başka adımlar kaldığı sürece başarıyla geri alınan kaydın yerinde `null` bulunur. Son adım kaldırıldığında dosya silinir.
 
 <h3 id="key-details-tr">Temel Detaylar</h3>
 
-- **Uygulanma durumu**, diskte dosya varlığından çıkarılır (`RevertManager.IsAppliedAsync(id)`).
-- **Atomik yazma**: `WriteThrough` bayraklı `FileStream` + `Flush(flushToDisk: true)` ile `.tmp` dosyasına yazar, sonra `File.Replace()` — çökme güvenli. Kalan `.tmp` dosyaları başlangıçta temizlenir (`RemoveOrphanedTempFiles`).
-- **Eşzamanlı erişim**: dosya başına `SemaphoreSlim` kilitleri yarış koşullarını önler; 30 saniye zaman aşımı.
-- **Açık bağlam**: Her sağlayıcı çağrısı `OpCall` alır (`Changes`, `Logger`, `CancellationToken`). Ortamda taşınan duruma güvenmeyin — bağlamı parametreyle geçirin.
-- **Geri alma adımları ters sırada çalışır** (en son uygulanan = ilk geri alınan).
-- **Kısmi başarı**: bazı adımlar başarısız olsa bile geri alma devam eder. Başarısız adımlara yeniden deneme eylemleri kaydedilir.
-- **Sistemi değiştiren adım telafisini korur**: bir adım birden fazla hedefe yazıyorsa ve önceki yazım gerçekleştiyse, adım başarısız bitse bile telafi eklenmelidir. `ServiceProcessService` (başlangıç türü yazıldıktan sonra gecikmeli otomatik başlatma bayrağı reddedildiğinde) ve `DisableUSBPowerSaving` (bazı aygıtlar değişti, biri reddetti) bu biçimin iki örneğidir. Motor telafi taşıyan her adımı kaydeder, bu yüzden başarısız bir adım da geri alınabilir ve çalışma "değişiklik yok" yerine kısmi başarı olarak bildirilir.
-- **Hiçbir şey yazmadığınız adımı Change olarak kaydetmeyin**: makine zaten istenen durumdaysa, hedef yoksa veya Windows reddettiyse atlama, uygulanamaz veya ret olarak kaydedin. Hiçbir şey yazmayan bir adımı Change olarak kaydetmek bir kusurdur.
-- **Yeniden deneme**: `OptimizationService.RetryFailedStepsWithResultsAsync()` başarısız adımları taze bir `OpCall` ile `Func<OpCall, Task<OpResult>>` üzerinden yeniden dener; kurtarılan adımlar `AppendRevertStepAsync()` ile sona eklenir (üzerine yazma yok — LIFO geri alma yine özgün yedekte biter).
-- **Adım kaydı**: Geri alma adımı serisizleştirme yansıma tabanlı `_stepRegistry` kullanır — yeni adım türleri, `IRevertStep` uygulayıp statik bir `FromData(JObject)` metoduyla otomatik kaydolur.
-
-> **Önemli**: Sağlayıcı hizmetleri (`RegistryService.Write`, `context.Shell.CMDAsync` vb.) çağırdığınızda geri alma adımları otomatik kaydedilir. Özel bir sağlayıcı uygulamadığınız sürece (`UsbPowerRevertStep` gibi) geri alma adımlarını elle oluşturMAYIN.
+- Uygulama dışında yapılan bir değişiklikten sonra **yedek** hâlâ mevcut olabilir. Yedek varsa ve güncel ayar hedefle eşleşmiyorsa durum `Drifted`, sonuç belirlenemiyorsa `Unverified` olur. Seçenek bilgisi içermeyen eski yedeklerle de işlem geri alınabilir.
+- **Atomik yazma** kaydedilmiş dosyayı korur. `RevertManager` geçici dosyadaki verileri diske yazdıktan sonra dosyayı hedef konuma taşır veya mevcut dosyanın yerine koyar. Windows ayarının değiştirilmesi ile kayıt arasında bir çökme veya depolama hatası olursa değişikliğin geri alma verileri kaybolabilir.
+- Uygulama, yeniden deneme ve geri alma işlemleri süreçler arasında **her kimlik için aynı dosya kilidini** kullanır. Paylaşım çakışmasında işlem kilidi alana veya iptal edilene kadar bekler.
+- Geri alma adımları **azalan dizin sırasıyla** çalışır. Bir adım başarısız olursa aynı hedefleri etkileyen eski adımlar bekler. Bağımsız adımlar devam edebilir. İlerleme kaydedilemezse işlem durur.
+- **Geri alma işlemi daha sonra yeniden denendiğinde** özgün kaydın hâlâ eşleştiği ve daha yeni bir kaydın işlemi engellemediği kontrol edilir.
+- Kayıt defteri, hizmet ve zamanlanmış görev değişikliklerini yeniden okuyarak **doğrulayın**. Okunamayan veya türü bilinmeyen adımları kurtarma için dosyada bırakın.
 
 ---
 
@@ -1073,78 +803,46 @@ optimizerDuck.Test/
 │   └── Revert/Steps/
 └── Services/
     ├── Managers/
+    ├── Optimization/
     ├── OptimizationServices/
     └── ApplyRevertComprehensiveTests.cs
 ```
 
-Uygulamanın yapısını yansıtın: `Services/OptimizationServices/` testleri `Services/OptimizationServices/` içine, etki alanı modeli testleri eşleşen `Domain/` alt dizinine gider.
+`Services/System/Primitives/` altındaki sağlayıcıların testlerini [optimizerDuck.Test/Services/OptimizationServices](../../optimizerDuck.Test/Services/OptimizationServices) içine, etki alanı modeli testlerini `optimizerDuck.Test/Domain/` altındaki ilgili klasöre ekleyin. Uygulama testleri süreç genelinde durum paylaştığı için testleri sırayla çalıştırın.
 
 <h3 id="running-tests-tr">Testleri Çalıştırma</h3>
 
-```bash
-# Derlemeden sonra
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build
+Depo kökünde `dotnet test` komutunu Microsoft.Testing.Platform ile çalıştırın. Sınıf ve metot örnekleri mevcut Release derlemesini kullanır.
 
-# Derleme + testi tek adımda
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release
+```powershell
+# Uygulama testlerini derleyip çalıştırın
+dotnet test --project optimizerDuck.Test/optimizerDuck.Test.csproj -c Release
 
-# Ada göre tek bir test çalıştır
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build --filter "FullyQualifiedName~TestName"
+# Tek bir sınıfı çalıştırın
+dotnet test --project optimizerDuck.Test/optimizerDuck.Test.csproj -c Release --no-build --filter-class "*UpdaterServiceTests*"
+
+# Tek bir metodu çalıştırın
+dotnet test --project optimizerDuck.Test/optimizerDuck.Test.csproj -c Release --no-build --filter-method "*BuildUserAgentHeader_NamesTheRunningBuild"
 ```
 
 <h3 id="ci-integration-tr">CI Entegrasyonu</h3>
 
-CI hattı (`.github/workflows/ci.yml`) şunları çalıştırır:
+[CI](../../.github/workflows/ci.yml) uygulama testleri için xUnit konsol çalıştırıcısını kullanır. Denetim kitaplığı testlerini ayrı bir adımda çalıştırır.
 
-```bash
+```powershell
 dotnet restore optimizerDuck.slnx
 dotnet build optimizerDuck.slnx --configuration Release --no-restore
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build --blame-hang --blame-hang-timeout 30s
+dotnet run --project optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build -- -longRunning 30
+dotnet test --project upstream/wpfui/tests/Wpf.Ui.UnitTests/Wpf.Ui.UnitTests.csproj --configuration Release
 ```
 
-`--blame-hang --blame-hang-timeout 30s` bayrakları, testlerin 30 saniyeden uzun süre asılı kalmamasını sağlar; bu, gerçek Windows hizmetleriyle etkileşime giren entegrasyon tarzı testler için kritiktir.
+`-longRunning 30`, 30 saniyeyi aşan testleri bildirir. Testleri durdurmaz.
 
 <h3 id="writing-tests-tr">Sağlayıcı Hizmetler için Test Yazma</h3>
 
-```csharp
-public class MyOptimizationTests
-{
-    [Fact]
-    public async Task ApplyAsync_Success_PersistsRevertDataFile()
-    {
-        var optimization = new TestOptimization
-        {
-            ApplyImpl = args =>
-            {
-                args.context.Changes.Add("Test", "Step 1", true);
-                return Task.FromResult(ApplyResult.True());
-            },
-        };
+[OptimizationServiceTests](../../optimizerDuck.Test/Services/OptimizationServiceTests.cs) içindeki `ApplyAsync_Success_PersistsRevertDataFile`, geri alınabilen bir adım kaydeder ve hem sonucu hem de kaydedilen dosyayı denetler. Temizlikten önce optimizasyon kimliğini ve beklenen geri alma adımlarını doğrulayın.
 
-        var service = CreateService();
-        var result = await service.ApplyAsync(optimization, new Progress<ProcessingProgress>());
-
-        Assert.Equal(OptimizationSuccessResult.Success, result.Status);
-    }
-
-    private static OptimizationService CreateService()
-    {
-        return new OptimizationService(
-            new RevertManager(
-                NullLogger<RevertManager>.Instance,
-                new ShellService(new ProcessRunner(120000)),
-                TimeProvider.System
-            ),
-            NullLoggerFactory.Instance,
-            new SystemInfoService(NullLogger<SystemInfoService>.Instance),
-            new StreamService(NullLogger<StreamService>.Instance),
-            new ContentDialogService(),
-            new ShellService(new ProcessRunner(120000)),
-            NullLogger<OptimizationService>.Instance
-        );
-    }
-}
-```
+[OperationRunnerTests](../../optimizerDuck.Test/Services/OperationRunnerTests.cs) kısmi çalışmaları, kalıcı kaydın devre dışı olduğu durumları ve yazma işlemi öncesinde veya sonrasında oluşan depolama hatalarını kapsar.
 
 ---
 
@@ -1194,9 +892,9 @@ public class MyOptimizationTests
 
 <h3 id="dependency-injection-tr">Bağımlılık Enjeksiyonu</h3>
 
-- Hizmetler, ViewModel'ler ve Sayfalar `App.xaml.cs` içinde singleton olarak kaydedilir.
+- Hizmetleri, görünüm modellerini ve sayfaları `ApplicationServiceCollectionExtensions.cs` içinde kaydedin. Çoğu singleton olarak kaydedilir. `LegalDialog` ve görünüm modeli transient olarak kaydedilir.
 - Yapıcı enjeksiyonu kullanın: `public class Foo(Bar bar, Baz baz)` veya `public class Foo(ILogger<Foo> logger)`.
-- Örnek sağlayıcılar (`RegistryService`, `ScheduledTaskService`, `ServiceProcessService`) enjekte EDİLMEZ — `BaseOptimization`/`BaseCustomizeSetting` üzerindeki `Reg`/`Svc`/`Tasks`/`Shell` özellikleriyle ya da gerektiğinde `new` ile kullanın. `ShellService` + `ProcessRunner` DI tekilidir.
+- `ShellService` ve `ProcessRunner` DI tekilleridir. `RegistryService`, `ScheduledTaskService` ve `ServiceProcessService` statiktir. Uygulama, kabuk ve güç planı hizmetlerini `IRevertStep.ExecuteAsync(RevertContext, ILogger)` çağrısındaki bağlam üzerinden iletir.
 - Test ikizleri elle yazılır (mock kütüphanesi yok).
 
 <h3 id="error-handling-tr">Hata İşleme</h3>
@@ -1204,7 +902,7 @@ public class MyOptimizationTests
 | Katman | Uygulama |
 |---|---|
 | **Optimizasyonlar** | Fırlatmak yerine `ApplyResult.False("reason")` döndürün. Adım düzeyi başarısızlık takibini `ChangeSet`'e bırakın. |
-| **Sağlayıcı hizmetler** | Sistem çağrılarını try/catch ile sarın, hataları `call.Logger` ile günlükleyin. Başarısız adımları `Func<OpCall, Task<OpResult>>` yeniden deneme eylemleriyle kaydedin. |
+| **Sağlayıcı hizmetler** | Hataları günlüğe yazın ve başarısız adımları kaydedin. Yalnızca güvenle tekrarlanabilen adımlara yeniden deneme işlevi ekleyin. |
 | **ViewModel'ler** | Komut işleyicilerinde istisnaları yakalayın, kullanıcı dostu snackbar'lar gösterin. |
 | **Koşullar** | `ConditionResult.Error()` döndürün veya fırlatın — `ConditionEvaluator` yakalar ve `Error`'a (asla engellemez) eşler. |
 | **Yapmayın** | İşleyemeyeceğiniz istisnaları yakalamayın. Tüm istisnaları sessizce yutmayın. |
@@ -1217,7 +915,7 @@ public class MyOptimizationTests
 - `TaskScheduler.UnobservedTaskException` — gözlemlenmemiş görev istisnalarını yakalar
 - `DispatcherUnhandledException` — işlenmemiş UI iş parçacığı istisnalarını yakalar
 
-Tüm çökme ayrıntıları `%localappdata%\optimizerDuck\Crashes\crash_*.log` konumuna kaydedilir.
+Uygulama istisna ayrıntılarını `%LocalAppData%\optimizerDuck\Crashes\crash_*.log` konumuna yazmayı dener. Yazma başarısız olursa günlük oluşmayabilir.
 
 ---
 
@@ -1225,7 +923,7 @@ Tüm çökme ayrıntıları `%localappdata%\optimizerDuck\Crashes\crash_*.log` k
 
 <h3 id="resx-files-tr">RESX Dosyaları</h3>
 
-Kullanıcıya dönük tüm dizeler `Resources/Languages/Translations.resx` (İngilizce varsayılan) içinde bulunur. C# içinde güçlü tipli `Translations` sınıfını, dinamik arama için `Loc.Instance["Key"]` kullanın.
+Kullanıcıya gösterilen metinleri `Resources/Languages/Translations.resx` ve tüm çeviri dosyalarına ekleyin. Anahtarlar ve yer tutucular eşleşmelidir. C# içinde `Loc.Instance["Key"]` kullanın.
 
 - `Translations.Designer.cs`'i **doğrudan düzenlemeyin** — otomatik oluşturulur.
 - [ResXManager](https://marketplace.visualstudio.com/items?itemName=TomEnglert.ResXManager) (VS) veya Rider'ın yerleşik kaynak düzenleyicisini kullanın.
@@ -1234,28 +932,25 @@ Kullanıcıya dönük tüm dizeler `Resources/Languages/Translations.resx` (İng
 
 <h3 id="available-locales-tr">Mevcut Yerel Ayar</h3>
 
-Uygulama **17 dil** ile gelir ve liste büyümeye devam eder. Burada listelemek yerine şunlara bakın:
-
-- **Yerel ayar dosyalarının kendisi**: `optimizerDuck/Resources/Languages/` — her dil için bir `Translations.{locale}.resx`, İngilizce varsayılan olarak da `Translations.resx`.
-- **Tek doğruluk kaynağı**: `Domain/UI/SupportedLanguages.cs` — `SupportedLanguages.All` UI'da gösterilen dillerin yetkili listesidir (`SettingsViewModel` ve `LegalDialogViewModel` tarafından kullanılır). Listeyi çoğaltmayın.
+Uygulama İngilizce ve 19 çeviri içerir. Dil seçicileri [SupportedLanguages.All](../../optimizerDuck/Domain/UI/SupportedLanguages.cs) listesini kullanır. [Resources/Languages](../../optimizerDuck/Resources/Languages) klasöründe İngilizce `Translations.resx` ve her çeviri için bir `Translations.{locale}.resx` bulunur.
 
 <h3 id="adding-a-new-language-tr">Yeni Dil Ekleme</h3>
 
-1. `Translations.{locale}.resx` (örn. `Translations.de-DE.resx`) dosyasını, `Translations.resx` ile aynı tüm anahtarlarla oluşturun.
-2. Dili `Domain/UI/SupportedLanguages.cs` içine kaydedin:
+1. `Translations.resx` ile aynı anahtar ve yer tutucuları kullanarak `Translations.{locale}.resx` dosyasını oluşturun.
+2. `de-DE` gibi mevcut bir girdiyi örnek alarak `SupportedLanguages.All` listesine görünen adı ve kültürü ekleyin.
+3. [optimizerDuck.csproj](../../optimizerDuck/optimizerDuck.csproj) içindeki `SatelliteResourceLanguages` listesine kültürü ekleyin.
+4. [LanguageManagerTests](../../optimizerDuck.Test/Services/Configuration/LanguageManagerTests.cs) testlerini çalıştırın ve depo kökünde kaynak dosyalarını kontrol edin.
 
-```csharp
-new() { DisplayName = "Deutsch", Culture = new CultureInfo("de-DE") },
+```powershell
+python .agents/skills/resx-translation/helpers/resx_audit.py optimizerDuck/Resources/Languages --check-designer --no-untranslated
 ```
-
-Settings ve diyaloglar `SupportedLanguages.All` üzerinden otomatik olarak alır — başka dosyayı güncellemeye gerek yok.
 
 <h3 id="runtime-language-switching-tr">Çalışma Anında Dil Değiştirme</h3>
 
 Uygulama yeniden başlatmadan dil değiştirmeyi destekler (`Loc.Instance.ChangeCulture`). En iyi uygulamalar:
 
 - Çalışma anında güncellenmesi gereken C# dizeleri için `Loc.Instance["Key"]` veya `Loc.Instance["Key", arg0, arg1]` (dahili olarak `string.Format`) kullanın.
-- Seçimi `ConfigManager.SetAsync(x => x.App.Language, cultureName)` ile kalıcılaştırın ve fire-and-forget + hata durumunda geri alma desenini kullanın (`SettingsViewModel` ve `LegalDialogViewModel`'e bakın).
+- Dil önizlemesi ve kaydetme için [LegalDialogViewModel](../../optimizerDuck/UI/ViewModels/Dialogs/LegalDialogViewModel.cs) örneğine bakın. `SettingEdit`, yalnızca en son yazma işlemi başarısız olduğunda kayıtlı dile döner.
 - Dil değişirken açık kalan diyaloglar için `ContentDialog` özelliklerini `Loc.Instance`'a bağlayın, böylece başlık/düğmeler canlı güncellenir:
 
 ```csharp
@@ -1266,25 +961,19 @@ dialog.SetBinding(ContentDialog.PrimaryButtonTextProperty,
 ```
 
 - Dil seçici için `SupportedLanguages.All`'ı yeniden kullanın (`ComboBox` içinde `DisplayMemberPath="DisplayName"`, `SelectedValuePath="Culture.Name"`, `SelectedValue="{Binding SelectedCultureName}"`).
-- İngilizcenin en doğru olduğuna dair ipucu gösterin: `LegalDialog.Language.Tip` / `LegalDialog.Theme.Tip` — `Caption` + `Italic` + `TextFillColorTertiaryBrush`.
 
 <h3 id="dialog-localization-tr">Diyalog Yerelleştirmesi</h3>
 
-`LegalDialog` gibi diyaloglar `Transient`'tir ve her gösterimde `ViewModel` yeniden oluşturulur. `InitializeOnceAsync` içinde mevcut `App.Language`/`App.Theme`'i yükler ve `SelectedCultureName`/`CurrentApplicationTheme`'i iki yönlü bağlama için sunar. Tema `ApplicationThemeManager.Apply` + `ThemeToIndexConverter`, GitHub ikonu `ThemeToGitHubIconConverter` ile açık/koyu varlıkları değiştirir.
+[LegalDialog](../../optimizerDuck/UI/Dialogs/LegalDialog.xaml) ve görünüm modeli her gösterimde yeniden oluşturulur. `InitializeOnceAsync`, `App.Language` ve `App.Theme` değerlerini okur. Seçicileri `SelectedCultureName` ve `SelectedTheme` özelliklerine bağlayın.
 
 <h3 id="hardcoded-string-rule-tr">Sabit Dize Kuralı</h3>
 
 **Asla dize sabit kodlamayın**. Her zaman şunları kullanın:
 
 ```csharp
-// Güçlü tipli (önerilir)
-string title = Translations.Features_Desktop_Name;
-
-// Biçim argümanlarıyla — string.Format yerine Loc indeksini tercih edin
-string msg = Loc.Instance["Dashboard.SystemInfo.Storage.DiskInfo", used, total, percent];
-
-// Dinamik anahtar arama (kural tabanlı anahtarlar için)
-string title = Loc.Instance[$"Optimizer.{category}.{key}.Name"];
+string title = Loc.Instance["Dashboard.Header.Title"];
+string message = Loc.Instance["Dashboard.SystemInfo.Storage.DiskInfo", used, total, free];
+string name = Loc.Instance[$"Optimizer.{category}.{key}.Name"];
 ```
 
 XAML içinde:
@@ -1324,19 +1013,10 @@ XAML içinde:
    | `i18n:` | Çeviri güncellemeleri |
    | `chore:` | Bakım, derleme yapılandırması, bağımlılıklar |
 
-3. **İtmeden önce doğrulayın**:
+3. Uygulama ve denetim kitaplığı için [CI komutlarını](#ci-integration-tr) çalıştırın. Göndermeden önce biçimlendirmeyi ve hazırlanan değişiklikleri kontrol edin.
 
-   ```bash
-   # 1. Derle
-   dotnet build optimizerDuck.slnx --configuration Release
-
-   # 2. Test
-   dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build
-
-   # 3. Biçimlendir
-   csharpier format .
-
-   # 4. git status'u kontrol edin — yalnızca amaçlanan dosyaların aşamalandığından emin olun
+   ```powershell
+   csharpier check .
    git status
    git diff --cached
    ```
@@ -1352,10 +1032,10 @@ XAML içinde:
 <h3 id="pr-checklist-tr">PR Kontrol Listesi</h3>
 
 - [ ] Kod mevcut desenleri izliyor (keşif, öznitelikler, asenkron adlandırma)
-- [ ] Yerelleştirme anahtarları en azından `Translations.resx` içine eklendi
+- [ ] `Translations.resx` ile tüm çevirilerdeki anahtarlar ve yer tutucular eşleşiyor
 - [ ] İlgiliyse koşullar bildirildi ([Koşul Sistemi](#the-condition-system) bölümüne bakın)
 - [ ] `dotnet build` başarılı (0 hata)
-- [ ] `dotnet test` geçiyor (tüm testler yeşil)
+- [ ] Uygulama ve denetim kitaplığı testleri geçti
 - [ ] `csharpier format .` çalıştırıldı (`csharpier check .` ile doğrulayın)
 - [ ] Sabit kodlanmış dize yok
 - [ ] Geri alma adımları düzgün kaydedildi (geçerliyse)
@@ -1365,7 +1045,7 @@ XAML içinde:
 
 <h1 id="issue-guidelines">Sorun (Issue) Yönergeleri</h1>
 
-- **Hata raporları**: Hata Raporu şablonunu kullanın. Yeniden üretme adımlarını, beklenen ve gerçekleşen davranışı, `%localappdata%\optimizerDuck\optimizerDuck.log` günlüklerini + sistem özelliklerini ekleyin.
+- Hata raporu şablonunu kullanın. Yeniden üretme adımlarını, beklenen ve gerçekleşen sonuçları, Windows derlemesini ve ilgili donanımı belirtin. `%LocalAppData%\optimizerDuck\optimizerDuck.log` dosyasından yalnızca ilgili bölümleri paylaşın. Önce kullanıcı adlarını, yolları ve cihaz kimliklerini silin.
 - **Özellik istekleri**: Kullanım durumunu, çözdüğü sorunu ve nasıl çalışması gerektiğini açıklayın.
 - **Optimizasyon önerileri**: Kayıt defteri yollarını, hizmet adlarını veya CLI komutlarını ekleyin. Dokümantasyona veya güvenilir kaynaklara bağlantı verin.
 - **Sorular**: GitHub Discussions'ı kullanın veya [Discord](https://discord.gg/tDUBDCYw9Q) sunucusuna katılın.
@@ -1394,7 +1074,7 @@ Kontrol listesi:
 
 - Öznitelikte bildirilen `Condition = typeof(...)` değerini kontrol edin.
 - Koşul türünün `ICondition` uyguladığını, somut olduğunu ve public parametresiz yapıcıya sahip olduğunu doğrulayın (`ConditionValidation` bunu başlangıçta zorlar).
-- Öğenin yalnızca **uygulanmadığında** engellendiğini unutmayın; uygulanan öğeler her zaman normal kartlarını gösterir.
+- Uygulanan veya yedeği bulunan optimizasyonlara geri alma için erişebilirsiniz. Desteklenmeyen özelleştirme ayarlarını düzenleyemezsiniz.
 
 <h3>Özelleştirme ayarım görünmüyor</h3>
 
@@ -1405,11 +1085,11 @@ Kontrol listesi:
 
 <h3>Testten sonra geri alma veri dosyası yok</h3>
 
-Geri alma verisini kontrol eden testler `%localappdata%\optimizerDuck\Revert\` içindeki dosyaları bekler. Test temizliği `finally` bloklarında çalışır — önermelerin (assertions) temizlikten önce çalıştığından emin olun.
+`TestAppDataFixture`, `Shared.RootDirectory` yolunu geçici bir klasöre ayarlar. Temizlikten önce `Shared.RevertDirectory` klasörünü kontrol edin. Kalıcı kaydın etkin olduğundan ve testin geri alınabilen bir adım kaydettiğinden emin olun.
 
 <h3>Optimizasyon uygularken UI donuyor</h3>
 
-`ApplyAsync`'in, asenkron olan tüm sağlayıcı çağrıları (`ChangeServiceStartupTypeAsync`, `CMDAsync`, `PowerShellAsync`) için `async`/`await` kullandığından emin olun. `Task.FromResult` kullanıyor veya `.Result` / `.Wait()` ile blokluyorsanız UI iş parçacığı donar.
+Arayüz iş parçacığında engelleyici Windows çağrıları, `.Result` veya `.Wait()` kullanılıp kullanılmadığını kontrol edin. Sağlayıcı görevlerini `await` ile bekleyin. `Task.FromResult` için sonucu üreten senkron işlem, çağrıyı yapan iş parçacığında çalışır.
 
 <h3>GUID nasıl üretirim?</h3>
 
@@ -1429,18 +1109,20 @@ uuidgen
 
 <h3>Geri alırken "No revert data" hatası</h3>
 
-Optimizasyonun `Id` GUID'inin değişmediğini kontrol edin. Geri alma dosyaları `Id` ile anahtarlanır. GUID'i yeniden üretirseniz, daha önce uygulanan optimizasyonların eşleşen geri alma dosyaları kalmaz.
+Optimizasyonun `Id` değerini kontrol edin. Yeni GUID eski yedekle eşleşmez. Okunabilir yedekler için **Optimize Et > Eski yedekler** bölümüne bakın. `*.json.unreadable-*` dosyasının saklanmış olması kurtarmayı garanti etmez.
+
+<h3>Yeni bir geri alma adımı türü nasıl eklenir?</h3>
 
 1. `Domain/Revert/Steps/` içinde `IRevertStep` uygulayan yeni bir sınıf oluşturun.
-2. Serisizleştirme için statik bir `FromData(JObject data)` metodu ekleyin.
-3. `RevertManager`'ın yansıma tabanlı `_stepRegistry`'si onu otomatik keşfeder.
-4. `call.Changes.Add(key, name, description, ok, revertStep)` ile `revertStep` parametresi olarak kaydedin (sağlayıcılar bunu otomatik yapar).
+2. `RevertManager` sınıfının adımı bulabilmesi için benzersiz bir `Type`, parametresiz bir `public` kurucu ve `public static` bir `FromData(JsonObject data)` metodu tanımlayın.
+3. `ToData()` ve `ExecuteAsync(RevertContext context, ILogger logger)` metotlarını uygulayın. Başarı döndürmeden önce eski durumun geri yüklendiğini doğrulayın.
+4. Adımı `call.Changes.Add(name, description, ok, revertStep)` ile kaydedin.
 
 <h3>Uygulama çökme güvenliğini nasıl ele alır?</h3>
 
-- Geri alma dosyaları atomik yazma kullanır (`.tmp` + `File.Replace`).
+- Geri alma dosyaları atomik olarak yazılır. Kayıt öncesinde uygulama çökerse değişikliğin geri alma verileri eksik kalabilir. [Geri Alma Sistemi](#revert-system) bölümüne bakın.
 - Çökme günlükleri `%localappdata%\optimizerDuck\Crashes\crash_*.log` konumuna yazılır.
-- `WmiHelper.Initialize()` başlangıçta anormal sonlanma için WMI temizliği kaydeder.
+- `WmiHelper.Initialize()` WMI kapsamlarını `ProcessExit` sırasında temizleyen bir işleyici kaydeder.
 - `App.xaml.cs` 3 genel istisna işleyicisi kaydeder.
 
 ---

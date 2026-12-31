@@ -33,24 +33,24 @@ You can help in many ways:
 
 | Requirement | Notes |
 |---|---|
-| **Windows 10/11 x64** | The app runs as admin and makes system changes — Windows-only |
+| **Windows 10 or 11, x64 or ARM64** | The app requires administrator privileges and can change system settings. |
 | **.NET 10 SDK** | Download from [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0) |
 | **IDE** | [Visual Studio 2026](https://visualstudio.microsoft.com/) (`.NET desktop development` workload), [JetBrains Rider](https://www.jetbrains.com/rider/), or VS Code + C# Dev Kit |
 | **Git** | Version control |
 
 Verify your setup:
 
-```bash
+```powershell
 dotnet --version
 # Should output 10.x
 ```
 
 ### 2. Fork and Clone
 
-```bash
+```powershell
 # Fork on GitHub first, then clone your fork
-git clone --recurse-submodules https://github.com/<your-username>/optimizerDuck.git
-cd optimizerDuck
+git clone --recurse-submodules "https://github.com/<your-username>/optimizerDuck.git"
+Set-Location -LiteralPath optimizerDuck
 
 # Add upstream remote to sync with the main repo
 git remote add upstream https://github.com/itsfatduck/optimizerDuck.git
@@ -63,37 +63,36 @@ For an existing clone, check for local changes in the [WPF UI submodule](upstrea
 
 ### 3. Restore, Build, Test
 
-The solution uses the `.slnx` format (XML-based solution file, not `.sln`).
+Run these commands from the repository root. The controls test project is separate from `optimizerDuck.slnx`.
 
-```bash
+```powershell
 # Restore dependencies
 dotnet restore optimizerDuck.slnx
 
 # Build (CI uses Release, Debug works too)
 dotnet build optimizerDuck.slnx --configuration Release --no-restore
 
-# Run tests
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build
+# App tests
+dotnet run --project optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build -- -longRunning 30
 
-# Run the app (needs an elevated prompt — it modifies system settings)
-dotnet run --project optimizerDuck/optimizerDuck.csproj
-
-# Format code with CSharpier
-csharpier format .
+# Controls tests
+dotnet test --project upstream/wpfui/tests/Wpf.Ui.UnitTests/Wpf.Ui.UnitTests.csproj --configuration Release
 ```
 
-> If you add new NuGet dependencies, run `dotnet restore` again (then `--no-restore` for subsequent builds).
+To check formatting, run `csharpier check .`. To format your changes, use `csharpier format .`.
 
-### 4. Publishing
+To run the app, use `dotnet run --project optimizerDuck/optimizerDuck.csproj` in an elevated prompt. Applying settings changes Windows.
 
-```bash
-publish.bat portable              # Portable folder (recommended for testing)
-publish.bat single                # Single-file executable
-publish.bat single --skip-tests   # Skip tests for quick iteration
-publish.bat portable --no-pause   # Don't pause at the end (CI-friendly)
+### 4. Publishing (maintainers only)
+
+For a local build, `publish.bat` runs the app tests before publishing the selected profile. Use `--no-pause` to skip the final prompt. Use `--skip-tests` only if you've already tested the same revision.
+
+```powershell
+.\publish.bat portable x64
+.\publish.bat single arm64 --no-pause
 ```
 
-`publish.bat` runs the test suite first (unless `--skip-tests` is passed), then calls `dotnet publish` with the chosen profile (`Portable` or `Single`).
+The [release workflow](.github/workflows/release.yml) packages the source and the x64 and ARM64 executables. Match the tag's three-part numeric version to `Version` and `FileVersion` in [optimizerDuck.csproj](optimizerDuck/optimizerDuck.csproj). The workflow uploads only missing assets. It stops if a published file differs from the local build.
 
 ### 5. Quick Start Checklist
 
@@ -101,7 +100,7 @@ Before your first contribution:
 
 - [ ] Fork + clone the repo
 - [ ] `dotnet build` succeeds (0 errors)
-- [ ] `dotnet test` passes (all tests green)
+- [ ] Run the app and controls tests listed under [CI Integration](#ci-integration)
 - [ ] `csharpier format .` formats without errors (`csharpier check .` to verify)
 - [ ] Read the [Architecture Overview](#architecture-overview) below
 
@@ -114,11 +113,12 @@ Before your first contribution:
 ```
 optimizerDuck.slnx                          # Solution file (.slnx format)
 ├── optimizerDuck/                          # Main WPF app (net10.0-windows)
-│   ├── App.xaml.cs                         # DI registration, startup, theme, logging
-│   ├── optimizerDuck.csproj                # TFM: net10.0-windows10.0.17763.0, UseWPF=true
+│   ├── App.xaml.cs                         # Host startup, theme, logging
+│   ├── ApplicationServiceCollectionExtensions.cs  # DI registrations
+│   ├── optimizerDuck.csproj                # TargetFramework net10.0-windows, UseWPF=true
 │   ├── app.manifest                        # requireAdministrator UAC level
 │   │
-│   ├── Domain/                             # Pure models, interfaces, attributes (no WPF deps)
+│   ├── Domain/                             # Models, interfaces, attributes, and tweak definitions
 │   │   ├── Abstractions/                   # IOptimization, ICustomizeSetting, IRevertStep, IWindow,
 │   │   │                                   #   ICustomizeCategory, IOptimizationCategory
 │   │   ├── Attributes/                     # [Optimization], [CustomizeSetting],
@@ -148,32 +148,32 @@ optimizerDuck.slnx                          # Solution file (.slnx format)
 │   │   │       ├── ScheduledTask/          # ScheduledTaskModel
 │   │   │       ├── Services/               # RegistryItem, ServiceItem, ShellResult, ServiceStartupType
 │   │   │       └── StartupManager/         # StartupApp, StartupTask models
-│   │   ├── Revert/                         # RevertData, RevertResult, revert step types
-│   │   │   └── Steps/                      # RegistryRevertStep, ServiceRevertStep,
-│   │   │                                   #   ScheduledTaskRevertStep, ShellRevertStep, UsbPowerRevertStep
+│   │   ├── Revert/                         # RevertData, RevertResult
+│   │   │   └── Steps/                      # Typed undo steps (see Revert System)
 │   │   └── UI/                             # Enums & helpers: OptimizationRisk, OptimizationTags,
 │   │                                       #   OptimizationCategoryOrder, CustomizeOrder,
-│   │                                       #   LanguageOption, SupportedLanguages (single source of truth, 17 locales),
+│   │                                       #   LanguageOption, SupportedLanguages,
 │   │                                       #   OptimizationState, RiskVisual, ProcessingProgress, ...
 │   │
 │   ├── Common/                             # Shared helpers, extensions, converters
-│   │   ├── Converters/                     # WPF value converters (BooleanToVisibility, MBToGB, ThemeToIndexConverter, ThemeToGitHubIconConverter, ...)
+│   │   ├── Converters/                     # MBToGBConverter, ThemeToGitHubIconConverter, ...
 │   │   ├── Extensions/                     # StringExtensions, page-registry extensions,
 │   │   │                                   #   LanguageExtensions
 │   │   └── Helpers/                        # Shared.cs, ReflectionHelper.cs, SystemRefreshService.cs,
-│   │                                       #   EmbeddedResourceHelper.cs, WmiHelper.cs,
+│   │                                       #   EmbeddedResourceHelper.cs, UiThread.cs,
 │   │                                       #   GitHubSourceHelper.cs, ThemeResource.cs, ...
 │   │
 │   ├── Services/                           # Business logic layer
 │   │   ├── Conditions/                     # ConditionEvaluator (static evaluation entry point)
-│   │   ├── Configuration/                  # ConfigManager, LanguageManager
+│   │   ├── Configuration/                  # ConfigManager, Loc
 │   │   ├── Customize/                      # CustomizeRegistry (reflection-based discovery)
-│   │   ├── Optimization/                   # OptimizationRegistry, OptimizationService
-│   │   │   └── Providers/                  # Instance: RegistryService, ShellService (+ ShellPolicy),
-│   │   │                                   #   ScheduledTaskService, ServiceProcessService, ProcessRunner
-│   │   ├── Revert/                         # RevertManager (atomic write/read of revert JSON files)
-│   │   ├── System/                         # RegistryWatcher (+ IRegistryWatcher), SystemInfoService,
-│   │   │                                   #   StreamService, UpdaterService, CrossPageEventBus
+│   │   ├── History/                        # ChangeRecordStore
+│   │   ├── Optimization/                   # OptimizationRegistry, OptimizationService, OperationRunner
+│   │   ├── Revert/                         # RevertManager (revert JSON files)
+│   │   ├── System/                         # RegistryWatcher, SystemInfoService, PowerPlanService,
+│   │   │   │                               #   StreamService, UpdaterService, CrossPageEventBus
+│   │   │   └── Primitives/                 # RegistryService, ScheduledTaskService, ServiceProcessService,
+│   │   │                                   #   ShellService, ProcessRunner, PowerPlanChanges, ...
 │   │   └── UI/                             # BloatwareService, DiskCleanupService, StartupManagerService
 │   │
 │   ├── UI/                                 # WPF pages, ViewModels, controls, styles
@@ -188,7 +188,7 @@ optimizerDuck.slnx                          # Solution file (.slnx format)
 │   │   │   ├── DiskCleanupPage
 │   │   │   ├── StartupManagerPage
 │   │   │   └── ScheduledTasksPage
-│   │   ├── Styles/                         # FluentDesign.xaml, NavigationViewOverride.xaml, ToolTipOverride.xaml
+│   │   ├── Styles/                         # FluentDesign.xaml, NavigationViewOverride.xaml, Converters.xaml
 │   │   ├── ViewModels/                     # Page, dialog and window ViewModels
 │   │   │   ├── Dialogs/                    # LegalDialogViewModel (transient, runtime language/theme)
 │   │   │   ├── Pages/                      # DashboardViewModel, SettingsViewModel, ...
@@ -199,7 +199,8 @@ optimizerDuck.slnx                          # Solution file (.slnx format)
 │       ├── Images/                         # Duck.png, GitHub logos, Discord logo
 │       └── Languages/                      # Translations.resx (default) + locale variants
 │
-└── optimizerDuck.Test/                     # xUnit v3 test project (InternalsVisibleTo)
+├── optimizerDuck.Test/                     # xUnit v3 app tests
+└── upstream/wpfui/src/                     # Wpf.Ui, Wpf.Ui.Abstractions, Wpf.Ui.DependencyInjection
 ```
 
 > **Don't rely on the tree above as a hard reference.** It's a map, not a specification — folders and files evolve. When in doubt, look at the actual folders. See the [Project Structure](#project-structure) note at the end of this section.
@@ -209,23 +210,19 @@ optimizerDuck.slnx                          # Solution file (.slnx format)
 | Decision | Rationale |
 |---|---|
 | **Reflection-based discovery** | No DI registration arrays to update. `ReflectionHelper.FindImplementationsInLoadedAssemblies<T>()` scans `optimizerDuck.*` assemblies. New optimizations/settings are auto-discovered. |
-| **Provider services** | Stateless services (`RegistryService`, `ScheduledTaskService`, `ServiceProcessService`) are **static** — call them directly, passing the explicit `OpCall` (`context`). `ShellService` is a DI singleton (it holds the live shell timeout) and reaches optimizations as `context.Shell`. Exception: `PowerPlanService` is a lean DI singleton — reads take ids, writes take `ILogger?` and record nothing (named record results); `PowerPlanChanges` records at the edge instead. |
-| **File-based revert tracking** | Applied state = file exists on disk (`%localappdata%\optimizerDuck\Revert\{id}.json`). No database. Atomic writes via `File.Replace()`. |
+| **Provider services** | Call the static `RegistryService`, `ScheduledTaskService`, and `ServiceProcessService` with the current `OpCall`. DI provides `context.Shell` and `context.PowerPlans`. Use `PowerPlanChanges` to record power plan mutations. |
+| **File-based revert tracking** | `%LocalAppData%\optimizerDuck\Revert\{id}.json` holds saved undo steps. Live probes check whether Windows still matches the requested settings. |
 | **Condition system (fail-open)** | Optimizations and settings can declare compatibility conditions. Evaluation failures never hide an item — see [The Condition System](#the-condition-system). |
 | **Integration-style tests** | Real filesystem, real registry (under `HKCU\Software\TestOptimizerDuck*`), real process execution. No mocking libraries — hand-written test doubles only. |
-| **Async service methods** | Provider methods that run external processes are async (`*Async` suffix). Optimization `ApplyAsync` methods should use `async`/`await` to keep the UI responsive. |
-| **Static WMI helper** | `WmiHelper.Initialize()` runs at startup to register WMI cleanup handlers for abnormal process termination. |
-| **Pending changes tracking** | `App.HasPendingChanges` tracks whether applied optimizations haven't been reverted. The app warns on close with options to restart PC/Explorer or exit. |
+| **Async service methods** | Await provider tasks. Keep blocking Windows calls off the UI thread, even when the method returns a `Task`. |
+| **Static WMI helper** | `WmiHelper.Initialize()` registers `ProcessExit` cleanup for cached WMI scopes. |
+| **Pending changes tracking** | `App.HasPendingChanges` controls the restart prompt on close. Both apply and revert can set it when they change the system. |
 
 ### Project Structure
 
-The authoritative structure lives in three places, all of which should be kept in sync when you move or rename things:
+[optimizerDuck.slnx](optimizerDuck.slnx) includes the app, its tests, and three projects from the [controls submodule](upstream/README.md). Keep app changes in `optimizerDuck/` and app tests in `optimizerDuck.Test/`.
 
-1. **Folders on disk** — `optimizerDuck/` (the app) and `optimizerDuck.Test/` (tests). There are no other top-level project directories.
-2. **`optimizerDuck.csproj`** — embedded resources, images, package references.
-3. **`App.xaml.cs`** — DI registrations and startup sequence.
-
-Do **not** create top-level directories outside these two project folders.
+When moving a file, check resource and project references in [optimizerDuck.csproj](optimizerDuck/optimizerDuck.csproj). [App.xaml.cs](optimizerDuck/App.xaml.cs) builds the host and calls `AddOptimizerApplication` in [ApplicationServiceCollectionExtensions.cs](optimizerDuck/ApplicationServiceCollectionExtensions.cs).
 
 ---
 
@@ -253,10 +250,10 @@ At startup, `OptimizationRegistry.EnsurePreloadedAsync()` starts discovery on a 
 1. `ReflectionHelper.FindImplementationsInLoadedAssemblies<IOptimizationCategory>()` finds every category class.
 2. For each category it scans **nested public classes** implementing `IOptimization`.
 3. Each optimization is instantiated, `OwnerType` is assigned, and its `[Optimization]` metadata (including any `Condition`) is validated — malformed or duplicated `Id` GUIDs fail fast here with the offending class named.
-4. `OptimizationService.UpdateOptimizationStateAsync` scans revert files on disk to mark each optimization as Applied or not.
+4. `OptimizationService.UpdateOptimizationStateAsync` checks for backups during discovery. A later refresh with a system snapshot checks the live settings.
 5. The Optimize page uses the same call before binding. If discovery is already underway, it waits for that run.
 
-**Your job**: Create a nested class inside a category, extend `BaseOptimization`, decorate with `[Optimization]`. That's it — no registration to update.
+Add a public nested class with an `[Optimization]` attribute to the appropriate category. Discovery handles registration.
 
 ### Optimization Categories
 
@@ -265,265 +262,127 @@ Categories live in `Domain/Optimizations/Categories/`, one file per category. Th
 | File | Focus |
 |---|---|
 | `Performance.cs` | RAM tuning, process priority, keyboard latency, multimedia scheduler, accessibility hotkeys |
-| `SecurityAndPrivacy.cs` | Telemetry, error reporting, advertising ID, location, Copilot, activity history, delivery optimization, etc. |
+| `SecurityAndPrivacy.cs` | Telemetry, error reporting, advertising ID, location, activity history, delivery optimization |
 | `Gpu.cs` | AMD/NVIDIA/Intel registry tweaks, power states, clock gating, ASPM, async flips |
-| `PowerManagement.cs` | Hibernation, fast startup, USB selective suspend, custom power plan installation |
+| `PowerManagement.cs` | Hibernation, Fast Startup, USB root hub power saving, and power plan installation |
 | `BloatwareAndServices.cs` | OEM preinstalled app blocking, Windows service startup type optimization |
-| `UserExperience.cs` | Menu delays, visual effects, taskbar animations, transparency, Start Menu web search |
-| `AI.cs` | Windows AI features (Recall, Click To Do) |
+| `UserExperience.cs` | Menu delays, visual effects, Start menu web search, File Explorer search suggestions |
+| `AI.cs` | Recall, Click To Do, Copilot, AI Fabric startup, Edge, Paint, and Notepad |
 
 Each category class carries a `[OptimizationCategory(typeof(SomePage))]` attribute that links it to its UI page.
 
 ### Step-by-Step: Add to an Existing Category
 
-Pick the best-matching category file and add a nested class:
-
-```csharp
-[OptimizationCategory(typeof(PerformanceOptimizerPage))]
-public class Performance : IOptimizationCategory
-{
-    public string Name => Loc.Instance[$"Optimizer.{nameof(Performance)}"];
-    public OptimizationCategoryOrder Order { get; init; } = OptimizationCategoryOrder.Performance;
-    public ObservableCollection<IOptimization> Optimizations { get; init; } = [];
-
-    [Optimization(
-        Id = "a1b2c3d4-...",                          // Generate a NEW GUID
-        Risk = OptimizationRisk.Safe,                   // Safe / Moderate / Risky
-        Tags = OptimizationTags.Performance,            // Flags — combine with |
-        Condition = typeof(Windows11Condition)          // Optional (see "The Condition System")
-    )]
-    public class MyNewTweak : BaseOptimization
-    {
-        public override async Task<ApplyResult> ApplyAsync(
-            IProgress<ProcessingProgress> progress,
-            OptimizationContext context)
-        {
-            // 1. Static providers do the work; pass context as the OpCall
-            RegistryService.Write(new RegistryItem(
-                @"HKLM\SOFTWARE\Something", "ValueName", 1), context);
-
-            // 2. Await async providers — this keeps the UI responsive
-            await ServiceProcessService.ChangeServiceStartupTypeAsync(
-                new ServiceItem("SomeService", ServiceStartupType.Disabled),
-                context);
-
-            // 3. Map the recorded changes to the result
-            return context.Changes.ToApplyResult();
-        }
-    }
-}
-```
+1. Start with [`Performance.ProcessPriority`](optimizerDuck/Domain/Optimizations/Categories/Performance.cs). Give the new class its own [GUID](#how-do-i-generate-a-guid), risk rating, and tags. Keep existing IDs stable because they identify saved backups.
+2. For fixed targets, derive from [`DeclarativeOptimization`](optimizerDuck/Domain/Optimizations/Models/DeclarativeOptimization.cs). Declare `RegistryItems`, `DeleteRegistryValues`, `Services`, or `ScheduledTasks`. The base class uses those targets to apply changes and check live state.
+3. For custom logic, derive from `BaseOptimization` and implement `ApplyAsync` and `IsSystemAtTargetAsync`. Use the same targets and options for both. Return `null` from the probe if you cannot verify the result. See [`PowerManagement.DisableHibernateAndFastStartup`](optimizerDuck/Domain/Optimizations/Categories/PowerManagement.cs) for a configurable example.
+4. Override `Metadata` with the expected impacts and at least one titled HTTPS source. Set `RequiresRestart` when needed. Add the [localization keys](#localization-keys), including a trade-off for `Moderate`, `Risky`, or any impact with direction `TradeOff`.
+5. Cover the supported Windows builds, a repeated apply, failures, and undo. Run [OptimizationValidationTests](optimizerDuck.Test/Services/OptimizationValidationTests.cs) to check IDs, metadata, and user-facing text.
 
 ### Key Rules
 
 | Rule | Detail |
 |---|---|
-| **Extend `BaseOptimization`** | Provides the `Shell` provider plus `Name`, `ShortDescription`, `RiskVisual`, `TagDisplays` from attribute + localization keys. Stateless providers (`RegistryService`, `ServiceProcessService`, `ScheduledTaskService`) are static — call them directly. |
+| **Use the base class** | `BaseOptimization` resolves `Name`, `ShortDescription`, `RiskVisual`, and `TagDisplays`. `OptimizationContext` supplies `Shell` and `PowerPlans`. |
 | **`OwnerType` is assigned automatically** | Discovery sets it — don't set it yourself. |
-| **Pass `context` as the `OpCall`** | `OptimizationContext` extends `OpCall` (`Changes`, `Logger`, `CancellationToken`). Single-item calls take it last (`RegistryService.Write(item, context)`); batch overloads take it first (`RegistryService.Write(context, item1, item2)`). |
-| **Return `context.Changes.ToApplyResult()`** | Maps recorded changes to `ApplyResult`: any success is success; total failure carries the first error. Don't construct `ApplyResult` manually. |
+| **Pass `context` as the `OpCall`** | Registry and service writes take the call first, as in `RegistryService.Write(context, item)` or `RegistryService.Write(context, item1, item2)`. |
+| **Return `context.Changes.ToApplyResult()`** | This summarizes the provider work. `OperationRunner` decides the final status after it tries to save undo data. |
 | **Report progress** | Use `progress.Report(new ProcessingProgress { ... })` to update the UI dialog. |
-| **Don't catch all exceptions** | Let them bubble up. `ChangeSet` tracks per-step success/failure; `OptimizationService` handles exceptions. |
-| **Don't manually create revert steps** | Static providers record `Change` entries (with revert steps) into `context.Changes` automatically. Power callers record via `PowerPlanChanges`, never by hand. |
+| **Don't catch all exceptions** | `OperationRunner` handles exceptions and tries to save the undo steps recorded before the failure. |
+| **Use the provider's undo steps** | Providers record outcomes in `context.Changes`. Use `PowerPlanChanges` to record power plan operations. |
 | **Use `context.Logger`** | The optimization context provides a logger for important diagnostic info. |
 | **Use `context.Snapshot`** | `OptimizationContext.Snapshot` (a `SystemInfo`) gives system info: memory, GPU, CPU, Windows, firmware, security, power, storage. Use it for conditional logic. |
-| **Use `context.StreamService`** | For optimizations that need to download remote resources (e.g. power plans). |
-| **Declare a `Condition` if needed** | Gate the optimization on Windows version or hardware — see [The Condition System](#the-condition-system). |
+| **Use `context.StreamService`** | Use the shared downloader for remote resources. The built-in power plan ships with the app. |
+| **Declare a `Condition` if needed** | See [The Condition System](#the-condition-system) for build and hardware checks. |
+
 ### Available Service Providers
 
-Stateless services are **static** — call them directly, no `new`, no allocation.
-`ShellService` is a DI singleton (it reads the shell timeout from settings on every call);
-it reaches optimizations through `OptimizationContext.Shell`.
-All of them handle logging, error handling, and revert recording through the explicit `OpCall`.
+The Windows providers live in [Services/System/Primitives](optimizerDuck/Services/System/Primitives). Access the shared `ShellService` through `OptimizationContext.Shell`.
+Use the same `OpCall` throughout a run so provider outcomes and undo steps reach `context.Changes`.
 
 | Service | Key Methods | Why It's Used |
 |---|---|---|
-| **`RegistryService`** (static) | `Write()`, `Read<T>()`, `DeleteValue()`, `CreateSubKey()`, `DeleteSubKeyTree()`, `KeyExists()`, `CleanupEmptyKeys()` | Read/write/delete registry keys. Backs up original values for revert. Supports batch writes via params array. |
+| **`RegistryService`** (static) | `Write()`, `ReadValue()`, `Read<T>()`, `DeleteValue()`, `CreateSubKey()`, `DeleteSubKeyTree()`, `KeyExists()`, `CleanupEmptyKeys()` | Read and modify registry keys and values. Writes record the previous state for undo. |
+| **`ServiceProcessService`** (static) | `GetStartupType()`, `ChangeServiceStartupTypeAsync()` | Query or change the startup type of a Windows service. |
 | **`context.Shell`** (`ShellService`) | `CMDAsync()`, `PowerShellAsync()` (record a change), `QueryCMDAsync()`, `QueryPowerShellAsync()` (read-only) | Run CMD or PowerShell commands. Prefer the async variants. Pass a `revertCommand` string, or an `IRevertStep`, for undo. See `ShellPolicy` for non-standard exit codes. |
 | **`ScheduledTaskService`** (static) | `DisableTask()`, `EnableTask()`, `GetTaskEnabledState()`, `DeleteTask()`, `GetAllTasks()`, `RegisterTask()`, `RunTask()`, `StopTask()` | Manage Windows Scheduled Tasks. |
-| **`PowerPlanService`** (DI singleton, lean) + **`PowerPlanChanges`** (static edge recorder) | `GetActiveSchemeId()`, `ListSchemes()`, `SetActiveScheme()`, `SetSetting()`, `ImportSchemeAsync()`, `InstallSchemeAsync()` | Read ids directly; write with a logger only. Multi-value returns are named records (`ActivationResult`, `SettingWriteResult`, `SchemeRefResult`, `InstallResult`) — read members, never deconstruct positionally. One `InstallAsync` call records the single revert step. |
+| **`PowerPlanService`** and **`PowerPlanChanges`** | `GetActiveSchemeId()`, `ListSchemes()`, `SetActiveScheme()`, `SetSetting()`, `ImportSchemeAsync()`, `InstallSchemeAsync()` | Read through `context.PowerPlans`. Use `PowerPlanChanges` to record mutations. `InstallAsync` records installation as a single undo step. |
 
-> **Methods accepting multiple items via params**: Most write/change methods accept a params array of items (e.g., `RegistryService.Write(context, item1, item2, item3)`). This is more efficient than multiple individual calls.
+Use `RegistryService.Write(context, item1, item2)` for a batch. Check the `OpResult` from a single write when a later step depends on it.
 
-Every mutating call takes the `OpCall` explicitly and returns an
-`OpResult`. The exception is the lean power core: it takes `ILogger?` and records nothing.
-Reads take an optional call for logging
-(`RegistryService.Read<T>(item, context)` or `RegistryService.Read<T>(item)` for silent reads).
+For state checks, use `RegistryService.ReadValue(item)` to distinguish `Present`, `Missing`, and `Error`. Use `Read<T>()` only when the default value is acceptable for a missing value, a failed read, or a conversion error.
 
 ```csharp
-// Sync registry writes — multiple items at once (batch: call first)
 RegistryService.Write(context,
     new RegistryItem(@"HKLM\...", "Value1", 1),
     new RegistryItem(@"HKLM\...", "Value2", 0)
 );
-// Single item: item first, call last
-RegistryService.DeleteValue(new RegistryItem(@"HKCU\...", "OldValue"), context);
+RegistryService.DeleteValue(context, new RegistryItem(@"HKCU\...", "OldValue"));
 
-// Async service changes — batch via array overload (items, call)
 await ServiceProcessService.ChangeServiceStartupTypeAsync(
-    [new ServiceItem("DiagTrack", ServiceStartupType.Disabled),
-     new ServiceItem("dmwappushservice", ServiceStartupType.Disabled)],
-    context);
-
-// Async shell command with revert command
-var result = await context.Shell.CMDAsync(
-    "powercfg /h off",
     context,
-    "powercfg /h on"     // revert command stored for undo
-);
+    [new ServiceItem("DiagTrack", ServiceStartupType.Disabled),
+     new ServiceItem("dmwappushservice", ServiceStartupType.Disabled)]);
+
+var result = await context.Shell.CMDAsync(command, context, revertCommand, ct: context.CancellationToken);
 if (!result.Ok)
 {
-    context.Logger.LogError("Hibernation tweak failed: {Error}", result.Error);
+    context.Logger.LogError("Command failed: {Error}", result.Error);
     return context.Changes.ToApplyResult();
 }
 
-// Async PowerShell (read-only — nothing recorded, nothing to undo)
 var usbStates = await context.Shell.QueryPowerShellAsync(
     "Get-CimInstance -Namespace root\\wmi -ClassName MSPower_DeviceEnable",
-    context.Logger);
+    context.Logger,
+    ct: context.CancellationToken);
 ```
 
-### Before/After: a GPU-style Registry Optimization
+### Registry targets for GPUs
 
-Before (stale — do not copy): static call, no explicit call context,
-result derived from hidden state.
+[`GpuRegistryOptimization`](optimizerDuck/Domain/Optimizations/Categories/Gpu.cs) filters adapters by vendor. It passes each adapter's `PnpDeviceId` to `Gpu.TryResolveClassKeyPath`, which validates the device's `Driver` value. Guessing a registry index can apply a tweak to the wrong adapter.
 
-```csharp
-// BEFORE — stale execution model, do not use
-RegistryService.Write(new RegistryItem(@"HKLM\...", "Value", 1));
-return CompleteFromScope();
-```
+The live probe and apply path both use `CreateItems(path)`. When an adapter's key cannot be resolved, the probe returns `null`. Apply logs a warning and skips that adapter.
 
-After: static provider, explicit `OpCall` (`context`),
-`return context.Changes.ToApplyResult();`. This is the GPU-tweak shape
-from `Domain/Optimizations/Categories/Gpu.cs` (`GpuRegistryOptimization`):
-
-```csharp
-public override Task<ApplyResult> ApplyAsync(
-    IProgress<ProcessingProgress> progress,
-    OptimizationContext context)
-{
-    foreach (var gpu in context.Snapshot.Gpus.Where(g =>
-        g.Vendor == Vendor && !string.IsNullOrEmpty(g.DeviceId)))
-    {
-        if (!Gpu.TryParseDeviceIdToIndex(gpu.DeviceId, out var index))
-        {
-            context.Logger.LogWarning(
-                "Invalid DeviceId for GPU {GpuName} ({DeviceId})",
-                gpu.Name,
-                gpu.DeviceId);
-            continue;
-        }
-
-        var path = $@"HKLM\SYSTEM\CurrentControlSet\Control\Class\"
-            + $@"{{4d36e968-e325-11ce-bfc1-08002be10318}}\{index:D4}";
-
-        RegistryService.Write(context, CreateItems(path).ToArray());
-        context.Logger.LogInformation(
-            "Applied {Optimization} for GPU {DeviceId}",
-            GetType().Name,
-            gpu.DeviceId);
-    }
-
-    return Task.FromResult(context.Changes.ToApplyResult());
-}
-```
-
-`OpResult` error flow: each provider call returns `OpResult`
-(`Ok`, optional `Revert`, `Error`/`ErrorDetail`). On failure the
-provider already recorded the `Change` (with `Error` plus a
-`Func<OpCall, Task<OpResult>>` retry closure) into
-`context.Changes`, so check `result.Ok` when you need to branch, and
-always finish with `context.Changes.ToApplyResult()`.
-
-Retry shape (what the failure dialog runs per failed step):
-
-```csharp
-var retryChanges = new ChangeSet();
-var retryCall = new OpCall { Changes = retryChanges, Logger = logger };
-OpResult retryOutcome = await step.Retry(retryCall).ConfigureAwait(false);
-bool success = retryOutcome.Ok;
-```
+A provider records a failed step in `context.Changes` and returns an `OpResult` with the error.
+Check `result.Ok` when you need to branch. Finish with `context.Changes.ToApplyResult()`.
+A provider can supply a `Retry` callback when the step is safe to repeat. Use the fresh `OpCall`
+passed to the callback so the retry records its own changes.
 
 ### Handling Asynchronous Operations
 
-Not all optimizations need `async`/`await`. If your optimization only does synchronous registry writes (no async calls), return `Task.FromResult()`:
+For synchronous registry writes, return `Task.FromResult(context.Changes.ToApplyResult())` after the provider finishes. Await providers that return tasks and pass `context.CancellationToken` where the overload accepts it.
 
-```csharp
-public override Task<ApplyResult> ApplyAsync(
-    IProgress<ProcessingProgress> progress,
-    OptimizationContext context)
-{
-    RegistryService.Write(new RegistryItem(@"HKLM\...", "Value", 1), context);
-    context.Logger.LogInformation("Applied tweak");
-    return Task.FromResult(context.Changes.ToApplyResult());
-}
-```
-
-But if you use any async provider (service, shell, task), always `await` them:
-
-```csharp
-public override async Task<ApplyResult> ApplyAsync(...)
-{
-    await ServiceProcessService.ChangeServiceStartupTypeAsync(item, context);
-    await context.Shell.CMDAsync("powercfg /h off", context, "powercfg /h on");
-    return context.Changes.ToApplyResult();
-}
-```
+The [single-service overload](optimizerDuck/Services/System/Primitives/ServiceProcessService.cs) calls the Service Control Manager synchronously before returning a completed task. The batch overload checks for cancellation between services.
 
 ### The Execution Model
 
-There is one execution path. An optimization extends `BaseOptimization`, is decorated with
-`[Optimization]`, and implements `ApplyAsync`. Providers record their effect into
-`context.Changes` (a `ChangeSet`) and return an `OpResult`; `OptimizationService` persists
-revert data and builds the UI result. Do not add a second framework, and do not write a
-second implementation of a Windows operation.
-
-Providers reached through `context`:
+[OptimizationService](optimizerDuck/Services/Optimization/OptimizationService.cs) submits an `OperationRequest` to [OperationRunner](optimizerDuck/Services/Optimization/OperationRunner.cs). Providers record outcomes in `context.Changes`. The runner tries to save eligible undo steps before reporting the result.
 
 | Provider | Records | Notes |
 |---|---|---|
 | `RegistryService` (static) | `RegistryRevertStep` | `Write` / `DeleteValue` / `CreateSubKey` / `DeleteSubKeyTree` |
-| `ServiceProcessService` (static) | `ServiceRevertStep` | SCM (`ChangeServiceConfig` + `ChangeServiceConfig2`); access-denied is a reported failure, never a silent success |
-| `ScheduledTaskService` (static) | `ScheduledTaskRevertStep` | enable/disable, run/stop, register |
+| `ServiceProcessService` (static) | `ServiceRevertStep` | A denied startup type query records a failure. If Windows denies the write before the startup type changes, the provider records `Refused`. If Windows rejects the delayed-start flag after the write, the failed step keeps the previous startup type for undo. |
+| `ScheduledTaskService` (static) | `ScheduledTaskRevertStep` | Enable and disable can record undo. Run, stop, register, and delete are irreversible. |
 | `context.Shell` (`ShellService`) | `ShellRevertStep` | pass a `revertCommand` with `CMDAsync`/`PowerShellAsync` |
 
 Rules:
 
-- **Never throw for a per-step failure.** Record it (`OpResult`) so sibling steps still run and the step stays retryable.
-- **`OptimizationService` owns persistence and retries.** Do not call `RevertManager` from an optimization.
+- Record each step failure in `call.Changes` and return a failed `OpResult`. Avoid throwing for the same failure.
+- Let `OperationRunner` handle persistence and `OptimizationService` handle retries. Keep `RevertManager` calls out of optimizations.
 
 ### Create a New Category
 
 Only if your optimizations don't fit any existing category. Avoid hyper-specific categories.
 
 1. Create `Domain/Optimizations/Categories/YourCategory.cs`.
-2. Implement `IOptimizationCategory`.
+2. Derive from `OptimizationCategoryBase` or implement `IOptimizationCategory`.
 3. Apply `[OptimizationCategory(typeof(YourPage))]` — you'll also need a XAML page (see [Building New Features](#building-new-features)).
 4. Add a member to the `OptimizationCategoryOrder` enum in `Domain/UI/OptimizationCategoryOrder.cs` so the category sorts correctly.
-5. The XAML page auto-registers via `services.AddAllOptimizationPages()` in `App.xaml.cs`.
+5. `AddAllOptimizationPages()` in `ApplicationServiceCollectionExtensions.cs` registers category pages automatically.
 
 ### Create an Optimization Helper Base Class
 
-If several optimizations share the same structure (like GPU tweaks that iterate over detected GPUs), create an abstract intermediate class:
-
-```csharp
-public abstract class GpuRegistryOptimization : BaseOptimization
-{
-    protected abstract GpuVendor Vendor { get; }
-    protected abstract IReadOnlyList<RegistryItem> CreateItems(string registryPath);
-    public override Task<ApplyResult> ApplyAsync(...)
-    {
-        foreach (var gpu in context.Snapshot.Gpus.Where(g => g.Vendor == Vendor))
-        {
-            var path = $@"HKLM\...\{index:D4}";
-            RegistryService.Write(context, CreateItems(path).ToArray());
-        }
-    }
-}
-```
-
-See `Domain/Optimizations/Categories/Gpu.cs` for a real example with AMD, NVIDIA, and Intel subclasses.
+Use an abstract base class when several optimizations share the same apply and probe logic. In [Gpu.cs](optimizerDuck/Domain/Optimizations/Categories/Gpu.cs), each subclass supplies its `Vendor`, `Metadata`, and `CreateItems` implementation. `GpuRegistryOptimization` handles adapter lookup and registry access.
 
 ### Skip Semantics and the Record of an Apply
 
@@ -533,47 +392,47 @@ item level never appears in the record of the run:
 
 | Situation | Kind | Revert entry |
 |---|---|---|
-| The provider modified something | `Change` | yes, with the previous state |
+| The provider made a reversible change | `Change` | attach the previous state, even if a later write fails |
 | The machine already matched | `Skip` | none |
 | Nothing on this machine to act on | `NotApplicable` | none |
 | Windows refused the change | `Refused` | none |
 | Modified with no way back | `Irreversible` | none |
 
-End `ApplyAsync` with `return context.Changes.ToApplyResult();`. A run that recorded no change is
-reported as nothing to do rather than as a failure, and `OptimizationService` writes what the run
-did to `%LocalAppData%\optimizerDuck\History\{id}.json`, so the details view can show it after
-a restart.
+End `ApplyAsync` with `return context.Changes.ToApplyResult();`. A run with only skips, refusals,
+or missing targets returns `NothingToDo`. A failure with no changes returns `Failed`.
+The app tries to save a report in `%LocalAppData%\optimizerDuck\History\{id}.json` for
+**Details and history**. That report can't restore settings or verify their current state.
 
 ### Localization Keys
 
-Every optimization needs entries in `Translations.resx`. The keys follow a strict convention:
+Add the following keys to the English resources and every translation. Add progress and error keys only for messages you use.
 
 ```
 Optimizer.{CategoryName}.{OptimizationKey}.Name
 Optimizer.{CategoryName}.{OptimizationKey}.ShortDescription
+Optimizer.{CategoryName}.{OptimizationKey}.TradeOff
 Optimizer.{CategoryName}.{OptimizationKey}.Progress.{CustomKey}
 Optimizer.{CategoryName}.{OptimizationKey}.Error.{CustomKey}
 ```
 
-Where `CategoryName` = category class name (e.g., `Performance`) and `OptimizationKey` = nested class name.
-
-> [!IMPORTANT]
-> **Translations required**. If you skip adding these keys, the app displays raw key strings like `"Optimizer.Performance.MyNewTweak.Name"`. Always add entries in `Translations.resx` (English) at minimum.
+`CategoryName` is the category class name. `OptimizationKey` is the nested class name. For `Performance.ProcessPriority`, the description key is `Optimizer.Performance.ProcessPriority.ShortDescription`. Include `.TradeOff` for `Moderate`, `Risky`, or any impact marked `TradeOff`.
 
 ---
 
 # Creating a Customize Setting
 
-Customize settings are UI controls (toggle switches, dropdowns, number inputs) that flip Windows settings ON or OFF. They live in `Domain/Customize/Categories/`.
+Customize settings use switches, dropdowns, or other editors to change Windows settings. Their definitions live in `Domain/Customize/Categories/`.
 
 ### Customize Categories
 
-Categories live in `Domain/Customize/Categories/`, one file per category — look there for the authoritative list. As of writing:
+[CustomizeRegistry](optimizerDuck/Services/Customize/CustomizeRegistry.cs) groups the settings into six pages. The Taskbar and File Explorer settings remain nested in `Preferences.cs` because their history IDs include the declaring type. The `Taskbar` and `Explorer` sections determine which page displays each setting.
 
 | File | Focus |
 |---|---|
 | `Desktop.cs` | Desktop icons (This PC, Recycle Bin, Network, User Files, Control Panel), global show/hide icons, shortcut arrow visibility |
-| `Preferences.cs` | Taskbar alignment, widgets, task view button, end task, dark mode, file extensions, hidden files, clipboard history, search mode, seconds in clock, Bing search, classic context menu |
+| `Preferences.cs` | Personalization settings and the nested definitions for Taskbar and File Explorer |
+| `TaskbarSettings.cs` | Taskbar page for alignment, button grouping, widgets, Task View, search, and the clock |
+| `FileExplorerSettings.cs` | File Explorer page for file extensions, hidden files, compact view, and the context menu |
 | `Gaming.cs` | Game Mode, Game Bar, background recording, mouse acceleration, fullscreen optimizations, GPU scheduling |
 | `SystemFeatures.cs` | Num Lock on boot, Developer Mode, long paths, battery percentage |
 
@@ -581,36 +440,11 @@ Each category class carries a `[CustomizeCategory(PageType = typeof(SomePage))]`
 
 ### Step-by-Step: Simple Registry Toggle
 
-For a simple on/off registry toggle, the base class does all the work:
+See [`Preferences.TaskbarTaskViewButton`](optimizerDuck/Domain/Customize/Categories/Preferences.cs) for a switch that controls a single registry value.
 
-```csharp
-private enum Sections { Taskbar, Widgets, Advanced }
-
-[CustomizeSetting(
-    Section = nameof(Sections.Taskbar),        // Groups settings in the UI
-    Icon = SymbolRegular.AlignCenter24,         // From Wpf.Ui.Controls.SymbolRegular
-    Recommendation = RecommendationState.On,    // On / Off / Depends / Experimental / None
-    Condition = typeof(Windows11Condition)      // Optional compatibility condition
-)]
-public class TaskbarAlignment : BaseCustomizeSetting
-{
-    protected override IEnumerable<RegistryToggle> RegistryToggles =>
-        [
-            new()
-            {
-                Path = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-                Name = "TaskbarAl",
-                OnValues = [0],       // value(s) when toggle is ON
-                OffValues = [1],      // value(s) when toggle is OFF
-                DefaultValue = 1,     // value = default state (used when key missing)
-            },
-        ];
-
-    // Declare what needs refreshing after this setting changes
-    protected override CustomizeRefreshScope RefreshScope =>
-        CustomizeRefreshScope.TaskbarSettings;
-}
-```
+1. Add a public nested class that derives from `BaseCustomizeSetting`. Set `Section` and `Icon` on `[CustomizeSetting]`. Include a condition when the feature depends on the Windows build.
+2. Define `RegistryToggles` with the value path, name, type, and on and off values. In this example, a missing `ShowTaskViewButton` value means the button is visible.
+3. Choose the [refresh scope](#the-refresh-scope-system) Windows needs after the change. This example uses `CustomizeRefreshScope.TaskbarSettings`.
 
 ### RegistryToggle Properties
 
@@ -618,26 +452,26 @@ public class TaskbarAlignment : BaseCustomizeSetting
 |---|---|---|---|
 | `Path` | `string` | required | Full registry key path (e.g., `@"HKCU\Software\..."`) |
 | `Name` | `string` | required | Registry value name |
-| `OnValues` | `IReadOnlyList<object?>` | `[1]` | Values representing the "on" state. `null` in the list means "key absent = on". |
-| `OffValues` | `IReadOnlyList<object?>` | `[0]` | Values representing the "off" state. `null` in the list means "key absent = off". |
-| `DefaultValue` | `object?` | `0` | Default state value when the key is missing (used for Reset to Default). |
-| `IsOptional` | `bool` | `false` | If `true`, not required for state detection. |
+| `OnValues` | `IReadOnlyList<object?>` | `[1]` | Values that count as on. Include `null` if a missing value means on. |
+| `OffValues` | `IReadOnlyList<object?>` | `[0]` | Values that count as off. Include `null` if a missing value means off. |
+| `DefaultValue` | `object?` | `0` | Value to compare when the registry value is missing and neither list includes `null`. |
+| `IsOptional` | `bool` | `false` | Exclude this toggle from the state check if any required toggles exist. |
 | `ValueKind` | `RegistryValueKind` | `DWord` | Registry value type (DWord, String, etc.). |
 
-**State detection logic**: `GetState()` (in `BaseCustomizeSetting`) collects all non-optional `RegistryToggles` and returns `true` only when **every** required toggle matches one of its `OnValues`.
+`BaseCustomizeSetting.GetStateAsync()` returns `true` when every required toggle is on. If all toggles are optional, it checks them all. An empty list returns `false`. An unreadable value causes a read error. On write, `RegistryToggle.SetState` uses the first value in the target list. A leading `null` deletes the registry value.
 
 ### Control Types
 
 | Type | Rendered As | Used For |
 |---|---|---|
 | `Toggle` | On/off switch | Most settings (default) |
-| `Dropdown` | ComboBox | Multiple choice (e.g., power plan, search box mode, taskbar alignment) |
-| `Option` | Radio button group | Mutually exclusive visual options (e.g., left/center alignment) |
-| `NumberInt` | Integer text input | Numeric values (e.g., seconds) |
-| `NumberFloat` | Decimal text input | Precision values |
+| `Dropdown` | ComboBox | Search box mode or taskbar alignment |
+| `Option` | Horizontal ListBox | Mutually exclusive choices |
+| `NumberInt` | NumberBox | Whole numbers |
+| `NumberFloat` | NumberBox | Decimal values |
 | `String` | Text input | Free-form text |
 
-Override `ControlType` to change the UI control:
+Override `ControlType` to select an [editor](optimizerDuck/UI/Pages/Customize/Categories/SettingEditors.xaml). The base class handles toggles and dropdown bindings. Other editors need their own value and apply logic.
 
 ```csharp
 public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
@@ -645,27 +479,7 @@ public override CustomizeControlType ControlType => CustomizeControlType.Dropdow
 
 ### Dropdown with Options
 
-Dropdown options declare a `RegistryBinding` so the base class can auto-read the current value and auto-write on selection. Use the `Option()` helper:
-
-```csharp
-[CustomizeSetting(Section = nameof(Sections.Taskbar), Icon = SymbolRegular.AlignCenter24)]
-public class TaskbarAlignment : BaseCustomizeSetting
-{
-    private const string RegPath =
-        @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
-    private const string RegName = "TaskbarAl";
-
-    public override CustomizeControlType ControlType => CustomizeControlType.Dropdown;
-
-    // Option(key, regPath, regName, value) reads its label from
-    //   Customize.{Category}.{Feature}.Options.{key}
-    protected override IReadOnlyList<SettingOption>? GetOptions() =>
-        [Option("Center", RegPath, RegName, 1), Option("Left", RegPath, RegName, 0)];
-
-    protected override CustomizeRefreshScope RefreshScope =>
-        CustomizeRefreshScope.TaskbarSettings;
-}
-```
+See [`Preferences.TaskbarAlignment`](optimizerDuck/Domain/Customize/Categories/Preferences.cs) for a Windows 11 dropdown. It uses the `Option()` helper to bind **Center** and **Left** to `TaskbarAl`. The `matchMissingAsDefault: true` argument selects **Center** when the value is missing. Option labels use `Customize.{Category}.{Feature}.Options.{key}`.
 
 For options that touch **multiple** registry values, pass explicit bindings:
 
@@ -681,11 +495,11 @@ protected override IReadOnlyList<SettingOption>? GetOptions() =>
 ];
 ```
 
-The base class reads the current value from the bindings, shows a memory-only **"Custom"** (or **"Not set"**) fallback when the live value matches no declared option, and writes all bindings of the selected option. You don't need a custom `ApplyAsync` for the common case.
+A selection matches when all of its bindings match. If none match, the dropdown can show **Custom**, **Not set**, or **Unknown** for an unrecognized, missing, or unreadable value. These fallback entries have no bindings to write.
 
 ### Dynamic Options (Platform-Aware)
 
-You can conditionally show options based on the Windows version:
+[`SearchBoxTaskbarMode`](optimizerDuck/Domain/Customize/Categories/Preferences.cs) uses different option values on Windows 10 and Windows 11.
 
 ```csharp
 protected override IReadOnlyList<SettingOption>? GetOptions()
@@ -709,97 +523,31 @@ protected override IReadOnlyList<SettingOption>? GetOptions()
 
 ### Custom Logic (Override GetStateAsync / ApplyAsync)
 
-For settings that aren't simple registry toggles (e.g., mouse acceleration combines 3 registry values):
+[MouseAcceleration](optimizerDuck/Domain/Customize/Categories/Gaming.cs) reads `MouseSpeed` to determine the switch state. It writes `MouseSpeed` and both thresholds in one `RegistryService.Write(call, ...)` batch.
 
-```csharp
-[CustomizeSetting(
-    Section = nameof(Sections.Input),
-    Icon = SymbolRegular.Cursor24,
-    Recommendation = RecommendationState.Off
-)]
-public class MouseAcceleration : BaseCustomizeSetting
-{
-    private const string Path = @"HKCU\Control Panel\Mouse";
-
-    // Watched paths let the UI auto-refresh when external changes occur
-    protected override IReadOnlyList<string> GetWatchedRegistryPaths() => [Path];
-
-    public override Task<bool> GetStateAsync()
-    {
-        return Task.Run(() =>
-        {
-            var reg = new RegistryService();
-            var speed = reg.Read<string>(new RegistryItem(Path, "MouseSpeed"));
-            var t1 = reg.Read<string>(new RegistryItem(Path, "MouseThreshold1"));
-            var t2 = reg.Read<string>(new RegistryItem(Path, "MouseThreshold2"));
-            return (int.TryParse(speed, out var s) && s != 0)
-                || (int.TryParse(t1, out var a) && a != 0)
-                || (int.TryParse(t2, out var b) && b != 0);
-        });
-    }
-
-    public override async Task ApplyAsync(object? value, OpCall call)
-    {
-        var isOn = value is bool b && b;
-        RegistryService.Write(new RegistryItem(Path, "MouseSpeed", isOn ? "1" : "0"), call);
-        RegistryService.Write(new RegistryItem(Path, "MouseThreshold1", isOn ? "6" : "0"), call);
-        RegistryService.Write(new RegistryItem(Path, "MouseThreshold2", isOn ? "10" : "0"), call);
-
-        if (NeedsPostAction)
-```
-
-> When you override `ApplyAsync`, you **must** call `await ExecutePostActionAsync()` yourself (guarded by `NeedsPostAction`). The base class only does this automatically for the default `RegistryToggles`-based and dropdown-binding-based paths.
+When overriding `ApplyAsync(object? value, OpCall call)`, return the provider's `OpResult`. Call `await ExecutePostActionAsync()` when `NeedsPostAction && call.Changes.HasConfirmedMutation`. An earlier write can still need a refresh if a later one fails.
 
 ### State Detection with Retry
 
-After applying a value, the UI calls `GetStateWithRetryAsync()` (not `GetStateAsync()`). This method:
-
-1. Reads state up to `maxRetries` (default 3) times with `delayMs` (default 80ms) between attempts.
-2. Returns when two consecutive reads agree on the same value (convergence check).
-3. Falls back to the last read value after exhausting retries.
-
-This prevents the UI from showing stale values while the registry settles after a write.
+After a write, `CustomizeItemViewModel` calls `GetStateWithRetryAsync()` to read the boolean state up to three times, 80 ms apart. It stops when two consecutive reads agree. Otherwise, the last attempt decides. If that read fails, the UI leaves the setting unavailable until it can read it again. The view model reads the dropdown selection separately.
 
 ### Custom Logic with Non-Registry Dependencies
 
-For settings that involve embedded resource extraction (like replacing shortcut arrows with a blank icon):
-
-```csharp
-public override async Task ApplyAsync(object? value)
-{
-    var isOn = value is bool b && b;
-    if (isOn)
-    {
-        RegistryService.DeleteValue(new RegistryItem(Path, "29"));
-    }
-    else
-    {
-        var outputPath = Path.Combine(Shared.AssetsDirectory, nameof(Desktop), "blank.ico");
-        EmbeddedResourceHelper.TryExtract("Icons.blank.ico", outputPath);
-        RegistryService.Write(new RegistryItem(Path, "29", outputPath));
-    }
-    await ExecutePostActionAsync();
-}
-```
-
-Use `EmbeddedResourceHelper.TryExtract(resourceName, outputPath)` to extract embedded resources from the assembly to disk.
+[ShortcutArrow](optimizerDuck/Domain/Customize/Categories/Desktop.cs) checks the existing overlay before changing it. It verifies the embedded icon, writes only if the value is missing, and deletes an override only if it still matches the value it read. Check the result against Windows after the write.
 
 ### The Recommendation System
 
-Each customize setting can declare a recommendation:
+You can recommend a state for a Customize setting.
 
-```csharp
-[CustomizeSetting(..., Recommendation = RecommendationState.On)]
-// Available: On, Off, Depends, Experimental, None
-```
+Set `Recommendation` on `[CustomizeSetting]`. For example, `TaskbarWidgets` uses `RecommendationState.Off`.
 
-- **`On`**: Recommended to turn ON — improves system
-- **`Off`**: Recommended to turn OFF — improves system
-- **`Depends`**: Depends on user's specific needs/configuration
-- **`Experimental`**: May be unstable, use with caution
-- **`None`** (default): No recommendation displayed
+- `On` recommends turning the setting on.
+- `Off` recommends turning it off.
+- `Depends` leaves the choice to the user or hardware configuration.
+- `Experimental` warns about unexpected behavior.
+- `None` is the default and shows no recommendation.
 
-Add an optional reason via localization key: `Customize.{Category}.{Feature}.Recommendation.Reason`.
+Add a localized reason under `Customize.{Category}.{Feature}.Recommendation.Reason` when needed.
 
 ### What to Override per Pattern
 
@@ -822,7 +570,7 @@ Add an optional reason via localization key: `Customize.{Category}.{Feature}.Rec
 2. Implement `ICustomizeCategory` with `[CustomizeCategory(PageType = typeof(YourPage))]`.
 3. Add a member to the `CustomizeOrder` enum in `Domain/UI/CustomizeOrder.cs`.
 4. Create the XAML page (a new class in `UI/Pages/Customize/Categories/`).
-5. The page auto-registers via `services.AddAllCustomizeCategoryPages()` in `App.xaml.cs`.
+5. `AddAllCustomizeCategoryPages()` in `ApplicationServiceCollectionExtensions.cs` registers category pages automatically.
 
 ### Localization Keys for Customize Settings
 
@@ -853,24 +601,11 @@ Conditions live in `Domain/Conditions/` and are evaluated by the static `Conditi
 | `ConditionValidation` | Validates `Condition = typeof(...)` metadata at discovery time so misconfigurations fail fast at startup. |
 | `WindowsBuilds` | OS build-number constants (e.g. `Windows11`, `Windows11_24H2`). |
 
-**Fail-open principle**: only `Unsupported` blocks an item, and only when it isn't already applied (or hidden by the user). `Error` and an unpopulated snapshot never hide anything — incomplete hardware detection must not remove options the user could still use.
+Only `Unsupported` blocks a setting. `Error` leaves it available. `ConditionEvaluator` skips evaluation for an unpopulated snapshot. On **Optimize**, applied items and items with backups stay accessible for undo. On **Customize**, an unsupported setting blocks edits.
 
 ### Declaring a Condition
 
-Both attributes accept an optional `Condition`:
-
-```csharp
-// Optimization
-[Optimization(Id = "...", Risk = OptimizationRisk.Safe,
-    Tags = OptimizationTags.Privacy | OptimizationTags.System,
-    Condition = typeof(Windows11_24H2OrGreaterCondition))]
-public class DisableRecall : BaseOptimization { ... }
-
-// Customize setting
-[CustomizeSetting(Section = ..., Icon = SymbolRegular.Grid24,
-    Condition = typeof(Windows11Condition))]
-public class TaskbarWidgets : BaseCustomizeSetting { ... }
-```
+Set `Condition` on `[Optimization]` or `[CustomizeSetting]`. For example, [`DisableRecall`](optimizerDuck/Domain/Optimizations/Categories/AI.cs) uses `RecallInstalledCondition`. [`TaskbarWidgets`](optimizerDuck/Domain/Customize/Categories/Preferences.cs) uses `Windows11Condition`.
 
 ### Built-In Conditions
 
@@ -915,7 +650,7 @@ Guidelines:
 
 1. Discovery calls `ConditionValidation.Validate(...)` to confirm the declared type implements `ICondition` and is constructible.
 2. The UI calls `ConditionEvaluator.Evaluate(conditionType, snapshot, logger)`, which caches condition instances and never throws.
-3. Items with an `Unsupported` result are shown in a blocked/unsupported state (the user can hide it for the session). Items already applied are never re-blocked.
+3. The UI uses the result to decide whether to block edits. Keep the [undo path](#revert-system) available when an optimization has a backup.
 
 ---
 
@@ -934,7 +669,7 @@ When a customize setting changes state, different Windows surfaces need differen
 | `Taskbar` | `1 << 3` | Broadcast taskbar-targeted `WM_SETTINGCHANGE` ("TraySettings") | `SendMessageTimeout(HWND_BROADCAST, WM_SETTINGCHANGE, "TraySettings")` |
 | `PolicyUpdate` | `1 << 4` | Push `SystemParametersInfo` with `SPIF_SENDCHANGE` for per-user params | `SystemParametersInfo` |
 | `Theme` | `1 << 5` | Broadcast `WM_THEMECHANGED` for theme/visual tweaks | `SendMessageTimeout(HWND_BROADCAST, WM_THEMECHANGED)` |
-| `DesktopIconCache` | `1 << 6` | Toggle HideIcons registry + send `WM_COMMAND 0x7402` to desktop | Registry read + `SendMessage(Progman, WM_COMMAND)` |
+| `DesktopIconCache` | `1 << 6` | Read `HideIcons` and toggle desktop icons only if the current visibility differs | `SendMessageTimeout` with `WM_COMMAND 0x7402` |
 
 ### Named Composites
 
@@ -948,112 +683,46 @@ When a customize setting changes state, different Windows surfaces need differen
 
 ### How Refresh Flows
 
-```
-Setting toggle → BaseCustomizeSetting.ApplyAsync(value)
-  ├─ Writes RegistryToggles (if any), or applies the selected option's bindings
-  ├─ Checks NeedsPostAction (true if RefreshScope != None)
-  └─ Task.Run → ExecutePostActionAsync()
-       ├─ Checks each CustomizeRefreshScope flag
-       ├─ Calls SystemRefreshService methods (P/Invoke)
-       └─ Win32 notifications sent to Windows
-```
+1. `BaseCustomizeSetting.ApplyAsync(value, call)` applies the toggles or the selected option's bindings.
+2. When `NeedsPostAction && call.Changes.HasConfirmedMutation`, it awaits `ExecutePostActionAsync()`. An earlier write may need a refresh even if a later write failed.
+3. The default implementation runs the matching [SystemRefreshService](optimizerDuck/Common/Helpers/SystemRefreshService.cs) calls on a worker thread.
 
-If you override `ApplyAsync`, you **must** call `await ExecutePostActionAsync()` yourself (see the examples above). The base class only does this automatically when using the default `RegistryToggles`-based or dropdown-binding-based apply.
+If your override bypasses the base implementation, use the same check before you call `await ExecutePostActionAsync()`.
 
 # Building New Features
 
-If you want to add a new page or tool (e.g., a "Network Monitor"):
+For a new page or tool, open an issue with the use case and proposed design. After maintainer feedback, follow the example in [StartupManagerPage](optimizerDuck/UI/Pages/StartupManagerPage.xaml).
 
-1. **Open a GitHub Issue first** — describe the feature, use case, and design. Wait for maintainer feedback.
-2. **Implementation order**:
+1. Put Windows operations in the appropriate service under `Services/UI/` or `Services/System/`. Route changes through `OperationRunner`.
+2. Add a view model under `UI/ViewModels/Pages/`. The [ViewModel](optimizerDuck/UI/ViewModels/ViewModel.cs) base class derives from `LocalizedObject` and implements `INavigationAware`.
+3. Add a XAML page and code-behind under `UI/Pages/`. Use constructor injection for its view model.
 
-```csharp
-// 1. Service layer in Services/UI or Services/System/YourService.cs
-public class YourService(ILogger<YourService> logger) { ... }
+### DI Registration Pattern
 
-// 2. ViewModel in UI/ViewModels/Pages/YourViewModel.cs
-//    Extends ViewModel (which extends ObservableValidator + INavigationAware)
+Register the page and its view model as singletons in [`AddOptimizerApplication`](optimizerDuck/ApplicationServiceCollectionExtensions.cs). WPF UI provides `INavigationService`. The category registration methods discover Optimize and Customize pages automatically.
 
-// 3. XAML Page in UI/Pages/YourPage.xaml (+ code-behind)
-
-// 4. Register as singletons in App.xaml.cs
-services.AddSingleton<YourViewModel>();
-services.AddSingleton<YourPage>();
-
-// 4b. Dialogs are transient (fresh instance per show, supports runtime language/theme)
-services.AddTransient<YourDialogViewModel>();
-services.AddTransient<YourDialog>();
-```
-
-- ViewModels and Pages **must** be registered as singletons in `App.xaml.cs`. Dialogs **must** be transient.
-- Navigation is handled by WPF UI (`INavigationService`). Dialogs are resolved via `App.AppHost.Services.GetRequiredService<T>()` (see `MainWindow.xaml.cs` → `LegalDialog`).
-- Follow the existing patterns — check `DashboardPage`, `OptimizePage`, `BloatwarePage`, `DiskCleanupPage`, `ScheduledTasksPage`, `StartupManagerPage`, and `LegalDialog` (ViewModel + transient registration) etc.
-
-### DI Registration Pattern (from App.xaml.cs)
+For a top-level tool, add a navigation item in [`MainWindow.xaml`](optimizerDuck/UI/Windows/MainWindow.xaml) with `TargetPageType` set to the new page.
 
 ```csharp
-// Pages + ViewModels — one pair per feature (singletons)
-services.AddSingleton<DashboardViewModel>();
-services.AddSingleton<DashboardPage>();
-
-services.AddSingleton<OptimizeViewModel>();
-services.AddSingleton<OptimizePage>();
-
-services.AddSingleton<SettingsViewModel>();
-services.AddSingleton<SettingsPage>();
-
-services.AddSingleton<BloatwareViewModel>();
-services.AddSingleton<BloatwarePage>();
-
-services.AddSingleton<DiskCleanupViewModel>();
-services.AddSingleton<DiskCleanupPage>();
-
+services.AddSingleton<StartupManagerService>();
 services.AddSingleton<StartupManagerViewModel>();
 services.AddSingleton<StartupManagerPage>();
 
-services.AddSingleton<ScheduledTasksViewModel>();
-services.AddSingleton<ScheduledTasksPage>();
-
-// Dialogs — transient (fresh instance per show)
 services.AddTransient<LegalDialogViewModel>();
-services.AddTransient<LegalDialog>();
-
-// Customize
-services.AddSingleton<CustomizeViewModel>();
-services.AddSingleton<CustomizePage>();
-
-// Automatic page registration (category pages using reflection)
-services.AddAllCustomizeCategoryPages();   // scans [CustomizeCategory] attributes
-services.AddAllOptimizationPages();        // scans [OptimizationCategory] attributes
-
-// Managers
-services.AddSingleton<ConfigManager>();
-services.AddSingleton<RevertManager>();
-
-// Services
-services.AddSingleton<OptimizationRegistry>();
-services.AddSingleton<CustomizeRegistry>();
-services.AddSingleton<OptimizationService>();
-services.AddSingleton<BloatwareService>();
-services.AddSingleton<DiskCleanupService>();
-services.AddSingleton<StartupManagerService>();
-services.AddSingleton<SystemInfoService>();
-services.AddSingleton<StreamService>();
-services.AddSingleton<UpdaterService>();
-services.AddSingleton<IRegistryWatcher, RegistryWatcher>();
+services.AddTransient<optimizerDuck.UI.Dialogs.LegalDialog>();
 ```
 
-> This is a snapshot for orientation — `App.xaml.cs` is the source of truth for the current registrations. Also note the startup calls: `RevertManager.RemoveOrphanedTempFiles(_logger)` (stale `.tmp` sweep) and `WmiHelper.Initialize()`, and the exposed `App.AppHost` property used to resolve transient dialogs.
+[`MainWindow`](optimizerDuck/UI/Windows/MainWindow.xaml.cs) resolves a fresh legal dialog when it opens. Keep per-operation state, such as `ChangeSet`, out of DI.
 
 ### System Services Reference
 
 | Service | Purpose |
 |---|---|
 | `SystemInfoService` | Provides the `SystemInfo` (Windows, CPU, memory, GPUs, firmware, security, power, storage) used by `OptimizationContext` and the condition system. |
-| `StreamService` | Downloads remote resources (e.g., updated power plan files). Used via `OptimizationContext.StreamService`. |
+| `StreamService` | Provides `TryDownloadAsync()` through `OptimizationContext.StreamService`. The built-in power plan comes from an embedded resource. |
 | `UpdaterService` | Checks GitHub releases for updates. Shows update prompt on Dashboard. |
 | `RegistryWatcher` | Monitors registry keys for external changes and notifies the UI to refresh. Implements `IRegistryWatcher`. |
-| `BloatwareService` | Lists preinstalled AppX packages, categorizes them as Safe/Caution/Dangerous. |
+| `BloatwareService` | Lists AppX packages and assigns `Safe`, `Caution`, or `Unknown`. Only the first two show a badge. |
 | `DiskCleanupService` | Scans disks for cleanup opportunities (temp files, caches, logs). |
 | `StartupManagerService` | Lists and manages startup applications and scheduled tasks. |
 | `ConditionEvaluator` | Static entry point for evaluating compatibility conditions (see [The Condition System](#the-condition-system)). |
@@ -1062,87 +731,77 @@ services.AddSingleton<IRegistryWatcher, RegistryWatcher>();
 
 # Revert System
 
-Every applied optimization creates a JSON file at `%localappdata%\optimizerDuck\Revert\{optimizationId}.json`.
+`OperationRunner` saves undo steps for optimizations in `%LocalAppData%\optimizerDuck\Revert\{optimizationId}.json`. Skipped and irreversible steps add no entries. Customize and tool actions disable this persistence.
 
 ### How It Works
 
-```
-ApplyAsync(progress, context)   ← context IS the OpCall (Changes + Logger + CancellationToken)
-  │
-  ├─ RegistryService.Write(item, context)            ← records Change + RegistryRevertStep, returns OpResult
-  ├─ await ServiceProcessService.ChangeServiceStartupTypeAsync(item, context)  ← records Change + ServiceRevertStep
-  ├─ await context.Shell.CMDAsync(cmd, context, revertCmd)  ← records Change + ShellRevertStep
-  │
-  └─ return context.Changes.ToApplyResult();         ← derived from recorded changes
-
-OptimizationService.ApplyAsync saves context.Changes via RevertManager.SaveRevertDataAsync().
-```
+1. `OptimizationService.ApplyAsync` submits a request with `RevertPersistence.Enabled`. The runner takes the lock for this ID and checks access to the backup and temporary file before calling the provider.
+2. Providers record their work in `context.Changes`. Keep the undo step for a successful write even if the operation later fails.
+3. The runner tries to save these steps through `RevertManager.SaveRevertDataAsync` before reporting the result. This includes partial work after an exception or cancellation. A save failure appears in the result and disables retries for that run.
 
 ### Change Recording
 
 | Concept | Purpose |
 |---|---|
 | `OpCall` | Explicit per-operation context: `Changes`, `Logger`, `CancellationToken`. The `OptimizationContext` passed to `ApplyAsync` is one — pass it straight through. |
-| `ChangeSet` | Thread-safe collector. Providers append via `call.Changes.Add(key, name, description, ok, revert, error)`. |
+| `ChangeSet` | Thread-safe collector. Use `call.Changes.Add(name, description, ok, revert, error)` for a reversible step. |
 | `OpResult` | Single-operation outcome (`Ok`, `Revert`, `Error`, `ErrorDetail`). Check `result.Ok`; log `result.Error`. |
-| `context.Changes.ToApplyResult()` | Maps recorded changes to `ApplyResult`. Any success (full or partial) is success; total failure carries the first error. |
+| `context.Changes.ToApplyResult()` | Returns success for an empty set or any successful step. If every step failed, the result includes the first available error or a fallback. |
 
 ### Step Types
 
-| Step Type | Records | Automatically Created By |
+| Step Type | Records | Recorded by |
 |---|---|---|
-| **`RegistryRevertStep`** | Original registry value before change | `RegistryService.Write()`, `DeleteValue()`, `CreateSubKey()`, `DeleteSubKeyTree()` (with explicit `OpCall`) |
+| **`RegistryRevertStep`** | Previous value or key state | `RegistryService.Write()`, `DeleteValue()`, `CreateSubKey()`, `DeleteSubKeyTree()` (with explicit `OpCall`) |
 | **`ServiceRevertStep`** | Original service startup type | `ServiceProcessService.ChangeServiceStartupTypeAsync()` (with explicit `OpCall`) |
 | **`ScheduledTaskRevertStep`** | Original task state (enabled/disabled) | `ScheduledTaskService.DisableTask()`, `EnableTask()` (with explicit `OpCall`) |
 | **`ShellRevertStep`** | Shell command to reverse the change | `context.Shell.CMDAsync()`, `PowerShellAsync()` — pass a `revertCommand` parameter |
-| **`UsbPowerRevertStep`** | USB power settings (per-device) | USB-related optimizations (manual via `context.Changes.Add(...)`) |
+| **`UsbPowerRevertStep`** | Per-device USB power settings | `DisableUSBPowerSaving` |
+| **`HibernationRevertStep`** | Whether the hibernation file existed | `DisableHibernateAndFastStartup` |
+| **`PowerPlanRevertStep`** | Previous or installed power plan IDs | `PowerPlanChanges.Activate()` and `InstallAsync()` |
+| **`PowerSettingRevertStep`** | Previous AC and DC values | `PowerPlanChanges.WriteSetting()` |
 
 ### Adding a Revert Command to Shell Calls
 
-When calling `CMDAsync` or `PowerShellAsync`, you can optionally pass a `revertCommand` that gets saved for undo:
-
-```csharp
-// The revert command "powercfg /h on" will be stored to reverse this change
-await context.Shell.CMDAsync("powercfg /h off", context, "powercfg /h on");
-```
+Pass a `revertCommand` to `CMDAsync` or `PowerShellAsync` only if it restores the previous state. `ShellRevertStep` checks the command's exit code. Use a typed step when you need to read the setting back.
 
 ### Revert Data Format
 
 ```json
 {
   "SchemaVersion": 1,
-  "OptimizationId": "guid",
-  "OptimizationName": "DisableTelemetry",
+  "OptimizationId": "7c949970-76ca-41cf-8465-f09213e696d4",
+  "OptimizationName": "ExampleOptimization",
   "AppliedAt": "2026-06-02T12:00:00Z",
   "Steps": [
-    { "Index": 1, "Type": "Registry", "Data": { "..." } },
-    { "Index": 2, "Type": "Service", "Data": { "..." } }
+    null,
+    {
+      "Index": 2,
+      "EntryId": "f632070f-75c1-4665-b534-ca4eee5868b2",
+      "Type": "Service",
+      "Data": { "ServiceName": "ExampleService", "OriginalStartupType": "Manual" }
+    }
   ]
 }
 ```
 
-Compact layout: every step that carries compensation persists, each with a fresh index — no null gaps. A step that changed the system and then failed persists too, so a partial apply stays undoable. Re-apply appends; recovered retry steps append via `AppendRevertStepAsync` (never overwrite).
+When you reapply or retry an optimization, the manager appends new undo steps. It assigns each entry a positive `Index` and a unique `EntryId`. A successful undo leaves a `null` slot while other entries remain. The manager deletes the file when the final step is gone.
 
 ### Key Details
 
-- **Applied state** is inferred from file presence on disk (`RevertManager.IsAppliedAsync(id)`).
-- **Atomic writes**: `.tmp` via `FileStream(WriteThrough)` + fsync, then `File.Replace()` — crash-safe. Stale `.tmp` files are swept at startup.
-- **Concurrent access**: per-file `SemaphoreSlim` locks prevent race conditions; 30-second timeout. Lock entries are never disposed while in use.
-- **Revert executes steps in reverse order** (last applied = first reverted).
-- **Partial success**: revert continues even if some steps fail. Failed steps carry retry actions.
-- **A step that changed the system keeps its compensation**: a step that writes more than one target must attach the compensation whenever an earlier write landed, including when the step ends as a failure. `ServiceProcessService` (a refused delayed auto-start flag after the start type was written) and `DisableUSBPowerSaving` (some devices changed, one refused) are the two providers that already do this. The engine persists every step that carries compensation, so a failed step stays undoable and the run is reported as a partial success instead of "nothing changed".
-- **Record a change only when you wrote something**: a provider that found the machine already correct, a target that does not exist, or a Windows refusal records a skip, a not-applicable outcome or a refusal, never a change. Recording a change for a step that wrote nothing is a defect.
-- **Retry**: `OptimizationService.RetryFailedStepsWithResultsAsync()` re-invokes `Retry` with a fresh `OpCall`; recovered steps append via `AppendRevertStepAsync`.
-- **Verification**: every revert step verifies its own effect inside `ExecuteAsync` (registry read-back, service re-query, task re-check). Access-denied is failure; unknown step types fail loudly instead of vanishing.
-- **Step registry**: Revert step deserialization uses reflection-based `_stepRegistry` — new step types auto-register by implementing `IRevertStep` with a static `FromData(JObject)` method.
-
-> **Important**: When you call provider services (`RegistryService.Write`, `context.Shell.CMDAsync`, etc. with the `OpCall`), revert steps are recorded automatically. Do NOT manually create revert steps unless you're implementing a custom provider (like `UsbPowerRevertStep`, recorded via `context.Changes.Add(...)`).
+- `Drifted` means Windows no longer matches an optimization with a backup. `Unverified` means the app has backup data but cannot confirm the current settings. Older configurable backups without option metadata remain undoable.
+- If the manager moves an unreadable backup to `*.json.unreadable-*`, the app still recognizes that a backup exists. The preserved file may be unusable. History cannot substitute for undo data.
+- **Atomic writes** protect the saved file. The manager flushes a temporary file, then moves it into place or replaces the existing file. A crash or storage failure between a Windows change and the save can leave that change without undo data.
+- Apply, retry, and revert share a **file lock per ID** across processes. On a sharing conflict, callers wait for the lock or cancellation.
+- Revert runs in **reverse index order**. If a step fails, older steps that overlap its targets wait. Independent steps can continue. If saving progress fails, the pass stops.
+- A delayed **undo retry** checks that the original entry still matches and that no newer entry blocks it.
+- **Verify** registry, service, and scheduled task changes by reading the result back. Leave unreadable or unknown steps in the file for recovery.
 
 ---
 
 # Testing
 
-Tests use **xUnit v3** and follow an integration-style approach with real I/O.
+The app tests in `optimizerDuck.Test/` use xUnit v3 and isolated real I/O. The controls submodule has a separate test project.
 
 ### Test Patterns
 
@@ -1153,7 +812,7 @@ Tests use **xUnit v3** and follow an integration-style approach with real I/O.
 | **Cleanup** | Use `try/finally` or `IDisposable` for test artifact cleanup |
 | **Naming** | `{Method}_{Scenario}_{ExpectedResult}` — e.g., `ApplyAsync_Success_PersistsRevertDataFile` |
 | **Logging** | Use `NullLogger<T>.Instance` / `NullLoggerFactory.Instance` for DI logging parameters |
-| **STA thread** | Tests involving WPF components must use `RunInStaThreadAsync` helper (STA thread + `TaskCompletionSource`) |
+| **STA thread** | Use `RunInStaThreadAsync` for WPF tests. Load resources into a `Window` or `ResourceDictionary`. Creating a new `Application` can break later tests in the same process. |
 
 ### Test Structure
 
@@ -1167,77 +826,46 @@ optimizerDuck.Test/
 │   └── Revert/Steps/
 └── Services/
     ├── Managers/
+    ├── Optimization/
     ├── OptimizationServices/
     └── ApplyRevertComprehensiveTests.cs
 ```
 
-Mirror the app's structure: tests for `Services/OptimizationServices/` go in `Services/OptimizationServices/`, tests for domain models go in the matching `Domain/` subdirectory.
+Put domain tests in the corresponding `Domain/` subdirectory. Existing tests for `Services/System/Primitives/` live in [optimizerDuck.Test/Services/OptimizationServices](optimizerDuck.Test/Services/OptimizationServices). Keep test execution serialized because the suite shares process-wide state.
 
 ### Running Tests
 
-```bash
-# After building
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build
+Use Microsoft.Testing.Platform for `dotnet test` from the repository root. The class and method examples use an existing Release build.
 
-# Build + test in one step
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release
+```powershell
+# Build and run the app tests
+dotnet test --project optimizerDuck.Test/optimizerDuck.Test.csproj -c Release
 
-# Run a single test by name
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build --filter "FullyQualifiedName~TestName"
+# Run one class
+dotnet test --project optimizerDuck.Test/optimizerDuck.Test.csproj -c Release --no-build --filter-class "*UpdaterServiceTests*"
+
+# Run one method
+dotnet test --project optimizerDuck.Test/optimizerDuck.Test.csproj -c Release --no-build --filter-method "*BuildUserAgentHeader_NamesTheRunningBuild"
 ```
 
 ### CI Integration
 
-The CI pipeline (`.github/workflows/ci.yml`) runs:
+[CI](.github/workflows/ci.yml) uses the xUnit console runner for the app. It runs the controls tests in a separate step.
 
-```bash
+```powershell
 dotnet restore optimizerDuck.slnx
 dotnet build optimizerDuck.slnx --configuration Release --no-restore
-dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build --blame-hang --blame-hang-timeout 30s
+dotnet run --project optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build -- -longRunning 30
+dotnet test --project upstream/wpfui/tests/Wpf.Ui.UnitTests/Wpf.Ui.UnitTests.csproj --configuration Release
 ```
 
-The `--blame-hang --blame-hang-timeout 30s` flags ensure tests don't hang longer than 30 seconds, which is critical for integration-style tests that interact with real Windows services.
+`-longRunning 30` flags tests that take longer than 30 seconds. It doesn't stop them.
 
 ### Writing Tests for Provider Services
 
-```csharp
-public class MyOptimizationTests
-{
-    [Fact]
-    public async Task ApplyAsync_Success_PersistsRevertDataFile()
-    {
-        var optimization = new TestOptimization
-        {
-            ApplyImpl = args =>
-            {
-                args.context.Changes.Add("Test", "Step 1", true);
-            },
-        };
+See `ApplyAsync_Success_PersistsRevertDataFile` in [OptimizationServiceTests](optimizerDuck.Test/Services/OptimizationServiceTests.cs). It records a reversible step and checks both the result and the saved file. Assert the optimization ID and expected undo steps before cleanup.
 
-        var service = CreateService();
-        var result = await service.ApplyAsync(optimization, new Progress<ProcessingProgress>());
-
-        Assert.Equal(OptimizationSuccessResult.Success, result.Status);
-    }
-
-    private static OptimizationService CreateService()
-    {
-        return new OptimizationService(
-            new RevertManager(
-                NullLogger<RevertManager>.Instance,
-                new ShellService(new ProcessRunner(120000)),
-                TimeProvider.System
-            ),
-            NullLoggerFactory.Instance,
-            new SystemInfoService(NullLogger<SystemInfoService>.Instance),
-            new StreamService(NullLogger<StreamService>.Instance),
-            null!,
-            new ShellService(new ProcessRunner(120000)),
-            NullLogger<OptimizationService>.Instance
-        );
-    }
-}
-```
+[OperationRunnerTests](optimizerDuck.Test/Services/OperationRunnerTests.cs) covers partial runs, disabled persistence, and storage failures before and after a write.
 
 ---
 
@@ -1252,7 +880,7 @@ public class MyOptimizationTests
 | Primary constructors | Yes | Used in services and simple types |
 | Implicit usings | Yes | Enabled in `.csproj` |
 | Nullable reference types | Yes | `<Nullable>enable</Nullable>` — handle nulls properly |
-| Extension methods (`extension(T type)`) | Yes | C# 13 feature, used in `OptimizationTagsToDisplay` |
+| Extension blocks (`extension(T type)`) | Yes | See `OptimizationTagsToDisplay` in [OptimizationTags.cs](optimizerDuck/Domain/UI/OptimizationTags.cs). |
 
 ### Naming Conventions
 
@@ -1287,17 +915,17 @@ public class MyOptimizationTests
 
 ### Dependency Injection
 
-- Services, ViewModels, and Pages are registered as singletons in `App.xaml.cs`.
+- Register services, view models, and pages in `ApplicationServiceCollectionExtensions.cs`. Most are singletons. The legal dialog and its view model are transient.
 - Use constructor injection: `public class Foo(Bar bar, Baz baz)` or `public class Foo(ILogger<Foo> logger)`.
-- `ShellService` + `ProcessRunner` are DI singletons. `RegistryService`, `ScheduledTaskService`, `ServiceProcessService` are **static** — call them directly. Revert steps that run commands receive the app shell service from `RevertManager` through `IRevertStep.ExecuteAsync(ShellService, ILogger)`, so the configured timeout applies to undo as well.
+- `ShellService` and `ProcessRunner` are DI singletons. `RegistryService`, `ScheduledTaskService`, and `ServiceProcessService` are static. The app passes the shell and power plan services through `IRevertStep.ExecuteAsync(RevertContext, ILogger)`.
 - Test doubles are hand-written (no mocking libraries).
 
 ### Error Handling
 
 | Layer | Practice |
 |---|---|
-| **Optimizations** | Return `ApplyResult.False("reason")` instead of throwing for whole-operation failures. Step-level failures flow through `OpResult` into `call.Changes` automatically. |
-| **Provider services** | Use try/catch around system calls, log errors. Record failed steps with retry actions. |
+| **Optimizations** | Use `ApplyResult.False("reason")` for a whole-operation failure. For provider work, return `context.Changes.ToApplyResult()`. |
+| **Provider services** | Log errors and record failures. Supply a retry action when the step is safe to repeat. |
 | **ViewModels** | Catch exceptions in command handlers, show user-friendly snackbars. |
 | **Conditions** | Return `ConditionResult.Error()` or throw — `ConditionEvaluator` catches and maps to `Error` (which never blocks). |
 | **Don't** | Catch exceptions you can't handle. Don't silently swallow all exceptions. |
@@ -1310,7 +938,7 @@ public class MyOptimizationTests
 - `TaskScheduler.UnobservedTaskException` — catches unobserved task exceptions
 - `DispatcherUnhandledException` — catches unhandled UI thread exceptions
 
-All crash details are logged to `%localappdata%\optimizerDuck\Crashes\crash_*.log`.
+The handlers try to write exception details to `%LocalAppData%\optimizerDuck\Crashes\crash_*.log`. The general diagnostic log is `%LocalAppData%\optimizerDuck\optimizerDuck.log`.
 
 ---
 
@@ -1318,37 +946,34 @@ All crash details are logged to `%localappdata%\optimizerDuck\Crashes\crash_*.lo
 
 ### RESX Files
 
-All user-facing strings live in `Resources/Languages/Translations.resx` (the English default). Use the strongly-typed `Translations` class in C#, or `Loc.Instance["Key"]` for dynamic lookup.
+Add user-facing strings to `Resources/Languages/Translations.resx` and every satellite file. Keep the keys and placeholder sets in sync. Use `Loc.Instance["Key"]` for C# lookups.
 
-- **Do not edit** `Translations.Designer.cs` directly — it's auto-generated.
+- Regenerate `Translations.Designer.cs` after changing the neutral keys. Avoid editing it by hand.
 - Use [ResXManager](https://marketplace.visualstudio.com/items?itemName=TomEnglert.ResXManager) (VS) or Rider's built-in resource editor.
 - Preserve format parameters like `{0}`, `{1}` exactly.
 - Keep strings concise — some UI cards have width limits.
 
 ### Available Locales
 
-The app ships with **17 languages** and the list keeps growing. Instead of listing them here (which would go stale), check:
-
-- **The locale files themselves**: `optimizerDuck/Resources/Languages/` — one `Translations.{locale}.resx` per language, plus `Translations.resx` as the English default.
-- **The single source of truth**: `Domain/UI/SupportedLanguages.cs` — `SupportedLanguages.All` is the authoritative list shown in the UI (used by `SettingsViewModel` and `LegalDialogViewModel`). Do not duplicate the list.
+The app includes English and 19 translations. [SupportedLanguages.All](optimizerDuck/Domain/UI/SupportedLanguages.cs) supplies the language pickers. [Resources/Languages](optimizerDuck/Resources/Languages) contains the neutral English file and one `Translations.{locale}.resx` per translation.
 
 ### Adding a New Language
 
-1. Create `Translations.{locale}.resx` (e.g., `Translations.de-DE.resx`) with all the same keys as `Translations.resx`.
-2. Register the language in `Domain/UI/SupportedLanguages.cs`:
+1. Create `Translations.{locale}.resx` with the same keys and placeholders as `Translations.resx`.
+2. Add the display name and culture to `SupportedLanguages.All`. Follow an existing entry such as `de-DE`.
+3. Add the culture to `SatelliteResourceLanguages` in [optimizerDuck.csproj](optimizerDuck/optimizerDuck.csproj).
+4. Run [LanguageManagerTests](optimizerDuck.Test/Services/Configuration/LanguageManagerTests.cs) and check the resource files from the repository root.
 
-```csharp
-new() { DisplayName = "Deutsch", Culture = new CultureInfo("de-DE") },
+```powershell
+python .agents/skills/resx-translation/helpers/resx_audit.py optimizerDuck/Resources/Languages --check-designer --no-untranslated
 ```
-
-Settings and dialogs automatically pick it up via `SupportedLanguages.All` — no other file needs updating.
 
 ### Runtime Language Switching
 
 The app supports switching language without restart (`Loc.Instance.ChangeCulture`). Best practices:
 
 - Use `Loc.Instance["Key"]` or `Loc.Instance["Key", arg0, arg1]` (which internally does `string.Format`) for C# strings that must update at runtime.
-- Persist the choice via `ConfigManager.SetAsync(x => x.App.Language, cultureName)` with a fire-and-forget + revert-on-failure pattern (see `SettingsViewModel` and `LegalDialogViewModel`).
+- Follow [LegalDialogViewModel](optimizerDuck/UI/ViewModels/Dialogs/LegalDialogViewModel.cs) when previewing and saving a language change. `SettingEdit` restores the saved language if the latest write fails. An earlier failure must leave a newer selection in place.
 - For dialogs that stay open while language changes, bind `ContentDialog` properties to `Loc.Instance` so the title/buttons update live:
 
 ```csharp
@@ -1359,25 +984,19 @@ dialog.SetBinding(ContentDialog.PrimaryButtonTextProperty,
 ```
 
 - Reuse `SupportedLanguages.All` for the language picker (`ComboBox` with `DisplayMemberPath="DisplayName"`, `SelectedValuePath="Culture.Name"`, `SelectedValue="{Binding SelectedCultureName}"`).
-- Show a subtle tip that English is most accurate: `LegalDialog.Language.Tip` / `LegalDialog.Theme.Tip` — `Caption` + `Italic` + `TextFillColorTertiaryBrush`.
 
 ### Dialog Localization
 
-Dialogs like `LegalDialog` are `Transient` and recreate their `ViewModel` per show. They load the current `App.Language`/`App.Theme` in `InitializeOnceAsync` and expose `SelectedCultureName`/`CurrentApplicationTheme` for two-way binding. Theme uses `ApplicationThemeManager.Apply` + `ThemeToIndexConverter`; GitHub icon uses `ThemeToGitHubIconConverter` for light/dark assets.
+[LegalDialog](optimizerDuck/UI/Dialogs/LegalDialog.xaml) and its view model are transient. `InitializeOnceAsync` reads `App.Language` and `App.Theme` for each new dialog. Bind the selectors to `SelectedCultureName` and `SelectedTheme`.
 
 ### Hardcoded String Rule
 
-**Never hardcode strings**. Always use:
+Use resource keys for UI text. The storage message takes the used, total, and free space in GB.
 
 ```csharp
-// Strongly typed (recommended)
-string title = Translations.Features_Desktop_Name;
-
-// With format args — prefer Loc indexer over string.Format
-string msg = Loc.Instance["Dashboard.SystemInfo.Storage.DiskInfo", used, total, percent];
-
-// Dynamic key lookup (for convention-based keys)
-string title = Loc.Instance[$"Optimizer.{category}.{key}.Name"];
+string title = Loc.Instance["Dashboard.Header.Title"];
+string message = Loc.Instance["Dashboard.SystemInfo.Storage.DiskInfo", used, total, free];
+string name = Loc.Instance[$"Optimizer.{category}.{key}.Name"];
 ```
 
 In XAML:
@@ -1417,19 +1036,10 @@ In XAML:
    | `i18n:` | Translation updates |
    | `chore:` | Maintenance, build config, dependencies |
 
-3. **Before pushing, verify**:
+3. Run the [CI commands](#ci-integration) for the app and the controls. Check formatting and review the staged changes before pushing.
 
-   ```bash
-   # 1. Build
-   dotnet build optimizerDuck.slnx --configuration Release
-
-   # 2. Test
-   dotnet test optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build
-
-   # 3. Format
-   csharpier format .
-
-   # 4. Check git status — make sure only intended files are staged
+   ```powershell
+   csharpier check .
    git status
    git diff --cached
    ```
@@ -1445,10 +1055,10 @@ In XAML:
 ### PR Checklist
 
 - [ ] Code follows existing patterns (discovery, attributes, async naming)
-- [ ] Localization keys added to `Translations.resx` at minimum
+- [ ] Localization keys and placeholders match across English and the translations. The generated designer is up to date.
 - [ ] Conditions declared where relevant (see [The Condition System](#the-condition-system))
 - [ ] `dotnet build` succeeds (0 errors)
-- [ ] `dotnet test` passes (all tests green)
+- [ ] Both the app and controls test suites pass.
 - [ ] `csharpier format .` has been run (`csharpier check .` to verify)
 - [ ] No hardcoded strings
 - [ ] Revert steps are properly recorded (if applicable)
@@ -1458,7 +1068,7 @@ In XAML:
 
 # Issue Guidelines
 
-- **Bug reports**: Use the Bug Report template. Include steps to reproduce, expected vs actual behavior, and logs from `%localappdata%\optimizerDuck\optimizerDuck.log` + system specs.
+- Use the bug report template. Include the steps to reproduce, the expected and actual results, your Windows build, and relevant hardware. Share only relevant excerpts from `%LocalAppData%\optimizerDuck\optimizerDuck.log`. Redact usernames, paths, and device identifiers first.
 - **Feature requests**: Describe the use case, the problem it solves, and how it should work.
 - **Optimization suggestions**: Include registry paths, service names, or CLI commands. Link to documentation or credible sources.
 - **Questions**: Use GitHub Discussions or join the [Discord server](https://discord.gg/tDUBDCYw9Q).
@@ -1479,7 +1089,7 @@ Checklist:
 - Does the category class implement `IOptimizationCategory`?
 - Does the optimization class extend `BaseOptimization`?
 - Does it have an `[Optimization(Id = "...", ...)]` attribute?
-- Are the localization keys added to `Translations.resx`?
+- Do the [localization keys](#localization-keys) match the category and nested class names?
 - Has the optimization category been preloaded? (Check `OptimizationRegistry.IsPreloaded`)
 - Is a `Condition` blocking it? (See the next question)
 
@@ -1487,7 +1097,7 @@ Checklist:
 
 - Check the `Condition = typeof(...)` declared on the attribute.
 - Confirm the condition type implements `ICondition`, is concrete, and has a public parameterless constructor (`ConditionValidation` enforces this at startup).
-- Remember the item only blocks when **not** already applied; applied items always show their normal card.
+- An optimization with a backup stays accessible for undo. An unsupported Customize setting blocks edits.
 
 ### My customize setting isn't showing up
 
@@ -1498,11 +1108,11 @@ Checklist:
 
 ### No revert data file after testing
 
-Tests that check revert data expect files in `%localappdata%\optimizerDuck\Revert\`. Test cleanup runs in `finally` blocks — make sure assertions run before cleanup.
+`TestAppDataFixture` points `Shared.RootDirectory` at a temporary folder. Check `Shared.RevertDirectory` before cleanup and make sure the test recorded a reversible step with persistence enabled.
 
 ### UI freezes when applying an optimization
 
-Ensure your `ApplyAsync` uses `async`/`await` for any provider calls that are async (`ChangeServiceStartupTypeAsync`, `CMDAsync`, `PowerShellAsync`). If you're using `Task.FromResult` or blocking with `.Result` / `.Wait()`, the UI thread will freeze.
+Check for blocking Windows calls, `.Result`, or `.Wait()` on the UI thread. Await provider tasks. `Task.FromResult` wraps a completed result, so any synchronous work that produces the result still runs on the calling thread.
 
 ### How do I generate a GUID?
 
@@ -1518,24 +1128,24 @@ uuidgen
 
 ### Translations showing as key names in the UI
 
-You missed adding localization keys to `Translations.resx`. Check the [Localization](#localization) section for the expected key patterns.
+Check the key, including its prefix and capitalization, in `Translations.resx` and the selected translation. See [Localization](#localization).
 
 ### "No revert data" error when reverting
 
-Check that the optimization's `Id` GUID hasn't changed. Revert files are keyed by `Id`. If you regenerate the GUID, previously applied optimizations won't have matching revert files.
+Check the optimization's `Id`. A new GUID no longer points to the original backup. Look for readable backups under **Optimize > Legacy Backups**. A preserved `*.json.unreadable-*` file does not guarantee recovery.
 
 ### How do I add a new revert step type?
 
 1. Create a new class in `Domain/Revert/Steps/` that implements `IRevertStep`.
-2. Add a static `FromData(JObject data)` method for deserialization.
-3. The `RevertManager`'s reflection-based `_stepRegistry` will auto-discover it.
-4. Record it via `call.Changes.Add(key, name, description, ok, revertStep)` with your step as the `revertStep` parameter.
+2. Give it a unique `Type`, a public parameterless constructor, and a public static `FromData(JsonObject data)` method so `RevertManager` can discover it.
+3. Implement `ToData()` and `ExecuteAsync(RevertContext context, ILogger logger)`. Verify that the previous state was restored before returning success.
+4. Record the step with `call.Changes.Add(name, description, ok, revertStep)`.
 
 ### How does the app handle crash safety?
 
-- Revert files use atomic writes (`.tmp` + `File.Replace`).
-- Crash logging writes to `%localappdata%\optimizerDuck\Crashes\crash_*.log`.
-- `WmiHelper.Initialize()` at startup registers WMI cleanup for abnormal termination.
+- Revert files use atomic writes. A crash before the save can leave a change without undo data. See [Revert System](#revert-system).
+- The app tries to write crash details to `%LocalAppData%\optimizerDuck\Crashes\crash_*.log`.
+- `WmiHelper.Initialize()` registers a `ProcessExit` handler that clears cached WMI scopes.
 - `App.xaml.cs` registers 3 global exception handlers.
 
 ---
