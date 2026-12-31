@@ -31,6 +31,7 @@ jobs:
             upstream/wpfui/Directory.Build.targets
             upstream/wpfui/Directory.Packages.props
             upstream/wpfui/nuget.config
+            upstream/wpfui/tests/Wpf.Ui.UnitTests/Wpf.Ui.UnitTests.csproj
             upstream/wpfui/src/Wpf.Ui/Wpf.Ui.csproj
             upstream/wpfui/src/Wpf.Ui.Abstractions/Wpf.Ui.Abstractions.csproj
             upstream/wpfui/src/Wpf.Ui.DependencyInjection/Wpf.Ui.DependencyInjection.csproj
@@ -41,5 +42,10 @@ jobs:
       - name: Build
         run: dotnet build optimizerDuck.slnx --configuration Release --no-restore
 
-      - name: Test
+      - name: Test optimizerDuck
+        timeout-minutes: 20
         run: dotnet run --project optimizerDuck.Test/optimizerDuck.Test.csproj --configuration Release --no-build -- -longRunning 30
+
+      - name: Test optimizerDuck Controls
+        timeout-minutes: 20
+        run: dotnet test --project upstream/wpfui/tests/Wpf.Ui.UnitTests/Wpf.Ui.UnitTests.csproj --configuration Release
