@@ -238,6 +238,9 @@
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>بحث...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>لم يتم العثور على نتائج. جرّب عبارة بحث أخرى.</value>
+  </data>
   <data name="Common.SortBy" xml:space="preserve">
     <value>ترتيب حسب</value>
   </data>
@@ -674,10 +677,10 @@
     <value>لوحة المعلومات</value>
   </data>
   <data name="Dashboard.SystemInfo.Cpu.Cores" xml:space="preserve">
-    <value>{0} نواة</value>
+    <value>&#x200F;{0} نواة</value>
   </data>
   <data name="Dashboard.SystemInfo.Cpu.Threads" xml:space="preserve">
-    <value>{0} مسار تنفيذ</value>
+    <value>&#x200F;{0} مسار تنفيذ</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.More" xml:space="preserve">
     <value>‎+ {0} معالج رسومات إضافي</value>
@@ -686,7 +689,7 @@
     <value>جارٍ جلب معلومات النظام...</value>
   </data>
   <data name="Dashboard.SystemInfo.Os.Build" xml:space="preserve">
-    <value>الإصدار الداخلي (Build) {0}</value>
+    <value>الإصدار الداخلي &#x200E;(Build)&#x200E; {0}</value>
   </data>
   <data name="Dashboard.SystemInfo.Os.DeviceType.Desktop" xml:space="preserve">
     <value>كمبيوتر مكتبي</value>
@@ -695,16 +698,16 @@
     <value>كمبيوتر محمول</value>
   </data>
   <data name="Dashboard.SystemInfo.Ram.Available" xml:space="preserve">
-    <value>{0} GB متاح</value>
+    <value>&#x202A;{0} GB&#x202C; متاح</value>
   </data>
   <data name="Dashboard.SystemInfo.Ram.Modules" xml:space="preserve">
     <value>{0} وحدة</value>
   </data>
   <data name="Dashboard.SystemInfo.Ram.Used" xml:space="preserve">
-    <value>{0} GB مستخدم</value>
+    <value>&#x202A;{0} GB&#x202C; مستخدم</value>
   </data>
   <data name="Dashboard.SystemInfo.Storage.DiskInfo" xml:space="preserve">
-    <value>مستخدم {0} GB من {1} GB (متاح {2} GB)</value>
+    <value>مستخدم &#x202A;{0} GB&#x202C; من &#x202A;{1} GB&#x202C; (متاح &#x202A;{2} GB&#x202C;)</value>
   </data>
   <data name="Dashboard.SystemInfo.Storage.Header" xml:space="preserve">
     <value>التخزين</value>
@@ -737,7 +740,7 @@
     <value>{0} MT/s</value>
   </data>
   <data name="Dashboard.SystemInfo.Cpu.Frequency" xml:space="preserve">
-    <value>{0} MHz</value>
+    <value>&#x200E;{0} MHz</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.Driver" xml:space="preserve">
     <value>برنامج التشغيل {0}</value>
@@ -1836,10 +1839,10 @@
     <value>بعض الإعدادات غير متوفرة على نظامك الحالي.</value>
   </data>
   <data name="Optimizer.Performance.LiftWebDavFileSizeLimit.Name" xml:space="preserve">
-    <value>رفع حد 50 MB في WebDAV</value>
+    <value>رفع حد &#x200E;50 MB في WebDAV</value>
   </data>
   <data name="Optimizer.Performance.LiftWebDavFileSizeLimit.ShortDescription" xml:space="preserve">
-    <value>يرفع حد نقل WebClient من 50 MB إلى 4 GB حتى تتوقف الملفات الكبيرة عن الفشل على محركات شبكة WebDAV.</value>
+    <value>يرفع حد نقل WebClient من &#x200E;50 MB إلى &#x200E;4 GB حتى تتوقف الملفات الكبيرة عن الفشل على محركات شبكة WebDAV.</value>
   </data>
   <data name="Customize.Gaming.DlssIndicator.Name" xml:space="preserve">
     <value>مؤشر تراكب DLSS</value>
@@ -1983,10 +1986,10 @@
     <value>Intel</value>
   </data>
   <data name="Enum.Architecture.X64" xml:space="preserve">
-    <value>64 بت</value>
+    <value>&#x200F;64 بت</value>
   </data>
   <data name="Enum.Architecture.X86" xml:space="preserve">
-    <value>32 بت</value>
+    <value>&#x200F;32 بت</value>
   </data>
   <data name="Enum.Architecture.Arm64" xml:space="preserve">
     <value>ARM64</value>
@@ -2526,7 +2529,7 @@
     <value>التحكم في حركات أيقونات شريط المهام عند فتح النوافذ أو التبديل بينها.</value>
   </data>
   <data name="Customize.Gaming.MultiPlaneOverlay.Name" xml:space="preserve">
-    <value>Multi-Plane Overlay (MPO)</value>
+    <value>&#x200E;Multi-Plane Overlay (MPO)&#x200E;</value>
   </data>
   <data name="Customize.Gaming.MultiPlaneOverlay.Description" xml:space="preserve">
     <value>يسمح لتعريف GPU Driver بتركيب طبقات سطح المكتب والألعاب مباشرة بالعتاد. عطله فقط عند وميض الشاشة.</value>
@@ -3322,6 +3325,9 @@
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>{0} غيغابايت مشتركة</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>لم يكتمل الفحص. قد تكون بعض العناصر مفقودة أو قديمة. اختر «تحديث» للمحاولة مجددًا.</value>
   </data>
 </root>
 

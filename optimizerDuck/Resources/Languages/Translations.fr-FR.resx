@@ -925,6 +925,9 @@ Mettez à jour pour profiter des dernières fonctionnalités, améliorations et 
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>Rechercher...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>Aucun résultat. Essayez un autre terme de recherche.</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>Tous</value>
   </data>
@@ -3280,5 +3283,8 @@ Mettez à jour pour profiter des dernières fonctionnalités, améliorations et 
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>{0} Go partagés</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>Analyse incomplète. Certains éléments peuvent manquer ou ne plus être à jour. Sélectionnez « Actualiser » pour réessayer.</value>
   </data>
 </root>

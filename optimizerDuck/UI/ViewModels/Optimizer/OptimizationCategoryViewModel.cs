@@ -683,19 +683,21 @@ public partial class OptimizationCategoryViewModel : ViewModel
 
         if (!string.IsNullOrWhiteSpace(SearchText))
         {
-            var search = SearchText.Trim();
+            static string WithoutDirectionMarks(string text) =>
+                text.Replace("\u200E", string.Empty, StringComparison.Ordinal);
+
+            var search = WithoutDirectionMarks(SearchText.Trim());
+            bool Matches(string text) =>
+                WithoutDirectionMarks(text).Contains(search, StringComparison.OrdinalIgnoreCase);
+
             query = query.Where(o =>
-                o.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
-                || o.ShortDescription.Contains(search, StringComparison.OrdinalIgnoreCase)
+                Matches(o.Name)
+                || Matches(o.ShortDescription)
                 || (
                     o is BaseOptimization bo
                     && (
-                        bo.TagDisplays.Any(t =>
-                            t.Display.Contains(search, StringComparison.OrdinalIgnoreCase)
-                        )
-                        || bo.ImpactDisplays.Any(i =>
-                            i.Label.Contains(search, StringComparison.OrdinalIgnoreCase)
-                        )
+                        bo.TagDisplays.Any(t => Matches(t.Display))
+                        || bo.ImpactDisplays.Any(i => Matches(i.Label))
                     )
                 )
             );

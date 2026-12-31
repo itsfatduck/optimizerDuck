@@ -985,6 +985,9 @@
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>חיפוש...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>לא נמצאו תוצאות. כדאי לנסות מונח חיפוש אחר.</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>הכול</value>
   </data>
@@ -3337,5 +3340,8 @@
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>זיכרון משותף של {0} GB</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>הסריקה לא הושלמה. ייתכן שחלק מהפריטים חסרים או לא מעודכנים. כדי לנסות שוב, יש לבחור באפשרות ״רענן״.</value>
   </data>
 </root>

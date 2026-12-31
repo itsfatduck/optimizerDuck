@@ -960,6 +960,9 @@
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>搜索...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>未找到结果。请尝试其他关键词。</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>全部</value>
   </data>
@@ -3288,5 +3291,8 @@
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>共享内存 {0} GB</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>扫描未完成。部分项目可能缺失或信息已过时。请选择“刷新”重试。</value>
   </data>
 </root>

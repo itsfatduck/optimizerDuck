@@ -346,7 +346,7 @@
 
   <data name="Settings.Appearance.ThemeSelector.HighContrast" xml:space="preserve">
 
-    <value>Alto constracte</value>
+    <value>Alto contraste</value>
 
   </data>
 
@@ -1900,6 +1900,9 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
 
     <value>Buscar...</value>
 
+  </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>No se encontraron resultados. Prueba con otro término de búsqueda.</value>
   </data>
 
   <data name="Common.Filter.All" xml:space="preserve">
@@ -5031,5 +5034,8 @@ Actualiza ahora para disfrutar de las nuevas funciones y mejoras.</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>{0} GB compartidos</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>Análisis incompleto. Puede que falten elementos o que estén desactualizados. Selecciona «Actualizar» para volver a intentarlo.</value>
   </data>
 </root>

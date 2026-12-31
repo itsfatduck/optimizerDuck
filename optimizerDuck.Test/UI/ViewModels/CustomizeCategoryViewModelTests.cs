@@ -35,7 +35,7 @@ using ToggleSwitch = Wpf.Ui.Controls.ToggleSwitch;
 
 namespace optimizerDuck.Test.UI.ViewModels;
 
-public sealed class CustomizeCategoryViewModelTests
+public sealed partial class CustomizeCategoryViewModelTests
 {
     private sealed class FakeCategory : ICustomizeCategory
     {

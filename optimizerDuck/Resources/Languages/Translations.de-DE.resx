@@ -985,6 +985,9 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>Suchen...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>Keine Ergebnisse gefunden. Versuche es mit einem anderen Suchbegriff.</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>Alle</value>
   </data>
@@ -3332,5 +3335,8 @@ Aktualisiere jetzt, um die neuesten Funktionen, Verbesserungen und Fehlerbehebun
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>{0} GB gemeinsam genutzt</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>Scan unvollständig. Einige Einträge fehlen möglicherweise oder sind veraltet. Wähle „Aktualisieren“, um es erneut zu versuchen.</value>
   </data>
 </root>

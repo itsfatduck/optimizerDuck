@@ -662,6 +662,9 @@
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>搜尋...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>找不到結果。請嘗試其他關鍵字。</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>全部</value>
   </data>
@@ -3275,5 +3278,8 @@
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>共用記憶體 {0} GB</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>掃描未完成。部分項目可能遺漏或資訊已過時。請選取「重新整理」再試一次。</value>
   </data>
 </root>

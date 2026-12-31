@@ -484,6 +484,15 @@ namespace optimizerDuck.Resources.Languages {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to No results found. Try a different search term..
+        /// </summary>
+        internal static string Common_Search_NoResults {
+            get {
+                return ResourceManager.GetString("Common.Search.NoResults", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Search....
         /// </summary>
         internal static string Common_Search_Placeholder {
@@ -9669,6 +9678,15 @@ namespace optimizerDuck.Resources.Languages {
         internal static string Dashboard_SystemInfo_Gpu_SharedMemory {
             get {
                 return ResourceManager.GetString("Dashboard.SystemInfo.Gpu.SharedMemory", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Scan incomplete. Some items may be missing or out of date. Refresh to try again..
+        /// </summary>
+        internal static string Common_Scan_Incomplete {
+            get {
+                return ResourceManager.GetString("Common.Scan.Incomplete", resourceCulture);
             }
         }
     }

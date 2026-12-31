@@ -1070,6 +1070,9 @@
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>Пошук...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>Нічого не знайдено. Спробуйте інший запит.</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>Усі</value>
   </data>
@@ -3338,5 +3341,8 @@
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>Спільна пам’ять: {0} ГБ</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>Сканування не завершено. Деякі елементи можуть бути відсутніми або застарілими. Натисніть «Оновити», щоб спробувати ще раз.</value>
   </data>
 </root>

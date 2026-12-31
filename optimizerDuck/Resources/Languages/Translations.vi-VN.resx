@@ -804,7 +804,7 @@ Hãy yên tâm rằng hệ thống của bạn luôn có đường lui nếu có
     <value>Không tìm thấy bất kì một ứng dụng nào ¯\_(ツ)_/¯</value>
   </data>
   <data name="Bloatware.Empty.Description" xml:space="preserve">
-    <value>optimizerDuck không tìm thấy gói AppX nào có thể xóa. mọi thứ trống không như hư vô...</value>
+    <value>optimizerDuck không tìm thấy gói AppX nào có thể xóa. Mọi thứ trống không như hư vô...</value>
   </data>
   <data name="Bloatware.Loading" xml:space="preserve">
     <value>Đang tìm kiếm ứng dụng có thể gỡ...</value>
@@ -839,6 +839,9 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   </data>
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>Tìm kiếm...</value>
+  </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>Không tìm thấy kết quả. Hãy thử từ khóa khác.</value>
   </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>Tất cả</value>
@@ -3262,7 +3265,7 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
     <value>Không xác định được một số lựa chọn trước đây. Nếu bạn xác nhận, optimizerDuck sẽ hoàn tác các thay đổi đã lưu rồi chỉ áp dụng những tùy chọn bạn chọn lần này.</value>
   </data>
   <data name="DiskCleanup.Scan.Incomplete" xml:space="preserve">
-    <value>Quét chưa hoàn tất. Tổng số chỉ tính các tệp đọc được. Hãy quét lại để thử lại.</value>
+    <value>Quét chưa hoàn tất. Kết quả chỉ gồm các tệp đọc được. Hãy quét lại.</value>
   </data>
   <data name="DiskCleanup.Scan.Partial" xml:space="preserve">
     <value>Quét được một phần</value>
@@ -3272,5 +3275,8 @@ Cập nhật ngay để trải nghiệm các tính năng mới, cải tiến và
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>{0} GB dùng chung</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>Quét chưa hoàn tất. Danh sách có thể thiếu mục hoặc hiển thị thông tin cũ. Chọn Làm mới để thử lại.</value>
   </data>
 </root>

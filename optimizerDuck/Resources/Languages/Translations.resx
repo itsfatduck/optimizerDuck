@@ -1070,6 +1070,9 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>Search...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>No results found. Try a different search term.</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>All</value>
   </data>
@@ -3338,5 +3341,8 @@ Update now to enjoy the latest features, improvements, and bug fixes.</value>
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>{0} GB shared</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>Scan incomplete. Some items may be missing or out of date. Refresh to try again.</value>
   </data>
 </root>

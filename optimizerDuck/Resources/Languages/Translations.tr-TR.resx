@@ -929,6 +929,9 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>Ara...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>Sonuç bulunamadı. Farklı bir arama terimi deneyin.</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>Tümü</value>
   </data>
@@ -3271,5 +3274,8 @@ En son özelliklerden, iyileştirmelerden ve hata düzeltmelerinden yararlanmak 
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>{0} GB paylaşılan</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>Tarama tamamlanamadı. Bazı öğeler eksik veya güncelliğini yitirmiş olabilir. Tekrar denemek için Yenile’yi seçin.</value>
   </data>
 </root>

@@ -104,6 +104,40 @@ public sealed class OptimizationCategoryViewModelTests
         });
 
     [Fact]
+    public Task Filter_ArabicPhrasesMatchAcrossUnitDirectionMarks() =>
+        RunInStaThreadAsync(() =>
+        {
+            using var systemInfo = TestSystemInfo.Create();
+            using var provider = CreateProvider(systemInfo);
+            var original = Loc.CurrentCulture;
+            try
+            {
+                Loc.Instance.ChangeCulture(CultureInfo.GetCultureInfo("ar-SA"));
+                var item = new Performance.LiftWebDavFileSizeLimit
+                {
+                    OwnerType = typeof(Performance),
+                };
+                var vm = ActivatorUtilities.CreateInstance<OptimizationCategoryViewModel>(
+                    provider,
+                    new Performance { Optimizations = [item] }
+                );
+
+                vm.SearchText = "رفع حد 50 MB";
+                Assert.Same(item, Assert.Single(vm.Optimizations));
+                vm.SearchText = "من 50 MB";
+                Assert.Same(item, Assert.Single(vm.Optimizations));
+                vm.SearchText = "من 500 MB";
+                Assert.Empty(vm.Optimizations);
+            }
+            finally
+            {
+                Loc.Instance.ChangeCulture(original);
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Fact]
     public Task Filter_ReplacesChangedInstancesAndTracksOrderAndVisibility() =>
         RunInStaThreadAsync(() =>
         {

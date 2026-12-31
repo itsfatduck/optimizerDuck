@@ -1069,6 +1069,9 @@
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>جست‌وجو...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>نتیجه‌ای پیدا نشد. عبارت دیگری را جستجو کنید.</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>همه</value>
   </data>
@@ -3337,5 +3340,8 @@
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>{0} گیگابایت اشتراکی</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>اسکن کامل نشد. ممکن است برخی موارد نمایش داده نشوند یا به‌روز نباشند. برای تلاش دوباره «به‌روزرسانی» را انتخاب کنید.</value>
   </data>
 </root>

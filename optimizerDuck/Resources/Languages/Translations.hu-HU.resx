@@ -1070,6 +1070,9 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>Keresés...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>Nincs találat. Próbálj másik keresőkifejezést.</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>Összes</value>
   </data>
@@ -3337,5 +3340,8 @@ Frissíts most, hogy élvezhesd a legújabb funkciókat, javításokat és hibaj
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>{0} GB megosztott</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>Az ellenőrzés nem fejeződött be. Egyes elemek hiányozhatnak vagy elavultak lehetnek. Az újrapróbálkozáshoz válassza a Frissítés lehetőséget.</value>
   </data>
 </root>

@@ -982,6 +982,9 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>Cari...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>Tidak ada hasil. Coba kata kunci lain.</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>Semua</value>
   </data>
@@ -3337,5 +3340,8 @@ Perbarui sekarang untuk menikmati fitur terbaru, peningkatan, dan perbaikan bug.
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>{0} GB bersama</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>Pemindaian tidak selesai. Beberapa item mungkin tidak muncul atau sudah tidak mutakhir. Pilih Segarkan untuk mencoba lagi.</value>
   </data>
 </root>

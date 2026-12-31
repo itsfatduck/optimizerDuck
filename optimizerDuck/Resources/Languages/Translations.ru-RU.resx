@@ -924,6 +924,9 @@
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>Поиск...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>Ничего не найдено. Попробуйте другой запрос.</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>Все</value>
   </data>
@@ -3280,5 +3283,8 @@
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>Общая память: {0} ГБ</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>Сканирование не завершено. Некоторые элементы могут отсутствовать или устареть. Нажмите «Обновить», чтобы повторить попытку.</value>
   </data>
 </root>

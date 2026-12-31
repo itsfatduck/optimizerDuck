@@ -930,6 +930,9 @@ Zaktualizuj teraz, aby korzystać z najnowszych funkcji, ulepszeń i poprawek b�
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>Szukaj...</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>Brak wyników. Spróbuj wyszukać inną frazę.</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>Wszystkie</value>
   </data>
@@ -3280,5 +3283,8 @@ Zaktualizuj teraz, aby korzystać z najnowszych funkcji, ulepszeń i poprawek b�
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>{0} GB współdzielonej</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>Nie ukończono skanowania. Niektórych elementów może brakować lub mogą być nieaktualne. Wybierz „Odśwież”, aby spróbować ponownie.</value>
   </data>
 </root>

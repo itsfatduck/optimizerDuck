@@ -1,3 +1,4 @@
+using System.Windows.Automation.Peers;
 using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui.Abstractions.Controls;
 
@@ -10,6 +11,16 @@ public partial class CustomizeCategoryPage : INavigableView<CustomizeCategoryVie
         ViewModel = viewModel;
         DataContext = this;
         InitializeComponent();
+        NoSearchResults.IsVisibleChanged += (_, args) =>
+        {
+            if (
+                args.NewValue is true
+                && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged)
+            )
+                UIElementAutomationPeer
+                    .CreatePeerForElement(NoSearchResults)
+                    ?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        };
     }
 
     public CustomizeCategoryViewModel ViewModel { get; }

@@ -929,6 +929,9 @@
   <data name="Common.Search.Placeholder" xml:space="preserve">
     <value>検索…</value>
   </data>
+  <data name="Common.Search.NoResults" xml:space="preserve">
+    <value>該当する項目がありません。別のキーワードで検索してください。</value>
+  </data>
   <data name="Common.Filter.All" xml:space="preserve">
     <value>すべて</value>
   </data>
@@ -3272,5 +3275,8 @@
   </data>
   <data name="Dashboard.SystemInfo.Gpu.SharedMemory" xml:space="preserve">
     <value>共有 {0} GB</value>
+  </data>
+  <data name="Common.Scan.Incomplete" xml:space="preserve">
+    <value>スキャンが完了しませんでした。一部の項目が表示されていないか、情報が古い可能性があります。［更新］を選んで再試行してください。</value>
   </data>
 </root>

@@ -265,6 +265,29 @@
                 HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
                 <StackPanel>
+                    <ui:TextBlock
+                        x:Name="NoSearchResults"
+                        Margin="0,12,0,24"
+                        AutomationProperties.LiveSetting="Polite"
+                        Text="{ext:Loc Common.Search.NoResults}"
+                        TextAlignment="Center">
+                        <ui:TextBlock.Style>
+                            <Style BasedOn="{StaticResource SecondaryTextStyle}" TargetType="ui:TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding ViewModel.IsLoading}" Value="False" />
+                                            <Condition Binding="{Binding ViewModel.Sections.Count}" Value="0" />
+                                            <Condition Binding="{Binding ViewModel.SearchText, Converter={StaticResource NotEmptyToVisibilityConverter}}" Value="Visible" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:TextBlock.Style>
+                    </ui:TextBlock>
+
                     <ui:VirtualizingItemsControl
                         IsTabStop="False"
                         ItemTemplate="{StaticResource SettingSectionTemplate}"
