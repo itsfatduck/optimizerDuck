@@ -113,7 +113,7 @@ Pada saat yang sama, banyak pengaturan yang dapat meningkatkan performa, mengura
 
 optimizerDuck menyatukan semuanya di satu tempat. Alat ini membantu Anda mengoptimalkan Windows, menghapus komponen yang tidak diperlukan, menyesuaikan pengaturan sistem, dan mengelola fitur Windows umum tanpa harus menggali Registry, Group Policy, atau PowerShell.
 
-Alat ini juga dilengkapi dengan fungsi manajemen bawaan, memungkinkan Anda melihat apa yang sedang berjalan, menghapus apa yang tidak Anda perlukan, dan memulihkan perubahan kapan saja.
+Dengan alat bawaan, Anda dapat memeriksa entri startup dan tugas terjadwal, menghapus aplikasi yang dipilih, serta membersihkan file yang dipilih.
 
 **[Mengapa mengoptimalkan Windows?](#mengapa-mengoptimalkan-windows-daripada-hanya-meningkatkan-perangkat-keras)**
 
@@ -126,32 +126,34 @@ Alat ini juga dilengkapi dengan fungsi manajemen bawaan, memungkinkan Anda melih
 | **Performance**          | Tuning service host berdasarkan RAM Anda, penyesuaian prioritas proses, pengurangan latensi keyboard, dan tweak scheduler multimedia untuk gaming yang lebih mulus |
 | **Privacy**              | Menonaktifkan telemetri Windows, pelaporan kesalahan, ID iklan, pelacakan lokasi, Cortana, dan saran pengiriman konten                    |
 | **GPU**                  | Tweak registri khusus vendor untuk GPU AMD, NVIDIA, dan Intel, mencakup status daya, clock gating, dan latensi layar                            |
-| **Power**                | Menonaktifkan hibernasi dan fast startup, mematikan penangguhan selektif USB, menginstal paket daya kustom berkinerja tinggi, dan menonaktifkan power throttling     |
+| **Power**                | Atur hibernasi dan Fast Startup, nonaktifkan penghematan daya pada hub akar USB yang didukung, instal skema daya khusus, atau nonaktifkan pembatasan daya. |
 | **Bloatware & Services** | Mengatur pemasangan ulang aplikasi bawaan, layanan tertentu, pengindeksan pencarian, dan startup Edge di latar belakang |
-| **User Experience**      | Menghilangkan jeda penampilan menu, menonaktifkan efek visual seperti animasi taskbar dan transparansi agar terasa lebih responsif                                         |
+| **User Experience**      | Mengatur jeda tampilan menu, efek visual, pencarian web di menu Mulai, dan saran pencarian File Explorer. |
 | **AI**                   | Pengaturan Recall, Click To Do, Copilot, startup AI Fabric, dan fitur AI di Edge, Paint, serta Notepad |
 
 > [!NOTE]
-> Dampaknya bergantung pada perangkat keras, versi Windows, dan beban kerja. Lihat detail tiap penyesuaian untuk mengetahui target dan sumbernya.
+> Buka **Detail dan riwayat** untuk melihat sumber dan konsekuensi setiap optimasi.
 
 ### Kustomisasi (Customize)
 
-47 pengaturan. Tidak perlu lagi mencari-cari di registri, cukup tombol sakelar (toggle) dan menu tarik-turun (dropdown) yang disajikan di satu tempat. Terbagi menjadi empat kategori:
+Ada 47 pengaturan dalam enam kategori.
 
 - **Desktop**: Menampilkan atau menyembunyikan ikon (This PC, Recycle Bin, Network, User Files, Control Panel, semua ikon desktop), menghapus overlay tanda panah pintasan (shortcut)
-- **Preferences**: Perataan taskbar, widget, tombol Task View, End Task, dan Klik Aktif Terakhir, tampilan kotak pencarian, detik pada jam, mode gelap (dark mode), ekstensi file, file tersembunyi, riwayat clipboard, tampilan ringkas (compact view), snap assist, kotak centang item, menu konteks klasik, pencarian Bing, notifikasi toast dan sinkronisasi Explorer, saran sistem, goyangan jendela, dan lokasi awal File Explorer
+- **Personalisasi** Mode Gelap, Efek Transparansi, Riwayat Clipboard, Goyangan Jendela, Menu Tata Letak Snap, Notifikasi Toast, Notifikasi Sinkronisasi Explorer, Saran Sistem
+- **Bilah tugas** Perataan Taskbar, Gabungkan tombol taskbar, Widget Taskbar, Tombol Tampilan Tugas di Taskbar, Akhiri Tugas di Taskbar, Klik Aktif Terakhir, Tampilan Kotak Pencarian, Pencarian Bing, Detik pada Jam Sistem, Animasi Taskbar
+- **File Explorer** Ekstensi File, File Tersembunyi, Mode Kompak Explorer, Kotak Centang Item Explorer, Menu Konteks Klasik, Lokasi Awal File Explorer
 - **Gaming**: Game Mode, Game Bar, perekaman latar belakang, akselerasi mouse, optimasi layar penuh (fullscreen), penjadwalan GPU yang dipercepat perangkat keras
-- **System**: Mengaktifkan Num Lock saat boot, Mode Pengembang, aplikasi tepercaya, dukungan jalur panjang, dan persentase baterai
+- **Sistem**: Mengaktifkan Num Lock saat boot, Mode Pengembang, aplikasi tepercaya, dukungan jalur panjang, dan persentase baterai
 
 ### Alat Bawaan
 
 | Alat                  | Apa yang dilakukannya                                                                                                                                    |
 | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **System Dashboard**  | Lihat detail CPU, RAM, GPU, drive penyimpanan, dan OS Anda di satu panel                                                                             |
-| **Startup Manager**   | Lihat setiap aplikasi dan tugas yang berjalan saat boot, aktifkan atau nonaktifkan, dan buka lokasi filenya                                                |
+| **Startup Manager**   | Periksa, aktifkan, atau nonaktifkan aplikasi startup dan tugas saat boot atau masuk. Buka lokasi file jika tersedia. |
 | **Scheduled Tasks**   | Telusuri, jalankan, hentikan, aktifkan, nonaktifkan, atau hapus tugas terjadwal (scheduled tasks) Windows                                                                            |
 | **Disk Cleanup**      | Pindai dan bersihkan file sementara, cache sistem, sisa Pembaruan Windows, prefetch, thumbnail, recycle bin, crash dump, dan instalasi Windows lama |
-| **Bloatware Remover** | Menampilkan daftar semua paket AppX yang dapat dihapus dengan lencana risiko (Aman, Perhatian, Tidak Diketahui), sehingga Anda dapat memilih apa yang ingin dihapus                                      |
+| **Bloatware Remover** | Menampilkan paket AppX agar Anda dapat memilih paket yang akan dihapus. Hanya paket yang sudah diklasifikasikan yang diberi label “Aman” atau “Hati-hati”. |
 
 ### Mengapa mengoptimalkan Windows daripada hanya meningkatkan perangkat keras?
 
@@ -178,21 +180,15 @@ Waktu terbaik adalah **setelah menyiapkan instalasi Windows yang baru**.
 Kami merekomendasikan urutan berikut:
 
 1. Instal Windows.
-2. Instal semua driver perangkat keras (chipset, GPU, jaringan, audio, dll.).
-3. Jalankan **Windows Update** sampai tidak ada lagi pembaruan yang tersedia.
-4. Instal semua **Pembaruan Opsional (Optional Updates)**.
-5. Buka **Microsoft Store** dan perbarui semua aplikasi bawaan.
-6. Instal perangkat lunak dan game yang biasa Anda gunakan.
-7. Terapkan optimasi optimizerDuck pilihan Anda.
-8. Gunakan alat bawaan optimizerDuck untuk menghapus aplikasi yang tidak perlu, membersihkan Windows, dan mengelola program startup.
-
-Mengikuti urutan ini membantu menghindari pembaruan Windows atau driver menimpa optimasi Anda di kemudian hari.
+2. Instal driver yang sesuai dengan perangkat keras Anda.
+3. Jalankan **Windows Update**. Dari **Pembaruan Opsional**, instal hanya driver yang Anda perlukan.
+4. Buka **Microsoft Store** dan perbarui semua aplikasi bawaan.
+5. Instal perangkat lunak dan game yang biasa Anda gunakan.
+6. Terapkan optimasi optimizerDuck pilihan Anda.
+7. Gunakan alat bawaan optimizerDuck untuk menghapus aplikasi yang tidak perlu, membersihkan Windows, dan mengelola program startup.
 
 > [!TIP]
-> Banyak pengguna tingkat lanjut memilih untuk menonaktifkan Pembaruan Windows (Windows Update) otomatis untuk sementara waktu setelah menyelesaikan penyiapan mereka. Pembaruan Windows yang besar dapat mengembalikan pengaturan default, menginstal ulang komponen tertentu, atau membatalkan beberapa optimasi. Jika Anda melakukan ini, ingatlah untuk mengaktifkan kembali Pembaruan Windows secara berkala guna menginstal pembaruan keamanan penting sebelum menonaktifkannya lagi.
-
-> [!NOTE]
-> Setiap optimasi yang disediakan oleh optimizerDuck juga dapat dilakukan secara manual. Tujuan optimizerDuck hanyalah untuk membuat optimasi Windows menjadi lebih mudah, lebih aman, dan lebih nyaman.
+> Biarkan pembaruan otomatis tetap aktif. Setelah pembaruan besar, periksa status di **Optimasi** sebelum menerapkan kembali pengaturan.
 
 ---
 
@@ -202,10 +198,10 @@ Mengubah pengaturan sistem membawa risiko. optimizerDuck dibangun di seputar kem
 
 Lihat [Kebijakan Privasi (Privacy Policy)](../../PRIVACY.md) untuk detail tentang praktik data kami.
 
-- **Pencadangan otomatis**. Gunakan Revert jika ada cadangan untuk mencoba memulihkan perubahan yang tercatat.
-- **Peringkat risiko**: Setiap tweak diberi label Aman, Sedang, atau Berisiko berdasarkan potensi dampaknya
-- **Tidak ada default yang diterapkan**: Tidak ada yang berjalan sampai Anda memilihnya. Alat ini tidak mengaktifkan apa pun dengan sendirinya
-- **Prompt titik pemulihan**: Sebelum optimasi pertama Anda, aplikasi menyarankan untuk membuat titik pemulihan Windows (restore point)
+- **Cadangan** memungkinkan Anda mencoba memulihkan pengaturan yang tercatat. Cadangan yang masih bisa dibaca untuk optimasi yang sudah dihapus dari daftar ada di **Optimasi > Cadangan lama**.
+- Setiap optimasi diberi label “Aman”, “Hati-hati”, atau “Ahli” sesuai dengan potensi dampaknya.
+- Aplikasi hanya menerapkan optimasi yang Anda pilih.
+- Saat pertama kali menggunakan sakelar optimasi dalam satu sesi, Anda akan ditawari untuk membuat titik pemulihan Windows. Jika Anda memilih untuk membuatnya, periksa hasilnya.
 
 ---
 
@@ -216,30 +212,25 @@ Lihat [Kebijakan Privasi (Privacy Policy)](../../PRIVACY.md) untuk detail tentan
 
 ### Apakah optimizerDuck aman digunakan?
 
-Ya. optimizerDuck sepenuhnya **open-source** (GPL v3), yang berarti siapa pun dapat memeriksa, mengaudit, atau membuat kode sumbernya sendiri. Setiap rilis dibuat secara otomatis oleh **GitHub Actions** dari sumber publik; tidak ada modifikasi tersembunyi, tidak ada binari tidak bertanda tangan yang disuntikkan setelah proses build. Jika Anda mau, Anda dapat mengkloning repo dan mem-build `.exe` sendiri dengan satu perintah `dotnet build`.
+Periksa risiko dan kemungkinan dampak negatif sebelum menerapkan perubahan. optimizerDuck adalah perangkat lunak **sumber terbuka** berlisensi GPL v3. Anda dapat memeriksa kode dan [membangun aplikasi beserta pustaka kontrolnya](../../upstream/README.md). Jika tersedia di halaman rilis, unduh `optimizerDuck-Source-<version>.zip`. Arsip yang dibuat otomatis oleh GitHub tidak menyertakan submodul.
 
-Aplikasi ini **tidak** mengumpulkan telemetri, data penggunaan, atau informasi pribadi apa pun. Lihat [Kebijakan Privasi](../../PRIVACY.md).
+optimizerDuck tidak mengirim statistik penggunaan atau laporan kerusakan aplikasi. Lihat [Kebijakan Privasi](../../PRIVACY.md) untuk informasi tentang catatan lokal dan permintaan ke GitHub.
 
 ### Apakah optimizerDuck benar-benar meningkatkan performa, mengurangi latensi, atau mempercepat jaringan saya?
 
-Dampaknya bergantung pada perangkat keras, versi Windows, dan beban kerja. Lihat detail tiap penyesuaian untuk mengetahui target dan sumbernya.
+Dampaknya bergantung pada perangkat keras, versi Windows, dan beban kerja. Buka **Detail dan riwayat** untuk melihat apa yang diubah oleh tiap penyesuaian beserta sumbernya. Untuk mengukur dampaknya, bandingkan kinerja sebelum dan sesudah perubahan dengan beban kerja yang sama.
 
-### Mengapa Windows SmartScreen / Defender menandai unduhan ini?
+### Apa yang harus saya lakukan jika Windows memperingatkan saya tentang file unduhan?
 
-optimizerDuck tidak ditandatangani dengan kode (code-signed) karena sertifikat penandatanganan kode mahal untuk proyek open-source. Saat Windows menemukan file eksekusi yang tidak ditandatangani yang diunduh dari internet, SmartScreen secara default menampilkan peringatan. Hal ini normal dan **tidak** berarti file tersebut tidak aman.
-
-Untuk melewatinya, klik **"Info lebih lanjut" (More info) > "Tetap jalankan" (Run anyway)**. Jika Anda masih khawatir:
-
-- Build `.exe` sendiri dari [sumber kode](https://github.com/itsfatduck/optimizerDuck)
-- Kirimkan file binari ke sandbox online seperti ANY.RUN untuk verifikasi independen
+Peringatan saja tidak cukup untuk memastikan apakah file aman. Jika ragu, biarkan file tetap diblokir. Periksa [rilis resmi](https://github.com/itsfatduck/optimizerDuck/releases/latest) atau bangun aplikasi dari [kode sumber](../../CONTRIBUTING.md#getting-started).
 
 ### Bisakah saya mengembalikan perubahan jika terjadi kesalahan?
 
-Gunakan Revert jika ada cadangan untuk mencoba memulihkan perubahan yang tercatat.
+Jika ada cadangan yang bisa dibaca, nonaktifkan optimasi yang diterapkan atau lihat tindakan yang tersedia di **Detail dan riwayat**. Periksa hasilnya. Tindakan di **Kustomisasi** dan alat bawaan tidak membuat cadangan jenis ini.
 
 ### Apakah ini berfungsi di Windows 10 dan Windows 11?
 
-Ya. optimizerDuck mendukung **Windows 10/11 (x64 dan ARM64)**.
+Ya. optimizerDuck mendukung **Windows 10/11 (x64 dan ARM64)**. Fitur yang tersedia bergantung pada versi Windows, perangkat keras, dan komponen yang terpasang.
 
 ### Apakah saya memerlukan hak istimewa administrator?
 
@@ -247,11 +238,11 @@ Ya. optimizerDuck mengubah pengaturan sistem dan registri Windows, sehingga meme
 
 ### Apakah optimizerDuck mengumpulkan data saya?
 
-Tidak. Aplikasi ini tidak berisi telemetri, analitik, atau fungsionalitas phone-home sama sekali. Ini berjalan sepenuhnya offline dan tidak mengirim data apa pun ke mana pun.
+optimizerDuck menerapkan perubahan di perangkat Anda dan tidak mengirim statistik penggunaan. Dasbor otomatis memeriksa pembaruan di GitHub. Saat Anda melihat kode sumber, aplikasi dapat mengambil file dari GitHub untuk menemukan baris yang sesuai. Kedua permintaan ini menyertakan versi aplikasi. Tautan eksternal terbuka di peramban Anda.
 
 ### Mengapa Task Manager menunjukkan penggunaan CPU 100% setelah menerapkan paket daya? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-Ada bug tampilan Task Manager yang diketahui terpicu oleh paket daya non-default, bug ini salah melaporkan CPU 100% pada beberapa sistem padahal beban sebenarnya normal. Hanya bersifat visual, **tidak** memengaruhi performa nyata atau menyebabkan panas berlebih. Jika tidak diinginkan, cukup matikan optimasi ini.
+Laporan #29 menyebutkan bahwa penggunaan CPU terlihat mencapai 100% setelah paket daya diterapkan. Periksa penggunaan CPU dengan alat pemantauan lain. Jika ingin membatalkan perubahan paket daya dan tersedia cadangan, nonaktifkan optimasi tersebut.
 
 ---
 
@@ -266,31 +257,30 @@ Pastikan Anda menjalankan sebagai **Administrator**. optimizerDuck membutuhkan h
 
 ### Perubahan sepertinya tidak berlaku setelah diterapkan
 
-Beberapa optimasi memerlukan **restart sistem** agar sepenuhnya berlaku. Jika penyesuaian sepertinya tidak bekerja setelah restart, coba terapkan lagi atau periksa bagian revert untuk memverifikasi bahwa perubahan telah disimpan.
+Beberapa optimasi memerlukan **restart sistem**. Jika perubahan masih belum terasa, periksa statusnya di **Optimasi** dan lihat hasilnya di **Detail dan riwayat**. Keberadaan cadangan saja tidak menunjukkan apakah Windows masih menggunakan pengaturan tersebut. Jika aplikasi tidak dapat memverifikasi pengaturan, periksa langsung di Windows.
 
 ### File revert hilang atau rusak
 
-File revert disimpan di `%LocalAppData%\optimizerDuck\Revert\`. Jika file secara tidak sengaja terhapus atau rusak, Anda dapat memulihkannya dari cadangan atau membuat **Titik Pemulihan Sistem** sebelumnya sebagai opsi cadangan.
+optimizerDuck menyimpan data revert di `%LocalAppData%\optimizerDuck\Revert\`. Aplikasi dapat menyimpan file yang tidak terbaca dengan nama `*.json.unreadable-*`. Pemulihan dari file ini tidak dijamin. Jika ada file yang hilang atau rusak, cari salinannya di cadangan Anda sendiri. Riwayat tidak dapat memulihkan pengaturan awal.
 
 ### Windows Update menyetel ulang pengaturan saya
 
-Pembaruan fitur Windows terkadang mereset nilai registri tertentu dan konfigurasi layanan ke default. Cukup terapkan kembali optimasi Anda sebelumnya dari aplikasi setelah pembaruan besar.
+Setelah memperbarui Windows, periksa status di **Optimasi** dan terapkan kembali hanya pengaturan yang masih Anda inginkan.
 
 ### Saya menemukan bug / ingin meminta fitur
 
-Buka sebuah [issue](https://github.com/itsfatduck/optimizerDuck/issues) di GitHub dengan detail sebanyak mungkin: versi Windows Anda, apa yang Anda terapkan, dan apa yang salah. Permintaan fitur juga sangat diterima.
+Buka sebuah [issue](https://github.com/itsfatduck/optimizerDuck/issues) di GitHub dengan detail sebanyak mungkin: versi Windows Anda, apa yang Anda terapkan, dan apa yang salah. Permintaan fitur juga sangat diterima. Hapus nama pengguna, jalur file, dan ID perangkat sebelum membagikan kutipan log.
 
 ---
 
 ## Detail Teknis
 
-- **Framework**: WPF di .NET 10, menggunakan pustaka WPF UI untuk desain Fluent
-- **Sistem Revert**: Empat jenis langkah revert (Registry, Service, Scheduled Task, Shell) dengan status yang disimpan dalam JSON dan I/O file yang aman untuk thread
-- **Theming**: Mode Gelap (default), Terang, dan Kontras Tinggi dengan dukungan latar belakang Mica
+- **Framework**: WPF di .NET 10, menggunakan pustaka [optimizerDuck Controls](../../upstream/README.md) untuk desain Fluent
+- **Sistem Revert**: optimizerDuck menyimpan langkah untuk membatalkan optimasi yang didukung dalam file JSON lokal. Tindakan di Kustomisasi dan tindakan yang Anda lakukan dengan alat bantu tidak membuat cadangan ini.
+- **Theming**: Ikuti Windows (default), Gelap, Terang, dan Kontras Tinggi, dengan dukungan latar belakang Mica di Windows 11
 - **Tanpa penginstal**: Berjalan sebagai .exe tunggal, tidak perlu diinstal
-- **Sistem pencadangan**: Cadangan berbasis folder lokal untuk setiap perubahan, dengan pemulihan sekali klik
-- **Discovery**: Kategori Optimization dan Feature ditemukan secara otomatis melalui reflection + atribut kustom, tidak perlu registrasi manual
-- **Tanpa telemetri**: Aplikasi tidak mengumpulkan data pengguna apa pun
+- Aplikasi mendeteksi kategori **Optimasi** dan **Kustomisasi** secara otomatis melalui refleksi dan atribut khusus.
+- **Tanpa telemetri**: optimizerDuck tidak mengirim statistik penggunaan atau laporan kerusakan aplikasi.
 
 ---
 

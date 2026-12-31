@@ -113,7 +113,7 @@ Aynı zamanda, performansı artırabilecek, gecikmeyi azaltabilecek veya daha ak
 
 optimizerDuck her şeyi tek bir yerde toplar. Kayıt Defteri, Grup İlkesi veya PowerShell ile uğraşmadan Windows'u optimize etmenize, gereksiz bileşenleri kaldırmanıza, sistem ayarlarını özelleştirmenize ve yaygın Windows özelliklerini yönetmenize yardımcı olur.
 
-Ayrıca, neyin çalıştığını görmenize, ihtiyacınız olmayanı kaldırmanıza ve gerektiğinde değişiklikleri geri yüklemenize olanak tanıyan yerleşik yönetim araçları içerir.
+Yerleşik araçlarla başlangıç öğelerini ve zamanlanmış görevleri inceleyebilir, seçtiğiniz uygulamaları kaldırabilir ve seçtiğiniz dosyaları temizleyebilirsiniz.
 
 **[Windows neden optimize edilmeli?](#neden-sadece-donanımı-yükseltmek-yerine-windowsu-optimize-etmelisiniz)**
 
@@ -126,20 +126,22 @@ Ayrıca, neyin çalıştığını görmenize, ihtiyacınız olmayanı kaldırman
 | **Performans** | RAM'inize göre servis host ayarları, işlem önceliği düzenlemeleri, klavye gecikmesi azaltma ve daha akıcı oyun deneyimi için multimedya zamanlayıcı optimizasyonları |
 | **Gizlilik** | Windows telemetrisi, hata raporlama, reklam kimliği, konum takibi, Cortana ve içerik dağıtım önerilerini devre dışı bırakma |
 | **GPU** | AMD, NVIDIA ve Intel GPU'lar için satıcıya özel kayıt defteri düzenlemeleri; güç durumları, saat kapılama ve ekran gecikmesini kapsar |
-| **Güç** | Hazırda bekletme ve hızlı başlatmayı devre dışı bırakma, USB seçici askıya almayı kapatma, özel yüksek performanslı güç planı kurma ve güç kısıtlamayı devre dışı bırakma |
+| **Güç** | Hazırda bekletme ve Hızlı Başlatma ayarlarını değiştirin, desteklenen USB kök hub’larında güç tasarrufunu kapatın, özel bir güç planı yükleyin veya güç kısıtlamasını devre dışı bırakın. |
 | **Şişirilmiş Yazılım & Servisler** | Önceden yüklenen uygulamaların yeniden kurulmasını, belirli hizmetleri, arama dizinini ve Edge’in arka planda başlatılmasını yönetme |
-| **Kullanıcı Deneyimi** | Menü gösterme gecikmelerini kaldırma, görev çubuğu animasyonları ve şeffaflık gibi görsel efektleri devre dışı bırakarak daha hızlı bir his |
+| **Kullanıcı Deneyimi** | Menü görüntüleme gecikmesini, görsel efektleri, Başlat menüsünde web aramasını ve Dosya Gezgini arama önerilerini ayarlayın. |
 | **Yapay Zeka** | Recall, Click To Do, Copilot, AI Fabric başlangıcı ve Edge, Paint, Notepad yapay zekâ özelliklerini ayarlama |
 
 > [!NOTE]
-> Etki donanıma, Windows sürümüne ve iş yüküne bağlıdır. Her optimizasyonun hedefi ve kaynakları ayrıntılarında yer alır.
+> Her optimizasyonun kaynaklarını ve olası olumsuz etkilerini görmek için **Ayrıntılar ve geçmiş** bölümünü açın.
 
 ### Özelleştir
 
-47 ayar. Kayıt defterinde aramanıza gerek yok; geçiş düğmeleri ve açılır menüler tek bir yerde sunulmuştur. Dört kategoride düzenlenmiştir:
+47 ayar altı kategoriye ayrılmıştır.
 
 - **Masaüstü**: Simgeleri göster veya gizle (Bu Bilgisayar, Geri Dönüşüm Kutusu, Ağ, Kullanıcı Dosyaları, Denetim Masası, tüm masaüstü simgeleri), kısayol ok işaretlerini kaldır
-- **Tercihler**: Görev çubuğu hizalaması, widget'lar, Görev Görünümü, Görevi Sonlandır ve son aktif tıklama düğmeleri, arama kutusu görünümü, saat saniyeleri, karanlık mod, dosya uzantıları, gizli dosyalar, pano geçmişi, kompakt görünüm, yapış yardımcısı, öğe onay kutuları, klasik bağlam menüsü, Bing arama, bildirim ve eşitleme bildirimleri, sistem önerileri, pencere sallama ve Dosya Gezgini başlangıç konumu
+- **Kişiselleştirme** Koyu Mod, Saydamlık Efektleri, Pano Geçmişi, Pencere Sallama, Yapış Düzenleri Açılır Menüsü, Bildirim Açılır Pencereleri, Gezgin Eşitleme Bildirimleri, Sistem Önerileri
+- **Görev çubuğu** Görev Çubuğu Hizalaması, Görev çubuğu düğmelerini birleştir, Görev Çubuğu Widget'ları, Görev Çubuğu Görev Görünümü Düğmesi, Görev Çubuğu Görevi Sonlandır, Son Aktif Tıklama, Arama Kutusu Görünümü, Bing Arama, Sistem Saatinde Saniyeler, Görev Çubuğu Animasyonları
+- **Dosya Gezgini** Dosya Uzantıları, Gizli Dosyalar, Gezgin Kompakt Modu, Gezgin Öğe Onay Kutuları, Klasik Bağlam Menüsü, Dosya Gezgini Başlangıç Konumu
 - **Oyun**: Oyun Modu, Game Bar, arka plan kaydı, fare ivmesi, tam ekran optimizasyonları, donanım hızlandırmalı GPU zamanlaması
 - **Sistem**: Önyüklemede Num Lock'u etkinleştir, Geliştirici Modu, güvenilen uygulamalar, uzun yol desteği ve pil yüzdesi
 
@@ -148,10 +150,10 @@ Ayrıca, neyin çalıştığını görmenize, ihtiyacınız olmayanı kaldırman
 | Araç | Ne Yapar |
 | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Sistem Paneli** | CPU, RAM, GPU, depolama sürücüleri ve işletim sistemi ayrıntılarınızı tek bir panelde görüntüleyin |
-| **Başlangıç Yöneticisi** | Önyüklemede başlayan her uygulama ve görevi görün, açın veya kapatın, dosya konumlarını açın |
+| **Başlangıç Yöneticisi** | Başlangıç uygulamalarını ve açılışta veya oturum açıldığında çalışan görevleri inceleyin, etkinleştirin ya da devre dışı bırakın. Varsa dosya konumunu açın. |
 | **Zamanlanmış Görevler** | Windows zamanlanmış görevlerine göz atın, çalıştırın, durdurun, etkinleştirin, devre dışı bırakın veya silin |
 | **Disk Temizleme** | Geçici dosyaları, sistem önbelleğini, Windows Update artıklarını, prefetch'i, küçük resimleri, geri dönüşüm kutusunu, kilitlenme dökümlerini ve eski Windows kurulumlarını tarayıp temizleyin |
-| **Şişirilmiş Yazılım Kaldırıcı** | Risk rozetleriyle (Güvenli, Dikkatli, Bilinmiyor) tüm kaldırılabilir AppX paketlerini listeler; neyi kaldıracağınızı seçin |
+| **Şişirilmiş Yazılım Kaldırıcı** | Kaldırmak istediğiniz AppX paketlerini listeden seçebilirsiniz. Yalnızca sınıflandırılmış paketlerde “Güvenli” veya “Dikkatli” rozeti görünür. |
 
 ### Neden sadece donanımı yükseltmek yerine Windows'u optimize etmelisiniz?
 
@@ -178,21 +180,15 @@ En iyi zaman **yeni bir Windows kurulumu yaptıktan sonra**dır.
 Bu sırayı öneriyoruz:
 
 1. Windows'u kurun.
-2. Tüm donanım sürücülerini yükleyin (yonga seti, GPU, ağ, ses vb.).
-3. **Windows Update**'i kullanılabilir güncelleme kalmayana kadar çalıştırın.
-4. Tüm **isteğe bağlı güncellemeleri** yükleyin.
-5. **Microsoft Store**'u açın ve tüm yerleşik uygulamaları güncelleyin.
-6. Normalde kullandığınız yazılımları ve oyunları yükleyin.
-7. Tercih ettiğiniz optimizerDuck optimizasyonlarını uygulayın.
-8. optimizerDuck'ın yerleşik araçlarını kullanarak gereksiz uygulamaları kaldırın, Windows'u temizleyin ve başlangıç programlarını yönetin.
-
-Bu sırayı takip etmek, sonraki Windows veya sürücü güncellemelerinin optimizasyonlarınızı üzerine yazmasını önlemeye yardımcı olur.
+2. Donanımınıza uygun sürücüleri yükleyin.
+3. **Windows Update**'i çalıştırın. **İsteğe bağlı güncellemeler** arasından yalnızca ihtiyacınız olan sürücüleri yükleyin.
+4. **Microsoft Store**'u açın ve tüm yerleşik uygulamaları güncelleyin.
+5. Normalde kullandığınız yazılımları ve oyunları yükleyin.
+6. Tercih ettiğiniz optimizerDuck optimizasyonlarını uygulayın.
+7. optimizerDuck'ın yerleşik araçlarını kullanarak gereksiz uygulamaları kaldırın, Windows'u temizleyin ve başlangıç programlarını yönetin.
 
 > [!TIP]
-> Birçok ileri düzey kullanıcı, kurulumu tamamladıktan sonra Windows otomatik güncellemelerini geçici olarak devre dışı bırakmayı seçer. Büyük Windows güncellemeleri varsayılan ayarları geri yükleyebilir, belirli bileşenleri yeniden yükleyebilir veya bazı optimizasyonları geri alabilir. Bunu yaparsanız, önemli güvenlik güncellemelerini yüklemek için Windows Update'i periyodik olarak yeniden etkinleştirmeyi ve ardından tekrar devre dışı bırakmayı unutmayın.
-
-> [!NOTE]
-> optimizerDuck tarafından sağlanan her optimizasyon manuel olarak da gerçekleştirilebilir. optimizerDuck'ın amacı, Windows optimizasyonunu daha kolay, daha güvenli ve daha kullanışlı hale getirmektir.
+> Otomatik güncellemeleri açık tutun. Büyük bir güncellemenin ardından bir ayarı yeniden uygulamadan önce **Optimize Et** bölümünde durumunu kontrol edin.
 
 ---
 
@@ -202,10 +198,10 @@ Sistem ayarlarını değiştirmek risk taşır. optimizerDuck, geri alınabilirl
 
 Veri uygulamalarımızla ilgili ayrıntılar için [Gizlilik Politikası'na](../../PRIVACY.md) bakın.
 
-- **Otomatik yedekler**. Yedek varsa kaydedilen değişiklikleri geri yüklemeyi denemek için Geri Al’ı kullanın.
-- **Risk dereceleri**: Her düzenleme olası etkisine göre Güvenli, Orta veya Riskli olarak etiketlenir
-- **Varsayılan uygulama yok**: Siz seçene kadar hiçbir şey çalıştırılmaz. Araç kendi başına hiçbir şeyi etkinleştirmez
-- **Geri yükleme noktası istemi**: İlk optimizasyondan önce uygulama, bir Windows geri yükleme noktası oluşturmanızı önerir
+- **Geri alma yedekleri** ile kaydedilen ayarları geri yüklemeyi deneyebilirsiniz. Listeden kaldırılan optimizasyonların okunabilir yedeklerini **Optimize Et > Eski yedekler** bölümünde bulabilirsiniz.
+- Her optimizasyon, olası etkisine göre “Güvenli”, “Dikkatli” veya “Uzman” etiketi taşır.
+- Uygulama yalnızca seçtiğiniz optimizasyonları uygular.
+- Her oturumda ilk kez bir optimizasyon anahtarını kullandığınızda uygulama bir Windows geri yükleme noktası oluşturmayı önerir. Oluşturmayı seçerseniz sonucu kontrol edin.
 
 ---
 
@@ -216,30 +212,25 @@ Veri uygulamalarımızla ilgili ayrıntılar için [Gizlilik Politikası'na](../
 
 ### optimizerDuck kullanmak güvenli mi?
 
-Evet. optimizerDuck tamamen **açık kaynaklıdır** (GPL v3); yani herkes kaynak kodu inceleyebilir, denetleyebilir veya kendisi derleyebilir. Her sürüm, genel kaynaktan **GitHub Actions** tarafından otomatik olarak derlenir; gizli değişiklik yok, derleme sonrasında enjekte edilmiş imzasız ikili yok. Tercih ederseniz, depoyu klonlayıp tek bir `dotnet build` komutuyla `.exe` dosyasını kendiniz derleyebilirsiniz.
+Bir değişikliği uygulamadan önce riskleri ve olası olumsuz etkileri inceleyin. optimizerDuck, GPL v3 lisanslı **açık kaynaklı** bir uygulamadır. Kodu inceleyebilir ve [uygulamayı denetim kitaplığıyla birlikte derleyebilirsiniz](../../upstream/README.md). Sürüm dosyaları arasında `optimizerDuck-Source-<version>.zip` varsa onu indirin. GitHub'ın otomatik oluşturduğu arşivlerde alt modüller bulunmaz.
 
-Uygulama herhangi bir telemetri, kullanım verisi veya kişisel bilgi **toplamaz**. Bkz. [Gizlilik Politikası](../../PRIVACY.md).
+optimizerDuck kullanım istatistiklerini veya çökme raporlarını göndermez. Yerel kayıtlar ve GitHub’a gönderilen istekler hakkında bilgi için [Gizlilik Politikası](../../PRIVACY.md) belgesine bakın.
 
 ### optimizerDuck gerçekten performansı artırıyor, gecikmeyi azaltıyor veya ağımı hızlandırıyor mu?
 
-Etki donanıma, Windows sürümüne ve iş yüküne bağlıdır. Her optimizasyonun hedefi ve kaynakları ayrıntılarında yer alır.
+Etki donanıma, Windows sürümüne ve iş yüküne bağlıdır. Her optimizasyonun neleri değiştirdiğini ve kaynaklarını görmek için **Ayrıntılar ve geçmiş** bölümünü açın. Etkisini ölçmek için aynı iş yükündeki performansı değişiklikten önce ve sonra karşılaştırın.
 
-### Windows SmartScreen / Defender neden indirmeyi işaretliyor?
+### Windows indirdiğim dosya için uyarı verirse ne yapmalıyım?
 
-optimizerDuck kod imzalı değildir çünkü kod imzalama sertifikaları açık kaynak projeler için pahalıdır. Windows, internetten indirilen imzasız bir yürütülebilir dosyayla karşılaştığında SmartScreen varsayılan olarak bir uyarı gösterir. Bu normaldir ve dosyanın güvensiz olduğu anlamına **gelmez**.
-
-Devam etmek için **"Daha fazla bilgi" > "Yine de çalıştır"** seçeneğine tıklayın. Hâlâ endişeleniyorsanız:
-
-- `.exe` dosyasını [kaynak koddan](https://github.com/itsfatduck/optimizerDuck) kendiniz derleyin
-- Bağımsız doğrulama için ikiliyi ANY.RUN gibi çevrimiçi kum havuzlarına gönderin
+Tek başına uyarı, dosyanın güvenli olup olmadığını göstermez. Emin değilseniz engeli kaldırmayın. [Resmî sürümü](https://github.com/itsfatduck/optimizerDuck/releases/latest) kontrol edin veya uygulamayı [kaynak koddan](../contributing/CONTRIBUTING.tr-TR.md#getting-started) derleyin.
 
 ### Bir şeyler ters giderse değişiklikleri geri alabilir miyim?
 
-Yedek varsa kaydedilen değişiklikleri geri yüklemeyi denemek için Geri Al’ı kullanın.
+Okunabilir bir yedek varsa uyguladığınız optimizasyonu kapatın veya **Ayrıntılar ve geçmiş** bölümündeki işlemleri inceleyin. İşlem sonucunu kontrol edin. **Özelleştir** bölümündeki işlemler ve araçlar bu tür bir yedek oluşturmaz.
 
 ### Bu Windows 10 ve Windows 11'de çalışıyor mu?
 
-Evet. optimizerDuck, **Windows 10/11 (x64 ve ARM64)** destekler.
+Evet. optimizerDuck, **Windows 10/11 (x64 ve ARM64)** destekler. Kullanılabilen özellikler Windows derlemesine, donanıma ve yüklü bileşenlere bağlıdır.
 
 ### Yönetici haklarına ihtiyacım var mı?
 
@@ -247,11 +238,11 @@ Evet. optimizerDuck sistem ayarlarını ve Windows kayıt defterini değiştirir
 
 ### optimizerDuck verilerimi topluyor mu?
 
-Hayır. Uygulama sıfır telemetri, analitik veya telefon-ev işlevselliği içerir. Tamamen çevrimdışı çalışır ve hiçbir yere veri göndermez.
+optimizerDuck değişiklikleri bilgisayarınızda uygular ve kullanım istatistiklerini göndermez. Gösterge Paneli, GitHub’da güncelleme olup olmadığını otomatik olarak kontrol eder. Kaynak kodunu görüntülediğinizde uygulama, ilgili satırları bulmak için dosyayı GitHub’dan alabilir. Her iki istekte de uygulama sürümü yer alır. Dış bağlantılar tarayıcınızda açılır.
 
 ### Güç planını uyguladıktan sonra Görev Yöneticisi neden %100 CPU gösteriyor? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-Varsayılan olmayan güç planlarının tetiklediği bilinen bir Görev Yöneticisi görüntü hatası; gerçek yük normal olmasına rağmen bazı sistemlerde yanlış biçimde %100 CPU raporlar. Yalnızca görseldir, gerçek performansı **etkilemez** veya aşırı ısınmaya neden olmaz. İstenilmiyorsa, bu optimizasyonu kapatmanız yeterlidir.
+Sorun kaydı #29’da, güç planı uygulandıktan sonra CPU kullanımının %100 göründüğü bildirildi. CPU kullanımını başka bir izleme aracıyla kontrol edin. Güç planı değişikliğini geri almak istiyorsanız ve yedeğiniz varsa optimizasyonu kapatın.
 
 ---
 
@@ -266,31 +257,30 @@ Varsayılan olmayan güç planlarının tetiklediği bilinen bir Görev Yönetic
 
 ### Değişiklikler uygulandıktan sonra etkili olmuyor
 
-Bazı optimizasyonların tam olarak uygulanması için **sistemi yeniden başlatmanız** gerekir. Yeniden başlattıktan sonra bir ayar çalışmazsa, tekrar uygulamayı deneyin veya değişikliğin kaydedildiğini doğrulamak için geri alma bölümünü kontrol edin.
+Bazı optimizasyonlar için **sistemi yeniden başlatmanız** gerekir. Değişiklik hâlâ etkisiz görünüyorsa **Optimize Et** bölümünde durumu kontrol edin ve **Ayrıntılar ve geçmiş** bölümünde sonucu inceleyin. Tek başına bir yedek, Windows’un hâlâ bu ayarı kullanıp kullanmadığını göstermez. Uygulama ayarı doğrulayamıyorsa doğrudan Windows'tan kontrol edin.
 
 ### Geri alma dosyası eksik veya bozuk
 
-Geri alma dosyaları `%LocalAppData%\optimizerDuck\Revert\` konumunda saklanır. Bir dosya yanlışlıkla silinir veya bozulursa, dosyayı yedekten geri yükleyebilir veya önceden bir **Sistem Geri Yükleme Noktası** oluşturarak yedek alabilirsiniz.
+optimizerDuck geri alma verilerini `%LocalAppData%\optimizerDuck\Revert\` klasöründe saklar. Uygulama okunamayan dosyayı `*.json.unreadable-*` adıyla saklayabilir. Bu dosyadan geri yükleme yapılabileceğinin garantisi yoktur. Bir dosya eksik veya bozuksa kendi yedeklerinizde bu dosyanın bir kopyasını arayın. Geçmiş kayıtları özgün ayarları geri yükleyemez.
 
 ### Windows Update ayarlarımı sıfırlıyor
 
-Windows özellik güncellemeleri bazen kayıt defteri değerlerini ve hizmet yapılandırmalarını varsayılana sıfırlar. Büyük bir güncellemeden sonra uygulamadan önceki optimizasyonlarınızı yeniden uygulamanız yeterlidir.
+Windows güncellendikten sonra **Optimize Et** bölümünde güncel durumu kontrol edin ve yalnızca hâlâ istediğiniz ayarları yeniden uygulayın.
 
 ### Bir hata buldum / özellik talep etmek istiyorum
 
-GitHub'da mümkün olduğunca ayrıntılı bir [issue](https://github.com/itsfatduck/optimizerDuck/issues) açın: Windows sürümünüz, hangi optimizasyonları uyguladığınız ve neyin yanlış gittiği. Özellik talepleri de memnuniyetle karşılanır.
+GitHub'da mümkün olduğunca ayrıntılı bir [issue](https://github.com/itsfatduck/optimizerDuck/issues) açın: Windows sürümünüz, hangi optimizasyonları uyguladığınız ve neyin yanlış gittiği. Özellik talepleri de memnuniyetle karşılanır. Günlükten bir bölüm paylaşmadan önce kullanıcı adlarını, dosya yollarını ve cihaz kimliklerini silin.
 
 ---
 
 ## Teknik Detaylar
 
-- **Framework**: .NET 10 üzerinde WPF, Fluent tasarım için WPF UI kütüphanesi kullanıyor
-- **Geri alma sistemi**: JSON kalıcı durum ve iş parçacığı güvenli dosya G/Ç ile dört geri alma adımı türü (Kayıt Defteri, Servis, Zamanlanmış Görev, Shell)
-- **Tema**: Mica arka plan desteğiyle Karanlık (varsayılan), Açık ve Yüksek Kontrast modları
+- **Framework**: .NET 10 üzerinde WPF, Fluent tasarım için [optimizerDuck Controls](../../upstream/README.md) kütüphanesi kullanıyor
+- **Geri alma sistemi**: optimizerDuck, desteklenen optimizasyonların geri alma adımlarını yerel JSON dosyalarına kaydeder. Özelleştir bölümündeki işlemler ve araçlarla yapılan işlemler bu yedekleri oluşturmaz.
+- **Tema**: Windows ayarını kullan (varsayılan), Koyu, Açık ve Yüksek Kontrast. Windows 11’de Mica arka planı desteklenir
 - **Yükleyici yok**: Tek bir .exe olarak çalışır, kurulum gerekmez
-- **Yedek sistemi**: Her değişiklik için tek tıklamayla geri yükleme özelliğine sahip yerel klasör tabanlı yedekleme
-- **Keşif**: Optimizasyon ve Özellik kategorileri yansıma + özel öznitelikler aracılığıyla otomatik olarak keşfedilir, manuel kayıt gerekmez
-- **Telemetri yok**: Uygulama hiçbir kullanıcı verisi toplamaz
+- Uygulama, **Optimize Et** ve **Özelleştir** kategorilerini yansıma ve özel öznitelikler aracılığıyla otomatik olarak bulur.
+- **Telemetri yok**: optimizerDuck kullanım istatistiklerini veya çökme raporlarını göndermez.
 
 ---
 

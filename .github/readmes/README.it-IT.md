@@ -113,7 +113,7 @@ Allo stesso tempo, molte impostazioni che possono migliorare le prestazioni, rid
 
 optimizerDuck riunisce tutto in un unico posto. Ti aiuta a ottimizzare Windows, rimuovere componenti non necessari, personalizzare le impostazioni di sistema e gestire le funzionalità comuni di Windows senza dover frugare nel Registro di sistema, nei Criteri di gruppo o in PowerShell.
 
-Include anche strumenti di gestione integrati, che ti permettono di vedere cosa è in esecuzione, rimuovere ciò di cui non hai bisogno e ripristinare le modifiche ogni volta che è necessario.
+Gli strumenti integrati consentono di esaminare le voci di avvio e le attività pianificate, disinstallare le app che scegli e pulire i file selezionati.
 
 **[Perché ottimizzare Windows?](#perché-ottimizzare-windows-invece-di-aggiornare-solo-lhardware)**
 
@@ -126,21 +126,23 @@ Include anche strumenti di gestione integrati, che ti permettono di vedere cosa 
 | **Prestazioni** | Ottimizzazione dell'host dei servizi in base alla tua RAM, regolazioni delle priorità dei processi, riduzione della latenza della tastiera e modifiche allo scheduler multimediale per un gaming più fluido |
 | **Privacy** | Disabilitazione della telemetria di Windows, segnalazione errori, ID pubblicitario, tracciamento posizione, Cortana e suggerimenti per la consegna dei contenuti |
 | **GPU** | Modifiche al registro specifiche per vendor AMD, NVIDIA e Intel, che coprono stati di alimentazione, clock gating e latenza di visualizzazione |
-| **Alimentazione** | Disabilitazione di ibernazione e avvio rapido, disattivazione della sospensione selettiva USB, installazione di un piano di alimentazione personalizzato ad alte prestazioni e disabilitazione del throttling energetico |
+| **Alimentazione** | Regola l’ibernazione e l’avvio rapido, disattiva il risparmio energetico per gli hub radice USB supportati, installa un piano di alimentazione personalizzato o disattiva la limitazione della potenza. |
 | **Bloatware e Servizi** | Gestione della reinstallazione delle app preinstallate, di alcuni servizi, dell’indicizzazione e dell’avvio di Edge in background |
-| **Esperienza Utente** | Rimozione dei ritardi di visualizzazione dei menu, disabilitazione di effetti visivi come animazioni della barra delle applicazioni e trasparenza per una sensazione più reattiva |
+| **Esperienza Utente** | Regola il ritardo di apertura dei menu, gli effetti visivi, la ricerca web nel menu Start e i suggerimenti di ricerca di Esplora file. |
 | **IA** | Impostazioni di Recall, Click To Do, Copilot, avvio di AI Fabric e funzioni IA in Edge, Paint e Notepad |
 
 > [!NOTE]
-> L’effetto dipende dall’hardware, dalla versione di Windows e dal carico di lavoro. Nei dettagli di ogni ottimizzazione trovi l’obiettivo e le fonti.
+> Apri **Dettagli e cronologia** per consultare le fonti e i compromessi di ogni ottimizzazione.
 
 ### Personalizzazione
 
-47 impostazioni. Non c'è bisogno di frugare nel registro, solo interruttori e menu a tendina presentati in un unico posto. Organizzato in quattro categorie:
+Le 47 impostazioni sono suddivise in sei categorie.
 
 - **Desktop**: Mostra o nascondi icone (Questo PC, Cestino, Rete, File utente, Pannello di controllo, tutte le icone del desktop), rimuovi l'overlay della freccia dei collegamenti
-- **Preferenze**: Allineamento della barra delle applicazioni, widget, pulsanti Visualizzazione attività, Termina attività e ultimo clic attivo, visualizzazione casella di ricerca, secondi dell'orologio, modalità scura, estensioni dei file, file nascosti, cronologia appunti, visualizzazione compatta, assistenza allo snap, caselle di controllo elementi, menu contestuale classico, ricerca Bing, notifiche toast e di sincronizzazione, suggerimenti di sistema, agita finestra e posizione avvio Esplora file
-- **Gaming**: Modalità Gioco, Barra dei giochi, registrazione in background, accelerazione del mouse, ottimizzazioni schermo intero, pianificazione GPU con accelerazione hardware
+- **Personalizzazione** Modalità scura, Effetti di trasparenza, Cronologia appunti, Agita finestra, Menu Layout di ancoraggio, Notifiche toast, Notifiche sincronizzazione Esplora file, Suggerimenti di sistema
+- **Barra delle applicazioni** Allineamento barra delle applicazioni, Combina i pulsanti della barra delle applicazioni, Widget barra delle applicazioni, Pulsante Visualizzazione attività, Termina attività dalla barra, Ultimo clic attivo, Visualizzazione casella di ricerca, Ricerca Bing, Secondi nell'orologio di sistema, Animazioni barra delle applicazioni
+- **Esplora file** Estensioni file, File nascosti, Modalità compatta Esplora file, Caselle di selezione Esplora file, Menu contestuale classico, Posizione avvio Esplora file
+- **Giochi**: Modalità Gioco, Barra dei giochi, registrazione in background, accelerazione del mouse, ottimizzazioni schermo intero, pianificazione GPU con accelerazione hardware
 - **Sistema**: Abilita Bloc Num all'avvio, Modalità sviluppatore, app attendibili, supporto percorsi lunghi e percentuale batteria
 
 ### Strumenti Integrati
@@ -148,10 +150,10 @@ Include anche strumenti di gestione integrati, che ti permettono di vedere cosa 
 | Strumento | Cosa fa |
 | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Dashboard di Sistema** | Visualizza CPU, RAM, GPU, unità di archiviazione e dettagli del sistema operativo in un unico pannello |
-| **Gestore Avvio** | Vedi ogni app e attività che si avvia all'avvio, attivale/disattivale e apri la loro posizione file |
+| **Gestore Avvio** | Controlla, attiva o disattiva le app di avvio e le attività eseguite all’avvio o all’accesso. Apri il percorso del file se disponibile. |
 | **Attività Pianificate** | Sfoglia, esegui, arresta, abilita, disabilita o elimina le attività pianificate di Windows |
 | **Pulizia Disco** | Scansiona e cancella file temporanei, cache di sistema, residui di Windows Update, prefetch, miniature, cestino, dump di arresto anomalo e vecchie installazioni di Windows |
-| **Rimozione Bloatware** | Elenca tutti i pacchetti AppX rimovibili con badge di rischio (Sicuro, Attenzione, Sconosciuto), così puoi scegliere cosa rimuovere |
+| **Rimozione Bloatware** | Elenca i pacchetti AppX per consentirti di scegliere quali rimuovere. Solo i pacchetti classificati mostrano l’etichetta “Sicuro” o “Attenzione”. |
 
 ### Perché ottimizzare Windows invece di aggiornare solo l'hardware?
 
@@ -178,21 +180,15 @@ Il momento migliore è **dopo aver configurato un'installazione pulita di Window
 Consigliamo questo ordine:
 
 1. Installa Windows.
-2. Installa tutti i driver hardware (chipset, GPU, rete, audio, ecc.).
-3. Esegui **Windows Update** finché non ci sono più aggiornamenti disponibili.
-4. Installa tutti gli **Aggiornamenti facoltativi**.
-5. Apri il **Microsoft Store** e aggiorna tutte le app integrate.
-6. Installa il software e i giochi che usi normalmente.
-7. Applica le ottimizzazioni di optimizerDuck che preferisci.
-8. Usa gli strumenti integrati di optimizerDuck per rimuovere app non necessarie, pulire Windows e gestire i programmi di avvio.
-
-Seguire questo ordine aiuta a evitare che Windows o gli aggiornamenti dei driver sovrascrivano le tue ottimizzazioni in seguito.
+2. Installa i driver adatti al tuo hardware.
+3. Esegui **Windows Update**. Tra gli **aggiornamenti facoltativi**, installa solo i driver necessari.
+4. Apri il **Microsoft Store** e aggiorna tutte le app integrate.
+5. Installa il software e i giochi che usi normalmente.
+6. Applica le ottimizzazioni di optimizerDuck che preferisci.
+7. Usa gli strumenti integrati di optimizerDuck per rimuovere app non necessarie, pulire Windows e gestire i programmi di avvio.
 
 > [!TIP]
-> Molti utenti avanzati scelgono di disabilitare temporaneamente gli aggiornamenti automatici di Windows dopo aver terminato la configurazione. I grandi aggiornamenti di Windows possono ripristinare le impostazioni predefinite, reinstallare alcuni componenti o annullare alcune ottimizzazioni. Se lo fai, ricordati di riattivare periodicamente Windows Update per installare importanti aggiornamenti di sicurezza prima di disabilitarlo di nuovo.
-
-> [!NOTE]
-> Ogni ottimizzazione fornita da optimizerDuck può essere eseguita anche manualmente. L'obiettivo di optimizerDuck è semplicemente rendere l'ottimizzazione di Windows più facile, sicura e comoda.
+> Lascia attivi gli aggiornamenti automatici. Dopo un aggiornamento importante, controlla lo stato in **Ottimizza** prima di riapplicare un’impostazione.
 
 ---
 
@@ -202,10 +198,10 @@ La modifica delle impostazioni di sistema comporta dei rischi. optimizerDuck è 
 
 Vedi la [Privacy Policy](../../PRIVACY.md) per i dettagli sulle nostre pratiche relative ai dati.
 
-- **Backup automatici**. Se è disponibile un backup, usa Ripristina per tentare di recuperare i valori registrati.
-- **Classificazione del rischio**: Ogni modifica è etichettata come Sicura, Moderata o Rischiosa in base al suo potenziale impatto
-- **Nessuna impostazione predefinita applicata**: Nulla viene eseguito finché non lo selezioni. Lo strumento non abilita nulla da solo
-- **Promemoria punto di ripristino**: Prima della tua prima ottimizzazione, l'app suggerisce di creare un punto di ripristino di Windows
+- Con un **backup** puoi tentare di ripristinare le impostazioni registrate. In **Ottimizza > Backup precedenti** trovi i backup leggibili delle ottimizzazioni rimosse dal catalogo.
+- Ogni ottimizzazione riporta l’etichetta “Sicuro”, “Attenzione” o “Esperto” in base al potenziale impatto.
+- L’app applica solo le ottimizzazioni che scegli.
+- La prima volta che usi un interruttore di ottimizzazione in ogni sessione, l’app ti propone di creare un punto di ripristino di Windows. Se accetti, verifica il risultato.
 
 ---
 
@@ -216,30 +212,25 @@ Vedi la [Privacy Policy](../../PRIVACY.md) per i dettagli sulle nostre pratiche 
 
 ### optimizerDuck è sicuro da usare?
 
-Sì. optimizerDuck è completamente **open-source** (GPL v3), il che significa che chiunque può ispezionare, verificare o compilare il codice sorgente autonomamente. Ogni release è compilata automaticamente da **GitHub Actions** dal sorgente pubblico; nessuna modifica nascosta, nessun binario non firmato iniettato dopo la compilazione. Se preferisci, puoi clonare la repo e compilare il `.exe` da solo con un singolo `dotnet build`.
+Prima di applicare una modifica, valuta i rischi e gli eventuali svantaggi. optimizerDuck è **open source** con licenza GPL v3. Puoi esaminare il codice e [compilare l’app insieme alla libreria dei controlli](../../upstream/README.md). Se tra i file della versione trovi `optimizerDuck-Source-<version>.zip`, scaricalo. Gli archivi generati automaticamente da GitHub non includono i sottomoduli.
 
-L'app **non** raccoglie alcuna telemetria, dati di utilizzo o informazioni personali. Vedi la [Privacy Policy](../../PRIVACY.md).
+optimizerDuck non invia statistiche di utilizzo né segnalazioni di arresti anomali. Consulta la [Privacy Policy](../../PRIVACY.md) per saperne di più sui registri locali e sulle richieste a GitHub.
 
 ### optimizerDuck migliora davvero le prestazioni, riduce la latenza o velocizza la mia rete?
 
-L’effetto dipende dall’hardware, dalla versione di Windows e dal carico di lavoro. Nei dettagli di ogni ottimizzazione trovi l’obiettivo e le fonti.
+L’effetto dipende dall’hardware, dalla versione di Windows e dal carico di lavoro. Apri **Dettagli e cronologia** per vedere cosa cambia ogni ottimizzazione e consultarne le fonti. Per misurare l’effetto, confronta le prestazioni con lo stesso carico di lavoro prima e dopo la modifica.
 
-### Perché Windows SmartScreen / Defender segnala il download?
+### Cosa devo fare se Windows mostra un avviso sul file scaricato?
 
-optimizerDuck non è firmato con un certificato di firma del codice perché i certificati sono costosi per i progetti open-source. Quando Windows incontra un eseguibile non firmato scaricato da Internet, SmartScreen mostra un avviso per impostazione predefinita. Questo è normale e **non** significa che il file non sia sicuro.
-
-Per aggirare l'avviso, clicca su **"Ulteriori informazioni" > "Esegui comunque"**. Se sei ancora preoccupato:
-
-- Compila tu stesso il file `.exe` dal [sorgente](https://github.com/itsfatduck/optimizerDuck)
-- Invia il binario a sandbox online come ANY.RUN per una verifica indipendente
+Un avviso da solo non basta per stabilire se il file è sicuro. Se hai dubbi, lascia il file bloccato. Verifica la [versione ufficiale](https://github.com/itsfatduck/optimizerDuck/releases/latest) o compila l’app dal [codice sorgente](../../CONTRIBUTING.md#getting-started).
 
 ### Posso annullare le modifiche se qualcosa va storto?
 
-Se è disponibile un backup, usa Ripristina per tentare di recuperare i valori registrati.
+Se hai un backup leggibile, disattiva l’ottimizzazione applicata o consulta le azioni disponibili in **Dettagli e cronologia**. Verifica il risultato. Le operazioni in **Personalizza** e negli strumenti non creano questo tipo di backup.
 
 ### Funziona su Windows 10 e Windows 11?
 
-Sì. optimizerDuck supporta **Windows 10/11 (x64 e ARM64)**.
+Sì. optimizerDuck supporta **Windows 10/11 (x64 e ARM64)**. Le funzionalità disponibili dipendono dalla versione di Windows, dall’hardware e dai componenti installati.
 
 ### Ho bisogno dei diritti di amministratore?
 
@@ -247,11 +238,11 @@ Sì. optimizerDuck modifica le impostazioni di sistema e il registro di Windows,
 
 ### optimizerDuck raccoglie i miei dati?
 
-No. L'app non contiene telemetria, analisi o funzionalità di chiamata a server esterni. Funziona completamente offline e non invia alcun dato da nessuna parte.
+optimizerDuck applica le modifiche in locale e non invia statistiche di utilizzo. La Dashboard verifica automaticamente la presenza di aggiornamenti su GitHub. Quando visualizzi il codice sorgente, l’app può scaricare il file da GitHub per individuare le righe pertinenti. Entrambe le richieste includono la versione dell’app. I link esterni si aprono nel browser.
 
 ### Perché Gestione Attività mostra il 100% di CPU dopo aver applicato il piano di alimentazione? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-Un bug noto di visualizzazione di Gestione Attività attivato da piani di alimentazione non predefiniti, riporta erroneamente il 100% di CPU su alcuni sistemi mentre il carico effettivo è normale. Solo visivo, **non** influisce sulle prestazioni reali né causa surriscaldamento. Se non desiderato, disattiva semplicemente questa ottimizzazione.
+La segnalazione #29 riporta una lettura del 100% di utilizzo della CPU dopo l’applicazione del piano di alimentazione. Verifica l’utilizzo della CPU con un altro strumento di monitoraggio. Se vuoi annullare la modifica del piano e hai un backup, disattiva l’ottimizzazione.
 
 ---
 
@@ -266,31 +257,30 @@ Assicurati di eseguirla come **Amministratore**. optimizerDuck richiede privileg
 
 ### Le modifiche non sembrano avere effetto dopo l'applicazione
 
-Alcune ottimizzazioni richiedono un **riavvio del sistema** per essere applicate completamente. Se una modifica non sembra funzionare dopo il riavvio, prova ad applicarla di nuovo o controlla la sezione di ripristino per verificare che la modifica sia stata salvata.
+Alcune ottimizzazioni richiedono un **riavvio del sistema**. Se la modifica sembra ancora non avere effetto, controlla lo stato in **Ottimizza** e consulta il risultato in **Dettagli e cronologia**. La sola presenza di un backup non indica se Windows usa ancora quell’impostazione. Se l’app non riesce a verificare l’impostazione, controllala direttamente in Windows.
 
 ### File di ripristino mancante o danneggiato
 
-I file di ripristino sono archiviati in `%LocalAppData%\optimizerDuck\Revert\`. Se un file viene accidentalmente eliminato o danneggiato, puoi ripristinarlo da un backup o creare un **Punto di Ripristino del Sistema** in anticipo come fallback.
+optimizerDuck salva i dati di ripristino in `%LocalAppData%\optimizerDuck\Revert\`. L’app può conservare il file illeggibile con il nome `*.json.unreadable-*`. Questo non ne garantisce il recupero. Se un file manca o è danneggiato, cercane una copia nei tuoi backup. La cronologia non permette di ripristinare le impostazioni originali.
 
 ### Windows Update ripristina le mie impostazioni
 
-Gli aggiornamenti delle funzionalità di Windows occasionalmente reimpostano alcuni valori di registro e configurazioni di servizio ai valori predefiniti. Basta riapplicare le ottimizzazioni precedenti dall'app dopo un aggiornamento importante.
+Dopo un aggiornamento di Windows, controlla lo stato in **Ottimizza** e riapplica solo le impostazioni che vuoi mantenere.
 
 ### Ho trovato un bug / voglio richiedere una funzionalità
 
-Apri una [segnalazione](https://github.com/itsfatduck/optimizerDuck/issues) su GitHub con quanti più dettagli possibili: la tua versione di Windows, cosa hai applicato e cosa è andato storto. Anche le richieste di funzionalità sono benvenute.
+Apri una [segnalazione](https://github.com/itsfatduck/optimizerDuck/issues) su GitHub con quanti più dettagli possibili: la tua versione di Windows, cosa hai applicato e cosa è andato storto. Anche le richieste di funzionalità sono benvenute. Prima di pubblicare un estratto del log, rimuovi i nomi utente, i percorsi e gli identificativi dei dispositivi.
 
 ---
 
 ## Dettagli Tecnici
 
-- **Framework**: WPF su .NET 10, utilizzando la libreria WPF UI per il design Fluent
-- **Sistema di ripristino**: Quattro tipi di step di ripristino (Registro, Servizio, Attività Pianificata, Shell) con stato persistito in JSON e I/O su file thread-safe
-- **Temi**: Modalità Scura (predefinita), Chiara e ad Alto Contrasto con supporto per sfondo Mica
+- **Framework**: WPF su .NET 10, utilizzando la libreria [optimizerDuck Controls](../../upstream/README.md) per il design Fluent
+- **Sistema di ripristino**: optimizerDuck salva in file JSON locali i passaggi per annullare le ottimizzazioni supportate. Le operazioni eseguite in Personalizza o con gli strumenti non creano questi backup.
+- **Temi**: Come in Windows (predefinito), Scuro, Chiaro e Alto contrasto, con supporto per lo sfondo Mica su Windows 11
 - **Nessun installer**: Funziona come un singolo .exe, non richiede installazione
-- **Sistema di backup**: Backup basato su cartella locale per ogni modifica, con ripristino in un clic
-- **Discovery**: Le categorie di Ottimizzazione e Funzionalità vengono scoperte automaticamente tramite reflection + attributi personalizzati, nessuna registrazione manuale necessaria
-- **Nessuna telemetria**: L'app non raccoglie alcun dato utente
+- L’app rileva automaticamente le categorie di **Ottimizza** e **Personalizza** tramite reflection e attributi personalizzati.
+- **Nessuna telemetria**: optimizerDuck non invia statistiche di utilizzo né segnalazioni di arresti anomali.
 
 ---
 

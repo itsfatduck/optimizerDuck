@@ -1,87 +1,55 @@
 # Privacy Policy
 
-**Last Updated:** April 5, 2026
+**Last updated December 31, 2026**
 
-> [!TIP]
-> **TL;DR: optimizerDuck does not collect, track, or transmit your personal data. Everything runs locally on your machine.**
+> [!NOTE]
+> optimizerDuck applies changes on your PC. The Dashboard checks GitHub for updates automatically. Viewing source code can also contact GitHub.
 
----
+## What the App Sends
 
-## Our Commitment
+| Action | Request |
+| --- | --- |
+| Open the Dashboard for the first time in a session | The app asks `api.github.com` for the latest optimizerDuck release. |
+| View the source for an optimization or Customize setting | The app can fetch the relevant code file from `raw.githubusercontent.com` to find the lines to open in your browser. The URL includes the repository, version tag or branch, and file path. |
 
-**optimizerDuck respects your privacy. Period.**
-
-We believe system optimization tools should improve your PC without compromising your data. This Privacy Policy explains what information is (and is not) handled by the Application.
-
----
-
-## What We DON'T Collect
-
-Under normal operation, optimizerDuck does **not collect, store, or transmit** any of the following:
-
-| Category                    | Status          |
-| --------------------------- | --------------- |
-| 🚫 **Personal Information** | Not collected   |
-| 🚫 **Telemetry**            | None            |
-| 🚫 **Analytics**            | No tracking     |
-| 🚫 **Advertisements**       | No ads          |
-| 🚫 **Crash Reports**        | Not transmitted |
-| 🚫 **Usage Statistics**     | Not collected   |
-| 🚫 **Hardware IDs**         | Not collected   |
-| 🚫 **IP Addresses**         | Not logged      |
-| 🚫 **Cookies**              | None            |
-| 🚫 **Third-Party Trackers** | None            |
-
-**The Application does not communicate with external servers during normal operation.**
+Both requests identify optimizerDuck and its version. GitHub can see the IP address the connection comes from. The app doesn't send usage statistics, settings, hardware IDs, change history, or crash reports with these requests.
 
 ---
 
 ## What Happens on Your Machine
 
-optimizerDuck runs **entirely locally** on your Windows system:
+optimizerDuck reads system information, including graphics adapter IDs, to identify your hardware. You can apply local settings offline.
 
-- 🔧 Optimizations are applied directly to your local system (e.g., registry and settings)
-- 💾 Configuration data is stored locally on your device
-- 🔄 No data is sent to us or any third party
-- 🌐 An internet connection is not required for core functionality. Exceptions may apply for specific optimizations that require online resources.
+The app stores its records under `%LocalAppData%\optimizerDuck\` by default.
+
+- `appsettings.json` holds your preferences.
+- `Revert\` holds undo data. USB power backups can include device instance names so the app can identify the right device.
+- `History\` holds reports of changes.
+- `optimizerDuck.log` can include the actions you take, your language, URLs, full file paths, and device identifiers.
+- `Crashes\` can contain exception messages and stack traces.
+
+If you report a problem, share only the relevant excerpts. Remove usernames, file paths, and device identifiers first.
 
 ---
 
 ## Open Source Transparency
 
-The source code of optimizerDuck is publicly available:
-
-- 🔍 Anyone can audit the code
-- 🔍 No hidden data collection mechanisms
-- 🔍 No undisclosed network communication
-- 🔍 What you see is what you get
-
-We encourage independent verification. If you discover any issues or concerns, please open an issue on GitHub.
+You can inspect the [update check](optimizerDuck/Services/System/UpdaterService.cs), [source lookup](optimizerDuck/Common/Helpers/GitHubSourceHelper.cs), and [local logging setup](optimizerDuck/App.xaml.cs) in the project repository.
 
 ---
 
 ## Third-Party Services
 
-The Application itself does not rely on third-party services. However, external platforms associated with the project may have their own privacy practices:
-
-- 📥 **GitHub**: Downloading the Application is subject to GitHub's Privacy Policy
-- 💬 **Discord**: Community interactions are subject to Discord's Privacy Policy
-- 🌐 **Website**: Visiting the project website is subject to that site's policies
-
-These services are independent and not controlled by optimizerDuck.
+[GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to update checks, source requests, and downloads. External links open in your browser, where the site you visit handles your data under its own privacy practices.
 
 ---
 
 ## Changes to This Policy
 
-This Privacy Policy may be updated from time to time. Updates will be reflected by the "Last Updated" date at the top of this document.
+We update the date at the top of this page when we revise the policy.
 
 ---
 
 ## Contact
 
-For any privacy-related questions:
-
-- 🐛 Open an Issue on GitHub
-- 💬 Join our Discord community
-- 🌐 Visit our website
+For privacy questions, open a [GitHub issue](https://github.com/itsfatduck/optimizerDuck/issues), join the [Discord community](https://discord.gg/tDUBDCYw9Q), or visit the [project website](https://optimizerduck.app/).

@@ -113,45 +113,47 @@ At the same time, many settings that can improve performance, reduce latency, or
 
 optimizerDuck brings everything together in one place. It helps you optimize Windows, remove unnecessary components, customize system settings, and manage common Windows features without digging through the Registry, Group Policy, or PowerShell.
 
-It also includes built-in management tools, for reviewing startup entries and scheduled tasks, removing selected apps, and cleaning selected files.
+Use the built-in tools to review startup entries and scheduled tasks, remove selected apps, and clean up selected files.
 
 **[Why optimize Windows?](#why-optimize-windows-instead-of-just-upgrading-your-hardware)**
 
 ### System Optimizations
 
-62 tweaks across 7 categories, each with a clear description and risk rating so you know exactly what each change does before applying it. Optimize shows live Windows status, trade-offs, and options on supported cards.
+Optimize lists 62 tweaks across 7 categories. Each has a description and risk rating. Where available, the card shows the current Windows status, trade-offs, and options.
 
 | Category                 | What it covers                                                                                                                                       |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Performance**          | Service host tuning based on your RAM, process priority adjustments, keyboard latency reduction, and multimedia scheduler tweaks for smoother gaming |
 | **Security & Privacy**   | Disable Windows telemetry, error reporting, advertising ID, location tracking, Cortana, and content delivery suggestions                    |
 | **GPU**                  | Vendor-specific registry tweaks for AMD, NVIDIA, and Intel GPUs, covering power states, clock gating, and display latency                            |
-| **Power Management**     | Disable hibernation and fast startup, turn off USB selective suspend, install a custom high-performance power plan, and disable power throttling     |
+| **Power Management**     | Adjust hibernation and Fast Startup, turn off power saving for supported USB root hubs, install a custom power plan, or disable power throttling |
 | **Bloatware & Services** | Block selected preinstalled app behavior and adjust selected Windows services, Search indexing, and Edge background startup |
 | **User Experience**      | Adjust menu hover delay, visual effects, Start menu web search, and File Explorer search suggestions                                         |
 | **AI**                   | Adjust Recall, Click To Do, Copilot, AI Fabric startup, and AI features in Edge, Paint, and Notepad |
 
 > [!NOTE]
-> Open **Details** for the sources and trade-offs for each optimization.
+> Open **Details and history** for sources and any trade-offs.
 
 ### Customize
 
-47 settings across 4 categories. No need to dig through the registry, just toggles and dropdowns presented in one place:
+Customize has 47 settings across 6 categories. Availability depends on your version of Windows and hardware.
 
-- **Desktop**: Show or hide icons (This PC, Recycle Bin, Network, User Files, Control Panel, all desktop icons), remove shortcut arrow overlays
-- **Preferences**: Taskbar alignment, widgets, Task View, End Task and last active click buttons, search box display, clock seconds, dark mode, file extensions, hidden files, clipboard history, compact view, snap assist, item checkboxes, classic context menu, Bing search, toast and sync notifications, system suggestions, window shake, launching File Explorer to This PC, transparency effects, and taskbar animations
-- **Gaming**: Game Mode, Game Bar, background recording, mouse acceleration, fullscreen optimizations, hardware-accelerated GPU scheduling, Multi-Plane Overlay, and the NVIDIA DLSS indicator
-- **System**: Num Lock on boot, Developer Mode, sideloading trusted apps, long paths, battery percentage, verbose status, UTC hardware clock, and smart name resolution
+- **Desktop** lets you show or hide This PC, Recycle Bin, Network, User Files, Control Panel, or all desktop icons. You can also hide shortcut arrows.
+- **Personalization** covers dark mode, transparency, clipboard history, window shake, Snap Assist, notifications, and system suggestions.
+- **Taskbar** covers alignment, button grouping, widgets, Task View, End Task, last active click, the search box, Bing search, clock seconds, and animations.
+- **File Explorer** covers file extensions, hidden files, compact view, item checkboxes, the classic context menu, and opening to This PC.
+- **Gaming** covers Game Mode, Game Bar, background recording, mouse acceleration, fullscreen optimizations, hardware-accelerated GPU scheduling, Multi-Plane Overlay, and the NVIDIA DLSS indicator.
+- **System** covers Num Lock at startup, Developer Mode, sideloading trusted apps, long paths, battery percentage, verbose status, the UTC hardware clock, and smart name resolution.
 
 ### Built-in Tools
 
 | Tool                  | What it does                                                                                                                                     |
 | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
 | **System Dashboard**  | View your CPU, RAM, GPU, storage drives, and OS details in one panel                                                                             |
-| **Startup Manager**   | Review startup apps and logon tasks, toggle them on or off, and open their file location                                                |
+| **Startup Manager**   | Review startup apps and tasks that run at sign-in or boot. Enable or disable entries and open app file locations. |
 | **Scheduled Tasks**   | Browse, run, stop, enable, disable, or delete Windows scheduled tasks                                                                            |
 | **Disk Cleanup**      | Scan and clear temp files, system cache, Windows Update leftovers, prefetch, thumbnails, recycle bin, crash dumps, and old Windows installations |
-| **Bloatware Remover** | Lists AppX packages and shows Safe or Caution badges where classified, so you can pick what to remove                                      |
+| **Bloatware Remover** | Choose which AppX packages to remove. Only classified packages show a **Safe** or **Caution** badge. |
 
 ### Why optimize Windows instead of just upgrading your hardware?
 
@@ -178,21 +180,15 @@ The best time is **after setting up a fresh Windows installation**.
 We recommend this order:
 
 1. Install Windows.
-2. Install all hardware drivers (chipset, GPU, network, audio, etc.).
-3. Run **Windows Update** until no more updates are available.
-4. Install all **Optional Updates**.
-5. Open the **Microsoft Store** and update all built-in applications.
-6. Install the software and games you normally use.
-7. Apply your preferred optimizerDuck optimizations.
-8. Use optimizerDuck's built-in tools to remove unnecessary apps, clean up Windows, and manage startup programs.
-
-Following this order helps avoid Windows or driver updates overwriting your optimizations later.
+2. Install the drivers for your hardware.
+3. Run **Windows Update**. Install only the optional drivers you need.
+4. Open the **Microsoft Store** and update your apps.
+5. Install the software and games you normally use.
+6. Apply your preferred optimizations.
+7. Use the built-in tools to remove unwanted apps, clean up files, and manage startup programs.
 
 > [!TIP]
-> Many advanced users choose to temporarily disable automatic Windows Updates after finishing their setup. Large Windows updates may restore default settings, reinstall certain components, or undo some optimizations. If you do this, remember to periodically enable Windows Update again to install important security updates before disabling it again.
-
-> [!NOTE]
-> Every optimization provided by optimizerDuck can also be performed manually. The goal of optimizerDuck is simply to make Windows optimization easier, safer, and more convenient.
+> Keep automatic updates enabled. After a major update, check the current status in **Optimize** before you reapply a setting.
 
 ---
 
@@ -202,10 +198,10 @@ Changing system settings carries risk. optimizerDuck is built around reversibili
 
 See the [Privacy Policy](./PRIVACY.md) for details on our data practices.
 
-- **Revert backups** let you attempt to restore recorded settings. Backups for retired optimizations appear in **Optimize > Legacy Backups**.
-- **Risk ratings**: Each tweak is labeled Safe, Caution, or Expert based on its potential impact
-- **No defaults applied**: Nothing runs until you select it. The tool does not enable anything on its own
-- **Restore point prompt**: Before your first optimization, the app suggests creating a Windows restore point
+- A backup lets you try to restore the settings it records. Find readable backups for retired optimizations under **Optimize > Legacy Backups**.
+- Each optimization has a risk rating of **Safe**, **Caution**, or **Expert**.
+- The app applies only the optimizations you choose.
+- When you first use an optimization switch in a session, the app offers to create a Windows restore point. If you choose to create one, check the result.
 
 ---
 
@@ -216,26 +212,21 @@ See the [Privacy Policy](./PRIVACY.md) for details on our data practices.
 
 ### Is optimizerDuck safe to use?
 
-Yes. optimizerDuck is **open source** under GPL v3. You can inspect the code and [build the app with its control library](upstream/README.md). When downloading the source for a release, choose the `optimizerDuck-Source-<version>.zip` asset if available. GitHub's automatic archives leave out submodules.
+Review the risk and trade-offs before applying a change. optimizerDuck is open source under GPL v3. You can inspect the code and [build the app with its control library](upstream/README.md). When downloading the source for a release, choose the `optimizerDuck-Source-<version>.zip` asset if available. GitHub's automatic archives leave out submodules.
 
-The app does **not** collect any telemetry, usage data, or personal information. See the [Privacy Policy](./PRIVACY.md).
+The app doesn't send usage statistics or crash reports. See the [Privacy Policy](./PRIVACY.md) for details about local records and GitHub requests.
 
 ### Does optimizerDuck actually improve performance, reduce latency, or speed up my network?
 
-The effect of a setting depends on your hardware, Windows build, and workload. Review the sources in **Details** and compare the same workload before and after a change if you want to measure its effect.
+The effect of a setting depends on your hardware, Windows build, and workload. Review the sources in **Details and history** and compare the same workload before and after a change if you want to measure its effect.
 
-### Why does Windows SmartScreen / Defender flag the download?
+### What should I do if Windows flags the download?
 
-optimizerDuck is not code-signed because code signing certificates are expensive for open-source projects. When Windows encounters an unsigned executable downloaded from the internet, SmartScreen displays a warning by default. This is normal and does **not** mean the file is unsafe.
-
-To bypass, click **"More info" > "Run anyway"**. If you are still concerned:
-
-- Build the `.exe` yourself from [source](https://github.com/itsfatduck/optimizerDuck)
-- Submit the binary to online sandboxes like ANY.RUN for independent verification
+A warning alone cannot tell you whether a file is safe. If you're unsure, leave the file blocked. Check the [official release](https://github.com/itsfatduck/optimizerDuck/releases/latest) or [build from source](./CONTRIBUTING.md#getting-started).
 
 ### Can I revert changes if something goes wrong?
 
-When a backup is available, turn off an applied optimization or review the available actions in **Details**. Check the reported result.
+With a readable backup, turn off an applied optimization or review the available actions in **Details and history**. Check the result. Customize and tool actions don't create these backups.
 
 ### Does this work on Windows 10 and Windows 11?
 
@@ -247,7 +238,7 @@ Yes. optimizerDuck modifies system settings and the Windows registry, so it requ
 
 ### Does optimizerDuck collect my data?
 
-No. The app contains zero telemetry, analytics, or phone-home functionality. It runs entirely offline and does not send any data anywhere.
+optimizerDuck applies changes locally and doesn't send usage statistics. The Dashboard automatically checks GitHub for updates. When you view source code, the app can fetch the file from GitHub to find the relevant lines. Both requests include the app version. External links open in your browser.
 
 ### Why does Task Manager show 100% CPU after applying the power plan? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
@@ -266,31 +257,30 @@ Make sure you are running as **Administrator**. optimizerDuck requires elevated 
 
 ### Changes don't seem to take effect after applying
 
-Some optimizations require a **system restart** to apply fully. If a tweak doesn't appear to work after restarting, try applying it again or check the revert section to verify the change was saved.
+Some optimizations require a **system restart**. Check the status in **Optimize** and review the result in **Details and history**. A backup alone cannot confirm the current setting. If the app cannot verify it, check it in Windows.
 
 ### Revert file is missing or corrupted
 
-Revert files are stored in `%LocalAppData%\optimizerDuck\Revert\`. If a file is accidentally deleted or corrupted, you can restore it from a backup or create a **System Restore Point** beforehand as a fallback.
+optimizerDuck stores undo data in `%LocalAppData%\optimizerDuck\Revert\`. You may find an unreadable file saved as `*.json.unreadable-*`. This preserves the file but doesn't guarantee recovery. Look for a working copy in your own backups. History can't restore the original settings.
 
 ### Windows Update resets my settings
 
-Windows feature updates occasionally reset certain registry values and service configurations to defaults. Simply re-apply your previous optimizations from the app after a major update.
+Review the current status in **Optimize** and reapply only the settings you still want.
 
 ### I found a bug / want to request a feature
 
-Open an [issue](https://github.com/itsfatduck/optimizerDuck/issues) on GitHub with as much detail as possible: your Windows version, what you applied, and what went wrong. Feature requests are also welcome.
+Open an [issue](https://github.com/itsfatduck/optimizerDuck/issues) on GitHub. Include your Windows version, what you applied, and what went wrong. Remove usernames, paths, and device IDs from log excerpts before posting. Feature requests are also welcome.
 
 ---
 
 ## Technical Details
 
 - **Framework**: WPF on .NET 10 with [optimizerDuck Controls](upstream/README.md), an independent fork of [WPF UI](https://github.com/lepoco/wpfui)
-- **Revert system**: Four revert step types (Registry, Service, Scheduled Task, Shell) with JSON-persisted state and thread-safe file I/O
-- **Theming**: Dark (default), Light, and High Contrast modes with Mica backdrop support
+- **Revert system**: optimizerDuck saves undo steps for supported optimizations in local JSON files. Customize and tool actions don't create these backups.
+- **Theming**: Follow Windows (default), Dark, Light, and High Contrast, with Mica support on Windows 11
 - **No installer**: Runs as a single .exe, no installation required
-- **Backup system**: Local folder-based backup for every change, with one-click restore
-- **Discovery**: Optimization and Feature categories are discovered automatically via reflection + custom attributes, no manual registration needed
-- **No telemetry**: The app does not collect any user data
+- **Discovery** uses reflection and attributes to find Optimize and Customize categories automatically.
+- **No telemetry**: optimizerDuck doesn't send usage statistics or crash reports.
 
 ---
 

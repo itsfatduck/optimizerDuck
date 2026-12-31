@@ -113,7 +113,7 @@ Cùng lúc đó, rất nhiều cài đặt có thể cải thiện hiệu năng,
 
 optimizerDuck gom tất cả lại một chỗ. Nó giúp bạn tối ưu Windows, gỡ bỏ các thành phần không cần thiết, tùy chỉnh cài đặt hệ thống và quản lý các tính năng Windows phổ biến mà không cần lục lọi Registry, Group Policy hay PowerShell.
 
-Nó cũng tích hợp sẵn các công cụ quản lý, cho bạn thấy cái gì đang chạy, gỡ những thứ không cần và khôi phục lại bất cứ lúc nào.
+Các công cụ tích hợp cho phép bạn xem các mục khởi động và tác vụ đã lên lịch, gỡ ứng dụng và dọn những tệp bạn chọn.
 
 **[Tại sao cần tối ưu Windows?](#sao-không-nâng-cấp-phần-cứng-mà-phải-tối-ưu-windows)**
 
@@ -126,20 +126,22 @@ Nó cũng tích hợp sẵn các công cụ quản lý, cho bạn thấy cái g�
 | **Hiệu suất**           | Tinh chỉnh Service Host dựa trên RAM máy bạn, điều chỉnh ưu tiên tiến trình, giảm độ trễ bàn phím, tối ưu Multimedia Scheduler cho trải nghiệm chơi game mượt hơn |
 | **Quyền riêng tư**      | Vô hiệu hóa telemetry Windows, báo cáo lỗi, ID quảng cáo, theo dõi vị trí, Cortana và gợi ý phân phối nội dung                                           |
 | **GPU**                 | Tinh chỉnh registry theo từng hãng cho GPU AMD, NVIDIA và Intel, bao gồm trạng thái nguồn, clock gating và độ trễ hiển thị                                        |
-| **Nguồn điện**          | Tắt chế độ ngủ đông và khởi động nhanh, tắt USB selective suspend, cài đặt power plan hiệu năng cao tùy chỉnh, vô hiệu hóa power throttling                       |
+| **Nguồn điện**          | Chỉnh chế độ ngủ đông và khởi động nhanh, tắt tiết kiệm điện cho các USB Root Hub được hỗ trợ, cài gói nguồn tùy chỉnh hoặc tắt giới hạn điện năng. |
 | **Bloatware & Dịch vụ** | Chặn cài lại ứng dụng cài sẵn, chỉnh một số dịch vụ, lập chỉ mục tìm kiếm và khởi động Edge trong nền |
-| **Trải nghiệm**         | Loại bỏ độ trễ hiển thị menu, tắt hiệu ứng hình ảnh như animation thanh taskbar và độ trong suốt để máy phản hồi nhanh hơn                                        |
+| **Trải nghiệm**         | Chỉnh độ trễ khi mở menu, hiệu ứng hình ảnh, tìm kiếm web trong menu Start và gợi ý tìm kiếm trong File Explorer. |
 | **AI**                  | Chỉnh Recall, Click To Do, Copilot, chế độ khởi động AI Fabric và tính năng AI trong Edge, Paint, Notepad |
 
 > [!NOTE]
-> Hiệu quả tùy phần cứng, bản Windows và tác vụ bạn chạy. Mở phần chi tiết của từng tinh chỉnh để xem nó đổi gì và tham khảo từ đâu.
+> Mở **Chi tiết và lịch sử** để xem nguồn tham khảo và những đánh đổi cần lưu ý của từng tinh chỉnh.
 
 ### Tùy chỉnh
 
-Có 47 mục. Không cần mò registry, toàn toggle, với dropdown hết, tất cả gom một chỗ. Chia làm bốn nhóm:
+Có 47 cài đặt, chia thành 6 nhóm.
 
 - **Màn hình nền**: Ẩn/hiện icon (This PC, Thùng rác, Network, User Files, Control Panel, tất cả icon màn hình nền), bỏ mũi tên shortcut
-- **Tùy chỉnh chung**: Căn taskbar, widget, nút Task View, End Task và nhấp cửa sổ hoạt động gần đây, hiển thị hộp tìm kiếm, giây đồng hồ, chế độ tối, đuôi file, file ẩn, lịch sử clipboard, compact view, snap assist, checkbox, menu chuột phải cổ điển, tìm kiếm Bing, thông báo Toast và đồng bộ Explorer, gợi ý hệ thống, lắc cửa sổ, vị trí khởi động File Explorer
+- **Cá nhân hóa** Chế độ tối (Dark Mode), Hiệu ứng trong suốt, Lịch sử khay nhớ tạm, Lắc cửa sổ, Menu Snap Layouts, Thông báo Toast, Thông báo đồng bộ Explorer, Gợi ý hệ thống
+- **Thanh tác vụ** Căn chỉnh thanh tác vụ, Gộp nút thanh tác vụ, Tiện ích thanh tác vụ, Nút Task View trên thanh tác vụ, Lệnh Kết thúc tác vụ, Mở cửa sổ dùng gần nhất, Hiển thị hộp tìm kiếm, Tìm kiếm Bing, Số giây trên đồng hồ hệ thống, Hiệu ứng chuyển động trên thanh tác vụ
+- **File Explorer** Phần mở rộng tệp, Tệp ẩn, Chế độ gọn trong File Explorer, Ô chọn mục trong File Explorer, Menu chuột phải cổ điển, Vị trí khởi động File Explorer
 - **Chơi game**: Game Mode, Game Bar, quay video nền, tăng tốc chuột, tối ưu toàn màn hình, lập lịch GPU
 - **Hệ thống**: Tự bật Num Lock khi khởi động, Chế độ Nhà phát triển, ứng dụng đáng tin cậy, hỗ trợ đường dẫn dài, phần trăm pin
 
@@ -148,10 +150,10 @@ Có 47 mục. Không cần mò registry, toàn toggle, với dropdown hết, t�
 | Công cụ               | Chức năng                                                                                                                    |
 | :-------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
 | **System Dashboard**  | Xem thông tin CPU, RAM, GPU, ổ đĩa lưu trữ và chi tiết hệ điều hành trong một bảng                                           |
-| **Startup Manager**   | Liệt kê mọi ứng dụng và tác vụ khởi động cùng máy, bật/tắt chúng, mở vị trí file                                             |
+| **Startup Manager**   | Xem, bật hoặc tắt ứng dụng khởi động cùng Windows và các tác vụ chạy khi khởi động hoặc đăng nhập. Mở thư mục chứa tệp nếu có đường dẫn. |
 | **Scheduled Tasks**   | Duyệt, chạy, dừng, bật, tắt hoặc xóa các tác vụ lên lịch của Windows                                                         |
 | **Disk Cleanup**      | Quét và dọn file tạm, cache hệ thống, file thừa Windows Update, prefetch, thumbnail, thùng rác, crash dump và bản Windows cũ |
-| **Bloatware Remover** | Liệt kê tất cả gói AppX có thể gỡ kèm nhãn rủi ro (An toàn, Thận trọng, Không rõ), giúp bạn chọn những gì muốn xóa           |
+| **Bloatware Remover** | Liệt kê các gói AppX để bạn chọn gói muốn gỡ. Chỉ những gói đã được phân loại mới có nhãn “An toàn” hoặc “Cẩn thận”. |
 
 ### Sao không nâng cấp phần cứng mà phải tối ưu Windows?
 
@@ -178,21 +180,15 @@ Thời điểm tốt nhất là **sau khi cài Windows mới, trước khi dùng
 Chúng tôi khuyên bạn làm theo thứ tự sau:
 
 1. Cài Windows.
-2. Cài tất cả driver phần cứng (chipset, GPU, mạng, âm thanh,...).
-3. Chạy **Windows Update** cho đến khi không còn bản cập nhật nào.
-4. Cài tất cả **Optional Updates** (bản cập nhật tùy chọn).
-5. Mở **Microsoft Store** và cập nhật tất cả ứng dụng tích hợp sẵn.
-6. Cài phần mềm và game bạn hay dùng.
-7. Áp dụng các tối ưu optimizerDuck bạn muốn.
-8. Dùng các công cụ tích hợp của optimizerDuck để gỡ app thừa, dọn dẹp Windows và quản lý chương trình khởi động.
-
-Làm theo thứ tự này giúp tránh Windows hay driver tự động ghi đè lên tối ưu của bạn sau này.
+2. Cài driver phù hợp với phần cứng của bạn.
+3. Chạy **Windows Update**. Trong **Optional Updates**, chỉ cài những driver bạn cần.
+4. Mở **Microsoft Store** và cập nhật tất cả ứng dụng tích hợp sẵn.
+5. Cài phần mềm và game bạn hay dùng.
+6. Áp dụng các tối ưu optimizerDuck bạn muốn.
+7. Dùng các công cụ tích hợp của optimizerDuck để gỡ app thừa, dọn dẹp Windows và quản lý chương trình khởi động.
 
 > [!TIP]
-> Nhiều người dùng nâng cao chọn cách tạm thời tắt Windows Update sau khi thiết lập xong. Các bản cập nhật Windows lớn có thể khôi phục cài đặt gốc, cài lại một số thành phần hoặc ghi đè vài tối ưu. Nếu làm vậy, hãy nhớ bật Windows Update định kỳ để cài các bản vá bảo mật quan trọng trước khi tắt lại.
-
-> [!NOTE]
-> Mọi tối ưu trong optimizerDuck đều có thể thực hiện thủ công. Mục tiêu của optimizerDuck là giúp việc tối ưu Windows trở nên dễ dàng hơn, an toàn hơn và tiện lợi hơn.
+> Giữ tính năng cập nhật tự động. Sau mỗi bản cập nhật lớn, hãy kiểm tra trạng thái ở **Tối ưu** trước khi áp dụng lại một tinh chỉnh.
 
 ---
 
@@ -202,10 +198,10 @@ Thay đổi cài đặt hệ thống có rủi ro, nên tụi mình xây dựng 
 
 Xem [Chính sách bảo mật](../../PRIVACY.md) để biết chi tiết về cách chúng tôi xử lý dữ liệu.
 
-- **Tự động backup**. Nếu còn bản backup, dùng Hoàn tác để thử phục hồi các thay đổi đã ghi. Mục đã ngừng dùng có backup sẽ nằm trong Legacy Backups.
-- **Gắn nhãn rủi ro**: Mỗi tinh chỉnh có nhãn An toàn, Trung bình hoặc Rủi ro tùy mức ảnh hưởng
-- **Không tự ý áp dụng**: Bạn chọn thì mới chạy, tool không tự động bật gì hết
-- **Nhắc tạo restore point**: Lần đầu tối ưu, app sẽ gợi ý bạn tạo điểm khôi phục Windows
+- **Bản sao lưu để hoàn tác** cho phép bạn thử khôi phục các cài đặt đã ghi. Với các tinh chỉnh đã ngừng hỗ trợ, bạn có thể tìm bản sao lưu còn đọc được trong **Tối ưu > Bản sao lưu cũ**.
+- Mỗi tinh chỉnh có một trong ba nhãn tùy mức ảnh hưởng là “An toàn”, “Cẩn thận” hoặc “Chuyên gia”.
+- Ứng dụng chỉ áp dụng những tinh chỉnh bạn chọn.
+- Lần đầu bạn gạt công tắc tối ưu trong mỗi phiên, ứng dụng sẽ hỏi bạn có muốn tạo điểm khôi phục Windows hay không. Nếu chọn tạo, hãy kiểm tra kết quả.
 
 ---
 
@@ -216,30 +212,25 @@ Xem [Chính sách bảo mật](../../PRIVACY.md) để biết chi tiết về c�
 
 ### Dùng optimizerDuck có an toàn không?
 
-Có chứ. optimizerDuck là **mã nguồn mở** (GPL v3), nghĩa là ai cũng có thể tự xem code, kiểm tra hoặc tự build được. Mỗi bản release đều được **GitHub Actions** build tự động từ source công khai, không có vụ giấu giếm hay nhét file lạ vào sau khi build. Nếu không yên tâm thì bạn clone repo về, gõ `dotnet build` là ra file `.exe` ngay.
+Xem mức rủi ro và những đánh đổi có thể có trước khi áp dụng. optimizerDuck là phần mềm **mã nguồn mở** theo GPL v3. Bạn có thể xem mã và [tự build ứng dụng cùng thư viện giao diện](../../upstream/README.md). Nếu bản phát hành có tệp `optimizerDuck-Source-<version>.zip`, hãy tải tệp đó. Các gói mã nguồn tự tạo của GitHub thiếu submodule.
 
-Ứng dụng **hoàn toàn không** thu thập telemetry, thông tin sử dụng hay dữ liệu cá nhân gì hết. Xem thêm [Chính sách bảo mật](../../PRIVACY.md).
+optimizerDuck không gửi số liệu sử dụng hay báo cáo sự cố. Xem [Chính sách bảo mật](../../PRIVACY.md) để biết thêm về các bản ghi trên máy và những yêu cầu gửi đến GitHub.
 
 ### optimizerDuck có thực sự giúp máy chạy nhanh hơn, giảm lag hay tăng tốc mạng không?
 
-Hiệu quả tùy phần cứng, bản Windows và tác vụ bạn chạy. Mở phần chi tiết của từng tinh chỉnh để xem nó đổi gì và tham khảo từ đâu.
+Hiệu quả tùy phần cứng, bản Windows và tác vụ bạn chạy. Mở **Chi tiết và lịch sử** để xem nội dung thay đổi và nguồn tham khảo của từng tinh chỉnh. Để đo hiệu quả, hãy so sánh kết quả khi chạy cùng một tác vụ trước và sau khi thay đổi.
 
-### Sao Windows SmartScreen / Defender lại báo động khi tải về?
+### Làm gì khi Windows cảnh báo về tệp tải xuống?
 
-Tại optimizerDuck không có ký số (code-sign), vì cái chứng chỉ ký số mắc khủng khiếp với dự án mã nguồn mở. Windows mà gặp file `.exe` chưa ký tải từ mạng về thì SmartScreen mặc định hiện cảnh báo. Chuyện bình thường thôi, **không** có nghĩa là file độc hại đâu.
-
-Để qua mặt thì bấm **"Thông tin khác" > "Chạy"**. Nếu vẫn còn lo:
-
-- Tự build `.exe` từ [source](https://github.com/itsfatduck/optimizerDuck)
-- Gửi file lên mấy trang sandbox như ANY.RUN kiểm tra độc lập
+Chỉ dựa vào cảnh báo thì chưa thể biết tệp có an toàn hay không. Nếu còn nghi ngờ, hãy giữ nguyên trạng thái chặn. Kiểm tra [bản phát hành chính thức](https://github.com/itsfatduck/optimizerDuck/releases/latest) hoặc tự build từ [mã nguồn](../../CONTRIBUTING.md#getting-started).
 
 ### Bị lỗi có hoàn tác được không?
 
-Nếu còn bản backup, dùng Hoàn tác để thử phục hồi các thay đổi đã ghi. Mục đã ngừng dùng có backup sẽ nằm trong Legacy Backups.
+Nếu còn bản sao lưu đọc được, hãy tắt tinh chỉnh đã áp dụng hoặc xem các thao tác có sẵn trong **Chi tiết và lịch sử**. Kiểm tra kết quả sau khi hoàn tác. Các thao tác trong **Tùy chỉnh** và các công cụ không tạo loại bản sao lưu này.
 
 ### Xài được trên Windows 10 và Windows 11 không?
 
-Được. optimizerDuck hỗ trợ **Windows 10/11 (x64 và ARM64)**.
+Được. optimizerDuck hỗ trợ **Windows 10/11 (x64 và ARM64)**. Các tính năng khả dụng tùy thuộc vào bản Windows, phần cứng và thành phần đã cài đặt.
 
 ### Cần quyền admin không?
 
@@ -247,11 +238,11 @@ Cần. Vì nó can thiệp vào cài đặt hệ thống với registry Windows,
 
 ### optimizerDuck có thu thập dữ liệu của mình không?
 
-Không. Trong app không có cái gì gọi là telemetry, phân tích hay gửi dữ liệu về đâu hết. Nó chạy ngoại tuyến hoàn toàn, không gửi gì đi cả.
+optimizerDuck áp dụng thay đổi ngay trên máy của bạn và không gửi số liệu sử dụng. Dashboard tự động kiểm tra bản cập nhật trên GitHub. Khi bạn xem mã nguồn, ứng dụng có thể tải file từ GitHub để tìm đúng dòng mã. Cả hai yêu cầu đều kèm phiên bản ứng dụng. Các liên kết ngoài sẽ mở trong trình duyệt của bạn.
 
 ### Sao Task Manager lại hiện 100% CPU sau khi áp dụng power plan? ([#29](https://github.com/itsfatduck/optimizerDuck/issues/29))
 
-Lỗi hiển thị của Task Manager khi gặp power plan không mặc định, báo sai 100% CPU trên một số hệ thống dù tải thực tế bình thường. Chỉ ảnh hưởng visual, **không** ảnh hưởng hiệu năng hoặc gây quá nhiệt. Nếu không muốn, chỉ cần tắt optimization này.
+Trong issue #29, người dùng báo Task Manager hiển thị mức sử dụng CPU 100% sau khi áp dụng power plan. Bạn nên kiểm tra lại bằng một công cụ theo dõi CPU khác. Nếu muốn quay về power plan cũ và còn bản sao lưu, hãy tắt mục tối ưu này.
 
 ---
 
@@ -266,31 +257,30 @@ Hãy chắc chắn bạn đang chạy với quyền **Quản trị viên (Admini
 
 ### Thay đổi không có hiệu lực sau khi áp dụng
 
-Một số tối ưu yêu cầu **khởi động lại hệ thống** để áp dụng đầy đủ. Nếu một tùy chỉnh vẫn chưa có tác dụng sau khi khởi động lại, hãy thử áp dụng lại hoặc kiểm tra phần hoàn tác để xác nhận thay đổi đã được lưu.
+Một số tối ưu yêu cầu **khởi động lại hệ thống**. Nếu sau đó bạn vẫn chưa thấy tác dụng, hãy kiểm tra trạng thái trong **Tối ưu** và xem kết quả ở **Chi tiết và lịch sử**. Chỉ dựa vào bản sao lưu thì bạn chưa thể biết Windows còn dùng cài đặt đó hay không. Nếu ứng dụng không xác minh được cài đặt, hãy kiểm tra trực tiếp trong Windows.
 
 ### File hoàn tác bị thiếu hoặc hỏng
 
-File hoàn tác được lưu trong `%LocalAppData%\optimizerDuck\Revert\`. Nếu file vô tình bị xóa hoặc hỏng, bạn có thể khôi phục từ bản sao lưu hoặc tạo **Điểm khôi phục hệ thống (System Restore Point)** từ trước để dự phòng.
+optimizerDuck lưu dữ liệu hoàn tác trong `%LocalAppData%\optimizerDuck\Revert\`. Ứng dụng có thể giữ lại tệp không đọc được dưới tên `*.json.unreadable-*`. Bản này vẫn có thể bị hỏng. Nếu file bị thiếu hoặc hỏng, hãy tìm bản sao của file đó trong các bản sao lưu bạn đã tạo. Bạn không thể khôi phục cài đặt ban đầu từ lịch sử.
 
 ### Windows Update đặt lại cài đặt của tôi
 
-Các bản cập nhật tính năng Windows đôi khi đặt lại một số giá trị registry và cấu hình dịch vụ về mặc định. Chỉ cần áp dụng lại các tối ưu trước đó từ ứng dụng sau khi cập nhật lớn.
+Sau khi cập nhật Windows, hãy kiểm tra trạng thái trong **Tối ưu** và chỉ áp dụng lại những tinh chỉnh bạn vẫn muốn dùng.
 
 ### Tôi tìm thấy lỗi / muốn yêu cầu tính năng
 
-Hãy mở một [issue](https://github.com/itsfatduck/optimizerDuck/issues) trên GitHub với càng nhiều chi tiết càng tốt: phiên bản Windows của bạn, bạn đã áp dụng tối ưu nào và đã gặp vấn đề gì. Yêu cầu tính năng cũng luôn được hoan nghênh.
+Hãy mở một [issue](https://github.com/itsfatduck/optimizerDuck/issues) trên GitHub với càng nhiều chi tiết càng tốt: phiên bản Windows của bạn, bạn đã áp dụng tối ưu nào và đã gặp vấn đề gì. Yêu cầu tính năng cũng luôn được hoan nghênh. Trước khi chia sẻ trích đoạn nhật ký, hãy xóa tên người dùng, đường dẫn và mã định danh thiết bị.
 
 ---
 
 ## Chi tiết kỹ thuật
 
-- **Framework**: WPF trên .NET 10, sử dụng thư viện WPF UI cho thiết kế Fluent
-- **Hệ thống hoàn tác**: Bốn loại bước hoàn tác (Registry, Service, Scheduled Task, Shell) với trạng thái lưu JSON, xử lý file an toàn đa luồng
-- **Giao diện**: Chế độ Tối (mặc định), Sáng và Tương phản cao, hỗ trợ Mica backdrop
+- **Framework**: WPF trên .NET 10, sử dụng thư viện [optimizerDuck Controls](../../upstream/README.md) cho thiết kế Fluent
+- **Hệ thống hoàn tác**: Với các mục tối ưu có hỗ trợ hoàn tác, optimizerDuck lưu các bước hoàn tác vào file JSON trên máy. Khi bạn dùng các công cụ hoặc thay đổi cài đặt trong Tùy chỉnh, ứng dụng không tạo bản sao lưu này.
+- **Giao diện**: Theo Windows (mặc định), Tối, Sáng và Tương phản cao, hỗ trợ nền Mica trên Windows 11
 - **Không cần cài đặt**: Chạy dưới dạng file .exe duy nhất, không cần cài đặt
-- **Hệ thống sao lưu**: Thư mục cục bộ sao lưu cho mọi thay đổi, khôi phục một cú nhấp
-- **Khám phá tự động**: Optimization và Feature categories được khám phá tự động qua reflection + custom attributes, không cần đăng ký thủ công
-- **Không telemetry**: Ứng dụng không thu thập bất kỳ dữ liệu người dùng nào
+- Ứng dụng tự nhận diện các danh mục trong **Tối ưu** và **Tùy chỉnh** qua reflection và các thuộc tính tùy chỉnh.
+- **Không telemetry**: optimizerDuck không gửi số liệu sử dụng hay báo cáo sự cố.
 
 ---
 
