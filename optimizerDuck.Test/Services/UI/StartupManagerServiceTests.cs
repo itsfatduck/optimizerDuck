@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.IO;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
 using optimizerDuck.Domain.Execution;
@@ -13,6 +14,50 @@ namespace optimizerDuck.Test.Services.UI;
 
 public class StartupManagerServiceTests
 {
+    [Fact]
+    public void ReadPackageManifest_UsesPackagePathOnlyWhenMissingFromInstallFolder()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var external = folder.CreateSubdirectory("external").FullName;
+            File.WriteAllText(Path.Combine(folder.FullName, "AppxManifest.xml"), "<Package/>");
+            Assert.Equal(
+                "<Package/>",
+                StartupManagerService.ReadPackageManifest(external, "example", name =>
+                {
+                    Assert.Equal("example", name);
+                    return folder.FullName;
+                })
+            );
+            Assert.Equal(
+                "<Package/>",
+                StartupManagerService.ReadPackageManifest(folder.FullName, "example", _ =>
+                    throw new InvalidOperationException()
+                )
+            );
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    [Fact]
+    public void ReadPackageManifest_OnlySkipsPackagesWindowsCannotFind()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Assert.Null(StartupManagerService.ReadPackageManifest(missing, "removed", _ => null));
+        Assert.Throws<DirectoryNotFoundException>(() =>
+            StartupManagerService.ReadPackageManifest(missing, "installed", _ => missing)
+        );
+        Assert.Throws<UnauthorizedAccessException>(() =>
+            StartupManagerService.ReadPackageManifest(missing, "denied", _ =>
+                throw new UnauthorizedAccessException()
+            )
+        );
+    }
+
     [Fact]
     public async Task ToggleStartupApp_UnsupportedLocation_ReturnsFailure()
     {

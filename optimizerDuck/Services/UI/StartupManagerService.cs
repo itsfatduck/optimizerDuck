@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -339,11 +340,15 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                     var spec = packageSpecs[i];
                     try
                     {
-                        var manifestPath = Path.Combine(spec.InstallPath, "AppxManifest.xml");
-                        // Read the manifest as text first: the packages that declare no startup task are
-                        // the vast majority, and a substring check beats an XML document for each.
-                        var manifestText = File.ReadAllText(manifestPath);
-                        if (!manifestText.Contains("StartupTask", StringComparison.Ordinal))
+                        var manifestText = ReadPackageManifest(
+                            spec.InstallPath,
+                            spec.PackageKeyName,
+                            GetPackagePath
+                        );
+                        if (
+                            manifestText == null
+                            || !manifestText.Contains("StartupTask", StringComparison.Ordinal)
+                        )
                             return;
 
                         var manifest = XDocument.Parse(manifestText);
@@ -425,12 +430,6 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
                             slotEntries[i] = localEntries;
                     }
                     catch (Exception ex)
-                        when (ex is FileNotFoundException or DirectoryNotFoundException)
-                    {
-                        // A package can disappear between the repository and manifest reads.
-                        failed[i] = true;
-                    }
-                    catch (Exception ex)
                     {
                         failed[i] = true;
                         logger.LogWarning(
@@ -456,6 +455,49 @@ public partial class StartupManagerService(ILogger<StartupManagerService> logger
         }
 
         return new(entries, complete);
+    }
+
+    internal static string? ReadPackageManifest(
+        string installPath,
+        string packageFullName,
+        Func<string, string?> resolvePath
+    )
+    {
+        const string manifest = "AppxManifest.xml";
+        try
+        {
+            return File.ReadAllText(Path.Combine(installPath, manifest));
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // Sparse packages can keep their manifest separate from the executable.
+            var path = resolvePath(packageFullName);
+            return path == null ? null : File.ReadAllText(Path.Combine(path, manifest));
+        }
+    }
+
+    [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int GetPackagePathByFullName(
+        string packageFullName,
+        ref uint length,
+        Span<char> path
+    );
+
+    private static string? GetPackagePath(string packageFullName)
+    {
+        const int insufficientBuffer = 122;
+        const int notFound = 1168;
+        uint length = 0;
+        var error = GetPackagePathByFullName(packageFullName, ref length, default);
+        if (error == insufficientBuffer)
+        {
+            var buffer = new char[length];
+            error = GetPackagePathByFullName(packageFullName, ref length, buffer);
+            if (error == 0)
+                return new string(buffer, 0, (int)length - 1);
+        }
+
+        return error == notFound ? null : throw new Win32Exception(error);
     }
 
     /// <summary>
