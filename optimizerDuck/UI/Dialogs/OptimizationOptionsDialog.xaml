@@ -150,7 +150,7 @@
                                         <ui:TextBlock
                                             Grid.Column="1"
                                             FontTypography="Caption"
-                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                             Text="{Binding TradeOff}"
                                             TextWrapping="Wrap" />
                                     </Grid>

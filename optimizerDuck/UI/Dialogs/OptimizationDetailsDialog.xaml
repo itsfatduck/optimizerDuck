@@ -36,6 +36,7 @@
                         Grid.Column="2"
                         Margin="6,0,0,0"
                         VerticalAlignment="Center"
+                        FlowDirection="{StaticResource DiagnosticFlowDirection}"
                         FontTypography="Caption"
                         Text="{Binding Value}"
                         TextWrapping="Wrap" />
@@ -509,6 +510,7 @@
                     <DataTemplate DataType="{x:Type models:OptimizationSource}">
                         <ui:CardAction
                             Margin="0,0,0,4"
+                            AutomationProperties.Name="{Binding Title}"
                             Command="{Binding DataContext.OpenSourceUrlCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding Url}"
                             Cursor="Hand"
@@ -634,6 +636,7 @@
                                         </Grid>
                                         <ui:TextBlock
                                             Margin="0,2,0,0"
+                                            FlowDirection="LeftToRight"
                                             FontTypography="Body"
                                             Text="{Binding Description}"
                                             TextWrapping="Wrap"
@@ -660,6 +663,8 @@
 
                                         <ui:TextBlock
                                             Margin="0,2,0,0"
+                                            HorizontalAlignment="Left"
+                                            FlowDirection="{StaticResource DiagnosticFlowDirection}"
                                             FontTypography="Caption"
                                             Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                                             Text="{Binding Detail}"
@@ -732,6 +737,7 @@
 
         <ui:CardAction
             Margin="0,0,0,4"
+            AutomationProperties.Name="{ext:Loc OptimizationDetailsDialog.Other.ViewSource.Title}"
             Command="{Binding ViewSourceOnGitHubCommand}"
             Cursor="Hand"
             Icon="{ui:SymbolIcon Code24}">
@@ -750,6 +756,7 @@
 
         <ui:CardAction
             Margin="0,0,0,4"
+            AutomationProperties.Name="{ext:Loc OptimizationDetailsDialog.Other.OpenRecordFile.Title}"
             Command="{Binding OpenRecordFileCommand}"
             Cursor="Hand"
             Icon="{ui:SymbolIcon History24}"
@@ -769,6 +776,7 @@
 
         <ui:CardAction
             Margin="0,0,0,4"
+            AutomationProperties.Name="{ext:Loc OptimizationDetailsDialog.Other.OpenRevertFile.Title}"
             Command="{Binding OpenRevertFileCommand}"
             Cursor="Hand"
             Icon="{ui:SymbolIcon FolderOpen24}"

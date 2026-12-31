@@ -346,6 +346,14 @@
         <dialogs:OptimizationResultDialog />
     </DataTemplate>
 
+    <MultiBinding x:Key="DiagnosticFlowDirection">
+        <MultiBinding.Converter>
+            <converters:DiagnosticFlowDirectionConverter />
+        </MultiBinding.Converter>
+        <Binding Path="Text" RelativeSource="{RelativeSource Self}" />
+        <Binding Path="FlowDirection" RelativeSource="{RelativeSource AncestorType=FrameworkElement}" />
+    </MultiBinding>
+
     <Style x:Key="DialogRootStyle" TargetType="Grid">
         <Setter Property="MinWidth" Value="420" />
     </Style>
