@@ -102,7 +102,7 @@
             <DataTemplate x:Key="SettingCardTemplate">
                 <ui:CardControl IsTabStop="False">
                     <ui:CardControl.Icon>
-                        <ui:SymbolIcon Symbol="{Binding Icon}" />
+                        <ui:SymbolIcon FontSize="24" Symbol="{Binding Icon}" />
                     </ui:CardControl.Icon>
                     <ui:CardControl.Header>
                         <StackPanel VerticalAlignment="Center">
@@ -113,7 +113,7 @@
                             <ui:TextBlock
                                 x:Name="Description"
                                 Margin="0,2,0,0"
-                                FontTypography="Caption"
+                                FontTypography="Body"
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                 Text="{Binding Description}"
                                 TextWrapping="Wrap" />
@@ -160,6 +160,7 @@
 
             <DataTemplate DataType="{x:Type models:SettingGroup}">
                 <ui:CardExpander
+                    CornerRadius="{DynamicResource CornerRadiusMedium}"
                     Margin="0,0,0,4"
                     AutomationProperties.Name="{Binding Title}"
                     ContentPadding="0"
@@ -195,6 +196,13 @@
                 <StackPanel Margin="0,0,0,20">
                     <ui:TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{Binding Name}" />
                     <ItemsControl IsTabStop="False" ItemTemplate="{StaticResource SettingSlotTemplate}" ItemsSource="{Binding Features}">
+                        <ItemsControl.Resources>
+                            <Style BasedOn="{StaticResource DefaultUiCardControlStyle}" TargetType="ui:CardControl">
+                                <Setter Property="MinHeight" Value="72" />
+                                <Setter Property="Padding" Value="16,14" />
+                                <Setter Property="CornerRadius" Value="{DynamicResource CornerRadiusMedium}" />
+                            </Style>
+                        </ItemsControl.Resources>
                         <ItemsControl.ItemContainerStyle>
                             <Style TargetType="ContentPresenter">
                                 <Setter Property="Margin" Value="0,0,0,4" />

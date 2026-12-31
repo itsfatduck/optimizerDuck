@@ -50,7 +50,7 @@
 
             <ui:VirtualizingItemsControl.ItemContainerStyle>
                 <Style TargetType="ContentPresenter">
-                    <Setter Property="Margin" Value="0,0,0,4" />
+                    <Setter Property="Margin" Value="0,0,0,8" />
                     <Setter Property="HorizontalAlignment" Value="Stretch" />
                 </Style>
             </ui:VirtualizingItemsControl.ItemContainerStyle>
@@ -58,22 +58,32 @@
             <ui:VirtualizingItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:CustomizeCategoryItemViewModel}">
                     <ui:CardAction
+                        MinHeight="80"
+                        Padding="20,14"
+                        AutomationProperties.HelpText="{Binding Description}"
                         AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                         Command="{Binding DataContext.ViewModel.NavigateToCategoryCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                         CommandParameter="{Binding}"
                         Cursor="Hand">
+                        <ui:CardAction.Style>
+                            <Style BasedOn="{StaticResource DefaultUiCardActionStyle}" TargetType="ui:CardAction">
+                                <Setter Property="Border.CornerRadius" Value="{StaticResource CornerRadiusMedium}" />
+                            </Style>
+                        </ui:CardAction.Style>
                         <ui:CardAction.Icon>
                             <ui:SymbolIcon
-                                FontSize="20"
+                                FontSize="28"
                                 Symbol="{Binding Icon}" />
                         </ui:CardAction.Icon>
                         <StackPanel>
                             <ui:TextBlock
+                                FontSize="16"
+                                FontWeight="SemiBold"
                                 Text="{Binding Name}"
                                 TextWrapping="Wrap" />
                             <ui:TextBlock
-                                Margin="0,2,0,0"
-                                FontTypography="Caption"
+                                Margin="0,3,0,0"
+                                FontTypography="Body"
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                 Text="{Binding Description}"
                                 TextWrapping="Wrap" />

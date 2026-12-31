@@ -25,6 +25,18 @@
 
     <ScrollViewer>
         <StackPanel>
+            <StackPanel.Resources>
+                <Style BasedOn="{StaticResource DefaultUiCardControlStyle}" TargetType="ui:CardControl">
+                    <Setter Property="MinHeight" Value="72" />
+                    <Setter Property="Padding" Value="20,14" />
+                    <Setter Property="CornerRadius" Value="{StaticResource CornerRadiusMedium}" />
+                </Style>
+                <Style BasedOn="{StaticResource DefaultUiCardActionStyle}" TargetType="ui:CardAction">
+                    <Setter Property="MinHeight" Value="72" />
+                    <Setter Property="Padding" Value="20,14" />
+                    <Setter Property="Border.CornerRadius" Value="{StaticResource CornerRadiusMedium}" />
+                </Style>
+            </StackPanel.Resources>
             <ui:TextBlock Style="{StaticResource PageTitleStyle}" Text="{ext:Loc Settings.Header.Title}" />
 
             <StackPanel Style="{StaticResource SettingsSectionStyle}">
