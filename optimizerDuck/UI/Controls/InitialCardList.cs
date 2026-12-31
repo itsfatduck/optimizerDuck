@@ -41,6 +41,10 @@ internal sealed class InitialCardList : Decorator
 
     public DataTemplate? CardTemplate { get; set; }
 
+    internal int BatchSize { get; set; } = 1;
+
+    internal bool StageEachLoad { get; set; }
+
     internal bool RevealStackedRows { get; set; }
 
     internal void Prepare(ContentPresenter card)
@@ -48,24 +52,39 @@ internal sealed class InitialCardList : Decorator
         if (_ready)
         {
             // Keep later filtering and sorting on the normal synchronous layout path.
-            card.ContentTemplate = CardTemplate;
+            Display(card);
             return;
         }
 
-        card.Visibility = Visibility.Collapsed;
-        card.Loaded += QueueCard;
+        if (!card.IsLoaded)
+        {
+            card.Visibility = Visibility.Collapsed;
+            card.Loaded += QueueCard;
+            return;
+        }
+
+        _pending.Enqueue(card);
+        UpdateBuild();
     }
 
-    private void QueueCard(object sender, RoutedEventArgs e)
+    private void QueueCard(object sender, RoutedEventArgs e) => Prepare((ContentPresenter)sender);
+
+    private void Display(ContentPresenter card)
     {
-        _pending.Enqueue((ContentPresenter)sender);
-        UpdateBuild();
+        card.Loaded -= QueueCard;
+        if (CardTemplate is not null)
+            card.ContentTemplate = CardTemplate;
+
+        card.Visibility = Visibility.Visible;
     }
 
     private void UpdateBuild()
     {
         var loading = IsDataLoading;
-        if (loading || _pending.Count > 0)
+        if (loading && StageEachLoad)
+            _ready = false;
+
+        if (loading || _pending.Count > 0 || (StageEachLoad && !_ready))
             Visibility = Visibility.Hidden;
 
         // A collapsed parent may not generate its first presenters until the next layout pass.
@@ -79,6 +98,7 @@ internal sealed class InitialCardList : Decorator
         if (IsDataLoading)
             return;
 
+        var remaining = BatchSize;
         while (_pending.TryDequeue(out var card))
         {
             // A search or category change can remove a container before its turn.
@@ -96,12 +116,13 @@ internal sealed class InitialCardList : Decorator
             )
                 Visibility = Visibility.Visible;
 
-            card.Loaded -= QueueCard;
-            card.ContentTemplate = CardTemplate;
-            card.Visibility = Visibility.Visible;
+            Display(card);
 
             if (_pending.Count > 0)
             {
+                if (--remaining > 0)
+                    continue;
+
                 _next = Dispatcher.InvokeAsync(BuildNext, DispatcherPriority.Background);
                 return;
             }
@@ -111,6 +132,10 @@ internal sealed class InitialCardList : Decorator
             _ready = true;
             break;
         }
+
+        // A filter inside the list must keep focus even when a scan found no matches.
+        if (StageEachLoad)
+            _ready = true;
 
         Visibility = Visibility.Visible;
     }

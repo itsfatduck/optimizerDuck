@@ -202,6 +202,121 @@ public sealed class InitialCardListTests
             }
         });
 
+    [Fact]
+    public Task Refresh_StagesTheNewInventoryButKeepsFilteringImmediate() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var panel = new StackPanel();
+            var list = CreateLoadingList(panel);
+            list.StageEachLoad = true;
+            var window = Show(list);
+            try
+            {
+                list.IsDataLoading = false;
+                var initial = AddCard(list, panel);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.True(initial.IsVisible);
+
+                list.IsDataLoading = true;
+                panel.Children.Clear();
+                var first = AddCard(list, panel);
+                var last = AddCard(list, panel);
+                list.IsDataLoading = false;
+
+                await Dispatcher.Yield(DispatcherPriority.Input);
+                Assert.Null(first.ContentTemplate);
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                Assert.Same(list.CardTemplate, first.ContentTemplate);
+                Assert.Null(last.ContentTemplate);
+                Assert.False(list.IsVisible);
+
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.True(last.IsVisible);
+                Assert.Same(list.CardTemplate, AddCard(list, panel).ContentTemplate);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Fact]
+    public Task LoadedRows_KeepTheirOwnTemplatesAndRevealOnlyAfterTheLastBatch() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var panel = new StackPanel();
+            var list = new InitialCardList { BatchSize = 2, Child = panel };
+            var template = new DataTemplate();
+            var rows = new List<ContentPresenter>();
+            for (var i = 0; i < 3; i++)
+            {
+                var row = new ContentPresenter
+                {
+                    ContentTemplate = template,
+                    Visibility = Visibility.Collapsed,
+                };
+                row.Loaded += (_, _) => list.Prepare(row);
+                panel.Children.Add(row);
+                rows.Add(row);
+            }
+
+            var window = Show(list);
+            try
+            {
+                await Dispatcher.Yield(DispatcherPriority.Input);
+                Assert.False(list.IsVisible);
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                Assert.Equal(2, rows.Count(row => row.Visibility == Visibility.Visible));
+                Assert.False(list.IsVisible);
+
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.All(rows, row =>
+                {
+                    Assert.True(row.IsVisible);
+                    Assert.Same(template, row.ContentTemplate);
+                });
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task EmptyScan_LeavesTheToolbarVisibleWhenAFilterRevealsMatches(bool finishAway) =>
+        RunInStaThreadAsync(async () =>
+        {
+            var panel = new StackPanel();
+            var list = CreateLoadingList(panel);
+            list.StageEachLoad = true;
+            var window = Show(list);
+            try
+            {
+                if (finishAway)
+                {
+                    window.Content = null;
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Assert.False(list.IsLoaded);
+                }
+
+                list.IsDataLoading = false;
+                if (finishAway)
+                    window.Content = list;
+
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+                var match = AddCard(list, panel);
+                Assert.Same(list.CardTemplate, match.ContentTemplate);
+                Assert.True(list.IsVisible);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
     private static InitialCardList CreateLoadingList(StackPanel panel) =>
         new()
         {

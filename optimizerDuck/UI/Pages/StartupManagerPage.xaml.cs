@@ -1,4 +1,6 @@
-﻿using System.Windows.Input;
+﻿using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using optimizerDuck.UI.ViewModels.Pages;
 using Wpf.Ui.Abstractions.Controls;
 
@@ -11,9 +13,17 @@ public partial class StartupManagerPage : INavigableView<StartupManagerViewModel
         ViewModel = viewModel;
         DataContext = this;
         InitializeComponent();
+        Rows.StageEachLoad = true;
+        Rows.BatchSize = 4;
     }
 
     public StartupManagerViewModel ViewModel { get; }
+
+    private void OnRowLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is ContentPresenter { Visibility: Visibility.Collapsed } row)
+            Rows.Prepare(row);
+    }
 
     private void OnAppSwitchAreaMouseDown(object sender, MouseButtonEventArgs e)
     {
