@@ -207,6 +207,7 @@ public class ToolRunPresenterTests
 
             Assert.False(vm.IsLoading);
             Assert.True(vm.ShowRefreshButton);
+            Assert.True(vm.RefreshCommand.CanExecute(null));
             Assert.Equal(!failApps, vm.ToggleAppCommand.CanExecute(Assert.Single(vm.Apps)));
             Assert.Equal(failApps, vm.ToggleTaskCommand.CanExecute(Assert.Single(vm.Tasks)));
             if (failApps)
@@ -216,13 +217,7 @@ public class ToolRunPresenterTests
             await vm.ToggleAppCommand.ExecuteAsync(app);
             await vm.ToggleTaskCommand.ExecuteAsync(task);
             Assert.Equal(0, writes);
-            Assert.Equal(
-                Loc.Instance[
-                    "Error.Unhandled.Message",
-                    Loc.Instance["StartupManager.Header.Title"]
-                ],
-                Assert.Single(snackbar.Shown).Message
-            );
+            AssertStartupScanWarning(snackbar);
 
             await vm.OnNavigatedFromAsync();
             await vm.OnNavigatedToAsync();
@@ -231,6 +226,38 @@ public class ToolRunPresenterTests
             Assert.True(vm.ToggleAppCommand.CanExecute(Assert.Single(vm.Apps)));
             Assert.True(vm.ToggleTaskCommand.CanExecute(Assert.Single(vm.Tasks)));
             Assert.Empty(dialogs.ShownTitles);
+            Assert.Single(snackbar.Shown);
+        });
+
+    [Fact]
+    public Task StartupScan_EmptyFailure_RemainsDistinctUntilRefreshSucceedsAsync() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var dialogs = new FakeContentDialogService();
+            var snackbar = new FakeSnackbarService();
+            var reads = 0;
+            var vm = new StartupManagerViewModel(
+                new StartupManagerService(NullLogger<StartupManagerService>.Instance),
+                NewPresenter(dialogs, snackbar),
+                dialogs,
+                NullLogger<StartupManagerViewModel>.Instance
+            )
+            {
+                InventoryRevisions = new CrossPageEventBus(),
+                ScanAppsAsync = () => Task.FromResult(new StartupScan<StartupApp>([], ++reads > 1)),
+                ScanTasksAsync = () => Task.FromResult(new StartupScan<StartupTask>([])),
+            };
+
+            await vm.OnNavigatedToAsync();
+            Assert.True(vm.IsScanIncomplete);
+            Assert.False(vm.HasData);
+            Assert.False(vm.ShowRefreshButton);
+            Assert.True(vm.RefreshCommand.CanExecute(null));
+            AssertStartupScanWarning(snackbar);
+
+            await vm.RefreshCommand.ExecuteAsync(null);
+            Assert.False(vm.IsScanIncomplete);
+            Assert.False(vm.HasData);
             Assert.Single(snackbar.Shown);
         });
 
@@ -299,7 +326,9 @@ public class ToolRunPresenterTests
             Assert.Equal(partialApps ? 2 : 1, vm.Tasks.Count);
             Assert.True(vm.ToggleAppCommand.CanExecute(vm.Apps[0]));
             Assert.True(vm.ToggleTaskCommand.CanExecute(vm.Tasks[0]));
-            Assert.Single(snackbar.Shown);
+            Assert.True(vm.ShowRefreshButton);
+            Assert.True(vm.RefreshCommand.CanExecute(null));
+            AssertStartupScanWarning(snackbar);
 
             await vm.OnNavigatedFromAsync();
             await vm.OnNavigatedToAsync();
@@ -1109,6 +1138,14 @@ public class ToolRunPresenterTests
         });
     }
 
+    private static void AssertStartupScanWarning(FakeSnackbarService snackbar)
+    {
+        var notice = Assert.Single(snackbar.Shown);
+        Assert.Equal(Loc.Instance["StartupManager.Header.Title"], notice.Title);
+        Assert.Equal(Loc.Instance["Common.Scan.Incomplete"], notice.Message);
+        Assert.Equal(ControlAppearance.Caution, notice.Severity);
+    }
+
     private static ToolRunPresenter NewPresenter(
         FakeContentDialogService dialogs,
         FakeSnackbarService snackbar
@@ -1213,7 +1250,7 @@ public class ToolRunPresenterTests
 
     private sealed class FakeSnackbarService : ISnackbarService
     {
-        public List<(string Title, string Message)> Shown { get; } = [];
+        public List<(string Title, string Message, ControlAppearance Severity)> Shown { get; } = [];
 
         public TimeSpan DefaultTimeOut { get; set; } = TimeSpan.FromSeconds(3);
 
@@ -1229,7 +1266,7 @@ public class ToolRunPresenterTests
             TimeSpan timeout
         )
         {
-            Shown.Add((title, message));
+            Shown.Add((title, message, appearance));
         }
     }
 

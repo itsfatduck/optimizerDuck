@@ -61,6 +61,9 @@ public partial class StartupManagerViewModel : ViewModel
     private bool _isLoading;
 
     [ObservableProperty]
+    private bool _isScanIncomplete;
+
+    [ObservableProperty]
     private string _taskSearchText = string.Empty;
 
     [ObservableProperty]
@@ -93,15 +96,7 @@ public partial class StartupManagerViewModel : ViewModel
     public bool HasData => IsNotLoading && (HasApps || HasTasks);
 
     public bool HasResults => Apps.Count > 0 || Tasks.Count > 0;
-    public bool ShowRefreshButton =>
-        IsNotLoading
-        && (
-            HasResults
-            || _appsIncomplete
-            || _tasksIncomplete
-            || _appsRevision is null
-            || _tasksRevision is null
-        );
+    public bool ShowRefreshButton => HasData;
 
     private bool CanToggleApp(StartupApp? app) =>
         IsNotLoading && _appsRevision.HasValue && app is { IsStateKnown: true };
@@ -258,6 +253,8 @@ public partial class StartupManagerViewModel : ViewModel
 
             if (_appsIncomplete || _tasksIncomplete)
                 ShowScanFailure();
+            else
+                IsScanIncomplete = false;
         }
         catch (Exception ex)
         {
@@ -272,11 +269,9 @@ public partial class StartupManagerViewModel : ViewModel
 
     private void ShowScanFailure()
     {
+        IsScanIncomplete = true;
         if (_active)
-            _presenter.ShowInventoryFailure(
-                Loc.Instance["Error.Unhandled.Title"],
-                Loc.Instance["StartupManager.Header.Title"]
-            );
+            _presenter.ShowInventoryFailure(Loc.Instance["StartupManager.Header.Title"]);
     }
 
     private async Task LoadAppsAsync(long revision)

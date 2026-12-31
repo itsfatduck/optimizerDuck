@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -29,6 +30,7 @@ public partial class ScheduledTasksViewModel : ViewModel
     private long? _tasksRevision;
     private bool _hasCurrentTasks;
     private bool _includesMicrosoft;
+    private bool _scanFailed;
     private bool _active;
 
     internal Func<ScheduledTaskScope, Task<ScheduledTaskScan>> ScanTasksAsync { get; init; }
@@ -44,6 +46,7 @@ public partial class ScheduledTasksViewModel : ViewModel
     internal CrossPageEventBus InventoryRevisions { get; init; } = CrossPageEventBus.Shared;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsScanIncomplete))]
     private bool _hideMicrosoftTasks = true;
 
     [ObservableProperty]
@@ -81,6 +84,7 @@ public partial class ScheduledTasksViewModel : ViewModel
     public RangeObservableCollection<ScheduledTaskModel> Tasks { get; } = [];
 
     public bool IsNotLoading => !IsLoading;
+    public bool IsScanIncomplete => _scanFailed && NeedsScan;
     public bool HasData => _allTasks.Count > 0;
 
     public bool HasResults => Tasks.Count > 0;
@@ -287,6 +291,7 @@ public partial class ScheduledTasksViewModel : ViewModel
         var dialog = new ContentDialog
         {
             Title = task.Name,
+            TitleTemplate = (DataTemplate)dialogContent.Resources["TaskTitle"],
             Content = dialogContent,
             CloseButtonText = Loc.Instance["Button.Ok"],
         };
@@ -422,6 +427,7 @@ public partial class ScheduledTasksViewModel : ViewModel
                     ShowScanFailure();
                     return;
                 }
+                _scanFailed = false;
                 _logger.LogInformation(
                     "Loaded {Count} scheduled tasks ({Scope})",
                     _allTasks.Count,
@@ -438,6 +444,7 @@ public partial class ScheduledTasksViewModel : ViewModel
         }
         finally
         {
+            OnPropertyChanged(nameof(IsScanIncomplete));
             IsLoading = false;
             IsLoadingMore = false;
         }
@@ -445,11 +452,9 @@ public partial class ScheduledTasksViewModel : ViewModel
 
     private void ShowScanFailure()
     {
-        if (_active)
-            _presenter.ShowInventoryFailure(
-                FailureTitle,
-                Loc.Instance["ScheduledTasks.Header.Title"]
-            );
+        _scanFailed = true;
+        if (_active && IsScanIncomplete)
+            _presenter.ShowInventoryFailure(Loc.Instance["ScheduledTasks.Header.Title"]);
     }
 
     /// <summary>Builds the run for one tool action.</summary>

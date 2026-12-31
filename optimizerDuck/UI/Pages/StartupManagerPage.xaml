@@ -69,14 +69,19 @@
         <controls:EmptyStateView
             Grid.Row="1"
             ActionButtonText="{ext:Loc StartupManager.Menu.Refresh}"
-            ActionCommand="{Binding ViewModel.RefreshCommand}"
-            Description="{ext:Loc StartupManager.Empty.Description}"
-            Symbol="AppGeneric24"
-            Title="{ext:Loc StartupManager.Empty.Title}">
+            ActionCommand="{Binding ViewModel.RefreshCommand}">
             <controls:EmptyStateView.Style>
                 <Style TargetType="controls:EmptyStateView">
+                    <Setter Property="Description" Value="{ext:Loc StartupManager.Empty.Description}" />
+                    <Setter Property="Symbol" Value="AppGeneric24" />
+                    <Setter Property="Title" Value="{ext:Loc StartupManager.Empty.Title}" />
                     <Setter Property="Visibility" Value="Collapsed" />
                     <Style.Triggers>
+                        <DataTrigger Binding="{Binding ViewModel.IsScanIncomplete}" Value="True">
+                            <Setter Property="Description" Value="{ext:Loc Common.Scan.Incomplete}" />
+                            <Setter Property="Symbol" Value="Warning24" />
+                            <Setter Property="Title" Value="{x:Null}" />
+                        </DataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding ViewModel.HasData}" Value="False" />

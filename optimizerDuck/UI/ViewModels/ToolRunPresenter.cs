@@ -32,10 +32,10 @@ public class ToolRunPresenter(
         CancellationToken cancellationToken = default
     ) => runner.RunAsync(request, NoProgress, cancellationToken);
 
-    internal void ShowInventoryFailure(string title, string pageName) =>
+    internal void ShowInventoryFailure(string pageName) =>
         snackbarService.Show(
-            title,
-            Loc.Instance["Error.Unhandled.Message", pageName],
+            pageName,
+            Loc.Instance["Common.Scan.Incomplete"],
             ControlAppearance.Caution,
             null,
             TimeSpan.FromSeconds(5)

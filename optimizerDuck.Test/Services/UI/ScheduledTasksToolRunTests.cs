@@ -937,17 +937,12 @@ public class ScheduledTasksToolRunTests
 
             Assert.Same(old, Assert.Single(vm.Tasks));
             Assert.True(vm.ShowRefreshButton);
+            Assert.True(vm.RefreshCommand.CanExecute(null));
             Assert.False(vm.ToggleTaskCommand.CanExecute(old));
             Assert.False(vm.RunTaskCommand.CanExecute(old));
             Assert.False(vm.StopTaskCommand.CanExecute(old));
             Assert.False(vm.DeleteTaskCommand.CanExecute(old));
-            Assert.Equal(
-                Loc.Instance[
-                    "Error.Unhandled.Message",
-                    Loc.Instance["ScheduledTasks.Header.Title"]
-                ],
-                Assert.Single(snackbar.Shown).Message
-            );
+            AssertTaskScanWarning(snackbar);
 
             await vm.OnNavigatedFromAsync();
             await vm.OnNavigatedToAsync();
@@ -958,6 +953,33 @@ public class ScheduledTasksToolRunTests
             Assert.True(vm.RunTaskCommand.CanExecute(fresh));
             Assert.True(vm.StopTaskCommand.CanExecute(fresh));
             Assert.True(vm.DeleteTaskCommand.CanExecute(fresh));
+            Assert.Single(snackbar.Shown);
+        });
+
+    [Fact]
+    public Task EmptyScanFailure_RemainsDistinctUntilRefreshSucceedsAsync() =>
+        RunInStaThreadAsync(async () =>
+        {
+            var snackbar = new FakeSnackbarService();
+            var reads = 0;
+            var vm = Inventory(
+                _ =>
+                    ++reads == 1
+                        ? Task.FromException<ScheduledTaskScan>(new IOException())
+                        : Task.FromResult(new ScheduledTaskScan([], true)),
+                snackbar
+            );
+
+            await vm.OnNavigatedToAsync();
+            Assert.True(vm.IsScanIncomplete);
+            Assert.False(vm.HasData);
+            Assert.True(vm.ShowRefreshButton);
+            Assert.True(vm.RefreshCommand.CanExecute(null));
+            AssertTaskScanWarning(snackbar);
+
+            await vm.RefreshCommand.ExecuteAsync(null);
+            Assert.False(vm.IsScanIncomplete);
+            Assert.Empty(vm.Tasks);
             Assert.Single(snackbar.Shown);
         });
 
@@ -973,7 +995,9 @@ public class ScheduledTasksToolRunTests
             );
             await vm.OnNavigatedToAsync();
             Assert.True(vm.ToggleTaskCommand.CanExecute(Assert.Single(vm.Tasks)));
-            Assert.Single(snackbar.Shown);
+            Assert.True(vm.ShowRefreshButton);
+            Assert.True(vm.RefreshCommand.CanExecute(null));
+            AssertTaskScanWarning(snackbar);
             await vm.OnNavigatedFromAsync();
             await vm.OnNavigatedToAsync();
             Assert.Equal(2, scans);
@@ -1063,12 +1087,16 @@ public class ScheduledTasksToolRunTests
             Assert.True(vm.IsNotLoading);
             vm.HideMicrosoftTasks = false;
             Assert.Single(vm.Tasks);
-            Assert.Single(snackbar.Shown);
+            AssertTaskScanWarning(snackbar);
             Assert.False(vm.IsLoadingMore);
+            Assert.True(vm.IsScanIncomplete);
             vm.HideMicrosoftTasks = true;
+            Assert.Empty(vm.Tasks);
+            Assert.False(vm.IsScanIncomplete);
             vm.HideMicrosoftTasks = false;
             await vm.OnNavigatedToAsync();
 
+            Assert.False(vm.IsScanIncomplete);
             Assert.Equal(2, reads);
             Assert.Equal(
                 [@"\Microsoft\One\Fixture", @"\Microsoft\Two\Fixture"],
@@ -1114,6 +1142,14 @@ public class ScheduledTasksToolRunTests
             await vm.OnNavigatedToAsync();
             Assert.Equal(ScheduledTaskScope.Visible, scopes[2]);
         });
+
+    private static void AssertTaskScanWarning(FakeSnackbarService snackbar)
+    {
+        var notice = Assert.Single(snackbar.Shown);
+        Assert.Equal(Loc.Instance["ScheduledTasks.Header.Title"], notice.Title);
+        Assert.Equal(Loc.Instance["Common.Scan.Incomplete"], notice.Message);
+        Assert.Equal(ControlAppearance.Caution, notice.Severity);
+    }
 
     private static ScheduledTaskModel InventoryRow(string path) =>
         new()
@@ -1282,7 +1318,7 @@ public class ScheduledTasksToolRunTests
 
     private sealed class FakeSnackbarService : ISnackbarService
     {
-        public List<(string Title, string Message)> Shown { get; } = [];
+        public List<(string Title, string Message, ControlAppearance Severity)> Shown { get; } = [];
 
         public TimeSpan DefaultTimeOut { get; set; } = TimeSpan.FromSeconds(3);
 
@@ -1298,7 +1334,7 @@ public class ScheduledTasksToolRunTests
             TimeSpan timeout
         )
         {
-            Shown.Add((title, message));
+            Shown.Add((title, message, appearance));
         }
     }
 }

@@ -47,8 +47,17 @@
                         Content="{ext:Loc StartupManager.Menu.Refresh}"
                         Cursor="Hand"
                         Icon="{ui:SymbolIcon ArrowClockwise24,
-                                             FontSize=18}"
-                        Visibility="{Binding ViewModel.ShowRefreshButton, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                             FontSize=18}">
+                        <ui:Button.Style>
+                            <Style BasedOn="{StaticResource DefaultUiButtonStyle}" TargetType="ui:Button">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ViewModel.ShowRefreshButton}" Value="False">
+                                        <Setter Property="Visibility" Value="Hidden" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:Button.Style>
+                    </ui:Button>
                 </WrapPanel>
             </Grid>
         </StackPanel>
@@ -120,11 +129,20 @@
                 </controls:ToolbarPanel>
             </Border>
 
-            <controls:EmptyStateView
-                Grid.Row="1"
-                Description="{ext:Loc Bloatware.Search.NoResults}"
-                Symbol="SearchInfo24"
-                Visibility="{Binding ViewModel.Tasks.Count, Converter={StaticResource ZeroToVisibilityConverter}}" />
+            <controls:EmptyStateView Grid.Row="1" Visibility="{Binding ViewModel.Tasks.Count, Converter={StaticResource ZeroToVisibilityConverter}}">
+                <controls:EmptyStateView.Style>
+                    <Style TargetType="controls:EmptyStateView">
+                        <Setter Property="Description" Value="{ext:Loc Bloatware.Search.NoResults}" />
+                        <Setter Property="Symbol" Value="SearchInfo24" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ViewModel.IsScanIncomplete}" Value="True">
+                                <Setter Property="Description" Value="{ext:Loc Common.Scan.Incomplete}" />
+                                <Setter Property="Symbol" Value="Warning24" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </controls:EmptyStateView.Style>
+            </controls:EmptyStateView>
 
             <controls:ScheduledTaskList
                 x:Name="TaskList"
@@ -181,6 +199,7 @@
                                         <ui:TextBlock
                                             HorizontalAlignment="Left"
                                             VerticalAlignment="Center"
+                                            FlowDirection="{StaticResource DiagnosticFlowDirection}"
                                             FontTypography="BodyStrong"
                                             Text="{Binding Name}"
                                             TextTrimming="CharacterEllipsis"

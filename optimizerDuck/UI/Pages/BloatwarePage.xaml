@@ -254,22 +254,22 @@
                                     <ui:TextBlock
                                         Margin="0,2,0,0"
                                         HorizontalAlignment="Left"
+                                        FlowDirection="LeftToRight"
                                         FontTypography="Caption"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{Binding InstallLocation, Mode=OneWay}"
                                         TextTrimming="CharacterEllipsis"
                                         ToolTip="{Binding InstallLocation}"
-                                        Visibility="{Binding InstallLocation, Converter={StaticResource NotEmptyToVisibilityConverter}}">
-                                        <Run FlowDirection="LeftToRight" Text="{Binding InstallLocation, Mode=OneWay}" />
-                                    </ui:TextBlock>
+                                        Visibility="{Binding InstallLocation, Converter={StaticResource NotEmptyToVisibilityConverter}}" />
                                     <ui:TextBlock
                                         Margin="0,2,0,0"
                                         HorizontalAlignment="Left"
+                                        FlowDirection="LeftToRight"
                                         FontTypography="Caption"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{Binding PackageFullName, Mode=OneWay}"
                                         TextTrimming="CharacterEllipsis"
-                                        ToolTip="{Binding PackageFullName}">
-                                        <Run FlowDirection="LeftToRight" Text="{Binding PackageFullName, Mode=OneWay}" />
-                                    </ui:TextBlock>
+                                        ToolTip="{Binding PackageFullName}" />
                                 </StackPanel>
                             </Grid>
                         </Border>

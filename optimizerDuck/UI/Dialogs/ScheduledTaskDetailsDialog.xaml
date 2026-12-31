@@ -12,6 +12,15 @@
     d:DesignHeight="700"
     d:DesignWidth="760"
     mc:Ignorable="d">
+    <UserControl.Resources>
+        <DataTemplate x:Key="TaskTitle">
+            <TextBlock
+                HorizontalAlignment="Left"
+                FlowDirection="{StaticResource DiagnosticFlowDirection}"
+                Text="{Binding}"
+                TextWrapping="Wrap" />
+        </DataTemplate>
+    </UserControl.Resources>
     <StackPanel>
         <Border
             Margin="0,0,0,12"
@@ -37,10 +46,11 @@
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <DockPanel LastChildFill="False">
-                        <ui:TextBlock
-                            FontTypography="BodyStrong"
-                            Text="{Binding Name}"
-                            TextWrapping="Wrap" />
+                        <ContentPresenter
+                            Content="{Binding Name}"
+                            ContentTemplate="{StaticResource TaskTitle}"
+                            TextElement.FontSize="14"
+                            TextElement.FontWeight="SemiBold" />
                         <Border
                             Margin="8,0,0,0"
                             Padding="6,1"
