@@ -201,11 +201,10 @@ jobs:
             return $true
           }
 
-          $targets = @(
-            "optimizerDuck-Source-$env:VERSION.zip",
-            "optimizerDuck-Windows-x64-$env:VERSION.exe",
-            "optimizerDuck-Windows-arm64-$env:VERSION.exe"
-          )
+          $source = "optimizerDuck-Source-$env:VERSION.zip"
+          $x64 = "optimizerDuck-Windows-x64-$env:VERSION.exe"
+          $arm64 = "optimizerDuck-Windows-arm64-$env:VERSION.exe"
+          $targets = @($source, $x64, $arm64)
           $digests = @{}
           foreach ($name in $targets) {
             if (!(Get-Item -LiteralPath $name).Length) { throw "Empty asset $name" }
@@ -228,8 +227,35 @@ jobs:
             }
           }
 
+          $release = Get-PublishedRelease
+          if (!$release) { throw 'Could not read the final release notes and assets' }
           foreach ($name in $targets) {
             if (!(Test-PublishedAsset $release $name)) { throw "Missing published asset $name" }
+          }
+
+          if ($env:GITHUB_EVENT_NAME -eq 'release' -and
+              $release.body -notmatch '(?im)^#{1,6}[ \t]+Which file should I download\??[ \t]*\r?$') {
+            function Format-Download($name) {
+              $asset = $release.assets | Where-Object name -CEQ $name
+              if (!$asset.browser_download_url) { throw "Missing download URL for $name" }
+              '**[{0}]({1})**. `{2}`' -f $name, $asset.browser_download_url, $asset.digest
+            }
+
+            $guide = @"
+          ## Which file should I download?
+
+          - For **Intel or AMD PCs**, download $(Format-Download $x64)
+          - For **Windows on ARM**, including Snapdragon PCs, download $(Format-Download $arm64)
+
+          If you're unsure, open **Settings**, select **System**, then **About** and look for **System type**.
+
+          For the full source code, download $(Format-Download $source)
+          GitHub's automatic source archives leave out [optimizerDuck Controls](https://github.com/itsfatduck/wpfui), our fork of [WPF UI](https://github.com/lepoco/wpfui).
+          "@
+            $notes = if ($release.body) { $release.body + "`n`n---`n`n" + $guide } else { $guide }
+            @{ body = $notes } | ConvertTo-Json -Compress |
+              gh api --method PATCH "repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID" --input - --silent
+            if ($LASTEXITCODE -ne 0) { throw 'Could not append the download guide' }
           }
           "verified=true" >> $env:GITHUB_OUTPUT
 
