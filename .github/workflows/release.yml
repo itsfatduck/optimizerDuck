@@ -250,7 +250,7 @@ jobs:
           If you're unsure, open **Settings**, select **System**, then **About** and look for **System type**.
 
           For the full source code, download $(Format-Download $source)
-          GitHub's automatic source archives leave out [optimizerDuck Controls](https://github.com/itsfatduck/wpfui), our fork of [WPF UI](https://github.com/lepoco/wpfui).
+          GitHub's automatic source archives leave out [optimizerDuck Controls](https://github.com/itsfatduck/wpfui), the [WPF UI](https://github.com/lepoco/wpfui) fork used by optimizerDuck.
           "@
             $notes = if ($release.body) { $release.body + "`n`n---`n`n" + $guide } else { $guide }
             @{ body = $notes } | ConvertTo-Json -Compress |
