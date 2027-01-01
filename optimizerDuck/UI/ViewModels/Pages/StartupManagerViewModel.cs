@@ -368,6 +368,10 @@ public partial class StartupManagerViewModel : ViewModel
                     task.Description?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false
                 )
                 && !task.TaskPath.Contains(search, StringComparison.OrdinalIgnoreCase)
+                && !(
+                    task.ActionSummary?.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    ?? false
+                )
             )
                 continue;
 
