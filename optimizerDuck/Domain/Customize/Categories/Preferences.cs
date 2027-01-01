@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Microsoft.Extensions.Logging;
 using optimizerDuck.Common.Extensions;
 using optimizerDuck.Common.Helpers;
 using optimizerDuck.Domain.Abstractions;
@@ -588,30 +589,85 @@ public class Preferences : LocalizedObject, ICustomizeCategory
     )]
     public class ClassicContextMenu : BaseCustomizeSetting
     {
-        internal string RegistryPath { get; init; } =
-            @"HKCU\SOFTWARE\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
+        private const string OriginalMenu = @"\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
+        private const string UpdatedMenu = @"\{51668040-5e31-4023-bbe3-149163bd80f1}";
+        private const string Server = @"\InprocServer32";
 
-        private RegistryItem Override => new(RegistryPath + @"\InprocServer32", "", "");
+        internal string UserClsidRoot { get; init; } = @"HKCU\SOFTWARE\Classes\CLSID";
+        internal string MachineClsidRoot { get; init; } = @"HKLM\SOFTWARE\Classes\CLSID";
 
         protected override CustomizeRefreshScope RefreshScope =>
             CustomizeRefreshScope.Default | CustomizeRefreshScope.PolicyUpdate;
 
-        protected override IReadOnlyList<string> GetWatchedRegistryPaths() => [RegistryPath];
+        protected override IReadOnlyList<string> GetWatchedRegistryPaths() =>
+            [UserClsidRoot + OriginalMenu, UserClsidRoot + UpdatedMenu];
 
-        public override Task<bool> GetStateAsync()
+        private RegistryItem[] GetOverrides()
         {
-            var item = Override;
+            // Explorer's updated menu rolled out across multiple Windows builds.
+            var registration = new RegistryItem(MachineClsidRoot + UpdatedMenu + Server, "");
+            var current = RegistryService.ReadValue(registration);
+            if (current.State == RegistryReadState.Error)
+                throw new System.IO.IOException($"Failed to read {registration.Path}.");
+
+            var original = new RegistryItem(UserClsidRoot + OriginalMenu + Server, "", "");
+            if (
+                current.Value is not string path
+                || !string.Equals(
+                    Environment.ExpandEnvironmentVariables(path),
+                    System.IO.Path.Combine(
+                        Environment.SystemDirectory,
+                        "Windows.UI.FileExplorer.dll"
+                    ),
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+                return [original];
+
+            return [original, new(UserClsidRoot + UpdatedMenu + Server, "", "")];
+        }
+
+        private static OpResult ApplyOverrides(RegistryItem[] items, bool enable, OpCall call)
+        {
+            OpResult Apply(RegistryItem item) =>
+                enable
+                    ? RegistryService.WriteIfMissing(call, item)
+                    : RegistryService.DeleteValueIfMatches(call, item);
+
+            call.CancellationToken.ThrowIfCancellationRequested();
+            var first = Apply(items[0]);
+            if (!first.Ok || items.Length == 1)
+                return first;
+
+            var second = Apply(items[1]);
+            // Keep the switch on for retry if disabling stopped halfway.
+            if (!second.Ok && !enable && first.Revert is not null)
+                RegistryService.WriteIfMissing(call, items[0]);
+
+            return second.Ok ? OpResult.Success() : second;
+        }
+
+        private static bool IsOverridden(RegistryItem item)
+        {
             var current = RegistryService.ReadValue(item);
             if (current.State == RegistryReadState.Error)
                 throw new System.IO.IOException($"Failed to read registry value {item.Path}.");
             if (current.State == RegistryReadState.Missing)
-                return Task.FromResult(false);
+                return false;
             if (!current.Matches(item.Value, item.Kind))
                 throw new System.IO.InvalidDataException(
                     Loc.Instance["Customize.Error.OverrideConflict"]
                 );
 
-            return Task.FromResult(true);
+            return true;
+        }
+
+        public override Task<bool> GetStateAsync()
+        {
+            var enabled = true;
+            foreach (var item in GetOverrides())
+                enabled &= IsOverridden(item);
+            return Task.FromResult(enabled);
         }
 
         public override async Task<OpResult> ApplyAsync(object? value, OpCall call)
@@ -620,28 +676,40 @@ public class Preferences : LocalizedObject, ICustomizeCategory
             if (value is not bool isOn)
                 return OpResult.Fail(Loc.Instance["Customize.Snackbar.ApplyFailed.Title"]);
 
-            var item = Override;
-            // The CLSID and its subkeys may belong to other registrations.
-            var result = isOn
-                ? RegistryService.WriteIfMissing(call, item)
-                : RegistryService.DeleteValueIfMatches(call, item);
+            OpResult Fail(string message)
+            {
+                call.Changes.Add(ServiceStrings.RegistryName, UserClsidRoot, false, error: message);
+                return OpResult.Fail(message);
+            }
 
-            if (NeedsPostAction && call.Changes.HasConfirmedMutation)
-                await ExecutePostActionAsync();
+            try
+            {
+                var items = GetOverrides();
+                // Check both registrations before touching either. The writes recheck for races.
+                foreach (var item in items)
+                    IsOverridden(item);
 
-            if (!result.Ok)
+                var result = ApplyOverrides(items, isOn, call);
+                if (NeedsPostAction && call.Changes.HasConfirmedMutation)
+                    await ExecutePostActionAsync();
+                if (!result.Ok)
+                    return result;
+
+                foreach (var item in items)
+                    if (IsOverridden(item) != isOn)
+                        return Fail(Loc.Instance["Customize.Snackbar.ApplyFailed.Title"]);
+
                 return result;
-
-            var current = RegistryService.ReadValue(item, call.Logger);
-            var verified = isOn
-                ? current.Matches(item.Value, item.Kind)
-                : current.State == RegistryReadState.Missing;
-            if (verified)
-                return result;
-
-            var error = Loc.Instance["Customize.Snackbar.ApplyFailed.Title"];
-            call.Changes.Add(ServiceStrings.RegistryName, item.Path, false, error: error);
-            return OpResult.Fail(error);
+            }
+            catch (System.IO.InvalidDataException ex)
+            {
+                return Fail(ex.Message);
+            }
+            catch (System.IO.IOException ex)
+            {
+                call.Logger.LogError(ex, "Cannot read Explorer context menu registration");
+                return Fail(Loc.Instance["Customize.Snackbar.ApplyFailed.Title"]);
+            }
         }
     }
 

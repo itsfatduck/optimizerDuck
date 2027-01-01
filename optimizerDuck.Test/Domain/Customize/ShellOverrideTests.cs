@@ -16,9 +16,23 @@ public sealed class ShellOverrideTests : IDisposable
         "TestOptimizerDuckShell_"
     );
 
-    private string Inproc => _root + @"\InprocServer32";
+    private const string ModernServer = @"\{51668040-5e31-4023-bbe3-149163bd80f1}\InprocServer32";
+    private string ClassicClsid => _root + @"\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
+    private string Inproc => ClassicClsid + @"\InprocServer32";
 
-    private TestMenu Menu() => new() { RegistryPath = $@"HKCU\{_root}" };
+    private TestMenu Menu() =>
+        new() { UserClsidRoot = $@"HKCU\{_root}", MachineClsidRoot = $@"HKCU\{_root}\Machine" };
+
+    private TestMenu ModernMenu()
+    {
+        using var server = Registry.CurrentUser.CreateSubKey(_root + @"\Machine" + ModernServer);
+        server.SetValue(
+            "",
+            Path.Combine(Environment.SystemDirectory, "Windows.UI.FileExplorer.dll"),
+            RegistryValueKind.String
+        );
+        return Menu();
+    }
 
     private TestArrow Arrow() =>
         new()
@@ -39,7 +53,7 @@ public sealed class ShellOverrideTests : IDisposable
     public async Task ClassicMenu_RoundTrip_ChangesOnlyTheUnnamedString()
     {
         var menu = Menu();
-        using var clsid = Registry.CurrentUser.CreateSubKey(_root);
+        using var clsid = Registry.CurrentUser.CreateSubKey(ClassicClsid);
         using var sibling = clsid.CreateSubKey("Other");
         using var server = clsid.CreateSubKey("InprocServer32");
         clsid.SetValue("Owner", "other");
@@ -68,6 +82,151 @@ public sealed class ShellOverrideTests : IDisposable
         Assert.Equal("other", clsid.GetValue("Owner"));
         Assert.True((await menu.ApplyAsync(false, NewCall())).Ok);
         Assert.Equal(2, menu.RefreshCount);
+    }
+
+    [Fact]
+    public async Task ClassicMenu_OtherMachineServer_LeavesSecondRegistrationAlone()
+    {
+        var menu = Menu();
+        using var machine = Registry.CurrentUser.CreateSubKey(_root + @"\Machine" + ModernServer);
+        machine.SetValue("", @"C:\Other\Windows.UI.FileExplorer.dll");
+        using var second = Registry.CurrentUser.CreateSubKey(_root + ModernServer);
+        second.SetValue("", "other.dll");
+
+        Assert.True((await menu.ApplyAsync(true, NewCall())).Ok);
+        Assert.True(await menu.GetStateAsync());
+        Assert.True((await menu.ApplyAsync(false, NewCall())).Ok);
+        Assert.Equal("other.dll", second.GetValue(""));
+    }
+
+    [Fact]
+    public async Task ClassicMenu_UnreadableMachineRegistration_DoesNotFallBackToOneOverride()
+    {
+        var menu = ModernMenu();
+        using var machine = Registry.CurrentUser.CreateSubKey(_root + @"\Machine" + ModernServer);
+        await WithDeniedAccessAsync(machine, RegistryRights.QueryValues, async () =>
+        {
+            await Assert.ThrowsAsync<IOException>(menu.GetStateAsync);
+            await AssertProtectedAsync(menu);
+        });
+
+        Assert.False(await menu.GetStateAsync());
+        Assert.Equal(0, menu.RefreshCount);
+    }
+
+    [Fact]
+    public async Task ClassicMenu_ModernShell_RefreshesOncePerChangeAndPreservesSiblingValues()
+    {
+        var menu = ModernMenu();
+        using var first = Registry.CurrentUser.CreateSubKey(Inproc);
+        using var second = Registry.CurrentUser.CreateSubKey(_root + ModernServer);
+        first.SetValue("Owner", "first");
+        second.SetValue("ThreadingModel", "Both");
+
+        Assert.True((await menu.ApplyAsync(true, NewCall())).Ok);
+        Assert.True(await menu.GetStateAsync());
+        Assert.Equal("", first.GetValue(""));
+        Assert.Equal("", second.GetValue(""));
+        Assert.Equal(RegistryValueKind.String, second.GetValueKind(""));
+        Assert.True((await menu.ApplyAsync(true, NewCall())).Ok);
+        Assert.Equal(1, menu.RefreshCount);
+
+        var disable = NewCall();
+        Assert.True((await menu.ApplyAsync(false, disable)).Ok);
+        Assert.Equal(2, disable.Changes.Changes.Count(c => c.Revert is RegistryRevertStep));
+        Assert.Null(first.GetValue(""));
+        Assert.Null(second.GetValue(""));
+        Assert.Equal("first", first.GetValue("Owner"));
+        Assert.Equal("Both", second.GetValue("ThreadingModel"));
+        Assert.True((await menu.ApplyAsync(false, NewCall())).Ok);
+        Assert.Equal(2, menu.RefreshCount);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ClassicMenu_PartialOverride_RepairsOnlyMissingValue(bool firstPresent)
+    {
+        var menu = ModernMenu();
+        using var first = Registry.CurrentUser.CreateSubKey(Inproc);
+        using var second = Registry.CurrentUser.CreateSubKey(_root + ModernServer);
+        (firstPresent ? first : second).SetValue("", "");
+        Assert.False(await menu.GetStateAsync());
+
+        var call = NewCall();
+        Assert.True((await menu.ApplyAsync(true, call)).Ok);
+
+        Assert.Single(call.Changes.Changes, c => c.Kind == ChangeKind.Change);
+        Assert.Equal("", first.GetValue(""));
+        Assert.Equal("", second.GetValue(""));
+        Assert.True(await menu.GetStateAsync());
+        Assert.Equal(1, menu.RefreshCount);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ClassicMenu_SecondOverrideConflicts_LeavesFirstUntouched(bool firstPresent)
+    {
+        var menu = ModernMenu();
+        using var first = Registry.CurrentUser.CreateSubKey(Inproc);
+        using var second = Registry.CurrentUser.CreateSubKey(_root + ModernServer);
+        if (firstPresent)
+            first.SetValue("", "");
+        second.SetValue("", "other.dll");
+
+        await Assert.ThrowsAsync<InvalidDataException>(menu.GetStateAsync);
+        await AssertProtectedAsync(menu);
+
+        Assert.Equal(firstPresent ? "" : null, first.GetValue(""));
+        Assert.Equal("other.dll", second.GetValue(""));
+        Assert.Equal(0, menu.RefreshCount);
+    }
+
+    [Fact]
+    public async Task ClassicMenu_SecondWriteDenied_RecordsAndRefreshesPartialChange()
+    {
+        var menu = ModernMenu();
+        using var first = Registry.CurrentUser.CreateSubKey(Inproc);
+        using var second = Registry.CurrentUser.CreateSubKey(_root + ModernServer);
+        var call = NewCall();
+
+        await WithDeniedAccessAsync(second, RegistryRights.SetValue, async () =>
+        {
+            Assert.False((await menu.ApplyAsync(true, call)).Ok);
+        });
+
+        Assert.Equal("", first.GetValue(""));
+        Assert.Null(second.GetValue(""));
+        Assert.False(await menu.GetStateAsync());
+        Assert.Single(call.Changes.Changes, c => c.Revert is RegistryRevertStep);
+        Assert.Single(call.Changes.FailedSteps);
+        Assert.Equal(1, menu.RefreshCount);
+
+        Assert.True((await menu.ApplyAsync(true, NewCall())).Ok);
+        Assert.True(await menu.GetStateAsync());
+        Assert.Equal(2, menu.RefreshCount);
+    }
+
+    [Fact]
+    public async Task ClassicMenu_SecondDeleteDenied_RestoresFirstOverrideForRetry()
+    {
+        var menu = ModernMenu();
+        Assert.True((await menu.ApplyAsync(true, NewCall())).Ok);
+        using var second = Registry.CurrentUser.CreateSubKey(_root + ModernServer);
+        var call = NewCall();
+
+        await WithDeniedAccessAsync(second, RegistryRights.SetValue, async () =>
+        {
+            Assert.False((await menu.ApplyAsync(false, call)).Ok);
+        });
+
+        Assert.Single(call.Changes.FailedSteps);
+        Assert.True(await menu.GetStateAsync());
+        Assert.Equal(2, menu.RefreshCount);
+        Assert.True((await menu.ApplyAsync(false, NewCall())).Ok);
+        Assert.False(await menu.GetStateAsync());
+        Assert.Equal(3, menu.RefreshCount);
     }
 
     [Fact]
@@ -108,11 +267,15 @@ public sealed class ShellOverrideTests : IDisposable
         Assert.Equal(0, menu.RefreshCount);
     }
 
-    [Fact]
-    public async Task ClassicMenu_RegistrationChangesDuringRefresh_FailsVerification()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ClassicMenu_RegistrationChangesDuringRefresh_FailsVerification(bool modern)
     {
-        var menu = Menu();
-        using var server = Registry.CurrentUser.CreateSubKey(Inproc);
+        var menu = modern ? ModernMenu() : Menu();
+        using var server = Registry.CurrentUser.CreateSubKey(
+            modern ? _root + ModernServer : Inproc
+        );
         menu.OnRefresh = () => server.SetValue("", "new.dll");
         var call = NewCall();
 
@@ -282,6 +445,25 @@ public sealed class ShellOverrideTests : IDisposable
         var name = shortcut ? "29" : "";
         var value = shortcut ? @"%windir%\System32\shell32.dll,-50" : "";
         key.SetValue(name, value, RegistryValueKind.String);
+        await WithDeniedAccessAsync(key, rights, async () =>
+        {
+            if (rights == RegistryRights.QueryValues)
+                await Assert.ThrowsAsync<IOException>(setting.GetStateAsync);
+
+            var call = NewCall();
+            Assert.False((await setting.ApplyAsync(shortcut, call)).Ok);
+            Assert.False(call.Changes.HasConfirmedMutation);
+            Assert.Null(Assert.Single(call.Changes.FailedSteps).Retry);
+            Assert.Equal(value, key.GetValue(name));
+        });
+    }
+
+    private static async Task WithDeniedAccessAsync(
+        RegistryKey key,
+        RegistryRights rights,
+        Func<Task> action
+    )
+    {
         using var identity = WindowsIdentity.GetCurrent();
         var acl = key.GetAccessControl();
         var deny = new RegistryAccessRule(
@@ -295,14 +477,7 @@ public sealed class ShellOverrideTests : IDisposable
         {
             acl.AddAccessRule(deny);
             key.SetAccessControl(acl);
-            if (rights == RegistryRights.QueryValues)
-                await Assert.ThrowsAsync<IOException>(setting.GetStateAsync);
-
-            var call = NewCall();
-            Assert.False((await setting.ApplyAsync(shortcut, call)).Ok);
-            Assert.False(call.Changes.HasConfirmedMutation);
-            Assert.Null(Assert.Single(call.Changes.FailedSteps).Retry);
-            Assert.Equal(value, key.GetValue(name));
+            await action();
         }
         finally
         {
